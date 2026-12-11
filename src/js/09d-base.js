@@ -4,6 +4,7 @@ import {buzz} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {WORKERS} from './05-mine-helpers.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {UI} from './07a-ui-kit.js';
 import {BASE} from './09-pond-tools-equipment.js';
 import {BENCH} from './09c-bench.js';
 import {clock, iconSize, itemOf} from './10-items-pictures.js';
@@ -91,8 +92,8 @@ Object.assign(BASE, {
     return `<div class="bpart now"><b>${esc(part.name)}</b><small>${esc(BONUS.text(part.bonus))}</small><small>Needs ${this.levelsText(part)}</small>
       ${delivered ? `<div class="bbuild"><div class="cbar"><i id="baseBar"></i></div><small id="baseTime"></small>
         <div class="bteam">${team.map(b => EXPED.icon(b.i, b.area)).join('') || '<small>No builders yet</small>'}</div>
-        <button class="buy" data-basebuilders><span>Builders ${team.length}/${CFG.base.maxBuilders}</span></button><small>Wages: ${money(this.wagesPerHour())}${GOLD()} an hour</small></div>`
-      : `<div class="bneeds">${needs}</div><button class="buy wide" data-basedeliver${ready ? '' : ' disabled'}><span>${ready ? 'Deliver' : 'Locked'}</span></button>`}</div>`;
+        ${UI.buy('basebuilders', `Builders ${team.length}/${CFG.base.maxBuilders}`)}<small>Wages: ${money(this.wagesPerHour())}${GOLD()} an hour</small></div>`
+      : `<div class="bneeds">${needs}</div>${UI.buy('basedeliver', `${ready ? 'Deliver' : 'Locked'}`, {off: !(ready), wide: true})}`}</div>`;
   },
   live(){
     const part = this.current(), bar = $('baseBar'); if(!part || !bar) return;

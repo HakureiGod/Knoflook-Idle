@@ -6,6 +6,7 @@ import {groundUnder, layout, snapPx} from './04-movement.js';
 import {ENCOUNTER, LAYER} from './05-mine-helpers.js';
 import {INVUI, renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN, WIN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {clock, iconSize, itemOf, make, needsHtml} from './10-items-pictures.js';
 import {SOCKET} from './12-sockets.js';
 import {EXPED} from './12-workers-expeditions.js';
@@ -308,13 +309,13 @@ export function makeCrafter(o){
         <div class="recipe">
           <img alt="" src="${rec.icon}"${iconSize(rec)}>
           <div class="rtext"><b>${esc(rec.name)}</b><small>${clock(this.ms(rec) / 1000)}</small></div>
-          <button class="buy" data-craft="${o.station}:${rec.id}"><span>${esc(o.verb)}</span><small></small></button>
+          ${UI.buy('craft', `${esc(o.verb)}`, {value: `${o.station}:${rec.id}`, note: ''})}
         </div>` : '';
       const tabs = o.station === 'anvil' && SOCKET.open() ? SOCKET.tabs() : '';   // (the Anvil: Forge / Socket)
       if(tabs && SOCKET.tab === 'socket') return `<div class="furnace">${tabs}${SOCKET.html()}</div>`;
       return `<div class="furnace">${tabs}<div class="skillline" id="${o.station}-skill">${SKILLS.html(o.skill)}</div>
         ${fire}<div class="cslots">${slots}</div>${this.operatorHtml()}
-        ${picked}<button class="buy wide" data-recipes="${o.station}"><span>Recipes</span></button></div>`;
+        ${picked}${UI.buy('recipes', 'Recipes', {value: `${o.station}`, wide: true})}</div>`;
     },
 
     // The button under the middle slot: who runs it (their picture, name and what they add), or a call for one.
@@ -400,7 +401,7 @@ export const SLOTPOP = {
     if(rec){
       this.el.innerHTML = `<div class="mwin-title"><span>${esc(rec.name)}</span></div>
         <div class="recipe"><img alt="" src="${rec.icon}"${iconSize(rec)}><div class="rtext"><div class="sbar"><i id="popbar"></i></div><small id="poptime"></small></div></div>
-        <button class="buy wide" data-poprepeat="${this.station}:${this.slot}"><span>Repeat: ${job.repeat ? 'on' : 'off'}</span></button>
+        ${UI.buy('poprepeat', `Repeat: ${job.repeat ? 'on' : 'off'}`, {value: `${this.station}:${this.slot}`, wide: true})}
         <label class="popmore">Make more <input id="popmore" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="0" value="${job.more > 0 ? job.more : ''}"></label>`;   // (phones: the number keypad)
     } else {
       const list = [...crafter.recipes()].sort((a, b) => (crafter.canMake(b) > 0) - (crafter.canMake(a) > 0));

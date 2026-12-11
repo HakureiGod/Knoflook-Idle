@@ -6,6 +6,7 @@ import {buzz} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
 import {renderInventory, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {REGION, STAMINA, YARD} from './08b-forest-life.js';
 import {itemOf} from './10-items-pictures.js';
@@ -271,8 +272,8 @@ export const FWORLD = {
     this.lmOpen = lm;
     SLOTPOP.custom({getBoundingClientRect: () => rect, contains: t => t === FOREST.canvas, closest: () => null, isConnected: true}, K.name, `<div class="popin fwinfo">
       <p class="placenote">${esc(K.desc)}</p>
-      ${done ? (this.data().tools.shovel ? (this.dug(lm) ? '<p class="placenote">Visited · dug up</p>' : `<button class="buy wide" data-flmsend="dig"${going || !FOREST.workers.some(w => w.placed) ? ' disabled' : ''}><span>${going ? 'On the way' : 'Dig here (shovel)'}</span></button>`) : '<p class="placenote">Visited</p>')
-        : `<button class="buy wide" data-flmsend="1"${going || !FOREST.workers.some(w => w.placed) ? ' disabled' : ''}><span>${going ? 'On the way' : 'Send a Worker'}</span></button>`}</div>`);
+      ${done ? (this.data().tools.shovel ? (this.dug(lm) ? '<p class="placenote">Visited · dug up</p>' : `${UI.buy('flmsend', `${going ? 'On the way' : 'Dig here (shovel)'}`, {value: 'dig', off: going || !FOREST.workers.some(w => w.placed), wide: true})}`) : '<p class="placenote">Visited</p>')
+        : `${UI.buy('flmsend', `${going ? 'On the way' : 'Send a Worker'}`, {value: '1', off: going || !FOREST.workers.some(w => w.placed), wide: true})}`}</div>`);
   },
   dug(lm){ return (this.data().claimed.dug || []).includes(lm.key); },
   send(dig){
@@ -313,7 +314,7 @@ export const FWORLD = {
     const cost = c => Object.entries(c).map(([id, n]) => id === 'gold' ? `${money(n)} gold` : `${n} ${esc(itemOf(id)?.name || id)}`).join(', ');
     const can = c => Object.entries(c).every(([id, n]) => (id === 'gold' ? S.gold : S.inv[id] || 0) >= n);
     SLOTPOP.custom(anchor, 'Camp', `<div class="poplist popin">${L.map((l, k) => `<div class="poprow${k < lv ? ' on' : ''}"><span class="rtext"><b>${esc(l.name)}</b><small>${esc(l.desc)}</small>${k === lv ? `<small>${cost(l.cost)}</small>` : ''}</span>
-      ${k === lv ? `<button class="buy" data-fcampbuy="${k}"${can(l.cost) ? '' : ' disabled'}><span>Build</span></button>` : k < lv ? '<small>Built</small>' : ''}</div>`).join('')}
+      ${k === lv ? `${UI.buy('fcampbuy', 'Build', {value: `${k}`, off: !(can(l.cost))})}` : k < lv ? '<small>Built</small>' : ''}</div>`).join('')}
       <p class="placenote">Friends: ${this.data().friends.length ? this.data().friends.map(f => f.kind).join(', ') : 'none yet (feed the animals)'}</p>
       <p class="placenote">From the Dungeon (best floor ${S.dungeon?.best || 0}): chopping +${Math.round(this.dungeonBonus() * 100)}%${lv >= 2 ? '. The campfire cooks the party a hot meal after each Dungeon boss.' : ''}</p></div>`);
   },
@@ -443,19 +444,19 @@ export const FWORLD = {
     const has = o => Object.entries(o).every(([id, n]) => (S.inv[id] || 0) >= n);
     const costOk = o => Object.entries(o).every(([id, n]) => (id === 'gold' ? S.gold : S.inv[id] || 0) >= n), costTxt = o => Object.entries(o).map(([id, n]) => id === 'gold' ? `${money(n)} gold` : `${n} ${name(id)}`).join(', ');
     const T = this.C().tools, tools = Object.entries(T).filter(([id]) => !this.data().tools[id]).map(([id, t]) =>
-      `<div class="poprow"><span class="rtext"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small><small>for ${costTxt(t.cost)}</small></span><button class="buy" data-fvtool="${id}"${costOk(t.cost) ? '' : ' disabled'}><span>Buy</span></button></div>`).join('');
+      `<div class="poprow"><span class="rtext"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small><small>for ${costTxt(t.cost)}</small></span>${UI.buy('fvtool', 'Buy', {value: `${id}`, off: !(costOk(t.cost))})}</div>`).join('');
     if(v.kind === 'trader') return SLOTPOP.custom(this.anchorAt(rect), 'Trader', `<div class="poplist popin">${tools}${this.C().visitors.trades.map((tr, k) =>
-      `<div class="poprow"><span class="rtext"><b>${list(tr.get)}</b><small>for ${list(tr.give)}</small></span><button class="buy" data-fvtrade="${k}"${has(tr.give) ? '' : ' disabled'}><span>Swap</span></button></div>`).join('')}</div>`);
+      `<div class="poprow"><span class="rtext"><b>${list(tr.get)}</b><small>for ${list(tr.give)}</small></span>${UI.buy('fvtrade', 'Swap', {value: `${k}`, off: !(has(tr.give))})}</div>`).join('')}</div>`);
     if(v.kind === 'quester'){
       const D = this.data(), Q = this.C().quests;
-      if(v.back) return SLOTPOP.custom(this.anchorAt(rect), 'Quest giver', `<div class="popin fwinfo"><p class="placenote">"Thank you! As promised:" ${list(D.quest?.get || {})}</p><button class="buy wide" data-fvquest="claim"><span>Collect</span></button></div>`);
+      if(v.back) return SLOTPOP.custom(this.anchorAt(rect), 'Quest giver', `<div class="popin fwinfo"><p class="placenote">"Thank you! As promised:" ${list(D.quest?.get || {})}</p>${UI.buy('fvquest', 'Collect', {value: 'claim', wide: true})}</div>`);
       v.q ??= randomInt(Q.length); const q = Q[v.q];
       return SLOTPOP.custom(this.anchorAt(rect), 'Quest', `<div class="popin fwinfo"><p class="placenote">"Could you spare ${list(q.give)}? I'll be back in ${q.hours} hours with ${list(q.get)}."</p>
-        <button class="buy wide" data-fvquest="give"${has(q.give) ? '' : ' disabled'}><span>Hand it over</span></button></div>`);
+        ${UI.buy('fvquest', 'Hand it over', {value: 'give', off: !(has(q.give)), wide: true})}</div>`);
     }
     const going = v.state !== 'wait' || v.guide;
     SLOTPOP.custom(this.anchorAt(rect), 'Lost traveller', `<div class="popin fwinfo"><p class="placenote">They're lost. A Worker can take them ${this.camp ? 'to the camp' : 'a little way on'}, for a reward.</p>
-      <button class="buy wide" data-fvguide="1"${going || !FOREST.workers.some(w => w.placed) ? ' disabled' : ''}><span>${going ? 'On the way' : 'Guide them'}</span></button></div>`);
+      ${UI.buy('fvguide', `${going ? 'On the way' : 'Guide them'}`, {value: '1', off: going || !FOREST.workers.some(w => w.placed), wide: true})}</div>`);
   },
   trade(k){
     const v = this.visitorOpen, tr = this.C().visitors.trades[k]; if(!v || v.kind !== 'trader' || !tr) return;
@@ -511,7 +512,7 @@ export const FWORLD = {
     const F = this.C().friends, food = F.food[a.kind], full = this.data().friends.length >= F.max, name = {rabbit: 'Rabbit', bird: 'Bird', deer: 'Deer'}[a.kind];
     this.animalOpen = a; a.calm = 6;
     SLOTPOP.custom(this.anchorAt(rect), name, `<div class="popin fwinfo"><p class="placenote">${full ? `You have ${F.max} animal friends already.` : `Feed it ${F.feeds} times to make a friend (fed ${a.fed}/${F.feeds}).`}</p>
-      <button class="buy wide" data-ffeed="1"${!full && (S.inv[food] || 0) > 0 ? '' : ' disabled'}><span>Feed: 1 ${esc(itemOf(food)?.name || food)}</span></button></div>`);
+      ${UI.buy('ffeed', `Feed: 1 ${esc(itemOf(food)?.name || food)}`, {value: '1', off: !(!full && (S.inv[food] || 0) > 0), wide: true})}</div>`);
   },
   feed(){
     const a = this.animalOpen, F = this.C().friends, food = a && F.food[a.kind], D = this.data();

@@ -6,6 +6,7 @@ import {MOVE} from './04-movement.js';
 import {ENCOUNTER, WORKERS} from './05-mine-helpers.js';
 import {INVUI, fitInvNames, invGlide, renderInventory, screenBody, tintOf} from './06-upgrades-inventory-shop.js';
 import {SCREEN, WIN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {AXEWEAR} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
@@ -213,7 +214,7 @@ export const EQUIP = {
       <div class="eqgrid" style="background-image:url(${SPRITES.equipSlots})">${slots}</div>
       <p class="eqstats"><span class="stats">${totals || '&nbsp;'}</span></p>
       ${page === 'workers' ? `<p class="eqnote">${EXPED.icon(this.wi)} ${esc(EXPED.label(this.wi))}</p>` : ''}
-      <div class="nestbtns">${page === 'workers' ? '<button class="buy" data-eqworkers><span>Change worker</span></button>' : ''}<button class="buy" data-eqbest><span>Equip best</span></button></div>
+      <div class="nestbtns">${page === 'workers' ? UI.buy('eqworkers', 'Change worker') : ''}${UI.buy('eqbest', 'Equip best')}</div>
     </div>`;
   },
   setTab(page){ this.tab = page; this.fill(); },
@@ -238,7 +239,7 @@ export const EQUIP = {
     SLOTPOP.custom(anchor, 'Workers', `<div class="wscroll">${EXPED.byBuffs('mine', n).map(i => {
       const weapon = this.worn(i, 'hand');
       return `<button class="wcard${i === this.wi ? ' on' : ''}${EXPED.rarityClass(i)}" data-wpick="${i}">${EXPED.icon(i)}<span>${esc(EXPED.name('mine', i))}</span>${weapon ? `<img alt="" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
-    }).join('')}</div><div class="wstats" id="wstats"></div><button class="buy wide" data-wconfirm><span>Confirm</span></button>`);
+    }).join('')}</div><div class="wstats" id="wstats"></div>${UI.buy('wconfirm', 'Confirm', {wide: true})}`);
     this.showWorker(this.wi);
     SLOTPOP.el.querySelector('.wcard.on')?.scrollIntoView({inline: 'center', block: 'nearest'});
   },
@@ -265,7 +266,7 @@ export const EQUIP = {
       </div>`;
     }).join('');
     screenBody().innerHTML = `<div class="equip">
-      <div class="invfor"><span>${page === 'miner' ? 'Miner' : 'Workers'}: Combat Lv ${level}</span><button class="buy" data-eqback><span>Back</span></button></div>
+      <div class="invfor"><span>${page === 'miner' ? 'Miner' : 'Workers'}: Combat Lv ${level}</span>${UI.buy('eqback', 'Back')}</div>
       <div class="eqtiers">${rows}</div>
     </div>`;
   },
@@ -302,7 +303,7 @@ export const EQUIP = {
     const have = fits.filter(it => S.inv[it.id] > 0)
       .sort((a, b) => (this.canWear(page, b) - this.canWear(page, a)) || a.value - b.value);   // (what they can wear first)
     const header = `<div class="invfor"><span>${esc(slot.name)}: ${page === 'miner' ? 'Miner' : esc(EXPED.name('mine', this.wi))}</span>
-      ${now ? '<button class="buy" data-equip="none"><span>Remove</span></button>' : ''}<button class="buy" data-invcancel><span>Cancel</span></button></div>`;
+      ${now ? UI.buy('equip', 'Remove', {value: 'none'}) : ''}${UI.buy('invcancel', 'Cancel')}</div>`;
     if(!have.length){
       INVUI.pick = null;
       list.innerHTML = header + `<div class="empty">${fits.length ? 'You have nothing for this slot. Make it at the Anvil.' : 'Nothing fits this slot yet.'}</div>`;
@@ -319,7 +320,7 @@ export const EQUIP = {
         ${open ? `<div class="recipe">
           <img alt="" src="${it.icon}"${iconSize(it)}>
           <div class="rtext"><b>${this.statsHtml(it)}</b><small>${locked ? `Needs Combat level ${this.needs(it)}` : (on ? 'Equipped' : 'Not equipped') + reach}</small></div>
-          <button class="buy" data-equip="${it.id}"${on || locked ? ' disabled' : ''}><span>${locked ? 'Locked' : on ? 'Equipped' : 'Equip'}</span><small></small></button>
+          ${UI.buy('equip', `${locked ? 'Locked' : on ? 'Equipped' : 'Equip'}`, {value: `${it.id}`, off: on || locked, note: ''})}
         </div>` : ''}
       </div>`;
     }).join('')}</div>`;
@@ -490,10 +491,10 @@ export const AXES = {
     const pic = t => t ? `<img alt="" src="${t.icon}"${iconSize(t)}>` : '<span class="noimg"></span>';
     const rows = [...Array(owned('woodWorker')).keys()].map(i => { const t = EXPED.forestAxe(i);
       return `<div class="brow">${EXPED.icon(i, 'forest')}<span class="rtext"><b>${esc(EXPED.name('forest', i))}</b><small>${t ? `${pic(t)} ${esc(t.name)} (${t.chop}×) · ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</small></span>
-        <span class="bbtns"><button class="buy" data-axepick="${i}"><span>Change</span></button></span></div>`; }).join('');
+        <span class="bbtns">${UI.buy('axepick', 'Change', {value: `${i}`})}</span></div>`; }).join('');
     screenBody().innerHTML = `<div class="furnace axeswin">${rows || '<div class="stub">No Workers in the forest yet: move some there in the Crew window.</div>'}
       ${AXE.list().some(t => S.inv[t.id] > 0) ? '' : '<div class="stub">Make axes at the Anvil.</div>'}
-      <button class="buy wide" data-axebest><span>Equip best</span></button></div>`;
+      ${UI.buy('axebest', 'Equip best', {wide: true})}</div>`;
   },
   best(){
     const ok = AXE.list().filter(t => AXE.ok(t) && S.inv[t.id] > 0).sort((a, b) => b.chop - a.chop), left = Object.fromEntries(ok.map(t => [t.id, S.inv[t.id]]));

@@ -6,6 +6,7 @@ import {drawCounters} from './04-movement.js';
 import {LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {AREATOOL, awayFromMine} from './09-pond-tools-equipment.js';
 import {iconSize, itemOf, make, pixelIcon, rarityPic} from './10-items-pictures.js';
 import {CREW} from './12a-crew.js';
@@ -189,7 +190,7 @@ export const GOALS = {
       return `<div class="goalrow${done ? ' done' : ''}"><b>${esc(g.text)}</b>
         <span class="goalprog"><span class="xpbar"><i style="width:${n / g.target * 100}%"></i></span><small>${fmt(n)}/${fmt(g.target)}</small></span>
         ${this.rewardHtml(g.reward)}
-        <button class="buy" data-goalclaim="${i}"${done ? '' : ' disabled'}><span>${done ? 'Claim' : 'Not yet'}</span></button></div>`; }).join('')}</div>`;
+        ${UI.buy('goalclaim', `${done ? 'Claim' : 'Not yet'}`, {value: `${i}`, off: !(done)})}</div>`; }).join('')}</div>`;
   },
   key(){ return this.list().map(g => g.text + ':' + Math.min(g.target, this.have(g))).join('|'); },
   // (on every refresh) The goal window at the lower left: the first goal and how far along it is, or "Goal done!".

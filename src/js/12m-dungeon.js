@@ -6,6 +6,7 @@ import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {FULL, SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FWORLD, fwArt} from './08d-forest-world.js';
 import {EQUIP} from './09-pond-tools-equipment.js';
 import {iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
@@ -586,7 +587,7 @@ export const DUNGEON = {
         <p class="sockinfo">Curses${bonus ? ` <b>loot +${Math.round(bonus * 100)}%</b>` : ''}</p><div class="dcurses">${curses}</div>
         <button class="dcurse dbarr${D.barricade ? ' on' : ''}" data-dgbarr="1" data-info="dgbarr"${this.canBarricade() || D.barricade ? '' : ' disabled'}>Barricade (${B.logs} logs)</button>
         <button class="dnext" data-dgmiles="1">${next ? `Next: floor ${next.floor} · ${esc(next.name)}` : 'Every milestone reached'}</button>
-        <div class="ddoors"><button class="buy" data-dungeon="enter"${HEALTH.now('miner') > 0 ? '' : ' disabled'}><span>Enter</span></button>
+        <div class="ddoors">${UI.buy('dungeon', 'Enter', {value: 'enter', off: !(HEALTH.now('miner') > 0)})}
         <button class="buy" data-dungeon="daily" data-info="dgdaily"${HEALTH.now('miner') > 0 && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
       return;
     }
@@ -601,7 +602,7 @@ export const DUNGEON = {
     if((R.phase === 'cleared' || R.phase === 'event') && !this.hidDoors){
       if(R.room === 'shrine' && R.offer){ const b = this.blessing(R.offer);
         between += `<p class="sockinfo">Blessing: <b>${esc(b.name)}</b> (${esc(b.desc)}) for ${money(Math.floor(R.bag.gold * C.rooms.shrine.cost))} gold</p>
-          <div class="nestbtns"><button class="buy" data-dgbless="yes"><span>Accept</span></button><button class="buy" data-dgbless="no"><span>No</span></button></div>`; }
+          <div class="nestbtns">${UI.buy('dgbless', 'Accept', {value: 'yes'})}${UI.buy('dgbless', 'No', {value: 'no'})}</div>`; }
       if(R.room === 'merchant'){
         const offers = Object.keys(C.merchant.food).map(id => ['food', id, itemOf(id)?.name || id, itemPic(id, 1)]);
         if(R.offer){ const c = this.charm(R.offer); offers.push(['charm', R.offer, c.name, `<span class="tpic"><img alt="" src="${c.icon}"${iconSize(c, true)}></span>`]); }
@@ -610,7 +611,7 @@ export const DUNGEON = {
       }
       if(R.secret === 'closed') between += `<button class="buy wide dsecret" data-dgsecret="1" data-info="dgsecret"><span>Break the cracked wall</span></button>`;
       between += `<div class="ddoors">${(R.doors || []).map(id => `<button class="buy ddoor${id === 'boss' ? ' bossdoor' : ''}" data-dgdoor="${id}" data-info="dgroom:${id}"><span>${esc(C.rooms[id].name)}</span></button>`).join('')}</div>
-        <button class="buy wide" data-dungeon="leave"><span>Leave</span></button>`;
+        ${UI.buy('dungeon', 'Leave', {value: 'leave', wide: true})}`;
     }
     const sp = D.speed || 0;
     // The room, with on it: Map and speed (top corners), the floor (top), what's happening (bottom left), the
@@ -623,7 +624,7 @@ export const DUNGEON = {
           <button class="dbag" data-dgbag="1" data-info="dgbag" aria-label="Loot"><img alt="" src="${SPRITES.chestClosed}"></button></div>
       </div>
       ${foods ? `<div class="dfoods">${foods}</div>` : ''}
-      ${R.phase === 'lost' ? '<button class="buy wide" data-dungeon="out"><span>Back out</span></button>' : between}</div>`);
+      ${R.phase === 'lost' ? UI.buy('dungeon', 'Back out', {value: 'out', wide: true}) : between}</div>`);
   },
   // The chest on the room: what's in the bag so far (and this run's blessings), in a little window.
   openBag(anchor){
@@ -656,7 +657,7 @@ export const DUNGEON = {
         <div class="dloot">${H.chests[i].map(x => `<span class="dl">${lootPic(x)}</span>`).join('')}</div></div>`;
     put(`<div class="furnace dungeonwin"><p class="sockinfo wcap"><b>Back from floor ${H.floor}</b></p>
       <div class="dhome" style="height:calc(${62 + Math.max(...H.chests.map(c => c.length), 1) * 15}*var(--sp))">${H.people.map(person).join('')}</div>
-      <button class="buy wide" data-dungeon="done"><span>Done</span></button></div>`);
+      ${UI.buy('dungeon', 'Done', {value: 'done', wide: true})}</div>`);
     const box = screenBody().querySelector('.dhome');
     if(!box || box.dataset.on) return;
     box.dataset.on = 1;

@@ -6662,8 +6662,8 @@ const DRILLPOP = {
     const k = DRILLS.list.indexOf(d), r = DRILLS.riders()[k], bit = DRILLS.bitOf(k);
     const pic = bit ? `<img class="cardicon" alt="" src="${bit.icon}" style="width:calc(${bit.iconW || 11}*var(--sp));height:calc(${bit.iconH || 12}*var(--sp));left:calc(${17.5 - (bit.iconW || 11) / 2}*var(--sp));top:calc(${12 - (bit.iconH || 12) / 2}*var(--sp))">` : '';
     this.el = WIN.pop('drillpop', `<div class="mwin-title"><span>${r == null ? 'Drill (idle)' : esc(EXPED.label(r))}</span></div>
-      <div class="nestbtns col"><button class="buy" data-riderlist="${k}"><span>${r == null ? 'Add rider' : 'Swap rider'}</span></button>
-      ${r == null ? '' : `<button class="buy" data-rideroff="${k}"><span>Remove rider</span></button>`}</div>
+      <div class="nestbtns col">${UI.buy('riderlist', `${r == null ? 'Add rider' : 'Swap rider'}`, {value: `${k}`})}
+      ${r == null ? '' : `${UI.buy('rideroff', 'Remove rider', {value: `${k}`})}`}</div>
       <button class="rgroup on" data-bitpick="${k}"${S.shop.furnace ? '' : ' hidden'} aria-label="Drill bit"><div class="ico card blank">${pic}<i class="wearbar"${bit ? '' : ' hidden'}><b style="width:${bit ? DRILLS.bitLeft(k) / bit.lasts * 100 : 0}%"></b></i><span class="tablabel">Bit</span></div></button>`);
     const b = d.el.getBoundingClientRect(), w = this.el.offsetWidth, h = this.el.offsetHeight;   // (just above the Drill)
     this.el.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px';
@@ -6985,7 +6985,7 @@ function buildMiners(){
       <div><div class="ds">${esc(m.desc).replace(/\. /g, '.\n')}<span></span></div></div>
       <span class="rprice"></span>   <!-- the price (tap the window to show its Buy button) -->
       <div class="buys"><div class="buysin">
-        <button class="buy" data-miner="${m.id}"><span></span><small></small></button>
+        ${UI.buy('miner', '', {value: `${m.id}`, note: ''})}
       </div></div>
     </div>`).join('');
   $('genList').innerHTML = windows(CFG.miners);
@@ -7412,7 +7412,7 @@ function buildShop(){
       ${pictureBox(item)}
       <div class="sbody"><div class="sbin">   <!-- (folded away until tapped) -->
         <div class="ds"></div>
-        <button class="buy" data-shop="${item.id}"><span></span><small></small></button>
+        ${UI.buy('shop', '', {value: `${item.id}`, note: ''})}
       </div></div>
     </div>`).join('') + '<div class="empty" id="shopDone" hidden>You have bought everything in the shop.</div>';
 }
@@ -7483,7 +7483,7 @@ function stationInfo(id, anchor){
   const st = CFG.stations.find(x => x.id === id); if(!st) return;
   const ready = stationReady(st), sale = stationForSale(st);
   const btn = ready ? `<button class="buy wide gobtn" data-stgo="${id}"><span>Go!</span></button>`
-    : sale ? `<button class="buy wide" data-stgo="${id}"${S.gold < st.cost ? ' disabled' : ''}><span>${fmt(st.cost)}${GOLD()}</span><small>buy</small></button>`
+    : sale ? `${UI.buy('stgo', `${fmt(st.cost)}${GOLD()}`, {value: `${id}`, off: S.gold < st.cost, wide: true, note: 'buy'})}`
     : `<p class="sockinfo">Requires:<br>${esc(shopNeeds(st)).replace(/\n/g, '<br>')}${st.cost ? `<br>Then ${fmt(st.cost)} gold` : ''}</p>`;
   SLOTPOP.custom(anchor, st.name + (st.skill && ready ? ' · Lv ' + SKILLS.level(st.skill) : ''),
     `<div class="popin stdetail">${pictureBox(st)}<p class="ds">${esc(st.desc)}</p>${btn}</div>`);
@@ -7511,7 +7511,7 @@ function buildWorkshop(){
       <div class="mwin-title"><span>${esc(st.name)}</span><small></small></div>
       ${pictureBox(st)}
       <div><div class="ds">${esc(st.desc)} <span></span></div></div>
-      <button class="buy" data-station="${st.id}"><span>Open</span></button>
+      ${UI.buy('station', 'Open', {value: `${st.id}`})}
     </div>`);
     while(rows.length < setup.slots) rows.push(`
     <div class="row mwin locked">
@@ -7759,6 +7759,19 @@ $('sideBody').addEventListener('click', e => { if(e.target.closest('button')) SI
 document.addEventListener('pointerdown', e => {
   if(SIDEMENU.open() && !e.target.closest('#sideMenu')){ SIDEMENU.set(false); e.stopPropagation(); e.preventDefault(); }
 }, true);
+// ===== WINDOW KIT: SMALL PIECES THE WINDOWS SHARE =====
+// The windows are written as HTML in template strings. The pieces that come up again and again are made here, so
+// they look and behave the same everywhere and a change to one changes them all.
+const UI = {
+  // A buy-style button (class "buy"; the click dispatcher in 14-ui-loop.js finds it by its data- attribute):
+  //   UI.buy('fcampbuy', 'Build', {value: k, off: !canAfford, wide: true, note: 'small text under it'})
+  // gives <button class="buy wide" data-fcampbuy="k" disabled><span>Build</span><small>…</small></button>.
+  // value: what the data- attribute holds (none: the attribute alone); off: greyed out; wide: the full width;
+  // note: the small line under the label.
+  buy(action, label, {value, off = false, wide = false, note} = {}){
+    return `<button class="buy${wide ? ' wide' : ''}" data-${action}${value !== undefined ? `="${value}"` : ''}${off ? ' disabled' : ''}><span>${label}</span>${note !== undefined ? `<small>${note}</small>` : ''}</button>`;
+  },
+};
 // ===== THE FOREST (Woodcutting) =====
 // A window (like the Dungeon) looking at an endless field from behind and above, in the same style as the
 // Dungeon's hallway: the ground is drawn pixel by pixel from your grass, path and water tiles, and the trees,
@@ -8535,7 +8548,7 @@ const FOREST = {
     };
     SLOTPOP.custom(anchor, EXPED.name('forest', i), `<div class="popin fwinfo">${STAMINA.html(i)}
       <p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}> ${esc(axe.name)}: ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</p>
-      <div class="nestbtns"><button class="buy" data-faxelist="${i}"><span>${axe ? 'Axe' : 'Equip axe'}</span></button><button class="buy" data-fview="${id}"${this.viewId === id ? ' disabled' : ''}><span>View</span></button></div></div>`);
+      <div class="nestbtns">${UI.buy('faxelist', `${axe ? 'Axe' : 'Equip axe'}`, {value: `${i}`})}${UI.buy('fview', 'View', {value: `${id}`, off: this.viewId === id})}</div></div>`);
   },
 
   // ---- Forest workers (the Worker upgrade in woodcutting) ----
@@ -10444,12 +10457,12 @@ const POND = {
     const pic = it => `<img alt="" src="${it.icon}"${iconSize(it)}>`;
     const rows = CFG.bait.map(b => { const it = itemOf(b.item), have = S.inv[b.item] || 0, on = this.bait() === b;
       return `<div class="brow${have ? '' : ' eqoff'}">${pic(it)}<span class="rtext"><b>${esc(it.name)}</b><small>${esc(b.says)} · have ${fmt(have)}</small></span>
-        <span class="bbtns"><button class="buy" data-bait="${b.item}"${have && !on ? '' : ' disabled'}><span>${on ? 'In use' : 'Use'}</span></button></span></div>`; }).join('');
+        <span class="bbtns">${UI.buy('bait', `${on ? 'In use' : 'Use'}`, {value: `${b.item}`, off: !(have && !on)})}</span></div>`; }).join('');
     const lures = CFG.crafting.filter(t => t.lure).map(l => { const have = S.inv[l.id] || 0, on = this.lure() === l, names = l.lure.fish.map(id => itemOf(id)?.name).filter(Boolean).join(', ');
       return `<div class="brow${have ? '' : ' eqoff'}">${pic(l)}<span class="rtext"><b>${esc(l.name)}</b><small>Kept. For ${esc(names)}: more of them, sooner, easier · ${have ? 'have ' + fmt(have) : 'make at Crafting'}</small></span>
-        <span class="bbtns"><button class="buy" data-lure="${on ? '' : l.id}"${have ? '' : ' disabled'}><span>${on ? 'Take off' : 'Use'}</span></button></span></div>`; }).join('');
+        <span class="bbtns">${UI.buy('lure', `${on ? 'Take off' : 'Use'}`, {value: `${on ? '' : l.id}`, off: !(have)})}</span></div>`; }).join('');
     screenBody().innerHTML = `<div class="furnace baitwin"><div class="brow"><img alt="" src="${this.wormIcon}"${iconSize({})}><span class="rtext"><b>No bait</b><small>fish bite at the normal pace</small></span>
-      <span class="bbtns"><button class="buy" data-bait=""${this.bait() ? '' : ' disabled'}><span>${this.bait() ? 'Use' : 'In use'}</span></button></span></div>${rows}
+      <span class="bbtns">${UI.buy('bait', `${this.bait() ? 'Use' : 'In use'}`, {value: '', off: !(this.bait())})}</span></div>${rows}
       <div class="stub">One bait is used up each time a fish is hooked. Seaweed comes from the lake; the rest from the forest. A Bluegill (or in winter an Ice perch) is live bait.</div>
       ${this.benchHtml()}<p class="rtitle">Lures</p>${lures}${this.tackleRows()}</div>`;
   },
@@ -10458,7 +10471,7 @@ const POND = {
     const T = this.P().tackle, cur = {line: this.line_(), hook: this.hook_()};
     const rows = (kind, list) => list.map(t => { const own = this.ownsTackle(t), on = cur[kind] === t;
       return `<div class="brow${own ? '' : ' eqoff'}"><img alt="" src="${this.tackleIcon(t)}" style="width:calc(11*var(--sp));height:calc(10*var(--sp))"><span class="rtext"><b>${esc(t.name)}</b><small>${esc(t.says)}${own ? '' : ' · at the fishing shop'}</small></span>
-        <span class="bbtns"><button class="buy" data-tackle="${kind}:${t.id}"${own && !on ? '' : ' disabled'}><span>${on ? 'In use' : 'Use'}</span></button></span></div>`; }).join('');
+        <span class="bbtns">${UI.buy('tackle', `${on ? 'In use' : 'Use'}`, {value: `${kind}:${t.id}`, off: !(own && !on)})}</span></div>`; }).join('');
     return `<p class="rtitle">Line</p>${rows('line', T.lines)}<p class="rtitle">Hook</p>${rows('hook', T.hooks)}`;
   },
   showLog(){
@@ -10478,7 +10491,7 @@ const POND = {
     const here = this.waterId(), lvF = SKILLS.level('fishing');
     const waters = this.waters().map(w => { const open = this.waterOpen(w), on = w.id === here, U = w.unlock || {};
       const need = [U.level > lvF ? `Fishing Lv ${U.level}` : '', U.depth && (S.fishDeepest || 0) < U.depth ? `dig to ${U.depth} m` : ''].filter(Boolean).join(' and ');
-      return `<div class="brow${open ? '' : ' eqoff'}"><span class="rtext"><b>${esc(w.name)}</b><small>${esc(w.says)}${open ? '' : ' · needs ' + need}</small></span><span class="bbtns"><button class="buy" data-fwater="${w.id}"${open && !on ? '' : ' disabled'}><span>${on ? 'Here' : 'Go'}</span></button></span></div>`; }).join('');
+      return `<div class="brow${open ? '' : ' eqoff'}"><span class="rtext"><b>${esc(w.name)}</b><small>${esc(w.says)}${open ? '' : ' · needs ' + need}</small></span><span class="bbtns">${UI.buy('fwater', `${on ? 'Here' : 'Go'}`, {value: `${w.id}`, off: !(open && !on)})}</span></div>`; }).join('');
     screenBody().innerHTML = `<div class="furnace fishlog"><div class="stub">${esc(this.forecast())}${this.event() ? `<br><b>${esc(this.event().def.name)}</b>: ${esc(this.event().def.says)} (${Math.ceil(this.event().left)}s left)` : ''}<br>${esc(this.marketText())}</div><p class="rtitle">Waters</p>${waters}${tank}<div class="stub">${seen} of ${CFG.fishItems.length} kinds caught · medals: +${this.medalBonus('fish')}% chance of an extra fish</div>${rows}
       <p class="rtitle">Today's tasks (fish tickets)</p><div class="stub">${this.daily().tasks.map(t2 => `${t2.done ? '✓' : '·'} ${esc(this.taskText(t2))}: ${t2.done ? 'done' : `${Math.min(t2.got, t2.n)}/${t2.n}`} (${t2.pay})`).join('<br>')}</div>
       ${contest}${trophies}${this.achHtml()}
@@ -10617,7 +10630,7 @@ Object.assign(POND, {
   tankHtml(){
     const n = this.tankSlots(); if(!n) return '';
     const B = this.P().tank, T = this.tank(), pic = it => `<img alt="" src="${it.icon}"${iconSize(it)}>`;
-    const rows = T.map((id, i) => { const it = itemOf(id); return `<div class="brow">${pic(it)}<span class="rtext"><b>${esc(it.name)}</b><small>${BONUS.text(B.bonus[id] || B.other)}</small></span><span class="bbtns"><button class="buy" data-ftank="take:${i}"><span>Take out</span></button></span></div>`; }).join('');
+    const rows = T.map((id, i) => { const it = itemOf(id); return `<div class="brow">${pic(it)}<span class="rtext"><b>${esc(it.name)}</b><small>${BONUS.text(B.bonus[id] || B.other)}</small></span><span class="bbtns">${UI.buy('ftank', 'Take out', {value: `take:${i}`})}</span></div>`; }).join('');
     const can = T.length < n ? CFG.fishItems.filter(k => S.inv[k.id] > 0 && !T.includes(k.id)) : [];
     const add = can.length ? `<div class="stub">Put one in: ${can.map(k => `<button class="buy" data-ftank="put:${k.id}" title="${esc(k.name)}: ${esc(BONUS.text(B.bonus[k.id] || B.other))}">${pic(k)}</button>`).join(' ')}</div>` : '';
     return `<p class="rtitle">Aquarium ${T.length}/${n}</p><canvas class="fcanvas aquarium" id="aquarium"></canvas>${rows}${add}<div class="stub">Each kind in the tank adds its bonus for as long as it lives there (one kind each). Taking one out puts it back in your inventory.</div>`;
@@ -10654,7 +10667,7 @@ Object.assign(POND, {
     const pic = it => `<img alt="" src="${it.icon}"${iconSize(it)}>`;
     return `<p class="rtitle">Bait bench</p>${this.P().baitBench.map(r => { const it = itemOf(r.item), b = CFG.bait.find(x => x.item === r.item), ok = Object.entries(r.inputs).every(([id, n]) => (S.inv[id] || 0) >= n);
       const need = Object.entries(r.inputs).map(([id, n]) => `${n} ${itemOf(id)?.name || id} (${fmt(S.inv[id] || 0)})`).join(', ');
-      return `<div class="brow${ok ? '' : ' eqoff'}">${pic(it)}<span class="rtext"><b>${r.n} ${esc(it.name)}</b><small>${esc(b?.says || '')} · from ${esc(need)}</small></span><span class="bbtns"><button class="buy" data-fbench="${r.item}"${ok ? '' : ' disabled'}><span>Make</span></button></span></div>`; }).join('')}`;
+      return `<div class="brow${ok ? '' : ' eqoff'}">${pic(it)}<span class="rtext"><b>${r.n} ${esc(it.name)}</b><small>${esc(b?.says || '')} · from ${esc(need)}</small></span><span class="bbtns">${UI.buy('fbench', 'Make', {value: `${r.item}`, off: !(ok)})}</span></div>`; }).join('')}`;
   },
   benchMake(item){
     const r = this.P().baitBench.find(x => x.item === item); if(!r || !Object.entries(r.inputs).every(([id, n]) => (S.inv[id] || 0) >= n)) return;
@@ -10947,8 +10960,8 @@ const FWORLD = {
     this.lmOpen = lm;
     SLOTPOP.custom({getBoundingClientRect: () => rect, contains: t => t === FOREST.canvas, closest: () => null, isConnected: true}, K.name, `<div class="popin fwinfo">
       <p class="placenote">${esc(K.desc)}</p>
-      ${done ? (this.data().tools.shovel ? (this.dug(lm) ? '<p class="placenote">Visited · dug up</p>' : `<button class="buy wide" data-flmsend="dig"${going || !FOREST.workers.some(w => w.placed) ? ' disabled' : ''}><span>${going ? 'On the way' : 'Dig here (shovel)'}</span></button>`) : '<p class="placenote">Visited</p>')
-        : `<button class="buy wide" data-flmsend="1"${going || !FOREST.workers.some(w => w.placed) ? ' disabled' : ''}><span>${going ? 'On the way' : 'Send a Worker'}</span></button>`}</div>`);
+      ${done ? (this.data().tools.shovel ? (this.dug(lm) ? '<p class="placenote">Visited · dug up</p>' : `${UI.buy('flmsend', `${going ? 'On the way' : 'Dig here (shovel)'}`, {value: 'dig', off: going || !FOREST.workers.some(w => w.placed), wide: true})}`) : '<p class="placenote">Visited</p>')
+        : `${UI.buy('flmsend', `${going ? 'On the way' : 'Send a Worker'}`, {value: '1', off: going || !FOREST.workers.some(w => w.placed), wide: true})}`}</div>`);
   },
   dug(lm){ return (this.data().claimed.dug || []).includes(lm.key); },
   send(dig){
@@ -10989,7 +11002,7 @@ const FWORLD = {
     const cost = c => Object.entries(c).map(([id, n]) => id === 'gold' ? `${money(n)} gold` : `${n} ${esc(itemOf(id)?.name || id)}`).join(', ');
     const can = c => Object.entries(c).every(([id, n]) => (id === 'gold' ? S.gold : S.inv[id] || 0) >= n);
     SLOTPOP.custom(anchor, 'Camp', `<div class="poplist popin">${L.map((l, k) => `<div class="poprow${k < lv ? ' on' : ''}"><span class="rtext"><b>${esc(l.name)}</b><small>${esc(l.desc)}</small>${k === lv ? `<small>${cost(l.cost)}</small>` : ''}</span>
-      ${k === lv ? `<button class="buy" data-fcampbuy="${k}"${can(l.cost) ? '' : ' disabled'}><span>Build</span></button>` : k < lv ? '<small>Built</small>' : ''}</div>`).join('')}
+      ${k === lv ? `${UI.buy('fcampbuy', 'Build', {value: `${k}`, off: !(can(l.cost))})}` : k < lv ? '<small>Built</small>' : ''}</div>`).join('')}
       <p class="placenote">Friends: ${this.data().friends.length ? this.data().friends.map(f => f.kind).join(', ') : 'none yet (feed the animals)'}</p>
       <p class="placenote">From the Dungeon (best floor ${S.dungeon?.best || 0}): chopping +${Math.round(this.dungeonBonus() * 100)}%${lv >= 2 ? '. The campfire cooks the party a hot meal after each Dungeon boss.' : ''}</p></div>`);
   },
@@ -11119,19 +11132,19 @@ const FWORLD = {
     const has = o => Object.entries(o).every(([id, n]) => (S.inv[id] || 0) >= n);
     const costOk = o => Object.entries(o).every(([id, n]) => (id === 'gold' ? S.gold : S.inv[id] || 0) >= n), costTxt = o => Object.entries(o).map(([id, n]) => id === 'gold' ? `${money(n)} gold` : `${n} ${name(id)}`).join(', ');
     const T = this.C().tools, tools = Object.entries(T).filter(([id]) => !this.data().tools[id]).map(([id, t]) =>
-      `<div class="poprow"><span class="rtext"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small><small>for ${costTxt(t.cost)}</small></span><button class="buy" data-fvtool="${id}"${costOk(t.cost) ? '' : ' disabled'}><span>Buy</span></button></div>`).join('');
+      `<div class="poprow"><span class="rtext"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small><small>for ${costTxt(t.cost)}</small></span>${UI.buy('fvtool', 'Buy', {value: `${id}`, off: !(costOk(t.cost))})}</div>`).join('');
     if(v.kind === 'trader') return SLOTPOP.custom(this.anchorAt(rect), 'Trader', `<div class="poplist popin">${tools}${this.C().visitors.trades.map((tr, k) =>
-      `<div class="poprow"><span class="rtext"><b>${list(tr.get)}</b><small>for ${list(tr.give)}</small></span><button class="buy" data-fvtrade="${k}"${has(tr.give) ? '' : ' disabled'}><span>Swap</span></button></div>`).join('')}</div>`);
+      `<div class="poprow"><span class="rtext"><b>${list(tr.get)}</b><small>for ${list(tr.give)}</small></span>${UI.buy('fvtrade', 'Swap', {value: `${k}`, off: !(has(tr.give))})}</div>`).join('')}</div>`);
     if(v.kind === 'quester'){
       const D = this.data(), Q = this.C().quests;
-      if(v.back) return SLOTPOP.custom(this.anchorAt(rect), 'Quest giver', `<div class="popin fwinfo"><p class="placenote">"Thank you! As promised:" ${list(D.quest?.get || {})}</p><button class="buy wide" data-fvquest="claim"><span>Collect</span></button></div>`);
+      if(v.back) return SLOTPOP.custom(this.anchorAt(rect), 'Quest giver', `<div class="popin fwinfo"><p class="placenote">"Thank you! As promised:" ${list(D.quest?.get || {})}</p>${UI.buy('fvquest', 'Collect', {value: 'claim', wide: true})}</div>`);
       v.q ??= randomInt(Q.length); const q = Q[v.q];
       return SLOTPOP.custom(this.anchorAt(rect), 'Quest', `<div class="popin fwinfo"><p class="placenote">"Could you spare ${list(q.give)}? I'll be back in ${q.hours} hours with ${list(q.get)}."</p>
-        <button class="buy wide" data-fvquest="give"${has(q.give) ? '' : ' disabled'}><span>Hand it over</span></button></div>`);
+        ${UI.buy('fvquest', 'Hand it over', {value: 'give', off: !(has(q.give)), wide: true})}</div>`);
     }
     const going = v.state !== 'wait' || v.guide;
     SLOTPOP.custom(this.anchorAt(rect), 'Lost traveller', `<div class="popin fwinfo"><p class="placenote">They're lost. A Worker can take them ${this.camp ? 'to the camp' : 'a little way on'}, for a reward.</p>
-      <button class="buy wide" data-fvguide="1"${going || !FOREST.workers.some(w => w.placed) ? ' disabled' : ''}><span>${going ? 'On the way' : 'Guide them'}</span></button></div>`);
+      ${UI.buy('fvguide', `${going ? 'On the way' : 'Guide them'}`, {value: '1', off: going || !FOREST.workers.some(w => w.placed), wide: true})}</div>`);
   },
   trade(k){
     const v = this.visitorOpen, tr = this.C().visitors.trades[k]; if(!v || v.kind !== 'trader' || !tr) return;
@@ -11187,7 +11200,7 @@ const FWORLD = {
     const F = this.C().friends, food = F.food[a.kind], full = this.data().friends.length >= F.max, name = {rabbit: 'Rabbit', bird: 'Bird', deer: 'Deer'}[a.kind];
     this.animalOpen = a; a.calm = 6;
     SLOTPOP.custom(this.anchorAt(rect), name, `<div class="popin fwinfo"><p class="placenote">${full ? `You have ${F.max} animal friends already.` : `Feed it ${F.feeds} times to make a friend (fed ${a.fed}/${F.feeds}).`}</p>
-      <button class="buy wide" data-ffeed="1"${!full && (S.inv[food] || 0) > 0 ? '' : ' disabled'}><span>Feed: 1 ${esc(itemOf(food)?.name || food)}</span></button></div>`);
+      ${UI.buy('ffeed', `Feed: 1 ${esc(itemOf(food)?.name || food)}`, {value: '1', off: !(!full && (S.inv[food] || 0) > 0), wide: true})}</div>`);
   },
   feed(){
     const a = this.animalOpen, F = this.C().friends, food = a && F.food[a.kind], D = this.data();
@@ -11695,7 +11708,7 @@ const EQUIP = {
       <div class="eqgrid" style="background-image:url(${SPRITES.equipSlots})">${slots}</div>
       <p class="eqstats"><span class="stats">${totals || '&nbsp;'}</span></p>
       ${page === 'workers' ? `<p class="eqnote">${EXPED.icon(this.wi)} ${esc(EXPED.label(this.wi))}</p>` : ''}
-      <div class="nestbtns">${page === 'workers' ? '<button class="buy" data-eqworkers><span>Change worker</span></button>' : ''}<button class="buy" data-eqbest><span>Equip best</span></button></div>
+      <div class="nestbtns">${page === 'workers' ? UI.buy('eqworkers', 'Change worker') : ''}${UI.buy('eqbest', 'Equip best')}</div>
     </div>`;
   },
   setTab(page){ this.tab = page; this.fill(); },
@@ -11720,7 +11733,7 @@ const EQUIP = {
     SLOTPOP.custom(anchor, 'Workers', `<div class="wscroll">${EXPED.byBuffs('mine', n).map(i => {
       const weapon = this.worn(i, 'hand');
       return `<button class="wcard${i === this.wi ? ' on' : ''}${EXPED.rarityClass(i)}" data-wpick="${i}">${EXPED.icon(i)}<span>${esc(EXPED.name('mine', i))}</span>${weapon ? `<img alt="" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
-    }).join('')}</div><div class="wstats" id="wstats"></div><button class="buy wide" data-wconfirm><span>Confirm</span></button>`);
+    }).join('')}</div><div class="wstats" id="wstats"></div>${UI.buy('wconfirm', 'Confirm', {wide: true})}`);
     this.showWorker(this.wi);
     SLOTPOP.el.querySelector('.wcard.on')?.scrollIntoView({inline: 'center', block: 'nearest'});
   },
@@ -11747,7 +11760,7 @@ const EQUIP = {
       </div>`;
     }).join('');
     screenBody().innerHTML = `<div class="equip">
-      <div class="invfor"><span>${page === 'miner' ? 'Miner' : 'Workers'}: Combat Lv ${level}</span><button class="buy" data-eqback><span>Back</span></button></div>
+      <div class="invfor"><span>${page === 'miner' ? 'Miner' : 'Workers'}: Combat Lv ${level}</span>${UI.buy('eqback', 'Back')}</div>
       <div class="eqtiers">${rows}</div>
     </div>`;
   },
@@ -11784,7 +11797,7 @@ const EQUIP = {
     const have = fits.filter(it => S.inv[it.id] > 0)
       .sort((a, b) => (this.canWear(page, b) - this.canWear(page, a)) || a.value - b.value);   // (what they can wear first)
     const header = `<div class="invfor"><span>${esc(slot.name)}: ${page === 'miner' ? 'Miner' : esc(EXPED.name('mine', this.wi))}</span>
-      ${now ? '<button class="buy" data-equip="none"><span>Remove</span></button>' : ''}<button class="buy" data-invcancel><span>Cancel</span></button></div>`;
+      ${now ? UI.buy('equip', 'Remove', {value: 'none'}) : ''}${UI.buy('invcancel', 'Cancel')}</div>`;
     if(!have.length){
       INVUI.pick = null;
       list.innerHTML = header + `<div class="empty">${fits.length ? 'You have nothing for this slot. Make it at the Anvil.' : 'Nothing fits this slot yet.'}</div>`;
@@ -11801,7 +11814,7 @@ const EQUIP = {
         ${open ? `<div class="recipe">
           <img alt="" src="${it.icon}"${iconSize(it)}>
           <div class="rtext"><b>${this.statsHtml(it)}</b><small>${locked ? `Needs Combat level ${this.needs(it)}` : (on ? 'Equipped' : 'Not equipped') + reach}</small></div>
-          <button class="buy" data-equip="${it.id}"${on || locked ? ' disabled' : ''}><span>${locked ? 'Locked' : on ? 'Equipped' : 'Equip'}</span><small></small></button>
+          ${UI.buy('equip', `${locked ? 'Locked' : on ? 'Equipped' : 'Equip'}`, {value: `${it.id}`, off: on || locked, note: ''})}
         </div>` : ''}
       </div>`;
     }).join('')}</div>`;
@@ -11972,10 +11985,10 @@ const AXES = {
     const pic = t => t ? `<img alt="" src="${t.icon}"${iconSize(t)}>` : '<span class="noimg"></span>';
     const rows = [...Array(owned('woodWorker')).keys()].map(i => { const t = EXPED.forestAxe(i);
       return `<div class="brow">${EXPED.icon(i, 'forest')}<span class="rtext"><b>${esc(EXPED.name('forest', i))}</b><small>${t ? `${pic(t)} ${esc(t.name)} (${t.chop}×) · ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</small></span>
-        <span class="bbtns"><button class="buy" data-axepick="${i}"><span>Change</span></button></span></div>`; }).join('');
+        <span class="bbtns">${UI.buy('axepick', 'Change', {value: `${i}`})}</span></div>`; }).join('');
     screenBody().innerHTML = `<div class="furnace axeswin">${rows || '<div class="stub">No Workers in the forest yet: move some there in the Crew window.</div>'}
       ${AXE.list().some(t => S.inv[t.id] > 0) ? '' : '<div class="stub">Make axes at the Anvil.</div>'}
-      <button class="buy wide" data-axebest><span>Equip best</span></button></div>`;
+      ${UI.buy('axebest', 'Equip best', {wide: true})}</div>`;
   },
   best(){
     const ok = AXE.list().filter(t => AXE.ok(t) && S.inv[t.id] > 0).sort((a, b) => b.chop - a.chop), left = Object.fromEntries(ok.map(t => [t.id, S.inv[t.id]]));
@@ -12258,7 +12271,7 @@ const BENCH = {
     const rows = EXPED.byBuffs('bench', n).map(i => { const r = EXPED.rec(i, 'bench');
       return `<div class="brow${EXPED.rarityClass(i, 'bench')}"><button class="bwho" data-cwdetail="${r.id}">${EXPED.icon(i, 'bench')}</button><span class="rtext"><b>${esc(EXPED.name('bench', i))}</b>
         <small>${r.perks ? esc(r.perks.rarity) : 'Plain'}${r.role ? ' · ' + esc(CFG.combat.roles[r.role]?.name || '') : ''}${r.up ? ' · Lv ' + r.up : ''}</small></span>
-        <span class="bbtns"><button class="buy" data-bout="${i}:mine"><span>Mine</span></button>${forest ? `<button class="buy" data-bout="${i}:forest"><span>Forest</span></button>` : ''}
+        <span class="bbtns">${UI.buy('bout', 'Mine', {value: `${i}:mine`})}${forest ? `${UI.buy('bout', 'Forest', {value: `${i}:forest`})}` : ''}
         <button class="buy fire" data-bretire="${i}"><span>${this.armed === i ? 'Sure?' : 'Retire'}</span></button></span></div>`; }).join('');
     setHTML(box, `<p class="sockinfo wcap"><b>Bench</b> ${WORKER()} ${n}/${this.max()}</p>${rows || '<div class="stub">Nobody on the bench. Use the Bench button in a worker\'s window.</div>'}`);
   },
@@ -12436,8 +12449,8 @@ Object.assign(BASE, {
     return `<div class="bpart now"><b>${esc(part.name)}</b><small>${esc(BONUS.text(part.bonus))}</small><small>Needs ${this.levelsText(part)}</small>
       ${delivered ? `<div class="bbuild"><div class="cbar"><i id="baseBar"></i></div><small id="baseTime"></small>
         <div class="bteam">${team.map(b => EXPED.icon(b.i, b.area)).join('') || '<small>No builders yet</small>'}</div>
-        <button class="buy" data-basebuilders><span>Builders ${team.length}/${CFG.base.maxBuilders}</span></button><small>Wages: ${money(this.wagesPerHour())}${GOLD()} an hour</small></div>`
-      : `<div class="bneeds">${needs}</div><button class="buy wide" data-basedeliver${ready ? '' : ' disabled'}><span>${ready ? 'Deliver' : 'Locked'}</span></button>`}</div>`;
+        ${UI.buy('basebuilders', `Builders ${team.length}/${CFG.base.maxBuilders}`)}<small>Wages: ${money(this.wagesPerHour())}${GOLD()} an hour</small></div>`
+      : `<div class="bneeds">${needs}</div>${UI.buy('basedeliver', `${ready ? 'Deliver' : 'Locked'}`, {off: !(ready), wide: true})}`}</div>`;
   },
   live(){
     const part = this.current(), bar = $('baseBar'); if(!part || !bar) return;
@@ -13132,13 +13145,13 @@ function makeCrafter(o){
         <div class="recipe">
           <img alt="" src="${rec.icon}"${iconSize(rec)}>
           <div class="rtext"><b>${esc(rec.name)}</b><small>${clock(this.ms(rec) / 1000)}</small></div>
-          <button class="buy" data-craft="${o.station}:${rec.id}"><span>${esc(o.verb)}</span><small></small></button>
+          ${UI.buy('craft', `${esc(o.verb)}`, {value: `${o.station}:${rec.id}`, note: ''})}
         </div>` : '';
       const tabs = o.station === 'anvil' && SOCKET.open() ? SOCKET.tabs() : '';   // (the Anvil: Forge / Socket)
       if(tabs && SOCKET.tab === 'socket') return `<div class="furnace">${tabs}${SOCKET.html()}</div>`;
       return `<div class="furnace">${tabs}<div class="skillline" id="${o.station}-skill">${SKILLS.html(o.skill)}</div>
         ${fire}<div class="cslots">${slots}</div>${this.operatorHtml()}
-        ${picked}<button class="buy wide" data-recipes="${o.station}"><span>Recipes</span></button></div>`;
+        ${picked}${UI.buy('recipes', 'Recipes', {value: `${o.station}`, wide: true})}</div>`;
     },
 
     // The button under the middle slot: who runs it (their picture, name and what they add), or a call for one.
@@ -13224,7 +13237,7 @@ const SLOTPOP = {
     if(rec){
       this.el.innerHTML = `<div class="mwin-title"><span>${esc(rec.name)}</span></div>
         <div class="recipe"><img alt="" src="${rec.icon}"${iconSize(rec)}><div class="rtext"><div class="sbar"><i id="popbar"></i></div><small id="poptime"></small></div></div>
-        <button class="buy wide" data-poprepeat="${this.station}:${this.slot}"><span>Repeat: ${job.repeat ? 'on' : 'off'}</span></button>
+        ${UI.buy('poprepeat', `Repeat: ${job.repeat ? 'on' : 'off'}`, {value: `${this.station}:${this.slot}`, wide: true})}
         <label class="popmore">Make more <input id="popmore" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="0" value="${job.more > 0 ? job.more : ''}"></label>`;   // (phones: the number keypad)
     } else {
       const list = [...crafter.recipes()].sort((a, b) => (crafter.canMake(b) > 0) - (crafter.canMake(a) > 0));
@@ -13597,7 +13610,7 @@ const SOCKET = {
         <button class="cslot" data-sockpick="weapon" aria-label="Weapon" style="background-image:url(${SPRITES.equipButton})">${pic(w)}</button>
       </div>
       <p class="sockinfo">${this.result ? this.result : w ? esc(w.name) + (g ? ' + ' + esc(g.name) : ' · pick a gem') : 'Pick a weapon and a gem'}</p>
-      <button class="buy wide" data-sockconfirm${w && g ? '' : ' disabled'}><span>Confirm</span></button>`;
+      ${UI.buy('sockconfirm', 'Confirm', {off: !(w && g), wide: true})}`;
   },
   redraw(){ if(SCREEN.current === 'anvil'){ screenBody().innerHTML = CRAFTERS.anvil.html(); CRAFTERS.anvil.render(); } },
   // A slot tapped: a little window under it with what you have of that kind.
@@ -13792,7 +13805,7 @@ const EXPED = {
       return `<button class="poprow exprow${P.picked.includes(i) ? ' on' : ''}" data-expworker="${i}">${this.icon(i, area)}<span class="rtext"><b>${esc(area === 'mine' ? this.label(i) : this.name(area, i))}</b>${p.danger ? `<small class="danger">${this.pct(WTRAITS.as('exped', Math.max(1, P.picked.length + (P.picked.includes(i) ? 0 : 1)), () => this.risk(area, i, p)))} risk</small>` : ''}</span>
         ${weapon ? `<img alt="${esc(weapon.name)}" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
     }).join('') || '<div class="stub">Everyone is away.</div>'}</div>${p.danger ? '<p class="sockinfo danger">Workers lost here never come back. Attack and defence lower the risk.</p>' : ''}
-      <button class="buy wide" data-expsend${P.picked.length ? '' : ' disabled'}><span>Send ${P.picked.length}/${CFG.expeditions.maxWorkers}</span></button>`);
+      ${UI.buy('expsend', `Send ${P.picked.length}/${CFG.expeditions.maxWorkers}`, {off: !(P.picked.length), wide: true})}`);
   },
   toggleWorker(i){
     const P = this.pending; if(!P) return;
@@ -14308,7 +14321,7 @@ const ORDERS = {
     const row = (item, n, extra = '') => `<div class="poprow"><img alt="" src="${item.icon}"${iconSize(item)}><span class="rtext"><b>${n}× ${esc(item.name)}</b>${extra}</span></div>`;
     SLOTPOP.custom(anchor, 'Order', `<div class="poplist popin"><p class="sockinfo">Wanted</p>${row(it, fmt(o.n), `<small>You have ${fmt(have)}</small>`)}
       <p class="sockinfo">Rewards</p>${o.rewards.map(r => row(itemOf(r.id), r.n)).join('')}</div>
-      <button class="buy wide" data-orderdo="${k}"${have >= o.n ? '' : ' disabled'}><span>Deliver</span></button>`);
+      ${UI.buy('orderdo', 'Deliver', {value: `${k}`, off: !(have >= o.n), wide: true})}`);
   },
   deliver(k){
     const st = this.state(), o = st.slots[k];
@@ -14528,7 +14541,7 @@ const GOALS = {
       return `<div class="goalrow${done ? ' done' : ''}"><b>${esc(g.text)}</b>
         <span class="goalprog"><span class="xpbar"><i style="width:${n / g.target * 100}%"></i></span><small>${fmt(n)}/${fmt(g.target)}</small></span>
         ${this.rewardHtml(g.reward)}
-        <button class="buy" data-goalclaim="${i}"${done ? '' : ' disabled'}><span>${done ? 'Claim' : 'Not yet'}</span></button></div>`; }).join('')}</div>`;
+        ${UI.buy('goalclaim', `${done ? 'Claim' : 'Not yet'}`, {value: `${i}`, off: !(done)})}</div>`; }).join('')}</div>`;
   },
   key(){ return this.list().map(g => g.text + ':' + Math.min(g.target, this.have(g))).join('|'); },
   // (on every refresh) The goal window at the lower left: the first goal and how far along it is, or "Goal done!".
@@ -14742,8 +14755,8 @@ const RANCH = {
         <div class="herd">${herd}</div>
         <p class="sockinfo">${itemPic(A.product)} every ${clock(A.every)} each · eats 1 crop${P.n ? ` · next ${clock(next)}` : ''}</p>
         <div class="phrow"><span>${itemPic(A.product, P.stock)} ready</span>
-          <button class="buy" data-ranchcollect="${A.id}"${P.stock ? '' : ' disabled'}><span>Collect</span></button>
-          <button class="buy" data-ranchbuy="${A.id}"${P.n >= A.max || S.gold < price ? ' disabled' : ''}><span>${P.n >= A.max ? 'Full' : money(price) + GOLD()}</span><small>${P.n >= A.max ? '' : esc(A.one.toLowerCase())}</small></button></div></div>`; }).join('');
+          ${UI.buy('ranchcollect', 'Collect', {value: `${A.id}`, off: !(P.stock)})}
+          ${UI.buy('ranchbuy', `${P.n >= A.max ? 'Full' : money(price) + GOLD()}`, {value: `${A.id}`, off: P.n >= A.max || S.gold < price, note: `${P.n >= A.max ? '' : esc(A.one.toLowerCase())}`})}</div></div>`; }).join('');
     setHTML($('ranchBody'), `<p class="placenote">Crops to feed them: <b>${fmt(this.cropCount())}</b>${this.cropCount() ? '' : ' (grow some on the Farm)'}</p>${pens}`);
   },
 };
@@ -15210,7 +15223,7 @@ const BOUNTIES = {
       const have = Math.max(0, this.have(b)), ready = have >= b.n;
       return `<div class="offer bounty${b.done ? ' done' : ''}"><span class="btext">${esc(b.text)}<small>${b.done ? 'Done' : `${fmt(have)}/${fmt(b.n)}`}</small></span>
         <span class="oside">${this.rewardHtml(b.get)}</span>
-        <button class="buy" data-bounty="${k}"${ready && !b.done ? '' : ' disabled'}><span>${b.done ? 'Done' : 'Claim'}</span></button></div>`; }).join('')}`;
+        ${UI.buy('bounty', `${b.done ? 'Done' : 'Claim'}`, {value: `${k}`, off: !(ready && !b.done)})}</div>`; }).join('')}`;
   },
 };
 
@@ -15250,7 +15263,7 @@ const CREWWIN = {
       return `<p class="sockinfo wcap"><b>${this.jobName(job)}</b> ${WORKER()} ${n}/${this.cap(job)}${step ? ` <small>(Mining Lv ${step[0]}: ${step[1]})</small>` : ''}</p>
         ${n ? `<div class="wscroll wgrid">${cards}</div>` : '<div class="stub">Nobody here yet.</div>'}`;
     }).join('');
-    const tools = CREW.count('mine') ? `<div class="wbtns crewtools"><button class="buy" data-healall><span>Heal all</span></button><button class="buy" data-bestgear><span>Best gear</span></button></div>` : '';
+    const tools = CREW.count('mine') ? `<div class="wbtns crewtools">${UI.buy('healall', 'Heal all')}${UI.buy('bestgear', 'Best gear')}</div>` : '';
     screenBody().innerHTML = `<div class="furnace">${EXPED.switchHtml()}<div class="skillline">${SKILLS.html('workerCombat')}</div>${tabs}${tools}${sections}
       <button class="buy wbenchbtn" data-benchopen><span>Bench screen</span><small>${CREW.count('bench')}/${BENCH.max()}</small></button></div>`;
   },
@@ -15287,7 +15300,7 @@ const CREWWIN = {
     } else if(job === 'forest'){
       const axe = EXPED.forestAxe(i);
       extra = `${STAMINA.html(i)}<p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}> ${esc(axe.name)}: ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</p>
-        <div class="nestbtns"><button class="buy" data-faxelist="${i}"><span>Change axe</span></button><button class="buy" data-fview="${id}"><span>View</span></button></div>`;
+        <div class="nestbtns">${UI.buy('faxelist', 'Change axe', {value: `${i}`})}${UI.buy('fview', 'View', {value: `${id}`})}</div>`;
     }
     const where = HEALTH.injured(job, i) ? bandagePic() + ' ' + esc(doing) : esc(this.jobName(job)) + (doing ? ': ' + esc(doing) : '');
     const moves = this.jobs().filter(j => j !== job).map(j => { const full = this.room(j) <= 0;
@@ -15298,7 +15311,7 @@ const CREWWIN = {
         <span class="stats col">${st || 'No buffs yet'}</span></div></div>${WTRAITS.html(w)}${ROLES.html(w)}</div>
       <p class="sockinfo cwlabel">${busy ? 'Busy: can\'t move now' : 'Move to'}</p><div class="wbtns">${moves}</div>
       <div class="wbtns">
-        <button class="buy" data-cwup="${id}"${maxed || S.gold < cost ? ' disabled' : ''}><span>${maxed ? 'Max' : money(cost) + GOLD()}</span><small>${maxed ? '' : 'upgrade'}</small></button>
+        ${UI.buy('cwup', `${maxed ? 'Max' : money(cost) + GOLD()}`, {value: `${id}`, off: maxed || S.gold < cost, note: `${maxed ? '' : 'upgrade'}`})}
         <button class="buy fire" data-cwretire="${id}"${busy ? ' disabled' : ''}><span>${this.armed === id ? 'Sure?' : 'Retire'}</span></button>
       </div>`);
   },
@@ -15680,7 +15693,7 @@ const ASC = {
     const perk = p => { const lv = this.level(p.id), max = lv >= p.max, cost = this.cost(p), open = this.open_(p), need = p.needs && C.perks.find(x => x.id === p.needs[0]);
       return `<div class="brow aperk${open ? '' : ' locked'}${p.unlock ? ' unlock' : ''}${p.needs ? ' deep' : ''}"><span class="rtext"><b>${esc(p.name)}${p.unlock ? '' : ` ${lv}/${p.max}`}</b>
         <small>${esc(this.perkText(p))}${p.unlock ? '' : ' per level'}</small>${open ? '' : `<small>Needs ${esc(need.name)} ${p.needs[1]}</small>`}</span>
-        <button class="buy" data-ascperk="${p.id}"${max || !open || A.points < cost ? ' disabled' : ''}><span>${max ? (p.unlock ? 'Yours' : 'Max') : cost + ' pts'}</span></button></div>`; };
+        ${UI.buy('ascperk', `${max ? (p.unlock ? 'Yours' : 'Max') : cost + ' pts'}`, {value: `${p.id}`, off: max || !open || A.points < cost})}</div>`; };
     const tree = C.branches.map(b => `<p class="sockinfo wcap abranch"><b>${esc(b.name)}</b></p>${C.perks.filter(p => p.branch === b.id).map(perk).join('')}`).join('');
     const tw = this.twist(), next = this.twistFor(A.count + 1);
     const twist = tw || next ? `<p class="sockinfo"><small>${tw ? `<b>This run's twist:</b> ${esc(tw.name)} (${esc(tw.desc)})` : ''}${tw && next ? '<br>' : ''}${next ? `<b>Next run's twist:</b> ${esc(next.name)} (${esc(next.desc)})` : ''}</small></p>`
@@ -16933,7 +16946,7 @@ const DUNGEON = {
         <p class="sockinfo">Curses${bonus ? ` <b>loot +${Math.round(bonus * 100)}%</b>` : ''}</p><div class="dcurses">${curses}</div>
         <button class="dcurse dbarr${D.barricade ? ' on' : ''}" data-dgbarr="1" data-info="dgbarr"${this.canBarricade() || D.barricade ? '' : ' disabled'}>Barricade (${B.logs} logs)</button>
         <button class="dnext" data-dgmiles="1">${next ? `Next: floor ${next.floor} · ${esc(next.name)}` : 'Every milestone reached'}</button>
-        <div class="ddoors"><button class="buy" data-dungeon="enter"${HEALTH.now('miner') > 0 ? '' : ' disabled'}><span>Enter</span></button>
+        <div class="ddoors">${UI.buy('dungeon', 'Enter', {value: 'enter', off: !(HEALTH.now('miner') > 0)})}
         <button class="buy" data-dungeon="daily" data-info="dgdaily"${HEALTH.now('miner') > 0 && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
       return;
     }
@@ -16948,7 +16961,7 @@ const DUNGEON = {
     if((R.phase === 'cleared' || R.phase === 'event') && !this.hidDoors){
       if(R.room === 'shrine' && R.offer){ const b = this.blessing(R.offer);
         between += `<p class="sockinfo">Blessing: <b>${esc(b.name)}</b> (${esc(b.desc)}) for ${money(Math.floor(R.bag.gold * C.rooms.shrine.cost))} gold</p>
-          <div class="nestbtns"><button class="buy" data-dgbless="yes"><span>Accept</span></button><button class="buy" data-dgbless="no"><span>No</span></button></div>`; }
+          <div class="nestbtns">${UI.buy('dgbless', 'Accept', {value: 'yes'})}${UI.buy('dgbless', 'No', {value: 'no'})}</div>`; }
       if(R.room === 'merchant'){
         const offers = Object.keys(C.merchant.food).map(id => ['food', id, itemOf(id)?.name || id, itemPic(id, 1)]);
         if(R.offer){ const c = this.charm(R.offer); offers.push(['charm', R.offer, c.name, `<span class="tpic"><img alt="" src="${c.icon}"${iconSize(c, true)}></span>`]); }
@@ -16957,7 +16970,7 @@ const DUNGEON = {
       }
       if(R.secret === 'closed') between += `<button class="buy wide dsecret" data-dgsecret="1" data-info="dgsecret"><span>Break the cracked wall</span></button>`;
       between += `<div class="ddoors">${(R.doors || []).map(id => `<button class="buy ddoor${id === 'boss' ? ' bossdoor' : ''}" data-dgdoor="${id}" data-info="dgroom:${id}"><span>${esc(C.rooms[id].name)}</span></button>`).join('')}</div>
-        <button class="buy wide" data-dungeon="leave"><span>Leave</span></button>`;
+        ${UI.buy('dungeon', 'Leave', {value: 'leave', wide: true})}`;
     }
     const sp = D.speed || 0;
     // The room, with on it: Map and speed (top corners), the floor (top), what's happening (bottom left), the
@@ -16970,7 +16983,7 @@ const DUNGEON = {
           <button class="dbag" data-dgbag="1" data-info="dgbag" aria-label="Loot"><img alt="" src="${SPRITES.chestClosed}"></button></div>
       </div>
       ${foods ? `<div class="dfoods">${foods}</div>` : ''}
-      ${R.phase === 'lost' ? '<button class="buy wide" data-dungeon="out"><span>Back out</span></button>' : between}</div>`);
+      ${R.phase === 'lost' ? UI.buy('dungeon', 'Back out', {value: 'out', wide: true}) : between}</div>`);
   },
   // The chest on the room: what's in the bag so far (and this run's blessings), in a little window.
   openBag(anchor){
@@ -17003,7 +17016,7 @@ const DUNGEON = {
         <div class="dloot">${H.chests[i].map(x => `<span class="dl">${lootPic(x)}</span>`).join('')}</div></div>`;
     put(`<div class="furnace dungeonwin"><p class="sockinfo wcap"><b>Back from floor ${H.floor}</b></p>
       <div class="dhome" style="height:calc(${62 + Math.max(...H.chests.map(c => c.length), 1) * 15}*var(--sp))">${H.people.map(person).join('')}</div>
-      <button class="buy wide" data-dungeon="done"><span>Done</span></button></div>`);
+      ${UI.buy('dungeon', 'Done', {value: 'done', wide: true})}</div>`);
     const box = screenBody().querySelector('.dhome');
     if(!box || box.dataset.on) return;
     box.dataset.on = 1;
@@ -17449,7 +17462,7 @@ const HUNT = {
   hud(){
     const el = $('huntHp'); if(!el) return;
     const hp = HEALTH.now('miner'), full = HEALTH.full('miner'), D = this.data();
-    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `<button class="buy" data-heal="miner"${HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span></button>` : ''}`;
+    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `${UI.buy('heal', 'Heal', {value: 'miner', off: !(HEALTH.hasFood())})}` : ''}`;
     if(el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
     const t = $('huntTraps'), tx = D.traps ? `${D.stock}` : '';
     if(t && t.textContent !== tx) t.textContent = tx;
@@ -17487,7 +17500,7 @@ const HUNT = {
   openTraps(anchor){
     const T = this.C().trap, D = this.data(), price = this.trapPrice(), next = D.traps ? Math.max(0, Math.ceil((D.trapClock + T.trapEvery * 1000 - Date.now()) / 1000)) : 0;
     SLOTPOP.custom(anchor, 'Traps', `<div class="popin fwinfo"><p class="placenote">${D.traps ? `${D.traps} trap${D.traps > 1 ? 's' : ''} by where you start: ${D.stock} catch${D.stock === 1 ? '' : 'es'} waiting${D.traps ? `, next in ${clock(next)}` : ''}. Walk over (tap one) to empty them.` : 'Traps catch something by themselves every few minutes, even while you\'re away.'}</p>
-      <button class="buy wide" data-buytrap${D.traps >= T.max || S.gold < price ? ' disabled' : ''}><span>${D.traps >= T.max ? 'Max' : money(price) + GOLD()}</span><small>${D.traps >= T.max ? '' : 'a trap'}</small></button></div>`);
+      ${UI.buy('buytrap', `${D.traps >= T.max ? 'Max' : money(price) + GOLD()}`, {off: D.traps >= T.max || S.gold < price, wide: true, note: `${D.traps >= T.max ? '' : 'a trap'}`})}</div>`);
   },
   buyTrap(){
     const T = this.C().trap, D = this.data(), price = this.trapPrice();
@@ -18096,7 +18109,7 @@ const RAID = {
     const idle = B ? '' : `<div class="rhorn"><p class="rtitle">Raid horn · Tier ${R.tier}</p>
         <span class="cbar"><i style="width:${R.horn / C.horn.need * 100}%"></i></span>
         <p>${this.full() ? 'The horn is full: call the raid boss!' : 'Fills from everything you do: mining, chopping, the Dungeon, hunting, bosses.'}</p>
-        <button class="buy wide" data-raid="summon"${this.full() ? '' : ' disabled'}><span>Summon</span><small>${this.full() ? esc(C.bosses[(R.tier - 1) % C.bosses.length]) : Math.floor(R.horn / C.horn.need * 100) + '%'}</small></button>${last}</div>`;
+        ${UI.buy('raid', 'Summon', {value: 'summon', off: !(this.full()), wide: true, note: `${this.full() ? esc(C.bosses[(R.tier - 1) % C.bosses.length]) : Math.floor(R.horn / C.horn.need * 100) + '%'}`})}${last}</div>`;
     screenBody().innerHTML = `<div class="furnace forestwin raidwin"><div class="fview rview">
       <div class="rtop" id="raidTop"></div>
       ${idle}
@@ -18743,7 +18756,7 @@ const QUARRY = {
       }).join(''); }).join('');
     const note = team.length ? `${team.length}/${C.max} Workers cutting stone. The cart holds ${fmt(D.cart)}/${fmt(this.cartCap())}.` : `Send up to ${C.max} Workers here: they cut stone into the cart by themselves, even while you're away (and help against the boss).`;
     SLOTPOP.custom(anchor, 'Quarry crew', `<div class="popin fwinfo"><p class="placenote">${note}</p>
-      <button class="buy wide" data-qcollect${D.cart ? '' : ' disabled'}><span>Collect ${fmt(D.cart)}</span></button></div><div class="poplist popin">${rows || '<div class="stub">No Workers yet.</div>'}</div>`);
+      ${UI.buy('qcollect', `Collect ${fmt(D.cart)}`, {off: !(D.cart), wide: true})}</div><div class="poplist popin">${rows || '<div class="stub">No Workers yet.</div>'}</div>`);
   },
   toggleCrew(area, i){
     const w = CREW.at(area, i); if(!w) return;
@@ -18783,7 +18796,7 @@ const QUARRY = {
   hud(){
     const el = $('qHp'); if(!el) return;
     const hp = HEALTH.now('miner'), full = HEALTH.full('miner'), D = this.data(), L = this.ledge(), bar = D.bar[L.id] || 0, B = this.boss;
-    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `<button class="buy" data-heal="miner"${HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span></button>` : ''}`;
+    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `${UI.buy('heal', 'Heal', {value: 'miner', off: !(HEALTH.hasFood())})}` : ''}`;
     if(el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
     const bh = B ? `<small>${esc(L.boss.name)}</small><span class="cbar qbosshp"><i style="width:${Math.max(0, B.hp / B.max * 100)}%"></i></span>`
       : bar >= 1 ? `<button class="buy qbossbtn" data-qboss="1"${this.hurt() ? ' disabled' : ''}><span>BOSS</span></button>`

@@ -5,6 +5,7 @@ import {BOSS} from './03-boss.js';
 import {MOVE, inShaft, layout, settle, snapPx, surfaceAt} from './04-movement.js';
 import {boughtCount, canPay, hitInterval, minerOf, pay, priceOf, renderInventory} from './06-upgrades-inventory-shop.js';
 import {WIN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {BIT, EQUIP} from './09-pond-tools-equipment.js';
 import {ITEMS, iconSize, itemOf, make} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
@@ -699,8 +700,8 @@ export const DRILLPOP = {
     const k = DRILLS.list.indexOf(d), r = DRILLS.riders()[k], bit = DRILLS.bitOf(k);
     const pic = bit ? `<img class="cardicon" alt="" src="${bit.icon}" style="width:calc(${bit.iconW || 11}*var(--sp));height:calc(${bit.iconH || 12}*var(--sp));left:calc(${17.5 - (bit.iconW || 11) / 2}*var(--sp));top:calc(${12 - (bit.iconH || 12) / 2}*var(--sp))">` : '';
     this.el = WIN.pop('drillpop', `<div class="mwin-title"><span>${r == null ? 'Drill (idle)' : esc(EXPED.label(r))}</span></div>
-      <div class="nestbtns col"><button class="buy" data-riderlist="${k}"><span>${r == null ? 'Add rider' : 'Swap rider'}</span></button>
-      ${r == null ? '' : `<button class="buy" data-rideroff="${k}"><span>Remove rider</span></button>`}</div>
+      <div class="nestbtns col">${UI.buy('riderlist', `${r == null ? 'Add rider' : 'Swap rider'}`, {value: `${k}`})}
+      ${r == null ? '' : `${UI.buy('rideroff', 'Remove rider', {value: `${k}`})}`}</div>
       <button class="rgroup on" data-bitpick="${k}"${S.shop.furnace ? '' : ' hidden'} aria-label="Drill bit"><div class="ico card blank">${pic}<i class="wearbar"${bit ? '' : ' hidden'}><b style="width:${bit ? DRILLS.bitLeft(k) / bit.lasts * 100 : 0}%"></b></i><span class="tablabel">Bit</span></div></button>`);
     const b = d.el.getBoundingClientRect(), w = this.el.offsetWidth, h = this.el.offsetHeight;   // (just above the Drill)
     this.el.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px';

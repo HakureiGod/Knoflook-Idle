@@ -7,6 +7,7 @@ import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {FULL, SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {POND} from './08c-pond.js';
 import {FWORLD, FW_PICS, fwArt} from './08d-forest-world.js';
@@ -94,7 +95,7 @@ export const HUNT = {
   hud(){
     const el = $('huntHp'); if(!el) return;
     const hp = HEALTH.now('miner'), full = HEALTH.full('miner'), D = this.data();
-    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `<button class="buy" data-heal="miner"${HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span></button>` : ''}`;
+    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `${UI.buy('heal', 'Heal', {value: 'miner', off: !(HEALTH.hasFood())})}` : ''}`;
     if(el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
     const t = $('huntTraps'), tx = D.traps ? `${D.stock}` : '';
     if(t && t.textContent !== tx) t.textContent = tx;
@@ -132,7 +133,7 @@ export const HUNT = {
   openTraps(anchor){
     const T = this.C().trap, D = this.data(), price = this.trapPrice(), next = D.traps ? Math.max(0, Math.ceil((D.trapClock + T.trapEvery * 1000 - Date.now()) / 1000)) : 0;
     SLOTPOP.custom(anchor, 'Traps', `<div class="popin fwinfo"><p class="placenote">${D.traps ? `${D.traps} trap${D.traps > 1 ? 's' : ''} by where you start: ${D.stock} catch${D.stock === 1 ? '' : 'es'} waiting${D.traps ? `, next in ${clock(next)}` : ''}. Walk over (tap one) to empty them.` : 'Traps catch something by themselves every few minutes, even while you\'re away.'}</p>
-      <button class="buy wide" data-buytrap${D.traps >= T.max || S.gold < price ? ' disabled' : ''}><span>${D.traps >= T.max ? 'Max' : money(price) + GOLD()}</span><small>${D.traps >= T.max ? '' : 'a trap'}</small></button></div>`);
+      ${UI.buy('buytrap', `${D.traps >= T.max ? 'Max' : money(price) + GOLD()}`, {off: D.traps >= T.max || S.gold < price, wide: true, note: `${D.traps >= T.max ? '' : 'a trap'}`})}</div>`);
   },
   buyTrap(){
     const T = this.C().trap, D = this.data(), price = this.trapPrice();

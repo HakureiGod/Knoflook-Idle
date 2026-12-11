@@ -37,6 +37,8 @@ APK builder exists in `android/`.
   a numbered save upgrade at the end of `SAVE_UPGRADES` (`00b-save-upgrades.js`): a save remembers the upgrades it has
   had (`S.saveVersion`) and `load()` runs the rest in order. Settings has a save code and a save file (Save file /
   Open file); both load through `load()`.
+- **Window kit** (`UI`, `07a-ui-kit.js`): shared pieces of window HTML. Buy-style buttons are
+  `UI.buy(action, label, {value, off, wide, note})` (gives `<button class="buy" data-action="value">`).
 - **Input:** one click dispatcher (`14-ui-loop.js`) maps `data-*` attributes on buttons to actions.
 - **Drops and bonuses:** where extra items (bombs, fish tickets) turn up is one table, `CFG.drops` (chests, slimes,
   Dungeon floors, traps, quarry rubble; read through `DROPS`). Lasting bonuses add up in `BONUS` from its `sources`

@@ -33,8 +33,11 @@ numbers in the settings, the plain-language comments.
    hunting grounds and the quarry (which were near copies) use all of it, so they now get night and weather too
    (how dark: `CFG.view3d.light`). The forest uses its weather. The lake (hills, water) and the Dungeon room (blocks)
    keep their own drawing, which does more than this.
-7. **Settings by area and a window kit.** `00-settings.js` is split into one settings file per area (`00a-…`), still
-   one `CFG`. Common window pieces (a title row, a list of rows with a picture, a buy button) become small helpers.
+7. **Settings by area and a window kit.** `00-settings.js` keeps the general settings; each area's are in
+   `00a-settings-<area>.js` (dungeon, fishing, forest, surface, workers, workshop), still one `CFG` (checked key by key
+   to be the same). Buy-style buttons come from `UI.buy(...)` (`07a-ui-kit.js`) instead of being written out each time.
+
+All seven steps are done (December 2026).
 
 ## Working alongside other branches
 

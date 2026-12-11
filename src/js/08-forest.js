@@ -5,6 +5,7 @@ import {M} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {renderInventory, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
 import {FULL, SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {AXEWEAR, FORAGE, REGION, STAMINA, YARD, forestHud} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
 import {FWORLD, FW_PICS} from './08d-forest-world.js';
@@ -796,7 +797,7 @@ export const FOREST = {
     };
     SLOTPOP.custom(anchor, EXPED.name('forest', i), `<div class="popin fwinfo">${STAMINA.html(i)}
       <p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}> ${esc(axe.name)}: ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</p>
-      <div class="nestbtns"><button class="buy" data-faxelist="${i}"><span>${axe ? 'Axe' : 'Equip axe'}</span></button><button class="buy" data-fview="${id}"${this.viewId === id ? ' disabled' : ''}><span>View</span></button></div></div>`);
+      <div class="nestbtns">${UI.buy('faxelist', `${axe ? 'Axe' : 'Equip axe'}`, {value: `${i}`})}${UI.buy('fview', 'View', {value: `${id}`, off: this.viewId === id})}</div></div>`);
   },
 
   // ---- Forest workers (the Worker upgrade in woodcutting) ----

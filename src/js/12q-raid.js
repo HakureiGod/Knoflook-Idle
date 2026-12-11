@@ -6,6 +6,7 @@ import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
 import {renderInventory, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
 import {FULL, SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {POND} from './08c-pond.js';
 import {fwArt} from './08d-forest-world.js';
@@ -393,7 +394,7 @@ export const RAID = {
     const idle = B ? '' : `<div class="rhorn"><p class="rtitle">Raid horn · Tier ${R.tier}</p>
         <span class="cbar"><i style="width:${R.horn / C.horn.need * 100}%"></i></span>
         <p>${this.full() ? 'The horn is full: call the raid boss!' : 'Fills from everything you do: mining, chopping, the Dungeon, hunting, bosses.'}</p>
-        <button class="buy wide" data-raid="summon"${this.full() ? '' : ' disabled'}><span>Summon</span><small>${this.full() ? esc(C.bosses[(R.tier - 1) % C.bosses.length]) : Math.floor(R.horn / C.horn.need * 100) + '%'}</small></button>${last}</div>`;
+        ${UI.buy('raid', 'Summon', {value: 'summon', off: !(this.full()), wide: true, note: `${this.full() ? esc(C.bosses[(R.tier - 1) % C.bosses.length]) : Math.floor(R.horn / C.horn.need * 100) + '%'}`})}${last}</div>`;
     screenBody().innerHTML = `<div class="furnace forestwin raidwin"><div class="fview rview">
       <div class="rtop" id="raidTop"></div>
       ${idle}
