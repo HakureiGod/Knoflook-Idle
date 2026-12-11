@@ -34,6 +34,7 @@ import {DUNGEON} from './12m-dungeon.js';
 import {HUNT} from './12p-hunt.js';
 import {RAID} from './12q-raid.js';
 import {QUARRY} from './12s-quarry.js';
+import {SLIMEPEN} from './12t-slime-pen.js';
 import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
 export function render(){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
@@ -278,6 +279,7 @@ const TAPS = [
   ['raidcrews', (v, el) => RAID.openCrews(el)],                           //   who's in each crew, and their roles
   ['raidwho', v => { CREWWIN.armed = null; CREWWIN.detail(+v, RAID.crewAnchor); }],   //     a Worker: their window                                          //   heal a knocked-out crew                                   //   sneaking on / off                                        // the Hunting grounds: another trap
   ['ranchbuy', v => RANCH.buy(v)], ['ranchcollect', v => RANCH.collect(v)], // the Ranch: an animal; its products
+  ['slimepen', v => SLIMEPEN.tap(v)],                                       //   the slime pen: a net, collect gel, let one go
   ['dgspeed', () => DUNGEON.faster()],
   ['dgdoor', v => DUNGEON.go(v)],
   ['dgmap', (v, el) => DUNGEON.openMap(el)],
