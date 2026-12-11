@@ -1,7 +1,43 @@
-function render(){
+import {CFG, SPRITES} from './00-settings.js';
+import {$, GOLD, MOTION, S, fmt, freshState, load, money, onNextFrame, save, setHTML, setState, setText} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
+import {WORLD} from './01d-world.js';
+import {BARS, COINS, M, ORE_FLY, buzz, dig, resetShaft, stepBars, tierCache} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {AUTO, CAM, MOVE, drawCounters, layout} from './04-movement.js';
+import {DRILLPOP, DRILLS, LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
+import {INVUI, SELL_HOLD, buildMiners, buildShop, buildWorkshop, buyMiner, buyShop, buySpeed, fitInvNames, invSeen, invToggle, openShop, renderInventory, renderMiners, renderShop, sellAll, sellOne, setBuyAmount, shopNeeds, showWorkshopTab, stationForSale, stationInfo, stationReady} from './06-upgrades-inventory-shop.js';
+import {FULL, SCREEN, SIDEMENU, WIN} from './07-windows.js';
+import {FOREST} from './08-forest.js';
+import {REGION, forestHud} from './08b-forest-life.js';
+import {POND} from './08c-pond.js';
+import {FWORLD} from './08d-forest-world.js';
+import {AREATOOL, AXES, BASE, BIT, EQUIP, PLACES, ROD, TOOLS} from './09-pond-tools-equipment.js';
+import {FARMING} from './09b-farm.js';
+import {BENCH} from './09c-bench.js';
+import {BOMBS, SLOTPOP} from './11-bombs-crafting.js';
+import {CHEST, openNest} from './12-chests.js';
+import {GACHA} from './12-gacha.js';
+import {SOCKET} from './12-sockets.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {ORDERS} from './12b-orders.js';
+import {BOOSTS} from './12c-boosts.js';
+import {COLLECTION, GOALS, HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
+import {FINDS, RANCH} from './12e-finds-places.js';
+import {BOUNTIES, COMBAT_LOOP} from './12f-combat.js';
+import {CREWCHIP, CREWWIN} from './12g-crew-window.js';
+import {INBOX} from './12i-inbox.js';
+import {ASC, AWAY, CREWTOOLS, DAILY, MAPS} from './12j-away-daily-ascension.js';
+import {DUNGEON} from './12m-dungeon.js';
+import {HUNT} from './12p-hunt.js';
+import {RAID} from './12q-raid.js';
+import {QUARRY} from './12s-quarry.js';
+import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
+export function render(){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
   EXPED.render();
-  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); PLACES2.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
+  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
   if($('gold').dataset.shown !== fmt(Math.max(0, S.gold - COINS.pending))) drawCounters();
   renderMiners();
   renderShop();
@@ -68,7 +104,7 @@ function render(){
 // ===== THE MENU SHEET ON PHONES =====
 // On narrow screens the menu slides up and down. Tap a tab to open it on that tab, tap the open tab
 // to close it, or drag the grip or the tab bar.
-const SHEET = {
+export const SHEET = {
   el: document.querySelector('.side'),
   phone: matchMedia('(max-width: 759px)'),   // true on narrow screens
   isOpen: false,
@@ -213,7 +249,7 @@ const TAPS = [
   ['#lvupBtn', () => LEVELUP.open()],
   ['#colBtn', () => COLLECTION.open()],
   ['#inboxBtn', () => INBOX.open()],
-  ['invtab', v => { invSeen(); invTab = v; invPick = null; renderInventory(); $('invList').scrollTop = 0; }],   // an Inventory tab
+  ['invtab', v => { invSeen(); INVUI.tab = v; INVUI.pick = null; renderInventory(); $('invList').scrollTop = 0; }],   // an Inventory tab
   ['#crewChip', () => CREWCHIP.open()],
   ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : (EXPED.view = 'exped', EXPED.open())],   // (the Inbox: go there)
   ['#goalChip', () => GOALS.open()],
@@ -379,7 +415,7 @@ $('useg').addEventListener('click', e => {
 $('seg').addEventListener('click', e => {
   const button = e.target.closest('button');
   if(!button) return;
-  buyAmount = button.dataset.n === 'max' ? 'max' : +button.dataset.n;
+  setBuyAmount(button.dataset.n === 'max' ? 'max' : +button.dataset.n);
   for(const b of $('seg').children) b.classList.toggle('on', b === button);
   render();
 });
@@ -392,7 +428,7 @@ for(const tab of document.querySelectorAll('[role=tab]')) tab.addEventListener('
     if(SHEET.isOpen && alreadyOpen){ SHEET.setOpen(false); return; }
     SHEET.setOpen(true);
   }
-  if(tab.dataset.t !== 'inv' && invShownNew.length){ invSeen(); renderInventory(); }   // (leaving the Inventory: what you saw isn't new any more)
+  if(tab.dataset.t !== 'inv' && INVUI.shownNew.length){ invSeen(); renderInventory(); }   // (leaving the Inventory: what you saw isn't new any more)
   for(const t of document.querySelectorAll('[role=tab]')) t.setAttribute('aria-selected', t === tab);
   for(const panel of document.querySelectorAll('.panel')) panel.hidden = panel.id !== 'p-' + tab.dataset.t;
   if(tab.dataset.t === 'inv') fitInvNames();
@@ -421,23 +457,39 @@ $('copy').addEventListener('click', async () => {
   try{ await navigator.clipboard.writeText($('saveTxt').value); $('saveNote').textContent = 'Copied.'; }
   catch(_){ $('saveTxt').select(); $('saveNote').textContent = 'Select the code and copy it by hand.'; }
 });
+// Load a save (from a code or a file): it goes through load(), so an old one gets its upgrades (see SAVE_UPGRADES).
+function loadSave(data){
+  if(typeof data?.depth !== 'number' && typeof data?.gems !== 'number') throw 0;   // not a save from this game
+  localStorage.setItem(CFG.saveKey, JSON.stringify(data));
+  load();
+  save();
+  resetShaft(); renderInventory(); render();
+}
 $('imp').addEventListener('click', () => {
-  try{
-    const data = JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim()))));
-    if(typeof data.depth !== 'number' && typeof data.gems !== 'number') throw 0;   // not a save code from this game
-    localStorage.setItem(CFG.saveKey, JSON.stringify(data));
-    load();
-    save();
-    resetShaft(); renderInventory(); render();
-    $('saveNote').textContent = 'Save loaded.';
-  }catch(_){ $('saveNote').textContent = 'That code did not work.'; }
+  try{ loadSave(JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim()))))); $('saveNote').textContent = 'Save loaded.'; }
+  catch(_){ $('saveNote').textContent = 'That code did not work.'; }
+});
+// A save file: the save as it's kept (JSON), named with the date, downloaded; Open file loads one back.
+$('saveFile').addEventListener('click', () => {
+  save();
+  const a = document.createElement('a'), day = new Date().toISOString().slice(0, 10);
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], {type: 'application/json'}));
+  a.download = `knoflook-save-${day}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $('saveNote').textContent = 'Save file made.';
+});
+$('openFile').addEventListener('click', () => $('saveFileIn').click());
+$('saveFileIn').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if(!file) return;
+  try{ loadSave(JSON.parse(await file.text())); $('saveNote').textContent = 'Save loaded.'; }
+  catch(_){ $('saveNote').textContent = 'That file did not work.'; }
 });
 
 // Wiping: the first tap asks for a second one within 3 seconds.
 let wipeAskedAt = 0;
 $('wipe').addEventListener('click', () => {
   if(Date.now() - wipeAskedAt > 3000){ wipeAskedAt = Date.now(); $('wipe').textContent = 'Tap again to wipe'; return; }
-  S = freshState(); COINS.clear(); ORE_FLY.clear(); tierCache.clear();
+  setState(freshState()); COINS.clear(); ORE_FLY.clear(); tierCache.clear();
   save();
   resetShaft(); renderInventory(); render();
   SCREEN.close();
@@ -491,10 +543,10 @@ function loop(now){
   if(!BOSS.lost && !frozen){ WORKERS.step(dt); DRILLS.step(dt); }   // (after losing a boss fight they've fallen away: on hold)
   stepBars(dt);
   MOVE.step(dt);
-  FOREST.step(dt);
-  POND.step(dt);
-  FARMING.step(dt); BENCH.step(dt); AWAY.tick(dt);
-  COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); PLACES2.step(dt); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
+  WORLD.step(dt);                                            // (the time of day and the weather: see WORLD)
+  AREAS.step(dt);                                            // (every play area: see AREAS)
+  BENCH.step(dt); AWAY.tick(dt);
+  COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
   renderTimer += dt; saveTimer += dt;
   if(renderTimer > 0.1){ renderTimer = 0; render(); }        // refresh the menu 10 times a second
   if(saveTimer > 10){ saveTimer = 0; save(); }               // save every 10 seconds
@@ -502,14 +554,6 @@ function loop(now){
 
 // ===== START =====
 load();
-// Saves from before stations needed a Worker: each station that was busy gets a free mine Worker at once (the
-// least buffed one: the best keep digging), so nothing stops by surprise. Only the first time.
-if(!S.operators){ S.operators = {};
-  for(const [id, c] of Object.entries(CRAFTERS)) if(c.running().length){ const w = CREW.free('mine').at(-1); if(w != null) CREW.setOperator(id, {area: 'mine', i: w}); } }
-// Saves from before a Drill needed its rider to work: Drills without one get a free mine Worker each (the least
-// buffed first), as many as there are, so they don't all stop by surprise. Only the first time.
-if(!S.ridersFilled){ S.ridersFilled = true;
-  DRILLS.riders().forEach((r, k) => { if(r == null){ const w = CREW.free('mine').at(-1); if(w != null){ DRILLS.seat(k, w); CREW.memo.clear(); } } }); }
 OFFLINE.remember();                                          // (before the first refresh finishes any smelting etc.)
 const awaySeconds = (Date.now() - (S.lastSeen || Date.now())) / 1000;   // how long the game was closed
 COLLECTION.init();                                           // (what you already have counts as found)

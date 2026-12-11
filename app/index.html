@@ -1415,9 +1415,10 @@ span.rmember{cursor:default;color:#ffd84a}
         <div class="box"><h2>Stats</h2><dl class="stats" id="stats"></dl></div>
         <div class="box">
           <h2>Save</h2>
-          <p>Saves automatically on this device. Copy the code to move your game elsewhere.</p>
+          <p>Saves automatically on this device. Copy the code, or keep a save file, to move your game elsewhere.</p>
           <textarea id="saveTxt" placeholder="Paste a save code here to load it"></textarea>
           <div class="btns"><button class="ghost" id="exp">Show code</button><button class="ghost" id="copy">Copy</button><button class="ghost" id="imp">Load code</button></div>
+          <div class="btns"><button class="ghost" id="saveFile">Save file</button><button class="ghost" id="openFile">Open file</button><input type="file" id="saveFileIn" accept=".json,application/json,text/plain" hidden></div>
           <div class="note" id="saveNote"></div>
         </div>
         <div class="box"><h2>Vibration</h2>
@@ -1895,7 +1896,7 @@ const CFG = {
             // drawn up close (more pixels, never bigger ones). A tap skips it.
             showcase: {seconds: 2.8, zoomIn: 0.5, zoomOut: 0.45, back: 40, eye: 30, turn: 0.4, size: 2.25},
             landWalk: 56, landDrag: 10, shoreReach: 60, shorePerRod: 8,
-            // The fishing shop takes fish tickets (an item, see CFG.fishTicketItem), not gold: boat (your own boat),
+            // The fishing shop takes fish tickets (an item, see CFG.drops), not gold: boat (your own boat),
             // and everything else at its gold value ÷ ticketGold (at least 1 ticket). Bait comes in packs of baitPack,
             // chum in packs of chumPack.
             shop: {boat: 25, ticketGold: 250, baitPack: 10, chumPack: 5},
@@ -3059,19 +3060,21 @@ const CFG = {
     {id:'treasureMap', name:'Treasure map', value:400, iconW:11, iconH:11},   // (from trees: open it in the Inventory; a drawn placeholder picture)
     // A bomb to keep (your bomb picture): use it in the mine (it blasts the two lines under the miner, or hurts a
     // boss block), or put it in the raid's supply chest (see CFG.raid.supplies). Found in the loot pools: see
-    // CFG.bombItem.
+    // CFG.drops.
     {id:'bomb', name:'Bomb', value:150, icon:SPRITES.bombFrames[0], iconW:12, iconH:12},
-    // Fish tickets: what the fishing shop takes (see CFG.fishing.shop). Found in the loot pools: CFG.fishTicketItem.
+    // Fish tickets: what the fishing shop takes (see CFG.fishing.shop). Found in the loot pools: CFG.drops.
     // (A drawn placeholder picture.)
     {id:'fishTicket', name:'Fish ticket', value:100, iconW:11, iconH:9},
   ],
-  // Where fish tickets turn up (like bombs, see CFG.bombItem): treasure chests and night crates, slimes, Dungeon
-  // floors, bird's nests, traps; and order rewards (CFG.orders weights).
-  fishTicketItem: {chestWeight: 0.9, chest: [1, 3], slimeChance: 0.05, slimeN: [1, 1], dungeonChance: 0.25, dungeonN: [1, 2], nest: 8, trapChance: 0.06},
-  // Where bomb items turn up: treasure chests and night crates (chestWeight, like a boost's weight; chest: how many
-  // at a time), slimes (slimeChance, slimeN at a time), Dungeon floors (dungeonChance per loot roll, dungeonN),
-  // felled trees' bird's nests (nest: their weight among a nest's contents) and Hunting grounds traps (trapChance).
-  bombItem: {chestWeight: 0.7, chest: [2, 5], slimeChance: 0.06, slimeN: [1, 2], dungeonChance: 0.3, dungeonN: [1, 3], nest: 8, trapChance: 0.05},
+  // Drops: where extra items turn up, one table for all of them (see DROPS). Each item: the places it turns up and
+  // how: chest = in treasure chests and night crates (weight: like a boost's weight in the chest's pool; n: how many
+  // at a time); slime = from slimes, dungeon = per Dungeon loot roll, trap = in a Hunting grounds trap, rubble = from
+  // a quarry rock (chance each time; n: how many, [from, to]). To make an item turn up somewhere: add it here.
+  // (Bird's nests have their own table, CFG.nest.weights; order rewards: CFG.orders.)
+  drops: {
+    bomb:       {chest: {weight: 0.7, n: [2, 5]}, slime: {chance: 0.06, n: [1, 2]}, dungeon: {chance: 0.3, n: [1, 3]}, trap: {chance: 0.05}, rubble: {chance: 0.05}},
+    fishTicket: {chest: {weight: 0.9, n: [1, 3]}, slime: {chance: 0.05, n: [1, 1]}, dungeon: {chance: 0.25, n: [1, 2]}, trap: {chance: 0.06}},
+  },
 
   // ---- Slimes ----
   // A broken block (in the mine, not during a boss fight) sometimes lets a slime out: chance per block, at most
@@ -3798,6 +3801,43 @@ for(const log of CFG.wood){
 // ===== SMALL HELPERS =====
 // The fishing map (from src/fishmap.json, or the settings; put in by build.py).
 Object.assign(CFG.fishing.map, /*@fishmap*/{"cell": 20, "hstep": 4, "start": [23, 29], "mooring": [21, 36], "porch": [26, 27], "rows": ["............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", ".........................................................452.22.............", ".....................................................1......45.22...........", ".......................................2...........5......15..45............", ".............................................................5.4............", ".....2..1..................15.5.1............................5224...........", ".1.1......................1..54.......................~~~~..................", "5..55...........225.1.2..1.5.4................~~~~~~~~~~~~~~~~~~~~...25.....", "....2..4.5.......4...1.1.4.5....1...2.......~~~~~~~~~~~~~~~~~~~~~~~..1......", "14....2......1....44...12.21................~~~~~~~~~~~~~~~~~~~~~~~~..4.....", "..1...2..11....515.44.52..5.................~~~~~~~~~~~~~~~~~~~~~~~~.2......", ".44...2...........2..25...5.55.......1......~~~~~~~~~~~~~~~~~~~~~~~~........", "...........................21.51............~~~~~~~~~~~~~~~~~~~~~~~.........", "4..........................42.....5.1..4.....~~~~~~~~~~~~~~~~~~~~~~.........", "............................4....4...4....4..~~~~~~~~~~~~~~~~~~~~~..........", "..2......................SSS...2...12514..5...~~~~~~~~~~~~~~~~~~~...........", ".4.......................SSS..5...2..11..14...~~~~~~~~~~~~~~~~~.............", "243......................SSS......5..1.4.......~~~~~~~~~~~~~~~..............", ".........................,,,..................~~~~~~~~~~~~~~~~..............", ".........................,,,.......6.........~~~~~~~~~~~~~~~~...............", "......................,,,,,...2.............~~~~~~~~~~~~~~~~~..3............", ".....................,,,,,,,,,,5............~~~~.~~~~~~~~~~~................", "............3......~~.BB......,,,,,,,,......~~~.....~~......................", ".......4........~~~~~~BB~~~~~~~......,,,,,.BBBBB4..,,..4..5.5...............", ".6...........~~~~~~~~~BB~~~~~~~~~~.........BBBBB,,,,25...5...5..............", "....11..2....~~~~~~~~~BB~~~~~~~~~~~~......~~~~~.2.........2.1.1.............", ".42....1.2..~~~~~~~~~~BB~~~~~~~~~~~~~~..~~~~~~....4.4........1..............", "..42.....2..~~~~~~~~~~BB~~~~~~~~~~~~~~~~~~~~~......4..1.2.4...2.............", "..2..5.4...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~......51..2......4.............", ".......4...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....42..5..144...............", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....211.1.1514...2..........", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~......25.11..51............", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..2.4.1.5...21............", ".....2......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..1115442.1..............", "............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...2..2....551...........", "............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..554141..5.24...........", ".....4.31..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....115..512.............", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......4..5..............", "...14......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.1...5.4...1.............", "1..4..4....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........21.41.............", "....1....5.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........2245.4.............", "5...1.4.1..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........1.3.555.............", ".5.4.....2..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........12...5...2.............", "2254.4......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........6..144..1.5.5.4...........", "............~~~~~~~~~~~~~~~~~~~~~~~~~~................4...1..55.............", "...5.........~~~~~~~~~~~~~~~~~~~~~~.....4.1...............44................", "5.1422........~~~~~~~~~~~~~~~~~~~~...1...144.......5.21.4421.12.............", ".15.............~~~~~~~~~~~~~.........2..2.2.......1.4.51245..45............", "2...5...........................................11...4.54...1...............", ".1.............................................1...1.....2411..5............", "..5.2.......3.................2...............4..5...5.5.......2............", "14..5..........................1.......4......5.52...21...4...1.............", "...115...........6..............................1.....4..1..1...............", "...............................................141...15.555.5...............", "141.55...5.............................................4.........1..........", "..5.244.4...................................................................", "2.115.......................................................1..............."], "heights": ["uuwxyyyzzzzzzzzzzzyyyyxwxyyxyyyzzzzzyxywtrqpooprtwyzzzzzzzzzzzzyzzzzzzzzzzzzz", "rsttuvwxyzzzzyyyxwvuuvutuuvvvwwxyyxxvvutqponnnopruwwwyzyyxxyywwwwyzzzzzzzzzzz", "oppppsuuuwwwvuuvuutrrrqpqrsttuvwwwutssrpnmmlllnoprtttvwwvuuuutttuxyyzzzzzzzzz", "lllmnpqqrttsrqqqqrrqponnnopqqrsuuusrrqomlkkjijjlmoqqqrsttsrssqqrstvwzzzzzzzzz", "jjjklmnnoqqponmnnooonlllllmoooqrssqppolkiiihgghijlmnnoprrqpppnnppqruwxzzzzzzz", "jiiijjklmnnmllklllmllkjjjjlmmmnppoonmljihhhgffghijkklmnoonmllkkmmnprtuxzzzzzz", "ihhhhhijjkjjjiijjjjjjjiiiijkkklmlllkkjhgggffeefgghijjklllkjiiiijklmpqruyzzzzz", "hhhgffgghggggffgghhhhhhhhhhiijjiiijjihgffffeddeefghhhijiihhhhhhhhhjlnpruzzzzz", "fffeeeeeeeeeddddefffffgggfgghhgggghhggfeeeedcdddefgfeeeeddddefffffgikmpswzzzz", "eeddcccccccccccbccddeefffeeeeeeeeeeeeeeddccbaaaabcccbaaaaaaaabbbbcdfhknrvzzzz", "dccbbbabbaaaaaaaabbcccddddccddddcccddccbbaa98778899987777777888889acehlptxzzz", "bbbbaaaa999998999aaaaabbbbbbbbbbbbbbbba98877665666666555555566666789bdhnqrvyz", "9999999988888778889999999999aaaaaa99998776554444444443333334444455679bfjnoruy", "8888888878877777777888877888888888888766544433333333322222233333334579cfiloru", "6667777767666666666666666666677777776655443332222222222222222222222357acfimps", "55555555555555555555555555555556666555443322222222222222222222222222357acgknr", "444444444444444444444444444444444444444332222222222222222222222222222458beimq", "333333333333333333333333333333343333333322222222222111111111222222222247adhlp", "3333333333333333333333333333333333333332222222222111111111111122222222469cglo", "2222222222222222222222222222222222222222222222221111111100001112222222468bflo", "2222222222222222222222222222222222222222222222221111111000000112222222468cglp", "2222222222222222222222222222222222222222222222211111100000000111222222469dhmp", "2222333332222222222222222222222222222222222222211111100000000111222223479dimp", "223344444332222222222222222222222222222222222221111110000000111122222358aejnp", "334455555443322222222222222222222222222222222222111111101001111222223469cfkmp", "345566666554322222222222222222223322222222222222111111111111111222234579dhkmo", "45567777765443222222222222222222332222222222222221111111111111222233468aeikmp", "45677888765443222222222222222222222222222222222222211111111122222334579bfjlnq", "5677899976543322222222222222222222222222222222222222222222222222234568adgikmq", "56789aa976443322222222222222222222222222222222222222222222222222334578begikmq", "56789ab875433222222222222222222222222222222222222222222222222222345679cegiknp", "56789a986433222222222222222222222222222222222222222222222222222234578acegiknp", "567788865432222222222222222222222222222222222222222222222222222234679aceghjlo", "456777654332222222222222222222222222222222222222222222222222222335689aceghjlo", "455666544322222222222222222222222222222222222222222222222222222345689aceghkmq", "345555443222222222222222222222222222222222222222222222222222222345689acegilnr", "334444433222222222222222222222222222222222222222222222222222222345789bcfhjmps", "223333332222222222222222222222222222222222222222222222222222222345789bdfiknqs", "22223322222222222222222222222222222222222222222222222222222222234678acegilort", "22222222222222222222222222222222222222222222222222222222222222234678acehjlpst", "22222222222222222222222222222222222222222222222222222222222222334579bdfikmptu", "22222222222222222222222222222222222222222222222222222222222222334579bdgikmptu", "22222222222222222222222222222222222222222222222222222222222222334579begikmpsu", "22222222222222222222222222222222222222222222222222222222222222334579bdgikmpsu", "22222222222222222222222222222222222222222222222222222222222222334578adfiknpru", "22222222222222222222222222222222222222222222222222222222222222334578acfikmpru", "22222222222222222222222222222222222222222222222222222222222222334578acfhknpsv", "22222222222222222222222222222222222222222222222222222222222222335678acfhjmpru", "22222222222222222222222222222222222222222222222222222222222222335679acegjmopt", "22222222222222222222222222222222222222222222222222222222222222335679acegjlnps", "22222222222222222222222222222222222222222222222222222222222222335679acegilnpr", "22222222222222222222222222222222222222222222222222222222222222345689bcegilmor", "22222222222222222222222222222222222222222222222222222222222222345689bcehjlnor", "2222222222222222222222222222222222222222222222222222222222222234568abcehjlnps", "2222222222222222222222222222222222222222222222222222222222222234568abcehjlnqs", "2332222222222222222222222222222222222222222222222222222222222234578abdfhjmort", "3333222222222222222222222222222222222222222222222222222222222234568abefikmpst", "3333322222222222222222222222222222222222222222222222222222222234568acdgikmort", "3333332222222222222222222222222222222222222222222222222222222234568acegikmoqs", "2333322222222222222222222222222222222222222222222222222222222234568aceghjknqs", "2233222222222222222222222222222222222222222222222222222222222234568aceghikmps", "2233222222222222222222222222222222222222222222222222222222222234568aceghjlnqs", "2222222222222222222222222222222222222222222222222222222222222234568acegijloqt", "2222222222222222222222222222222222222222222222222222222222222234568acegiklort", "2222222222222222222222222222222222222222222222222222222222222234568acegiklort", "2222222222222222222222222333333322222222222222222222222222222234568acegikmoqt", "2222222222222222222222222333333332222222222222222222222222222234568acegikmoqt"], "things": [".ccccyrr.cr..c..rpr...c...r.......py.r...p.ry....c..p........cp..........yp.", "...y.pr.p....rcy..pr..pc............y..cr....r.r...r...r.....y.....p.r...y..", "....yy..y.....y......ryyy......cr...y........yr.......cr..c....yppp.p.c.....", "....r...r.......crp.................p...r.p..ypr...pry.....y...yp.c....p.r.r", "p.y..........p.y.pr.rr....pc...py...y..p..r..y..c.............rc.pyr..ppp.rr", "...p.p.rr.y.r.crp.c.c.....p.c....c...c....yr....r...r....c...y.y...cpc.r....", "rr.r.p...cy..rc..py.y.cp...pry..r......rr.r..p......prcp.pp.y.........c..r..", ".y.pp...y..cyy..y...rpy.p..yr..yp........r...g..r....r......ycc...rry..pr...", "r...py..c...ry..yy..r..yr...r..y.p.yy.p.yc.y..yy...y..gyyyy...g....rp..r..p.", "y.y..g...y.....yyy..g.y...p....yc......y.y.g.yc.....y....y.yy.c...c..y....pp", "c.yrc..g...y...y....yry..r...p.y..cgy.y......t.o..y..p...........y...ryyr...", "yy...y.....y.y...yy...yp.p...g.....gc...y....g...g.m......gg......g..p.r....", ".p...c....y.y.y....gyyy....ypyy.g...gy...g..u...o...........a.....bu..yry...", ".......ymy.moom.oo..y......y.....ry....g.................gt.p.......ggy...y.", "..u...om.o..m..e..............................w.w.....g..gg............y.r.c", "..t...bm......o...t.e.............g...........ug...............g...p......pp", "......etoo.meeom...............t.....u..................................c.r.", "epo..oe.m.oo..uo....o.u................p...g........................u.......", "..t.oo.ooeeoo....o..u....g....g.u....................................w.....p", "m..ooe.e...uoog............up..om...u...p..............................py...", "...om..opoememo............p.....g..................................u.wyc...", ".pb..o.....o..m..oo.o.ou..o..m...gu...t...w...............................p.", ".ueooogm..g.gooooo...........emeum...g......u...........................g.yc", ".ogmo.....e.e..oo...po....m..o.oo.m........w......................u.....pr..", "g...u..ome.b.e...o..m.........o..oo.....u...................................", "m..m.....o..m.om................po.om............................u..w...ry.p", ".....y.y.....bo.o.............pobo........w..w..............................", "mm..yy..g....o..o..............e.o..........u...............................", "m........ue...om.m.m...........t............w................g.......cy.pp..", "o.....y..ooomp.....m............w.o.o..u.w...................ww.wbb.gy.p....", "oo.y............................a...e.....b.....g...........g..............p", ".o.....mo.g..wu.w............u........eg........ww.g......ug.w...p....yr....", ".mo..yo.eow..u.....................oo.....b...........w.gw..............r.r.", "m....ee.oo.........................gu..u..w...........oto.e...........p.....", "oumu...m.p............................uu.........a.....wo..g......ygy..yp..r", "m...om.................................w........w.......m..u....p...yg.y...p", "me..b.t.w....................................w.b.......u...b.b.........py...", "ge....o.g.g.................................................a......ygy......", "......m...........................................w...............y.y.....y.", "omem.e...o..........................................................y..ry...", "u.oopm................................................p.....t.....yy.......r", "...o...ug.........................................u......b...t....c.y.yy....", ".eo................................................g...........u.by...p.yr..", "m.g....oww..........................................w..gt.........r..c.r....", "oot.o...w...........................................p.............rr.gpyr.ry", "b.....o..p.........................................................yp.......", "om.bemm.w..........................................g.......p.....t.y.p....y.", "oo...eoowp...........................................wg....bg....u..y.y...yc", ".me..o.a..g.......................................w......b......b.........rr", "e..e.mmo..g......................................g..............u.y.......p.", ".gm.............................................g........p.u.........y.cyy..", "..o..tum....................................u.....w.p......u.......c.y..r...", "....o.oa..................................w..wm..................y..y.p...rr", "oau.o.....wu..........................gu..to........b.............r.....p.p.", "u..........u........................g......w......t.a.........a......pr.yr..", "............gg....................g..............................r....c.cyry", "g..ga.......m.g..............wgw.w..p.......a.b.....p.......gt.....pp....yp.", ".op...........g..u.u.....w.g..............g..o.....g.....oa....u.p....r....p", "....b..........o.......w...................b..p.o...gtmg.........c..ppry....", "e........u...em.em....a...w.....p...g.mutm.........e.....o...u...yc.g..cr.p.", "......ta.t.oo.mo.moo.......t......oo.....p........m.e..............g.....yc.", ".p....e.ogopboou......o............go.....oo.o.g...po...o..t.u.a...p.c......", ".o.a.um...o...e.m.om.buou...g....o.e..p..o....e.....o..o.....o.........ppc..", ".......m.....g.m.um..ot...b...o.oo.eu.mob.m.o..a.....o...m..g.............y.", ".......g.e.e..m.m.oeooe..oo......t.o..m...m...t...oo.op....e.p....yy.p...p..", ".u....u.o.m.tup...eg...o....otoo...m..pm..om......o.mao.o..o...g.p...r...c.."]}/*@end*/);
+// ===== SAVE UPGRADES =====
+// A save remembers which upgrades it has had: S.saveVersion. When an old save loads, load() runs the upgrades it
+// hasn't had yet, in order, and then it's up to date (a new game starts up to date). To change what's saved in a
+// way an old save can't just pick up with a default (renaming or moving something, or putting something right
+// once): add an upgrade at the end of the list with the next number. Never change or remove one that's there.
+//   v       its number (one more than the last)
+//   when    the stage of loading it runs at (see load): 'read' straight after the save is read, before Workers and
+//           stats are brought up to date; 'workers' once they are; 'ready' at the very end (everything can be used)
+//   run(S, saved)  does it (S: the state being loaded; saved: the save as it was read, without any defaults)
+// Things that are put right on every load, whatever the save's age (stacks over the cap, a Worker without a trait,
+// settings that changed) stay in load().
+const SAVE_UPGRADES = [
+  {v: 1, when: 'read', what: 'Surface sold on its own: a Workshop owner keeps it',
+   run(S, saved){ if(!saved.hasSurfaceShop && S.shop.furnace) S.shop.surface = 1; }},   // (the Workshop used to unlock the forest and the pond)
+  {v: 2, when: 'read', what: 'Miners used to be called "gens"',
+   run(S){ if(S.gens && !Object.keys(S.miners).length) S.miners = S.gens; delete S.gens; }},
+  {v: 3, when: 'workers', what: 'No woodcutter any more: the old axe goes',
+   run(S){ delete S.axe; delete S.axeWear; }},
+  {v: 4, when: 'workers', what: 'Fishing bought on the Surface tab: saves that already fished keep it',
+   run(S){ if(S.xp?.fishing > 0) S.shop.fishing = true; }},
+  {v: 5, when: 'workers', what: 'Mining Power: 60 levels of +1/3 instead of 20 of +1 (3 levels for each old one)',
+   run(S){ if(!S.power60){ S.power60 = true; if(S.miners.power) S.miners.power *= 3; if(S.bought.power) S.bought.power *= 3; } }},
+  {v: 6, when: 'ready', what: 'Stations need a Worker: each busy station gets a free mine Worker (the least buffed)',
+   run(S){ if(S.operators) return; S.operators = {};
+     for(const [id, c] of Object.entries(CRAFTERS)) if(c.running().length){ const w = CREW.free('mine').at(-1); if(w != null) CREW.setOperator(id, {area: 'mine', i: w}); } }},
+  {v: 7, when: 'ready', what: 'Drills need a rider: each Drill without one gets a free mine Worker (the least buffed first)',
+   run(S){ if(S.ridersFilled) return; S.ridersFilled = true;
+     DRILLS.riders().forEach((r, k) => { if(r == null){ const w = CREW.free('mine').at(-1); if(w != null){ DRILLS.seat(k, w); CREW.memo.clear(); } } }); }},
+];
+const SAVE_VERSION = SAVE_UPGRADES.at(-1).v;   // (what a new game starts at)
+
+// Run the upgrades of one stage of loading that this save hasn't had. After the 'ready' stage it's up to date.
+function upgradeSave(when, saved){
+  const from = S.saveVersion || 0;
+  for(const u of SAVE_UPGRADES) if(u.v > from && u.when === when) u.run(S, saved);
+  if(when === 'ready') S.saveVersion = SAVE_VERSION;
+}
 // $('name') finds the element with id="name" on the page.
 const $ = id => document.getElementById(id);
 
@@ -3958,9 +3998,12 @@ const freshState = () => ({
   cookLast: Date.now(), // when Cooking's clock was last moved on (real time)
   seed: Math.random() * 1e4,   // makes this save's mine different from other saves'
   hasSurfaceShop: true,
+  saveVersion: SAVE_VERSION,   // the save upgrades it has had (see SAVE_UPGRADES): a new game is up to date
   xp: {},              // xp collected in each activity, e.g. {mining: 120} (the level is worked out from it)        // saves without this are from before Surface was sold separately (see load)
 });
 let S = freshState();
+// A whole new state (a new game, an ascension): other files can't overwrite S themselves.
+function setState(state){ S = state; }
 
 // How many of a miner you own. (Workers: how many have that job in the roster, see ROSTER.)
 const ROSTER_JOBS = {worker: 'mine', woodWorker: 'forest', bench: 'bench'};
@@ -4082,6 +4125,7 @@ $('version').textContent = 'Version ' + CFG.version;
 function load(){
   COINS.clear(); ORE_FLY.clear();                            // (coins and ores still flying belong to the old game)
   tierCache.clear();
+  let saved = {};
   try{
     let text = localStorage.getItem(CFG.saveKey);
     if(!text) for(const oldKey of CFG.oldSaveKeys){                // no save yet? look under the old names
@@ -4089,20 +4133,15 @@ function load(){
       if(text){ localStorage.setItem(CFG.saveKey, text); localStorage.removeItem(oldKey); break; }
     }
     if(text){
-      const saved = JSON.parse(text);
+      saved = JSON.parse(text);
       S = Object.assign(freshState(), saved);                      // missing fields get their default values
-      // Saves from before Surface had its own shop entry: the Workshop used to unlock it, so whoever
-      // already owns the Workshop keeps the forest and the pond.
-      if(!saved.hasSurfaceShop && S.shop.furnace) S.shop.surface = 1;
+      S.saveVersion = saved.saveVersion || 0;                      // (a save from before save versions: none yet)
     }
   }catch(_){}
-  // Older saves used "gens" for miners.
-  if(S.gens && !Object.keys(S.miners).length) S.miners = S.gens;
-  delete S.gens;
+  upgradeSave('read', saved);                                // (see SAVE_UPGRADES)
   // Saves from before the five stats: old buffs and proficiencies become them. Then saves from before the roster:
   // every Worker becomes one record (see ROSTER). (First, so everything after this counts Workers right.)
   STATS.migrate(); ROSTER.migrate(); WTRAITS.migrate(); oldShards(); ASC.arrive();   // (WTRAITS: a trait for Workers from before traits)
-  delete S.axe; delete S.axeWear;                            // (an old save: the woodcutter's axe; there's no woodcutter any more)
   // Saves from before "bought" existed: count what was owned plus what was spent on other miners
   // (Drills used to cost 10 Workers each), so prices carry on from where they would have been.
   for(const m of CFG.miners) if(m.base && S.bought[m.id] == null) S.bought[m.id] = owned(m.id) + (m.id === 'worker' ? owned('drill') * 10 : 0);
@@ -4114,10 +4153,7 @@ function load(){
     if(refundAs) for(let i = 0; i < level; i++) S.gold += Math.ceil(refundAs.base * refundAs.growth ** i - 1e-9);
     delete S.speedUps[id];
   }
-  // Fishing is now bought on the Surface tab: saves that already fished keep it (and the Farm, once bought in the Shop).
-  if(S.xp?.fishing > 0) S.shop.fishing = true;
-  // Mining Power went from 20 levels of +1 to 60 levels of +⅓: old saves get 3 levels for each one (same damage).
-  if(!S.power60){ S.power60 = true; if(S.miners.power) S.miners.power *= 3; if(S.bought.power) S.bought.power *= 3; }
+  upgradeSave('workers', saved);                             // (see SAVE_UPGRADES)
   // Keep old saves valid if settings changed since they were made.
   for(const m of ALL_UPGRADES()) if(m.max && owned(m.id) > m.max) S.miners[m.id] = m.max;   // (e.g. forest Workers: 5 at most)
   S.gold = Math.floor(S.gold || 0);
@@ -4126,6 +4162,7 @@ function load(){
   if(Array.isArray(S.below)) S.below = S.below.map((h, c) => Math.min(h, maxHp(S.depth + 1, c)));
   TROPHIES.init();                                           // (bosses beaten before trophies: theirs)
   ROSTER.touch();
+  upgradeSave('ready', saved);                               // (see SAVE_UPGRADES)
 }
 
 // ===== THE MINE: BLOCKS =====
@@ -4146,6 +4183,81 @@ function hslToRgb(h, s, l){
   const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
   return [f(p, q, h + 1 / 3), f(p, q, h), f(p, q, h - 1 / 3)].map(v => Math.round(v * 255));
 }
+// ===== PLAY AREAS: ONE LIST =====
+// Every play area on the Surface tab (the forest, the lake, the farm, the ranch, the hunting grounds, the Dungeon,
+// the raid, the quarry) adds itself here with the same parts, and the rest of the game goes through this list
+// instead of naming each area:
+//   id        the area's name in the code
+//   station   its entry in CFG.stations (the Surface tab's card that opens it)
+//   show()    open it
+//   step(dt)  every frame, whichever window is open (dt in seconds)
+//   update()  every refresh (10 times a second): time that passed by the clock (crops growing, a cart filling,
+//             traps catching), also after the game was closed
+//   awayWork() true when it has work to catch up on after the game was closed (shows the Welcome back summary)
+//   away(s)   catch up on s seconds the game was closed, quietly (OFFLINE.catchUp: nothing is drawn)
+// All parts but id are optional. A new area: AREAS.add({...}) at the end of its file.
+const AREAS = {
+  list: [],
+  add(area){ this.list.push(area); return area; },
+  get(id){ return this.list.find(a => a.id === id) || null; },
+  byStation(station){ return this.list.find(a => a.station === station) || null; },
+  step(dt){ for(const a of this.list) a.step?.(dt); },
+  update(){ for(const a of this.list) a.update?.(); },
+  awayWork(){ return this.list.some(a => a.awayWork?.()); },
+  away(seconds){ for(const a of this.list) a.away?.(seconds); },
+};
+// ===== THE WORLD'S CLOCK: TIME OF DAY, WEATHER AND SEASONS =====
+// One clock for the whole game (numbers in CFG.forestWorld: day, dusk, weather, seasons, seasonDays). It runs every
+// frame from the game loop, whichever window is open, and every area reads it: the forest, the lake (its fish moods
+// and forecast), and the 3D views' light and haze. Saved in S.world (time: seconds into the game's days; weather:
+// the kind now and how long it stays). Seasons follow the real date.
+const WORLD = {
+  C: () => CFG.forestWorld,
+  data(){
+    // (a save from before the shared clock kept these in S.forestWorld)
+    const W = S.world ||= {time: S.forestWorld?.time ?? 60, weather: S.forestWorld?.weather || {kind: 'clear', left: 90}};
+    W.time ??= 60; W.weather ||= {kind: 'clear', left: 90}; return W;
+  },
+  wx: {rain: 0, wind: 0, fog: 0},   // how strong each weather is right now (0 to 1, changing smoothly)
+  time(){ return this.data().time; },
+  weather(){ return this.data().weather.kind; },   // 'clear', 'rain', 'wind' or 'fog'
+
+  // ----- Day and night -----
+  // Where in the day it is: 0 to 1.
+  dayPart(){ return (this.time() % this.C().day) / this.C().day; },
+  // How dark it is: 0 (day) to 1 (night), with dusk and dawn in between.
+  night(){
+    const p = this.dayPart(), [d0, d1, n1, n0] = this.C().dusk;
+    return p < d0 ? 0 : p < d1 ? (p - d0) / (d1 - d0) : p < n1 ? 1 : p < n0 ? 1 - (p - n1) / (n0 - n1) : 0;
+  },
+  // 'Day', 'Dusk', 'Night' or 'Dawn' (how dark it has to be to count as night: nightFrom; as dusk or dawn: duskFrom).
+  phase(nightFrom = 0.8, duskFrom = 0.2){ const n = this.night(); return n > nightFrom ? 'Night' : n > duskFrom ? (this.dayPart() < 0.75 ? 'Dusk' : 'Dawn') : 'Day'; },
+  // The colour everything is multiplied by: white by day, warm at dusk and dawn, blue at night; greyer in rain.
+  light(){
+    const n = this.night(), warm = Math.sin(Math.PI * n) * 0.55, N = [80, 92, 160], Wm = [255, 170, 120];
+    let c = [0, 1, 2].map(k => 255 + (N[k] - 255) * n);
+    c = c.map((v, k) => v + (Wm[k] - v) * warm * (1 - n * 0.5));
+    const dim = 1 - this.wx.rain * 0.18 - this.wx.fog * 0.06;
+    return c.map(v => Math.round(Math.max(0, Math.min(255, v * dim))));
+  },
+  // The colour of the distance (greyer in fog).
+  haze(){ const f = this.wx.fog, H = [190, 214, 222], G = [205, 208, 212]; return H.map((v, k) => v + (G[k] - v) * f); },
+
+  // ----- Seasons (by the real date: each lasts seasonDays days) -----
+  season(){ const L = this.C().seasons; return L[Math.floor(Date.now() / (86400000 * this.C().seasonDays)) % L.length]; },
+
+  // ----- Every frame -----
+  step(dt){
+    const D = this.data(), W = D.weather, C = this.C();
+    D.time += dt;
+    if((W.left -= dt) <= 0){
+      const kinds = Object.entries(C.weather); let roll = Math.random() * kinds.reduce((n, [, w]) => n + w.weight, 0);
+      const pick = kinds.find(([, w]) => (roll -= w.weight) < 0) || kinds[0];
+      W.kind = pick[0]; W.left = pick[1].time[0] + Math.random() * (pick[1].time[1] - pick[1].time[0]);
+    }
+    for(const k of ['rain', 'wind', 'fog']){ const want = W.kind === k ? 1 : 0; this.wx[k] += (want - this.wx[k]) * Math.min(1, dt / 4); }
+  },
+};
 // M holds the drawing details of the shaft.
 const M = {
   px: 1,               // one art pixel, in screen units
@@ -6190,8 +6302,7 @@ const SLIMES = {
     }
     if(Math.random() < D.chest) got.push(itemOf('chest'));   // (maybe a treasure chest)
     if(Math.random() < CFG.workerTicket.slimeChance) got.push(itemOf('workerTicket'));   // (maybe a worker ticket)
-    if(Math.random() < CFG.bombItem.slimeChance) for(let i = 0, n = this.rangeInt(CFG.bombItem.slimeN); i < n; i++) got.push(itemOf('bomb'));   // (maybe a bomb or two)
-    if(Math.random() < CFG.fishTicketItem.slimeChance) for(let i = 0, n = this.rangeInt(CFG.fishTicketItem.slimeN); i < n; i++) got.push(itemOf('fishTicket'));   // (maybe a fish ticket)
+    for(const [id, n] of DROPS.roll('slime')) for(let i = 0; i < n; i++) got.push(itemOf(id));   // (maybe a bomb or a fish ticket: CFG.drops)
     if(Math.random() < D.food.chance){
       const foods = D.food.items.map(id => itemOf(id)).filter(Boolean);
       for(let i = 0, n = this.rangeInt(D.food.n); i < n && foods.length; i++) got.push(foods[randomInt(foods.length)]);
@@ -6721,6 +6832,7 @@ const DRILLS = {
 
 SLIMES.makePics();
 let buyAmount = 1;   // the "Buy amount" switch: 1, 10 or 'max'
+function setBuyAmount(n){ buyAmount = n; }
 
 // One miner (Upgrades entry) by its id, or the one with that setting (e.g. minerOf('auto')).
 function minerOf(key){ return [...CFG.miners, ...CFG.woodUpgrades, ...CFG.fishUpgrades].find(m => m.id === key || m[key]); }
@@ -6921,16 +7033,19 @@ function buyMiner(id, anchor){
 // ===== INVENTORY TAB (your ores, selling) =====
 
 // Rebuild the inventory windows (whenever ores change).
-let invPick = null;   // the item tapped in the inventory (its window opens up with the Sell buttons), or null
-let invFor = null;    // 'equip' while choosing for an equipment slot (the inventory lists what fits), otherwise null
-let invTab = 'materials';   // the Inventory's tab (see INVTABS)
-let invShownNew = [];       // new items (a dot) on show in the tab now: no longer new once you look elsewhere
+// What the Inventory shows (other files change these too, so they live in one object):
+const INVUI = {
+  pick: null,         // the item tapped in the inventory (its window opens up with the Sell buttons), or null
+  for: null,          // 'equip' while choosing for an equipment slot (the inventory lists what fits), otherwise null
+  tab: 'materials',   // the Inventory's tab (see INVTABS)
+  shownNew: [],       // new items (a dot) on show in the tab now: no longer new once you look elsewhere
+};
 // The Inventory's tabs: [id, name, the groups in it (by name, see invGroups)]. A group in none of them: Special.
 const INVTABS = [['materials', 'Materials', ['Ores', 'Bars', 'Gems', 'Logs', 'Forest finds', 'Animal goods', 'Materials']],
                  ['gear', 'Gear', ['Equipment', 'Tools']], ['food', 'Food', ['Food', 'Seeds']], ['special', 'Special', []]];
 const invTabOf = group => (INVTABS.find(([, , groups]) => groups.includes(group)) || INVTABS.at(-1))[0];
 // New items: the dot goes once you've looked (another tab, or away from the Inventory) or tapped the item.
-function invSeen(){ for(const id of invShownNew) delete S.invNew?.[id]; invShownNew = []; }
+function invSeen(){ for(const id of INVUI.shownNew) delete S.invNew?.[id]; INVUI.shownNew = []; }
 
 // animate = true when a window is opened or closed: the windows glide to their new places and sizes.
 function renderInventory(animate){
@@ -6945,18 +7060,18 @@ function renderInventory(animate){
   }
   const before = animate ? invRects() : null;
   document.querySelector('[role=tab][data-t="inv"]')?.classList.toggle('hasnew', Object.keys(S.invNew || {}).length > 0);   // (the Inventory tab: a dot)
-  if(invFor === 'equip') return EQUIP.renderPick(list, before);   // choosing for an equipment slot
+  if(INVUI.for === 'equip') return EQUIP.renderPick(list, before);   // choosing for an equipment slot
   const have = ITEMS().filter(o => S.inv[o.id] > 0).sort((a, b) => a.value - b.value);   // cheapest first
-  if(!have.length){ invPick = null; list.innerHTML = '<div class="empty">Your inventory is empty.</div>'; return; }
-  if(invPick && !have.some(o => o.id === invPick)) invPick = null;   // sold out: nothing picked any more
+  if(!have.length){ INVUI.pick = null; list.innerHTML = '<div class="empty">Your inventory is empty.</div>'; return; }
+  if(INVUI.pick && !have.some(o => o.id === INVUI.pick)) INVUI.pick = null;   // sold out: nothing picked any more
 
   // The tabs (a dot: something new in it), then this tab's groups (Ores, Gems,
   // Bars ...), each under its own heading.
   const cats = invCategories(have), isNew = id => !!S.invNew?.[id];
   const tabs = INVTABS.map(([id, name]) => { const mine = cats.filter(([g]) => invTabOf(g) === id).flatMap(([, items]) => items);
-    return `<button data-invtab="${id}" class="${invTab === id ? 'on' : ''}">${name}${mine.some(it => isNew(it.id)) ? '<i class="newdot"></i>' : ''}</button>`; }).join('');
-  const shown = cats.filter(([g]) => invTabOf(g) === invTab);
-  invShownNew = shown.flatMap(([, items]) => items.filter(it => isNew(it.id)).map(it => it.id));
+    return `<button data-invtab="${id}" class="${INVUI.tab === id ? 'on' : ''}">${name}${mine.some(it => isNew(it.id)) ? '<i class="newdot"></i>' : ''}</button>`; }).join('');
+  const shown = cats.filter(([g]) => invTabOf(g) === INVUI.tab);
+  INVUI.shownNew = shown.flatMap(([, items]) => items.filter(it => isNew(it.id)).map(it => it.id));
   list.innerHTML = `<div class="seg anviltabs invtabs">${tabs}</div>` + (shown.map(([name, items]) =>
     `<h3 class="invcat">${esc(name)}</h3><div class="invgrid">${items.map(invTile).join('')}</div>`).join('') || '<div class="empty">Nothing here yet.</div>');
   fitInvNames();
@@ -6966,7 +7081,7 @@ function renderInventory(animate){
 // A small window per item: its name, picture and amount (a dot: new). Tap one and it opens up across the whole
 // row, adding its value and the Sell buttons (tap it again to close it).
 function invTile(ore){
-  const open = ore.id === invPick;
+  const open = ore.id === INVUI.pick;
   return `
   <div class="slot${open ? ' open' : ''}${open && ore.socket ? ' wide' : ''}${tintOf(ore)}" data-invpick="${ore.id}">${S.invNew?.[ore.id] ? '<i class="newdot"></i>' : ''}
     <div class="mwin-title"><span>${esc(ore.name.replace(/ ore$/i, ''))}</span></div>   <!-- "Copper ore" shows as "Copper" -->
@@ -6993,11 +7108,11 @@ function invTile(ore){
 // A window tapped open or closed: only that window (and the one that was open) is made again, not the whole list,
 // then the windows glide to their new places. (Choosing gear, or holding Sell: the whole list, as before.)
 function invToggle(id){
-  const list = $('invList'), was = invPick;
-  invPick = invPick === id ? null : id;
+  const list = $('invList'), was = INVUI.pick;
+  INVUI.pick = INVUI.pick === id ? null : id;
   if(S.invNew?.[id]){ delete S.invNew[id]; return renderInventory(true); }   // (a new one, tapped: not new any more; its tab's dot too)
-  if(invFor === 'equip' || SELL_HOLD.id) return renderInventory(true);
-  const ids = [...new Set([was, invPick].filter(Boolean))], have = ITEMS();
+  if(INVUI.for === 'equip' || SELL_HOLD.id) return renderInventory(true);
+  const ids = [...new Set([was, INVUI.pick].filter(Boolean))], have = ITEMS();
   const els = ids.map(x => list.querySelector(`.slot[data-invpick="${CSS.escape(x)}"]`)), ores = ids.map(x => have.find(o => o.id === x));
   if(els.some(e => !e) || ores.some(o => !o || !(S.inv[o.id] > 0))) return renderInventory(true);
   const before = invRects();
@@ -7408,7 +7523,7 @@ const WIN = {
     // Big windows: a tap anywhere outside them (not while a treasure or ticket roll is going, nor on the
     // Inventory while picking something from it for the window, nor on the button that toggles it).
     const out = id => !$(id).hidden && !$(id).querySelector('.mwin').contains(t) && !t.closest('.slotpop');
-    if(out('screen') && !FULL.on && !CHEST.spinning && !GACHA.spinning && !EXPED.revealing && !(invFor && t.closest('.side'))) return SCREEN.shut();
+    if(out('screen') && !FULL.on && !CHEST.spinning && !GACHA.spinning && !EXPED.revealing && !(INVUI.for && t.closest('.side'))) return SCREEN.shut();
     if(out('settingsScreen') && !t.closest('#settingsBtn')) return this.closeBig($('settingsScreen'));
   },
 };
@@ -7456,11 +7571,8 @@ const SCREEN = {
     const st = CFG.stations.find(x => x.id === id);
     if(st && stationForSale(st)) return buyStation(st);      // (not bought yet: the button buys it)
     if(!st || !stationReady(st)) return;
-    if(id === 'woodcutting') return FOREST.show();         // its own window (see FOREST)
-    if(id === 'fishing') return POND.show();
-    if(id === 'farm') return FARM.show();
-    const place = {hunting: HUNT, ranch: RANCH, dungeon: DUNGEON, raid: RAID, quarry: QUARRY}[id];
-    if(place) return place.show();
+    const area = AREAS.byStation(id);                        // a play area: its own window (see AREAS)
+    if(area) return area.show();
     const C = CRAFTERS[id];
     this.present(st.name, C ? C.html() : `<div class="stub">Nothing here yet.</div>`, {current: id, compact: !!C});
     C?.render();
@@ -7477,7 +7589,7 @@ const SCREEN = {
     SLOTPOP.close();
     shopHome();
     CAM.raise();                                             // (back from being away: the view glides back now)
-    if(invFor){ invFor = null; invPick = null; renderInventory(); }   // was choosing a recipe: back to the normal inventory
+    if(INVUI.for){ INVUI.for = null; INVUI.pick = null; renderInventory(); }   // was choosing a recipe: back to the normal inventory
   },
   // A message (like "Welcome back") going away: shrinks back, then closes.
   dismiss(){
@@ -7899,7 +8011,7 @@ const FOREST = {
   // Behind (camBack pixels towards you) and above (camEye pixels) what it follows, looking down a little
   // (camPitch). Always the same way: it never turns.
   camBack: 118, camEye: 70, camPitch: 0.52, camF: 150, fogFar: 26 * 16,
-  get fog(){ return this.fogFar * (1 - 0.45 * FWORLD.wx.fog); },   // (how far you can see: less in fog)
+  get fog(){ return this.fogFar * (1 - 0.45 * WORLD.wx.fog); },   // (how far you can see: less in fog)
   // Looking around: dragging moves the view over the ground (as far as the screen moved there), but never
   // further than panMax from the nearest Worker (with none, from where the camera's roaming).
   // After letting go, the view stays put for panWait seconds, then glides back to the Worker.
@@ -7957,7 +8069,7 @@ const FOREST = {
   // (the grass tufts), paths with their borders (from the path tile sheet, so every edge gets the right
   // piece) and water with its shore, in the region's colour.
   groundOf(ch){
-    if(ch.px && ch.season === FWORLD.season().id) return ch.px;
+    if(ch.px && ch.season === WORLD.season().id) return ch.px;
     const P = this.pics;
     if(![P.path, P.thick, P.decor, P.water, P.corners].every(i => i.complete && i.naturalWidth)) return null;
     const N = this.CH, T = this.T, c = document.createElement('canvas'); c.width = c.height = N * T;
@@ -7986,7 +8098,7 @@ const FOREST = {
     const tint = REGION.current().tint;
     if(tint){ g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.45; g.fillStyle = tint; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     FWORLD.seasonGround(g, c.width, c.height);   // (autumn: warmer; winter: snow)
-    ch.season = FWORLD.season().id;
+    ch.season = WORLD.season().id;
     return ch.px = new Uint32Array(g.getImageData(0, 0, c.width, c.height).data.buffer);
   },
   waterColour(){
@@ -8032,7 +8144,7 @@ const FOREST = {
     const W = this.W, H = this.H, T = this.T, N = this.CH, C = this.cam, px = new Uint32Array(this.img.data.buffer);
     const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF, eye = this.camEye, fog = this.fog;
     // The sky (above the far haze) and the haze everything fades into far away.
-    const haze = FWORLD.haze(), sky = y => { const k = y / H; return [110 + 80 * k, 160 + 54 * k, 220 + 2 * k]; };
+    const haze = WORLD.haze(), sky = y => { const k = y / H; return [110 + 80 * k, 160 + 54 * k, 220 + 2 * k]; };
     const pack = (r, g, b) => (0xff000000 | (b & 255) << 16 | (g & 255) << 8 | (r & 255)) >>> 0;
     let last = null, lastKey = -1;
     const pit = this.pitPx();
@@ -8865,12 +8977,12 @@ const POND = {
   keepIn(f){ if(!this.isWater(f.x, f.d)) Object.assign(f, this.spotIn(f.band, f.kind)); },
 
   // ---- Time, weather and season (the forest's clock) ----
-  winter(){ const s = FWORLD.season().id; return s === 'winter' || (!!this.water_().frozen && s !== 'summer'); },   // (the mountain lake: iced over but in summer)
-  night(){ return this.water_().dark ? 1 : FWORLD.night(); },   // (the cave: always night)
-  rain(){ return this.water_().dark ? 0 : FWORLD.wx.rain; },
+  winter(){ const s = WORLD.season().id; return s === 'winter' || (!!this.water_().frozen && s !== 'summer'); },   // (the mountain lake: iced over but in summer)
+  night(){ return this.water_().dark ? 1 : WORLD.night(); },   // (the cave: always night)
+  rain(){ return this.water_().dark ? 0 : WORLD.wx.rain; },
   // The light and haze the lake is drawn with: the forest's, or the cave's gloom.
-  light(){ return this.water_().dark ? [70, 78, 120] : FWORLD.light(); },
-  haze(){ return this.water_().dark ? [12, 12, 22] : FWORLD.haze(); },
+  light(){ return this.water_().dark ? [70, 78, 120] : WORLD.light(); },
+  haze(){ return this.water_().dark ? [12, 12, 22] : WORLD.haze(); },
   dusk(){ const n = this.night(); return n > 0.05 && n < 0.95; },
   // Can this kind swim in now? (Your level, its bait, the season, the time of day.)
   kindOk(k, bait = this.bait()){
@@ -8899,7 +9011,7 @@ const POND = {
   tackleIcons: {},
   // A kind of fish swimming in, by weight: bait, lures, dusk and fog change the odds.
   roll(bait = this.bait(), opts = {}){
-    const P = this.P(), fog = FWORLD.wx.fog, kinds = CFG.fishItems.filter(k => this.kindOk(k, bait) && (!opts.minDepth || k.depth[1] >= opts.minDepth) && (!opts.level || (k.level <= opts.level && !k.rare)));
+    const P = this.P(), fog = WORLD.wx.fog, kinds = CFG.fishItems.filter(k => this.kindOk(k, bait) && (!opts.minDepth || k.depth[1] >= opts.minDepth) && (!opts.level || (k.level <= opts.level && !k.rare)));
     if(!kinds.length) return CFG.fishItems.find(k => this.kindOk(k, null)) || CFG.fishItems[0];
     const weight = k => k.weight * (k.rare ? (bait?.rare || 1) * (opts.rare || 1) * (opts.boat ? 1 : this.line_().rare) * (1 + (P.fogRare - 1) * fog) : 1) * (bait?.boost?.[k.id] || 1)
       * (this.suits(k) ? this.lure().lure.weight : 1) * (k.time === 'dawn' && this.dusk() ? P.dawnBoost : 1)
@@ -9598,7 +9710,6 @@ const POND = {
     if(!this.open()) return this.idle(dt);
     if(!S.shop.surface){ this.hide(); return; }
     if(!this.L || !this.g) return this.resize();
-    if(!FOREST.open()){ FWORLD.data().time += dt; FWORLD.weatherTick(dt); }   // (the forest's clock keeps going while you fish)
     if((this.contestT = (this.contestT || 0) - dt) <= 0){ this.contestT = 5; this.contest(); }
     const P = this.P(), L = this.L, m = this.me, A = P.lake;
     this.syncBoats();
@@ -9687,8 +9798,8 @@ const POND = {
   },
   // The little line at the top: time of day, weather, season.
   sky(){
-    const n = this.night(), W = FWORLD.data().weather.kind, s = FWORLD.season();
-    const t = [n > 0.95 ? 'Night' : n > 0.05 ? (FWORLD.data().time % FWORLD.C().day / FWORLD.C().day < 0.75 ? 'Dusk' : 'Dawn') : 'Day', W !== 'clear' ? W[0].toUpperCase() + W.slice(1) : '', s.name].filter(Boolean).join(' · ');
+    const n = this.night(), W = WORLD.weather(), s = WORLD.season();
+    const t = [n > 0.95 ? 'Night' : n > 0.05 ? (WORLD.dayPart() < 0.75 ? 'Dusk' : 'Dawn') : 'Day', W !== 'clear' ? W[0].toUpperCase() + W.slice(1) : '', s.name].filter(Boolean).join(' · ');
     const W1 = this.water_(), t2 = (W1.dark ? `${W1.name} · Underground` : W1.id === 'lake' ? t : `${W1.name} · ${t}`) + (this.event() ? ` · ${this.event().def.name}` : '');
     const el = $('pondSky'); if(el.textContent !== t2) el.textContent = t2;
   },
@@ -9713,7 +9824,7 @@ const POND = {
   // its neighbours like the forest's paths (edges and inside corners), the decorations are the forest's decoration
   // tiles. Made once per map and season.
   floorTex(){
-    const M = this.map(), season = FWORLD.season().id; if(M.ft && M.ftSeason === season) return M.ft;
+    const M = this.map(), season = WORLD.season().id; if(M.ft && M.ftSeason === season) return M.ft;
     const P = FOREST.pics; if(![P.path, P.corners, P.decor, P.thick].every(i => i?.complete && i.naturalWidth)) return null;
     const cache = {}, ft = new Array(M.cols * M.rows).fill(null), cv = document.createElement('canvas'); cv.width = cv.height = 16;
     const g = cv.getContext('2d', {willReadFrequently: true}), code = (c, r) => c < 0 || r < 0 || c >= M.cols || r >= M.rows ? 0 : M.grid[r * M.cols + c];
@@ -9734,7 +9845,7 @@ const POND = {
     M.ftSeason = season; return M.ft = ft;
   },
   tilePx(name, sx, sy){
-    const key = 'px_' + name + (name === 'grass' ? FWORLD.season().id : ''); if(this.pics[key]) return this.pics[key];
+    const key = 'px_' + name + (name === 'grass' ? WORLD.season().id : ''); if(this.pics[key]) return this.pics[key];
     const src = name === 'water' ? FOREST.pics.water : FOREST.pics.thick; if(!src?.complete || !src.naturalWidth) return null;
     const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(src, sx, sy, 16, 16, 0, 0, 16, 16);
     if(name === 'grass') FWORLD.seasonGround(g, 16, 16);
@@ -9791,7 +9902,7 @@ const POND = {
 
   draw(){
     if(!this.cam || OFFLINE.quiet) return;
-    const W = this.w, H = this.h, L = this.L, C = this.cam, px = new Uint32Array(this.img.data.buffer), t = FWORLD.data().time, m = this.me, first = this.view() === 'first';
+    const W = this.w, H = this.h, L = this.L, C = this.cam, px = new Uint32Array(this.img.data.buffer), t = WORLD.time(), m = this.me, first = this.view() === 'first';
     const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF, eye = this.camEye, D = L.pitDepth, fog = L.fog;
     const grass = this.tilePx('grass', 0, 0), water = this.tilePx('water', 17, 17), wall = FOREST.pitPx(), winter = this.winter();
     const haze = this.haze(), Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
@@ -9959,7 +10070,7 @@ const POND = {
     else if(you && !showing){ const rod = ROD.current(); const z = this.L.meSize || 1; hand = {x: Math.round(you.x0 + you.w / 2 + 11 * z), y: you.y0 + Math.round(8 * z)}; tip = {x: hand.x + Math.round(6 * z), y: hand.y - Math.round(12 * z)};   /* (at your right side: your picture may be wider than you, in a boat) */ this.pixLine(g, hand, tip, rod ? '#c8ccd4' : '#7a4b26');
       if(c?.state === 'land'){ const u = 1 - c.t / 0.6; g.drawImage(this.netPic, hand.x, Math.round(you.y0 + 2 - u * 6)); } }
     if(tip) this.drawLine(g, tip);
-    const wx = FWORLD.wx;
+    const wx = WORLD.wx;
     if(wx.rain > 0.05){ const n = Math.round((winter ? 60 : 80) * wx.rain); g.fillStyle = winter ? 'rgba(245,250,255,.9)' : 'rgba(200,215,235,.55)';
       for(let k = 0; k < n; k++){ const x = ((k * 61.7 + t * (winter ? 8 : 25) - Y * 80) % (W + 20) + W + 20) % (W + 20) - 10, y = ((k * 97.3 + t * (winter ? 22 + (k % 5) * 4 : 170 + (k % 5) * 12)) % (H + 10)) - 5; g.fillRect(Math.round(x), Math.round(y), 1, winter ? 1 : 3); } }
     if(wx.fog > 0.05){ g.fillStyle = `rgba(215,220,226,${0.2 * wx.fog})`; g.fillRect(0, 0, W, H); }
@@ -10365,7 +10476,7 @@ Object.assign(POND, {
 
   // ---- Fish moods: who bites better in which time and weather ----
   conditions(){
-    const n = this.night(), wx = FWORLD.wx, dark = !!this.water_().dark, rain = this.rain() > 0.3, wind = !dark && wx.wind > 0.45, fog = !dark && wx.fog > 0.35;
+    const n = this.night(), wx = WORLD.wx, dark = !!this.water_().dark, rain = this.rain() > 0.3, wind = !dark && wx.wind > 0.45, fog = !dark && wx.fog > 0.35;
     return {night: n > 0.5, day: n < 0.2, dawn: this.dusk(), rain, wind, fog, storm: rain && wind, calm: !dark && n < 0.2 && this.rain() < 0.1 && wx.wind < 0.25 && wx.fog < 0.15};
   },
   clueWhen: {night: 'at night', day: 'by day', dawn: 'at dawn and dusk', rain: 'in the rain', wind: 'when the wind blows', fog: 'in the fog', storm: 'in storms', calm: 'on calm, clear days'},
@@ -10488,6 +10599,9 @@ Object.assign(POND, {
     return `<p class="rtitle">Achievements ${L.filter(a => A[a.id]).length}/${L.length}</p><div class="stub">${L.map(a => `${A[a.id] ? '✓' : '·'} <b>${esc(a.name)}</b>: ${esc(a.says)} (${A[a.id] ? 'done' : `${Math.floor(Math.min(this.statOf(a), a.n)).toLocaleString('en')}/${a.n.toLocaleString('en')}`}, ${a.pay} tickets)`).join('<br>')}
       <br><small>Journal: ${this.pagesDone()} page${this.pagesDone() === 1 ? '' : 's'} finished (${this.P().journal.catches} catches and a gold medal), each ${BONUS.text(this.P().journal.pageBonus)} for good.</small></div>`; },
 });
+
+// ===== THE LAKE IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'lake', station: 'fishing', show: () => POND.show(), step: dt => POND.step(dt), away: seconds => POND.offline(seconds)});   // (away: the boats' catches)
 // ===== THE FOREST'S WORLD: DAY AND NIGHT, WEATHER, ANIMALS, LANDMARKS, THE CAMP, FISHING AND RARE FINDS =====
 // (See CFG.forestWorld.) Everything here lives on top of FOREST: it adds things to its picture (see things and
 // over), gives forest Workers a few more things to do (see pick and act), and keeps a little in the save
@@ -10562,56 +10676,29 @@ const FW_PICS = (() => {
 
 const FWORLD = {
   C: () => CFG.forestWorld,
-  data(){ const D = S.forestWorld ||= {}; D.time ??= 60; D.camp ||= 0; D.friends ||= []; D.bosses ||= {}; D.bossBar ||= {}; D.tools ||= {};
+  data(){ const D = S.forestWorld ||= {}; D.camp ||= 0; D.friends ||= []; D.bosses ||= {}; D.bossBar ||= {}; D.tools ||= {};
     if(!D.bossInit){   // (a save from before region bosses: the regions you've already reached stay open)
       D.bossInit = true; const L = CFG.forestLife.regions, at = L.findIndex(r => r.id === S.forestRegion);
       for(let k = 0; k < at; k++) D.bosses[L[k].id] = true;
-    } D.weather ||= {kind: 'clear', left: 90}; D.claimed ||= {seed: S.forestSeed, keys: []}; return D; },
-  wx: {rain: 0, wind: 0, fog: 0},   // how strong each weather is right now (0 to 1, changing smoothly)
+    } D.claimed ||= {seed: S.forestSeed, keys: []}; return D; },
   animals: [], sparks: [], ripples: [], camp: null, visitors: [], pets: [], fight: null, pops: [],
 
-  // ----- Day and night -----
-  // How dark it is: 0 (day) to 1 (night), with dusk and dawn in between.
-  night(){
-    const p = (this.data().time % this.C().day) / this.C().day, [d0, d1, n1, n0] = this.C().dusk;
-    return p < d0 ? 0 : p < d1 ? (p - d0) / (d1 - d0) : p < n1 ? 1 : p < n0 ? 1 - (p - n1) / (n0 - n1) : 0;
-  },
-  // The colour everything is multiplied by: white by day, warm at dusk and dawn, blue at night; greyer in rain.
-  light(){
-    const n = this.night(), warm = Math.sin(Math.PI * n) * 0.55, N = [80, 92, 160], Wm = [255, 170, 120];
-    let c = [0, 1, 2].map(k => 255 + (N[k] - 255) * n);
-    c = c.map((v, k) => v + (Wm[k] - v) * warm * (1 - n * 0.5));
-    const dim = 1 - this.wx.rain * 0.18 - this.wx.fog * 0.06;
-    return c.map(v => Math.round(Math.max(0, Math.min(255, v * dim))));
-  },
-  haze(){ const f = this.wx.fog, H = [190, 214, 222], G = [205, 208, 212]; return H.map((v, k) => v + (G[k] - v) * f); },
-
   // ----- Weather -----
-  weatherTick(dt){
-    const D = this.data(), W = D.weather, C = this.C();
-    if((W.left -= dt) <= 0){
-      const kinds = Object.entries(C.weather); let roll = Math.random() * kinds.reduce((n, [, w]) => n + w.weight, 0);
-      const pick = kinds.find(([, w]) => (roll -= w.weight) < 0) || kinds[0];
-      W.kind = pick[0]; W.left = pick[1].time[0] + Math.random() * (pick[1].time[1] - pick[1].time[0]);
-    }
-    for(const k of ['rain', 'wind', 'fog']){ const want = W.kind === k ? 1 : 0; this.wx[k] += (want - this.wx[k]) * Math.min(1, dt / 4); }
-  },
   // What the weather and the time do: rain brings finds faster, wind speeds up chopping a little; at night and
   // in fog rare finds turn up more often (and at night some finds are glowcaps).
-  forageMult(){ return (1 - 0.4 * this.wx.rain) * (this.season().finds || 1) / (1 + this.friendBonus('rabbit')); },
-  chopMult(){ return 1 + this.C().weather.wind.chop * this.wx.wind + this.friendBonus('deer') + this.dungeonBonus() + RAID.shopBonus('chop'); },   // (+ the raid whetstone)
-  rareMult(){ return (1 + this.night() + this.wx.fog) * (this.season().rare || 1) * (1 + this.friendBonus('bird')); },
+  forageMult(){ return (1 - 0.4 * WORLD.wx.rain) * (WORLD.season().finds || 1) / (1 + this.friendBonus('rabbit')); },
+  chopMult(){ return 1 + this.C().weather.wind.chop * WORLD.wx.wind + this.friendBonus('deer') + this.dungeonBonus() + RAID.shopBonus('chop'); },   // (+ the raid whetstone)
+  rareMult(){ return (1 + WORLD.night() + WORLD.wx.fog) * (WORLD.season().rare || 1) * (1 + this.friendBonus('bird')); },
   forageKinds(kinds){
-    const s = this.season();
-    if(this.night() > 0.5 && Math.random() < this.C().nightGlowcap) return ['glowcap'];
+    const s = WORLD.season();
+    if(WORLD.night() > 0.5 && Math.random() < this.C().nightGlowcap) return ['glowcap'];
     return s.extra && Math.random() < s.share ? [s.extra] : kinds;
   },
-  // ----- Seasons (by the real date: each lasts seasonDays days) -----
-  season(){ const L = this.C().seasons; return L[Math.floor(Date.now() / (86400000 * this.C().seasonDays)) % L.length]; },
+  // ----- Seasons (WORLD.season) -----
   // A tree's picture for this season (made once each): spring blossom, autumn colours, winter snow on top.
   // (season: a given one instead of today's, e.g. the Hunting grounds' snowy hills.)
   seasonPic(pic, leaves = true, season){
-    const s = season || this.season().id; if(!pic || s === 'summer' || !leaves) return pic;
+    const s = season || WORLD.season().id; if(!pic || s === 'summer' || !leaves) return pic;
     const w = pic.naturalWidth ?? pic.width; if(!w || pic.complete === false) return pic;
     const cache = this.seasonPics ||= new Map(), key = s, have = cache.get(pic); if(have?.[key]) return have[key];
     const h = pic.naturalHeight ?? pic.height, c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -10642,24 +10729,24 @@ const FWORLD = {
   },
   // The ground for this season (on a chunk's picture): autumn warmer, winter snowy.
   seasonGround(g, w, h){
-    const s = this.season().id;
+    const s = WORLD.season().id;
     if(s === 'autumn'){ g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.3; g.fillStyle = '#e0a050'; g.fillRect(0, 0, w, h); }
     if(s === 'winter'){ g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.62; g.fillStyle = '#eef4fa'; g.fillRect(0, 0, w, h); }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   },
   // The Dungeon helps: its best floor makes forest Workers chop faster.
   dungeonBonus(){ const L = this.C().links; return Math.min(L.max, (S.dungeon?.best || 0) * L.chop); },
-  sway(){ const w = this.wx.wind + this.wx.rain * 0.3; if(w < 0.02) return null; const t = this.data().time; return tree => Math.sin(t * 2.2 + tree.x * 0.05) * 0.07 * w; },
+  sway(){ const w = WORLD.wx.wind + WORLD.wx.rain * 0.3; if(w < 0.02) return null; const t = WORLD.time(); return tree => Math.sin(t * 2.2 + tree.x * 0.05) * 0.07 * w; },
   skyInfo(){
-    const n = this.night(), W = this.data().weather.kind;
-    const when = n > 0.8 ? 'Night' : n > 0.2 ? (((this.data().time % this.C().day) / this.C().day) < 0.75 ? 'Dusk' : 'Dawn') : 'Day';
+    const n = WORLD.night(), W = WORLD.weather();
+    const when = WORLD.phase();
     const what = {clear: 'Clear', rain: 'Rain: finds turn up faster', wind: 'Wind: Workers chop a little faster', fog: 'Fog: more rare finds'}[W];
-    const s = this.season();
+    const s = WORLD.season();
     return [`${s.name} · ${when} · ${W[0].toUpperCase() + W.slice(1)}`, `${s.desc}. ${what}.${n > 0.5 ? ' At night: fireflies, wisps, glowcaps and more rare finds.' : ''}`];
   },
   chip(){
     const el = $('forestSky'); if(!el) return;
-    const n = this.night(), W = this.data().weather.kind, s = this.season().id, key = (n > 0.5 ? 'moon' : 'sun') + W + s;
+    const n = WORLD.night(), W = WORLD.weather(), s = WORLD.season().id, key = (n > 0.5 ? 'moon' : 'sun') + W + s;
     if(el.dataset.k === key) return;
     el.dataset.k = key;
     el.innerHTML = `<img alt="" src="${FW_PICS[s].toDataURL()}"><img alt="" src="${(n > 0.5 ? FW_PICS.moon : FW_PICS.sun).toDataURL()}">${W !== 'clear' ? `<img alt="" src="${FW_PICS[W].toDataURL()}">` : ''}`;
@@ -10667,9 +10754,8 @@ const FWORLD = {
 
   // ----- Every frame (with FOREST.step) -----
   step(dt){
-    const D = this.data(); D.time += dt;
+    const D = this.data();
     if(D.claimed.seed !== S.forestSeed) D.claimed = {seed: S.forestSeed, keys: []};   // (a new forest: new landmarks)
-    this.weatherTick(dt);
     if(OFFLINE.quiet || !FOREST.cam) return;
     // The chunks around the camera exist, so landmarks show far away (in the haze).
     const cx = Math.floor(FOREST.cam.x / (16 * FOREST.CH)), cy = Math.floor(FOREST.cam.y / (16 * FOREST.CH));
@@ -10682,9 +10768,9 @@ const FWORLD = {
     this.fightTick(dt);
     for(const r of this.ripples) r.t += dt;
     this.ripples = this.ripples.filter(r => r.t < 0.7);
-    if(this.wx.rain > 0.2 && this.season().id !== 'winter' && FOREST.open()) for(let k = 0; k < 3; k++){   // raindrops on the water
+    if(WORLD.wx.rain > 0.2 && WORLD.season().id !== 'winter' && FOREST.open()) for(let k = 0; k < 3; k++){   // raindrops on the water
       const x = FOREST.cam.x + (Math.random() - 0.5) * 260, y = FOREST.cam.y - 30 - Math.random() * 280;
-      if(Math.random() < this.wx.rain && FOREST.water(...FOREST.tileOf(x, y))) this.ripples.push({x, y, t: 0});
+      if(Math.random() < WORLD.wx.rain && FOREST.water(...FOREST.tileOf(x, y))) this.ripples.push({x, y, t: 0});
     }
     if((this.chipIn = (this.chipIn || 0) - dt) <= 0){ this.chipIn = 1; this.chip(); }
     if((this.hudIn = (this.hudIn || 0) - dt) <= 0){ this.hudIn = 0.2; this.bossHud(); }
@@ -10697,7 +10783,7 @@ const FWORLD = {
     if(F.open() && (this.animalIn = (this.animalIn ?? 3) - dt) <= 0 && this.animals.length < A.max){
       this.animalIn = A.every[0] + Math.random() * (A.every[1] - A.every[0]);
       const gold = !this.animals.some(a => a.kind === 'golden') && Math.random() < A.golden, Wp = this.C().wisps;
-      const wisp = this.night() > 0.6 && this.animals.filter(a => a.kind === 'wisp').length < Wp.max && Math.random() < Wp.chance;
+      const wisp = WORLD.night() > 0.6 && this.animals.filter(a => a.kind === 'wisp').length < Wp.max && Math.random() < Wp.chance;
       const kinds = Object.entries(A.kinds); let roll = Math.random() * kinds.reduce((n, [, w]) => n + w, 0);
       const kind = gold ? 'golden' : wisp ? 'wisp' : (kinds.find(([, w]) => (roll -= w) < 0) || kinds[0])[0];
       const spot = F.randomDry({x: focus.x + (Math.random() - 0.5) * 160, y: focus.y - 40 - Math.random() * 100}, 3 * 16);
@@ -10713,7 +10799,7 @@ const FWORLD = {
       }
       if(a.kind === 'wisp'){   // a wisp: floating, drifting; gone by day
         a.h = 7 + Math.sin(a.t * 2) * 3;
-        if(this.night() < 0.3) a.life = Math.min(a.life, 0);
+        if(WORLD.night() < 0.3) a.life = Math.min(a.life, 0);
       }
       const chased = this.chaseable(a) && a.chaser, calm = a.calm > 0;
       if(calm) a.calm -= dt;
@@ -11186,7 +11272,7 @@ const FWORLD = {
   // Things standing on the ground, for FOREST.drawThings (add: as it adds its own; o.far: shows far off in the
   // haze; o.scale: bigger than its picture; o.flip: mirrored; o.tap: what a tap on it does).
   things(add){
-    const t = this.data().time, P = FW_PICS, F = FOREST;
+    const t = WORLD.time(), P = FW_PICS, F = FOREST;
     for(const lm of this.landmarks()){
       const tap = (rect) => this.openLandmark(lm, rect);
       if(lm.kind === 'giantTree'){
@@ -11235,7 +11321,7 @@ const FWORLD = {
   // Over the drawn picture: ripples, fishing lines, then the light (dusk, night), then what glows (fireflies,
   // the campfire, the golden deer, the sparkles) and the rain and leaves in the air.
   over(g){
-    const F = FOREST, W = F.W, H = F.H, t = this.data().time, px = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
+    const F = FOREST, W = F.W, H = F.H, t = WORLD.time(), px = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
     // Ripples on the water (raindrops, a fish caught): little rings spreading.
     for(const r of this.ripples){
       const rad = 1.5 + r.t * 8, a = Math.max(0, 0.75 * (1 - r.t / 0.7));
@@ -11250,9 +11336,9 @@ const FWORLD = {
       px(bob.x, by, '#e83a3a'); px(bob.x, by - 1, '#fff');
     }
     // The light.
-    const [lr, lg, lb] = this.light();
+    const [lr, lg, lb] = WORLD.light();
     if(lr < 254 || lg < 254 || lb < 254){ g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lr},${lg},${lb})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
-    const n = this.night();
+    const n = WORLD.night();
     g.globalCompositeOperation = 'lighter';
     // The campfire's glow, and the golden deer's.
     const glow = (p, rad, col, a) => { if(!p) return; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(p.x - rad, p.y - rad, rad * 2, rad * 2); };
@@ -11275,15 +11361,15 @@ const FWORLD = {
     }
     g.globalCompositeOperation = 'source-over';
     // Rain: streaks falling (slanted in the wind).
-    if(this.wx.rain > 0.05 && this.season().id === 'winter'){   // (winter: snow)
-      const flakes = Math.round(60 * this.wx.rain);
+    if(WORLD.wx.rain > 0.05 && WORLD.season().id === 'winter'){   // (winter: snow)
+      const flakes = Math.round(60 * WORLD.wx.rain);
       g.fillStyle = 'rgba(245,250,255,.9)';
       for(let k = 0; k < flakes; k++){
         const x = ((k * 61.7 + t * 8 + Math.sin(t + k) * 6) % (W + 20)) - 10, y = ((k * 97.3 + t * (22 + (k % 5) * 4)) % (H + 10)) - 5;
         g.fillRect(Math.round(x), Math.round(y), k % 3 ? 1 : 2, 1);
       }
-    } else if(this.wx.rain > 0.05){
-      const drops = Math.round(70 * this.wx.rain);
+    } else if(WORLD.wx.rain > 0.05){
+      const drops = Math.round(70 * WORLD.wx.rain);
       g.fillStyle = 'rgba(200,215,235,.55)';
       for(let k = 0; k < drops; k++){
         const x = ((k * 61.7 + t * 25) % (W + 20)) - 10, y = ((k * 97.3 + t * (170 + (k % 5) * 12)) % (H + 10)) - 5;
@@ -11291,8 +11377,8 @@ const FWORLD = {
       }
     }
     // Wind: leaves blowing past.
-    if(this.wx.wind > 0.05){
-      const leaves = Math.round(12 * this.wx.wind);
+    if(WORLD.wx.wind > 0.05){
+      const leaves = Math.round(12 * WORLD.wx.wind);
       for(let k = 0; k < leaves; k++){
         const x = ((k * 47.1 + t * (55 + k * 3)) % (W + 30)) - 15, y = (k * 31.7) % H + Math.sin(t * 2 + k) * 6;
         g.fillStyle = k % 3 ? '#4f8a3a' : '#c9a23a'; g.fillRect(Math.round(x), Math.round(y), 2, 1); g.fillRect(Math.round(x) + (Math.sin(t * 6 + k) > 0 ? 1 : 0), Math.round(y) + 1, 1, 1);
@@ -11301,9 +11387,43 @@ const FWORLD = {
     // Damage numbers in the boss fight (BiggerNumbers, like the Dungeon's).
     for(const p of this.pops){ const at = F.proj(p.x, p.y, p.h + p.t * 14), pic = at && DGROOM.popPic(p.text, p.color); if(!pic) continue; g.globalAlpha = p.t > 0.5 ? 1 - (p.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
     // Fog: a soft veil.
-    if(this.wx.fog > 0.05){ g.fillStyle = `rgba(215,220,226,${0.18 * this.wx.fog})`; g.fillRect(0, 0, W, H); }
+    if(WORLD.wx.fog > 0.05){ g.fillStyle = `rgba(215,220,226,${0.18 * WORLD.wx.fog})`; g.fillRect(0, 0, W, H); }
   },
 };
+
+// ===== THE FOREST IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({
+  id: 'forest', station: 'woodcutting',
+  show: () => FOREST.show(),
+  step: dt => FOREST.step(dt),
+  awayWork: () => woodcuttingUnlocked() && FOREST.ready && owned('woodWorker') > CREW.away('forest'),   // (forest Workers there to chop)
+  // Time away: playing out hours of walking and chopping step by step is slow on a phone, so play out up to
+  // forestSample seconds, count the logs that gave, and add the same rate for the remaining time. The rest is
+  // limited the same way as when you're there: food (forest Workers eat as they chop; with too little for the whole
+  // time, the rest is done tired), axes wearing out, and the yard's caps.
+  away(seconds){
+    if(!this.awayWork()) return;
+    const played = Math.min(seconds, CFG.offline.forestSample), before = {...S.inv}, xpBefore = S.xp.woodcutting || 0, n = owned('woodWorker');
+    STAMINA.drained = 0;
+    for(let k = 0; k < played * 4; k++) FOREST.step(0.25);
+    const scale = seconds / played - 1;
+    // Logs: the same rate for the rest of the time, as far as the yard has room (each kind its cap).
+    let could = 0, took = 0;
+    for(const l of YARD.logs()){ const got = (S.inv[l.id] || 0) - (before[l.id] || 0); if(got > 0){ could += got * scale; took += YARD.add(l.id, Math.floor(got * scale)); } }
+    const busy = could ? took / could : 0;                  // how much of the rest of the time they actually had trees to chop
+    // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
+    // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
+    const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));
+    let left = crew.reduce((t, r) => t + (r.stamina ?? CFG.forestLife.stamina.max), 0) - need;
+    while(left < 0){ const f = STAMINA.foods()[0]; if(!f) break; S.inv[f.id]--; left += STAMINA.gives(f); }
+    for(const r of crew) r.stamina = Math.max(0, Math.min(CFG.forestLife.stamina.max, left / Math.max(1, n)));
+    SKILLS.add('woodcutting', Math.floor(((S.xp.woodcutting || 0) - xpBefore) * scale * busy));   // the xp too
+    const rocks = (S.inv[CFG.forest.rockGives] || 0) - (before[CFG.forest.rockGives] || 0);
+    if(rocks > 0) gain(CFG.forest.rockGives, Math.floor(rocks * scale * busy));
+    // Axes: they wear with the condition that took (shared out).
+    for(let i = 0; i < n; i++) STAMINA.wear(i, Math.min(need / Math.max(1, n), 5000 * CFG.forestLife.stamina.wearEvery));
+  },
+});
 
 // ===== TOOLS: FISHING RODS AND DRILL BITS (and the list of axes) =====
 // Rods are made at Crafting, bits and axes at the Anvil. The Rod button at the pond opens a window to pick which
@@ -11560,7 +11680,7 @@ const EQUIP = {
 
   // A slot tapped: the Inventory opens (the menu slides up on phones) showing only what fits it.
   choose(slot){
-    this.choosing = slot; invFor = 'equip'; invPick = this.picked(this.tab, slot)?.id || null;
+    this.choosing = slot; INVUI.for = 'equip'; INVUI.pick = this.picked(this.tab, slot)?.id || null;
     for(const t of document.querySelectorAll('[role=tab]')) t.setAttribute('aria-selected', t.dataset.t === 'inv');
     for(const panel of document.querySelectorAll('.panel')) panel.hidden = panel.id !== 'p-inv';
     if(SHEET.phone.matches) SHEET.setOpen(true);
@@ -11571,34 +11691,34 @@ const EQUIP = {
     const item = GEAR().find(it => it.id === id);
     if(item && !this.canWear(this.tab, item)) return;        // (too low a Combat level)
     if(this.choosing) this.set(this.tab)[this.choosing] = id === 'none' ? null : id;   // (the miner's, or the shown Worker's)
-    this.choosing = null; invFor = null; invPick = null; renderInventory();
+    this.choosing = null; INVUI.for = null; INVUI.pick = null; renderInventory();
     save();
     if(SHEET.phone.matches) SHEET.setOpen(false);            // (slide the menu down so the window shows)
     if(SCREEN.current !== 'equip') this.open(); else this.fill();
   },
   // Cancel while choosing: nothing changes, back to the Equipment window.
   cancel(){
-    this.choosing = null; invFor = null; invPick = null; renderInventory();
+    this.choosing = null; INVUI.for = null; INVUI.pick = null; renderInventory();
     if(SHEET.phone.matches) SHEET.setOpen(false);
     if(SCREEN.current !== 'equip') this.open();
   },
   // The Inventory while choosing: only what fits the slot. Opening one shows its numbers and an Equip button.
   renderPick(list, before){
     const slot = this.slot(this.choosing), page = this.tab;
-    if(!slot){ invFor = null; return renderInventory(); }
+    if(!slot){ INVUI.for = null; return renderInventory(); }
     const now = this.picked(page, slot.id), fits = this.fits(slot.id);
     const have = fits.filter(it => S.inv[it.id] > 0)
       .sort((a, b) => (this.canWear(page, b) - this.canWear(page, a)) || a.value - b.value);   // (what they can wear first)
     const header = `<div class="invfor"><span>${esc(slot.name)}: ${page === 'miner' ? 'Miner' : esc(EXPED.name('mine', this.wi))}</span>
       ${now ? '<button class="buy" data-equip="none"><span>Remove</span></button>' : ''}<button class="buy" data-invcancel><span>Cancel</span></button></div>`;
     if(!have.length){
-      invPick = null;
+      INVUI.pick = null;
       list.innerHTML = header + `<div class="empty">${fits.length ? 'You have nothing for this slot. Make it at the Anvil.' : 'Nothing fits this slot yet.'}</div>`;
       return;
     }
-    if(invPick && !have.some(it => it.id === invPick)) invPick = null;
+    if(INVUI.pick && !have.some(it => it.id === INVUI.pick)) INVUI.pick = null;
     list.innerHTML = header + `<div class="invgrid">${have.map(it => {
-      const open = it.id === invPick, on = now?.id === it.id, locked = !this.canWear(page, it);
+      const open = it.id === INVUI.pick, on = now?.id === it.id, locked = !this.canWear(page, it);
       const reach = '';
       return `
       <div class="slot${open ? ' open wide' : ''}${locked ? ' eqlocked' : ''}${tintOf(it)}" data-invpick="${it.id}">
@@ -12020,6 +12140,9 @@ const showFarm = FARM.show.bind(FARM);
 FARM.show = () => { showFarm(); FARMING.resize(); };
 FARMING.canvas.addEventListener('pointerdown', e => { e.preventDefault(); FARMING.tap(e.clientX, e.clientY); });
 new ResizeObserver(onNextFrame(() => { if(FARM.open()) FARMING.resize(); })).observe($('farm'));
+
+// ===== THE FARM IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'farm', station: 'farm', show: () => FARM.show(), step: dt => FARMING.step(dt)});
 // ===== THE BENCH (CFG.bench) =====
 // Workers who aren't working: the Mining-level cap only counts Workers in the mine and the forest, so instead of
 // firing someone you put them on the bench (their window's Bench button) and bring them back when there's room.
@@ -12651,7 +12774,7 @@ const BOMBS = {
     if(OFFLINE.quiet) return this.explode(r, c, true);       // catching up offline: it just goes off
     this.spawn(r, c, M.rows.get(r)?.[c]);
   },
-  // A bomb from the Inventory (see CFG.bombItem): it drops in by the miner and goes off like one from a block,
+  // A bomb from the Inventory (see CFG.drops): it drops in by the miner and goes off like one from a block,
   // blasting the line being dug and the one under it (or hurting a boss block). Not while going through a door
   // or in an encounter. Phones: the menu slides down so you see it.
   useItem(){
@@ -12954,7 +13077,7 @@ function makeCrafter(o){
     // A recipe picked in the Recipes list: it shows in the station's screen, ready to start.
     pick(id){
       this.selected = id;
-      invFor = null; invPick = null; renderInventory();
+      INVUI.for = null; INVUI.pick = null; renderInventory();
       if(SHEET.phone.matches) SHEET.setOpen(false);          // (slide the menu down so the screen shows)
       if(SCREEN.current !== o.station) SCREEN.open(o.station);
       screenBody().innerHTML = this.html(); this.render();
@@ -13089,6 +13212,22 @@ document.addEventListener('keydown', e => { if(e.target.id === 'popmore' && e.ke
 // Opening a treasure chest: the open chest on top, three reels under it. Each reel spins through pictures of
 // valuable items, slowing down, then stops (one after another) with a pop on its item and how many. What
 // they land on goes to the inventory.
+// ===== DROPS (CFG.drops) =====
+// One table says where extra items (bombs, fish tickets) turn up. A place asks DROPS what it gives this time.
+const DROPS = {
+  // How an item turns up in chests ({weight, n}), or null.
+  chest(id){ return CFG.drops[id]?.chest || null; },
+  // A number from [from, to] (both included; none: 1).
+  count(n = [1, 1]){ const [lo, hi] = n; return lo + randomInt(hi - lo + 1); },
+  // What a place gives this time ('slime', 'dungeon', 'trap', 'rubble'): [[item id, how many], ...]. roll(p) says
+  // whether a chance comes up (the Dungeon's makes everything more likely with curses).
+  roll(place, roll = p => Math.random() < p){
+    const out = [];
+    for(const [id, d] of Object.entries(CFG.drops)) if(d[place] && roll(d[place].chance)) out.push([id, this.count(d[place].n)]);
+    return out;
+  },
+};
+
 const CHEST = {
   // Is item it from a tier you've reached? An ore: your Mining level (and depth) can find it. Anything made:
   // everything it's made from (its ore, bar, ...) is. (Things not made from ores, like logs: yes.)
@@ -13112,8 +13251,7 @@ const CHEST = {
       else if(it.id === 'workerTicket') w = 1;
       else if(T.tiers[it.id]) w = T.tiers[it.id].chestWeight;
       else if(CFG.boosts.includes(it)) w = C.boostWeight;
-      else if(it.id === 'bomb') w = CFG.bombItem.chestWeight;
-      else if(it.id === 'fishTicket') w = CFG.fishTicketItem.chestWeight;
+      else if(DROPS.chest(it.id)) w = DROPS.chest(it.id).weight;   // (bombs, fish tickets: see CFG.drops)
       else if(CFG.seeds.includes(it)) w = C.seedWeight;
       else if(it.value >= C.minValue && !CFG.specials.includes(it) && this.tierOpen(it)) w = this.isTool(it) ? (this.toolOpen(it) ? C.toolWeight : 0) : 1;
       if(w > 0) out.push([it, base(it) * w]);
@@ -13133,8 +13271,7 @@ const CHEST = {
     }
     const single = this.isTool(it) || CFG.workerTicket.tiers[it.id];
     if(CFG.seeds.includes(it)) return {item: it, n: C.seeds[0] + randomInt(C.seeds[1] - C.seeds[0] + 1)};   // (seeds: a handful)
-    if(it.id === 'bomb'){ const [lo, hi] = CFG.bombItem.chest; return {item: it, n: lo + randomInt(hi - lo + 1)}; }   // (bombs: a few)
-    if(it.id === 'fishTicket'){ const [lo, hi] = CFG.fishTicketItem.chest; return {item: it, n: lo + randomInt(hi - lo + 1)}; }   // (fish tickets: a few)
+    if(DROPS.chest(it.id)) return {item: it, n: DROPS.count(DROPS.chest(it.id).n)};   // (bombs, fish tickets: a few)
     return {item: it, n: single ? 1 : C.multiples[randomInt(C.multiples.length)]};
   },
   // Open a treasure chest (or id 'nightCrate': a night haul crate, with more prizes, each bigger: see CFG.away).
@@ -14356,14 +14493,8 @@ const RANCH = {
 
 // (The Dungeon: see 12m-dungeon.js.)
 
-// Every frame / every refresh: the fights, and time passing at the traps and the Ranch (also while you're not there).
-const PLACES2 = {
-  step(dt){ HUNT.step(dt); DUNGEON.step(dt); RAID.step(dt); QUARRY.step(dt); },
-  update(){
-    HUNT.traps(); RANCH.update(); RAID.update(); QUARRY.cartUpdate();
-    if(RANCH.open()) RANCH.fill();
-  },
-};
+// The Ranch in the list of areas (see AREAS): time passing in the pens, also while you're not there.
+AREAS.add({id: 'ranch', station: 'ranch', show: () => RANCH.show(), update(){ RANCH.update(); if(RANCH.open()) RANCH.fill(); }});
 $('ranchBack').addEventListener('click', () => RANCH.hide());
 // ===== COMBAT (see CFG.combat) =====
 // What makes fights more than a stat check:
@@ -14974,21 +15105,25 @@ const CREWCHIP = {
 // bonus: {kind: amount} (see CFG.bonusKinds). BONUS.of(kind) adds up all of them you have, and BONUS.text(bonus)
 // writes one out ("+10% coins from blocks"). Timed boosts are different (they multiply, for a while): BOOSTS.
 const BONUS = {
+  // Where lasting bonuses come from: each source has a name (shown when you hold a bonus) and of(kind), what it gives
+  // of that kind now. A new system that gives lasting bonuses: BONUS.add(name, kind => ...).
+  sources: [
+    {name: 'Trophies',        of: kind => TROPHIES.bonus(kind)},
+    {name: 'Collection',      of: kind => BONUS.sum(CFG.collection.sets, kind, st => COLLECTION.complete(st.id))},
+    {name: 'Relics',          of: kind => BONUS.sum(CFG.relics, kind, r => RELICS.found(r.id))},
+    {name: 'Base',            of: kind => BONUS.sum(CFG.base.parts, kind, p => BASE.built(p.id))},
+    {name: 'Ascension',       of: kind => ASC.bonus(kind)},
+    {name: 'Fish medals',     of: kind => POND.medalBonus(kind)},
+    {name: 'Aquarium',        of: kind => POND.tankBonus(kind)},
+    {name: 'Fishing journal', of: kind => POND.journalBonus(kind)},
+  ],
+  add(name, of){ this.sources.push({name, of}); },
+  // The bonuses of a list of things that each say bonus: {kind: amount}, counting those you have.
+  sum(list, kind, has){ return list.reduce((s, x) => s + (x.bonus?.[kind] && has(x) ? x.bonus[kind] : 0), 0); },
   // Everything you have of one kind, added up (a percentage for % kinds, else a plain number).
-  of(kind){
-    let v = TROPHIES.bonus(kind) + ASC.bonus(kind);        // (trophies, ascension perks)
-    for(const st of CFG.collection.sets) if(st.bonus[kind] && COLLECTION.complete(st.id)) v += st.bonus[kind];
-    for(const r of CFG.relics) if(r.bonus[kind] && RELICS.found(r.id)) v += r.bonus[kind];
-    for(const p of CFG.base.parts) if(p.bonus[kind] && BASE.built(p.id)) v += p.bonus[kind];
-    v += POND.medalBonus(kind) + POND.tankBonus(kind) + POND.journalBonus(kind);   // (the fish log's medals, the aquarium, journal pages)
-    return v;
-  },
+  of(kind){ return this.sources.reduce((v, src) => v + src.of(kind), 0); },
   // Where a kind comes from: [[source, amount], ...] (only those that give some), for "hold for details" (INFO).
-  sources(kind){
-    const add = (name, list, has) => [name, list.reduce((s, x) => s + (x.bonus?.[kind] && has(x) ? x.bonus[kind] : 0), 0)];
-    return [['Trophies', TROPHIES.bonus(kind)], add('Collection', CFG.collection.sets, st => COLLECTION.complete(st.id)), add('Relics', CFG.relics, r => RELICS.found(r.id)),
-            add('Base', CFG.base.parts, p => BASE.built(p.id)), ['Ascension', ASC.bonus(kind)], ['Fish medals', POND.medalBonus(kind)], ['Aquarium', POND.tankBonus(kind)], ['Fishing journal', POND.journalBonus(kind)]].filter(([, n]) => n);
-  },
+  from(kind){ return this.sources.map(src => [src.name, src.of(kind)]).filter(([, n]) => n); },
   // As a multiplier: 1 + the % (for "10% more" kinds).
   mult(kind){ return 1 + this.of(kind) / 100; },
   // A bonus written out: "+10% coins from blocks" (several kinds: one after another).
@@ -15329,7 +15464,7 @@ const ASC = {
     const keep = {found: S.found, shop, dungeon, forestWorld, raid, quarry, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
                   inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
                   started: S.started, ascendedAt: Date.now()};
-    S = Object.assign(freshState(), keep);
+    setState(Object.assign(freshState(), keep));
     S.gold = this.value('gold');
     if(this.has('maps')) S.inv.treasureMap = 3;   // (Treasure hunter)
     S.inbox = [{t: Date.now(), title: `Ascension ${A.count + 1}`, text: `+${earned} points to spend on perks`, icon: null, w: 9, h: 9}, ...(S.inbox || [])].slice(0, INBOX.max);
@@ -15393,7 +15528,7 @@ const INFO = {
     if(kind === 'stat'){
       const what = {atk: 'More damage in fights.', def: `Less damage taken (at most ${CFG.equipment.defMax}%).`, hp: 'More health in fights.',
                     speed: 'Faster digging and fighting.', power: 'More mining damage with every hit.'}[id] || '';
-      const src = BONUS.sources(id).map(([name, n]) => `${name} +${n}${id === 'hp' ? '' : '%'}`).join(', ');
+      const src = BONUS.from(id).map(([name, n]) => `${name} +${n}${id === 'hp' ? '' : '%'}`).join(', ');
       return [STAT_NAMES[id][0].toUpperCase() + STAT_NAMES[id].slice(1), what + (src ? ` Everyone gets: ${src}.` : '')];
     }
     if(kind === 'wtrait'){ const t = WTRAITS.get(id); return t ? [t.name, `${t.desc}: ${WTRAITS.effects(t)}.`] : null; }
@@ -16349,8 +16484,7 @@ const DUNGEON = {
       if(roll(C.geodeChance)) add('geode');
       if(roll(C.ticketChance)) add('workerTicket');
       if(roll(C.chestChance)) add('chest');
-      if(roll(CFG.bombItem.dungeonChance)){ const [lo, hi] = CFG.bombItem.dungeonN; add('bomb', lo + randomInt(hi - lo + 1)); }
-      if(roll(CFG.fishTicketItem.dungeonChance)){ const [lo, hi] = CFG.fishTicketItem.dungeonN; add('fishTicket', lo + randomInt(hi - lo + 1)); }
+      for(const [id, n] of DROPS.roll('dungeon', roll)) add(id, n);   // (bombs, fish tickets: CFG.drops)
       if(f >= C.meteoriteFloor && roll(0.3)) add('meteorite');
       if(f >= C.relicFloor && roll(C.relicChance)) this.relic();
     }
@@ -16642,6 +16776,9 @@ const DUNGEON = {
     DGMAP.draw(); SLOTPOP.place();   // (sized again, now that the map is in it)
   },
 };
+
+// ===== THE DUNGEON IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'dungeon', station: 'dungeon', show: () => DUNGEON.show(), step: dt => DUNGEON.step(dt)});
 // ----- THE DUNGEON MAP (the Map button in a run opens it) -----
 // A row for each set of 5 floors (ending in a boss) so far: floors behind you show what room they were, the one
 // you're on has your party marker, the ones ahead a "?", and the boss floor (bigger, red frame) its crown. "2 to
@@ -17122,8 +17259,7 @@ const HUNT = {
   // A creature's drops: into the Inventory (from a trap), or (where: on the field) hopping out to fly to the miner.
   loot(kind, where){
     const mult = this.ground().drops;
-    if(!where && Math.random() < CFG.bombItem.trapChance) gain('bomb');   // (a trap now and then holds a bomb)
-    if(!where && Math.random() < CFG.fishTicketItem.trapChance) gain('fishTicket');   // (or a fish ticket)
+    if(!where) for(const [id, n] of DROPS.roll('trap')) gain(id, n);   // (a trap now and then holds a bomb or a fish ticket: CFG.drops)
     for(const [id, a, b] of kind.drops){
       const n = Math.round((a + randomInt(b - a + 1)) * mult); if(n <= 0) continue;
       if(!where){ gain(id, n); continue; }
@@ -17355,6 +17491,9 @@ const HUNT = {
     if(this.sneak){ g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, W, 3); g.fillRect(0, H - 3, W, 3); g.fillRect(0, 0, 3, H); g.fillRect(W - 3, 0, 3, H); }
   },
 };
+
+// ===== THE HUNTING GROUNDS IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'hunting', station: 'hunting', show: () => HUNT.show(), step: dt => HUNT.step(dt), update: () => HUNT.traps()});   // (update: the traps catch by the clock)
 // ===== RAIDS (CFG.raid): EVERY WORKER AGAINST ONE MASSIVE BOSS =====
 // The raid horn fills slowly from everything you do (mining, chopping, dungeon floors, hunts, bosses...). Once
 // it's full, summon a raid boss from the RAID window: it has a huge amount of health and stays a day. Every crew
@@ -17921,6 +18060,9 @@ DGHALL.raidBannerPics = function(){
     return this.banner(c, 'R' + String(k.tier).slice(0, 2));
   });
 };
+
+// ===== THE RAID IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'raid', station: 'raid', show: () => RAID.show(), step: dt => RAID.step(dt), update: () => RAID.update()});   // (update: the crews' damage while away)
 // ===== THE LOW-POLY BLOB (a 3D take on the blue Worker sprite) =====
 // A small low-poly model of the round blue Worker (the pointed ear on the left, the curled antenna on top, two eyes
 // and a mouth), drawn by a tiny renderer of its own: flat-shaded faces in the sprite's blues, a dark outline round
@@ -18374,7 +18516,7 @@ const QUARRY = {
       const n = Math.round((a + randomInt(b - a + 1)) * L.drops); if(n <= 0) continue;
       for(let k = 0; k < Math.min(n, 4); k++) this.drops.push({id, n: k === 0 ? n - Math.min(n, 4) + 1 : 1, x: r.x + (Math.random() - 0.5) * 14, y: r.y + (Math.random() - 0.5) * 8, t: -k * 0.08, vz: 40 + Math.random() * 20, z: 4});
     }
-    if(Math.random() < CFG.bombItem.trapChance) this.drops.push({id: 'bomb', n: 1, x: r.x, y: r.y, t: 0, vz: 50, z: 4});   // (now and then a bomb in the rubble)
+    for(const [id, n] of DROPS.roll('rubble')) this.drops.push({id, n, x: r.x, y: r.y, t: 0, vz: 50, z: 4});   // (now and then a bomb in the rubble: CFG.drops)
     const before = D.bar[L.id] || 0; D.bar[L.id] = Math.min(1, before + this.C().barPer);
     if(before < 1 && D.bar[L.id] >= 1) BOSS.note(`The ${L.boss.name} stirs`, 'Tap BOSS to fight it');
     save(); this.hud();
@@ -18593,6 +18735,9 @@ const QUARRY = {
     for(const q of this.pops){ const at = this.proj(q.x, q.y, q.h + q.t * 14), pic = at && DGROOM.popPic(q.text, q.color); if(!pic) continue; g.globalAlpha = q.t > 0.5 ? 1 - (q.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
   },
 };
+
+// ===== THE QUARRY IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'quarry', station: 'quarry', show: () => QUARRY.show(), step: dt => QUARRY.step(dt), update: () => QUARRY.cartUpdate()});   // (update: the crew's cart fills by the clock)
 const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
                         title: 'Smelting', verb: 'Smelt', activeWord: 'smelting', skill: 'smelting'}),
@@ -18886,8 +19031,7 @@ const OFFLINE = {
     const invBefore = start?.inv || {...S.inv};
     const levelsBefore = start?.levels || Object.fromEntries(Object.keys(CFG.skills).map(id => [id, SKILLS.level(id)]));
     const crafted = Object.keys(S.inv).some(id => (S.inv[id] || 0) > (invBefore[id] || 0));   // something finished in a station
-    const forestWork = woodcuttingUnlocked() && FOREST.ready && owned('woodWorker') > CREW.away('forest');   // (forest Workers there to chop)
-    if(!perSecond.worker && !perSecond.drill && !perSecond.auto && !forestWork && !crafted) return;   // nothing happened by itself
+    if(!perSecond.worker && !perSecond.drill && !perSecond.auto && !AREAS.awayWork() && !crafted) return;   // nothing happened by itself
 
     const depthBefore = S.depth, goldBefore = S.gold, due = {worker: 0, drill: 0, auto: 0};
     this.quiet = true;
@@ -18916,32 +19060,7 @@ const OFFLINE = {
           hit(S.col, power);
         }
       }
-      POND.offline(seconds);                                 // (pond boats: their catches)
-      // The forest: playing out hours of walking and chopping step by step is slow on a phone, so play out
-      // up to forestSample seconds, count the logs that gave, and add the same rate for the remaining time.
-      // The rest is limited the same way as when you're there: food (forest Workers eat as they chop; with
-      // too little for the whole time, the rest is done tired), axes wearing out, and the yard's caps.
-      if(forestWork){
-        const played = Math.min(seconds, O.forestSample), before = {...S.inv}, xpBefore = S.xp.woodcutting || 0, n = owned('woodWorker');
-        STAMINA.drained = 0;
-        for(let k = 0; k < played * 4; k++) FOREST.step(0.25);
-        const scale = seconds / played - 1;
-        // Logs: the same rate for the rest of the time, as far as the yard has room (each kind its cap).
-        let could = 0, took = 0;
-        for(const l of YARD.logs()){ const got = (S.inv[l.id] || 0) - (before[l.id] || 0); if(got > 0){ could += got * scale; took += YARD.add(l.id, Math.floor(got * scale)); } }
-        const busy = could ? took / could : 0;                // how much of the rest of the time they actually had trees to chop
-        // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
-        // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
-        const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));
-        let left = crew.reduce((t, r) => t + (r.stamina ?? CFG.forestLife.stamina.max), 0) - need;
-        while(left < 0){ const f = STAMINA.foods()[0]; if(!f) break; S.inv[f.id]--; left += STAMINA.gives(f); }
-        for(const r of crew) r.stamina = Math.max(0, Math.min(CFG.forestLife.stamina.max, left / Math.max(1, n)));
-        SKILLS.add('woodcutting', Math.floor(((S.xp.woodcutting || 0) - xpBefore) * scale * busy));   // the xp too
-        const rocks = (S.inv[CFG.forest.rockGives] || 0) - (before[CFG.forest.rockGives] || 0);
-        if(rocks > 0) gain(CFG.forest.rockGives, Math.floor(rocks * scale * busy));
-        // Axes: they wear with the condition that took (shared out).
-        for(let i = 0; i < n; i++) STAMINA.wear(i, Math.min(need / Math.max(1, n), 5000 * CFG.forestLife.stamina.wearEvery));
-      }
+      AREAS.away(seconds);                                   // (each area catches up: the lake's boats, the forest's crew, …)
     } finally { this.quiet = false; }
 
     // Redraw everything once, save, and show what happened.
@@ -18976,7 +19095,7 @@ const OFFLINE = {
 function render(){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
   EXPED.render();
-  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); PLACES2.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
+  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
   if($('gold').dataset.shown !== fmt(Math.max(0, S.gold - COINS.pending))) drawCounters();
   renderMiners();
   renderShop();
@@ -19188,7 +19307,7 @@ const TAPS = [
   ['#lvupBtn', () => LEVELUP.open()],
   ['#colBtn', () => COLLECTION.open()],
   ['#inboxBtn', () => INBOX.open()],
-  ['invtab', v => { invSeen(); invTab = v; invPick = null; renderInventory(); $('invList').scrollTop = 0; }],   // an Inventory tab
+  ['invtab', v => { invSeen(); INVUI.tab = v; INVUI.pick = null; renderInventory(); $('invList').scrollTop = 0; }],   // an Inventory tab
   ['#crewChip', () => CREWCHIP.open()],
   ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : (EXPED.view = 'exped', EXPED.open())],   // (the Inbox: go there)
   ['#goalChip', () => GOALS.open()],
@@ -19354,7 +19473,7 @@ $('useg').addEventListener('click', e => {
 $('seg').addEventListener('click', e => {
   const button = e.target.closest('button');
   if(!button) return;
-  buyAmount = button.dataset.n === 'max' ? 'max' : +button.dataset.n;
+  setBuyAmount(button.dataset.n === 'max' ? 'max' : +button.dataset.n);
   for(const b of $('seg').children) b.classList.toggle('on', b === button);
   render();
 });
@@ -19367,7 +19486,7 @@ for(const tab of document.querySelectorAll('[role=tab]')) tab.addEventListener('
     if(SHEET.isOpen && alreadyOpen){ SHEET.setOpen(false); return; }
     SHEET.setOpen(true);
   }
-  if(tab.dataset.t !== 'inv' && invShownNew.length){ invSeen(); renderInventory(); }   // (leaving the Inventory: what you saw isn't new any more)
+  if(tab.dataset.t !== 'inv' && INVUI.shownNew.length){ invSeen(); renderInventory(); }   // (leaving the Inventory: what you saw isn't new any more)
   for(const t of document.querySelectorAll('[role=tab]')) t.setAttribute('aria-selected', t === tab);
   for(const panel of document.querySelectorAll('.panel')) panel.hidden = panel.id !== 'p-' + tab.dataset.t;
   if(tab.dataset.t === 'inv') fitInvNames();
@@ -19396,23 +19515,39 @@ $('copy').addEventListener('click', async () => {
   try{ await navigator.clipboard.writeText($('saveTxt').value); $('saveNote').textContent = 'Copied.'; }
   catch(_){ $('saveTxt').select(); $('saveNote').textContent = 'Select the code and copy it by hand.'; }
 });
+// Load a save (from a code or a file): it goes through load(), so an old one gets its upgrades (see SAVE_UPGRADES).
+function loadSave(data){
+  if(typeof data?.depth !== 'number' && typeof data?.gems !== 'number') throw 0;   // not a save from this game
+  localStorage.setItem(CFG.saveKey, JSON.stringify(data));
+  load();
+  save();
+  resetShaft(); renderInventory(); render();
+}
 $('imp').addEventListener('click', () => {
-  try{
-    const data = JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim()))));
-    if(typeof data.depth !== 'number' && typeof data.gems !== 'number') throw 0;   // not a save code from this game
-    localStorage.setItem(CFG.saveKey, JSON.stringify(data));
-    load();
-    save();
-    resetShaft(); renderInventory(); render();
-    $('saveNote').textContent = 'Save loaded.';
-  }catch(_){ $('saveNote').textContent = 'That code did not work.'; }
+  try{ loadSave(JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim()))))); $('saveNote').textContent = 'Save loaded.'; }
+  catch(_){ $('saveNote').textContent = 'That code did not work.'; }
+});
+// A save file: the save as it's kept (JSON), named with the date, downloaded; Open file loads one back.
+$('saveFile').addEventListener('click', () => {
+  save();
+  const a = document.createElement('a'), day = new Date().toISOString().slice(0, 10);
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], {type: 'application/json'}));
+  a.download = `knoflook-save-${day}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $('saveNote').textContent = 'Save file made.';
+});
+$('openFile').addEventListener('click', () => $('saveFileIn').click());
+$('saveFileIn').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if(!file) return;
+  try{ loadSave(JSON.parse(await file.text())); $('saveNote').textContent = 'Save loaded.'; }
+  catch(_){ $('saveNote').textContent = 'That file did not work.'; }
 });
 
 // Wiping: the first tap asks for a second one within 3 seconds.
 let wipeAskedAt = 0;
 $('wipe').addEventListener('click', () => {
   if(Date.now() - wipeAskedAt > 3000){ wipeAskedAt = Date.now(); $('wipe').textContent = 'Tap again to wipe'; return; }
-  S = freshState(); COINS.clear(); ORE_FLY.clear(); tierCache.clear();
+  setState(freshState()); COINS.clear(); ORE_FLY.clear(); tierCache.clear();
   save();
   resetShaft(); renderInventory(); render();
   SCREEN.close();
@@ -19466,10 +19601,10 @@ function loop(now){
   if(!BOSS.lost && !frozen){ WORKERS.step(dt); DRILLS.step(dt); }   // (after losing a boss fight they've fallen away: on hold)
   stepBars(dt);
   MOVE.step(dt);
-  FOREST.step(dt);
-  POND.step(dt);
-  FARMING.step(dt); BENCH.step(dt); AWAY.tick(dt);
-  COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); PLACES2.step(dt); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
+  WORLD.step(dt);                                            // (the time of day and the weather: see WORLD)
+  AREAS.step(dt);                                            // (every play area: see AREAS)
+  BENCH.step(dt); AWAY.tick(dt);
+  COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
   renderTimer += dt; saveTimer += dt;
   if(renderTimer > 0.1){ renderTimer = 0; render(); }        // refresh the menu 10 times a second
   if(saveTimer > 10){ saveTimer = 0; save(); }               // save every 10 seconds
@@ -19477,14 +19612,6 @@ function loop(now){
 
 // ===== START =====
 load();
-// Saves from before stations needed a Worker: each station that was busy gets a free mine Worker at once (the
-// least buffed one: the best keep digging), so nothing stops by surprise. Only the first time.
-if(!S.operators){ S.operators = {};
-  for(const [id, c] of Object.entries(CRAFTERS)) if(c.running().length){ const w = CREW.free('mine').at(-1); if(w != null) CREW.setOperator(id, {area: 'mine', i: w}); } }
-// Saves from before a Drill needed its rider to work: Drills without one get a free mine Worker each (the least
-// buffed first), as many as there are, so they don't all stop by surprise. Only the first time.
-if(!S.ridersFilled){ S.ridersFilled = true;
-  DRILLS.riders().forEach((r, k) => { if(r == null){ const w = CREW.free('mine').at(-1); if(w != null){ DRILLS.seat(k, w); CREW.memo.clear(); } } }); }
 OFFLINE.remember();                                          // (before the first refresh finishes any smelting etc.)
 const awaySeconds = (Date.now() - (S.lastSeen || Date.now())) / 1000;   // how long the game was closed
 COLLECTION.init();                                           // (what you already have counts as found)

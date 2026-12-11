@@ -1,26 +1,44 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, GOLD, MOTION, ROSTER, ROSTER_JOBS, S, esc, fmt, money, owned, save, setText, workerIcons} from './01-basics.js';
+import {buzz, showDamage, tapDamage} from './02-mine.js';
+import {AUTO, drawCounters} from './04-movement.js';
+import {DRILLS} from './05-mine-helpers.js';
+import {SCREEN} from './07-windows.js';
+import {FOREST} from './08-forest.js';
+import {YARD} from './08b-forest-life.js';
+import {POND} from './08c-pond.js';
+import {FWORLD} from './08d-forest-world.js';
+import {AREATOOL, EQUIP} from './09-pond-tools-equipment.js';
+import {GEAR, ITEMS, iconSize, itemOf} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {GACHA} from './12-gacha.js';
+import {BONUS} from './12h-bonus.js';
+import {SKILLS} from './13-skills-offline.js';
+import {SHEET, render} from './14-ui-loop.js';
 let buyAmount = 1;   // the "Buy amount" switch: 1, 10 or 'max'
+export function setBuyAmount(n){ buyAmount = n; }
 
 // One miner (Upgrades entry) by its id, or the one with that setting (e.g. minerOf('auto')).
-function minerOf(key){ return [...CFG.miners, ...CFG.woodUpgrades, ...CFG.fishUpgrades].find(m => m.id === key || m[key]); }
+export function minerOf(key){ return [...CFG.miners, ...CFG.woodUpgrades, ...CFG.fishUpgrades].find(m => m.id === key || m[key]); }
 // How many of miner m you may own now (its capLevels by Mining level, else its max), and the next step up.
 // (minLevel: none at all before that Mining level)
-const capOf = m => SKILLS.level('mining') < (m.minLevel || 0) ? 0
+export const capOf = m => SKILLS.level('mining') < (m.minLevel || 0) ? 0
   : (m.capLevels ? m.capLevels.filter(([lv]) => SKILLS.level('mining') >= lv).reduce((n, [, k]) => Math.max(n, k), 0) : m.max)
     + (m.id === 'worker' ? BONUS.of('mineRoom') : 0);   // (the Base's Barracks: more room)
-const nextCap = m => SKILLS.level('mining') < (m.minLevel || 0) ? [m.minLevel, m.max] : m.capLevels?.find(([lv]) => SKILLS.level('mining') < lv) || null;
+export const nextCap = m => SKILLS.level('mining') < (m.minLevel || 0) ? [m.minLevel, m.max] : m.capLevels?.find(([lv]) => SKILLS.level('mining') < lv) || null;
 // How many more of miner m you may own.
-const roomFor = m => m.max ? Math.max(0, capOf(m) - owned(m.id)) : Infinity;
+export const roomFor = m => m.max ? Math.max(0, capOf(m) - owned(m.id)) : Infinity;
 // How many more of miner m may be bought: the room, and for Workers no more than buyMax in all (after that: tickets).
 const buyRoom = m => Math.min(roomFor(m), m.buyMax != null ? Math.max(0, m.buyMax - owned(m.id)) : Infinity);
 const ticketsOnly = m => m.buyMax != null && buyRoom(m) === 0 && roomFor(m) > 0;   // (room, but only for recruits)
 
 // How many of miner m you have ever bought (spent ones included).
-const boughtCount = id => S.bought[id] || 0;
+export const boughtCount = id => S.bought[id] || 0;
 
 // The price of n more of miner m: {gold}. Gold prices grow by priceGrowth (or the miner's own growth) for every
 // one ever bought (or, priceBy 'owned', for every one you have now), rounded up to whole gold.
 const priceStep = m => m.priceBy === 'owned' ? owned(m.id) : boughtCount(m.id);
-function priceOf(m, n){
+export function priceOf(m, n){
   let gold = 0;
   if(m.base){
     const r = m.growth || CFG.priceGrowth, first = m.base * r ** priceStep(m);
@@ -30,8 +48,8 @@ function priceOf(m, n){
 }
 
 // Can you pay that price? (A Drill also needs a free Worker to ride it.) And paying it.
-const canPay = (m, price) => S.gold >= price.gold && (!m.rider || DRILLS.free().length > 0);
-function pay(m, price){ S.gold -= price.gold; drawCounters(); }
+export const canPay = (m, price) => S.gold >= price.gold && (!m.rider || DRILLS.free().length > 0);
+export function pay(m, price){ S.gold -= price.gold; drawCounters(); }
 
 // The most of miner m you can afford right now.
 function mostAffordable(m){
@@ -48,8 +66,8 @@ function mostAffordable(m){
 const amountToBuy = m => m.rider ? 1 : Math.max(1, Math.min(buyAmount === 'max' ? mostAffordable(m) : buyAmount, buyRoom(m)));
 
 // Put a window for each miner on the page (once, at the start).
-const ALL_UPGRADES = () => [...CFG.miners, ...CFG.woodUpgrades, ...CFG.fishUpgrades];   // every buyable upgrade: mining, woodcutting, fishing
-function buildMiners(){
+export const ALL_UPGRADES = () => [...CFG.miners, ...CFG.woodUpgrades, ...CFG.fishUpgrades];   // every buyable upgrade: mining, woodcutting, fishing
+export function buildMiners(){
   const windows = list => list.map(m => `
     <div class="row mwin urow" id="m-${m.id}" data-urow="${m.id}" data-cat="${m.auto || m.power ? 'miner' : 'helper'}">
       <div class="mwin-title"><span>${esc(m.name)}</span><small></small></div>
@@ -70,14 +88,14 @@ function buildMiners(){
    speedUp.fastest at the top level. */
 const speedLevel = id => S.speedUps[id] || 0;
 // level = which Upgrade level to work it out for (normally the one you have).
-function hitInterval(m, level = speedLevel(m.id)){
+export function hitInterval(m, level = speedLevel(m.id)){
   const u = m.speedUp, slowest = m.pulseEvery || m.hitEvery;
   if(!u) return slowest;
   const t = slowest - (slowest - u.fastest) * Math.min(level, u.max) / u.max;
   return Math.round(t * 100) / 100;                          // e.g. 9.58, not 9.575000001
 }
 const speedPrice = m => Math.ceil(m.speedUp.base * m.speedUp.growth ** speedLevel(m.id) - 1e-9);
-function buySpeed(id){
+export function buySpeed(id){
   const m = minerOf(id);
   if(!m?.speedUp || speedLevel(id) >= m.speedUp.max || S.gold < speedPrice(m)) return;
   S.gold -= speedPrice(m);
@@ -103,7 +121,7 @@ function setInfo(row, ...lines){
   const sp = row.querySelector('.ds span'), t = lines.filter(Boolean).join('\n');
   if(sp.textContent !== t) sp.textContent = t;
 }
-function renderMiners(){
+export function renderMiners(){
   let ownPrevious = true, anyBuyable = false, anyWoodBuyable = false, anyPondBuyable = false;
   for(const m of ALL_UPGRADES()){
     if(m === CFG.woodUpgrades[0] || m === CFG.fishUpgrades[0]) ownPrevious = true;   // the woodcutting and pond lists have their own order
@@ -183,7 +201,7 @@ function renderMiners(){
   document.querySelector('[data-t=gen]').classList.toggle('ready', FOREST.open() ? anyWoodBuyable : POND.open() ? anyPondBuyable : anyBuyable);
 }
 
-function buyMiner(id, anchor){
+export function buyMiner(id, anchor){
   const m = ALL_UPGRADES().find(x => x.id === id);
   if(m.rider) return canPay(m, priceOf(m, 1)) && DRILLS.pickRider(anchor, 'new');   // (a Drill: first pick who rides it)
   const n = Math.min(buyAmount === 'max' ? mostAffordable(m) : buyAmount, buyRoom(m)), price = priceOf(m, n);
@@ -199,19 +217,22 @@ function buyMiner(id, anchor){
 // ===== INVENTORY TAB (your ores, selling) =====
 
 // Rebuild the inventory windows (whenever ores change).
-let invPick = null;   // the item tapped in the inventory (its window opens up with the Sell buttons), or null
-let invFor = null;    // 'equip' while choosing for an equipment slot (the inventory lists what fits), otherwise null
-let invTab = 'materials';   // the Inventory's tab (see INVTABS)
-let invShownNew = [];       // new items (a dot) on show in the tab now: no longer new once you look elsewhere
+// What the Inventory shows (other files change these too, so they live in one object):
+export const INVUI = {
+  pick: null,         // the item tapped in the inventory (its window opens up with the Sell buttons), or null
+  for: null,          // 'equip' while choosing for an equipment slot (the inventory lists what fits), otherwise null
+  tab: 'materials',   // the Inventory's tab (see INVTABS)
+  shownNew: [],       // new items (a dot) on show in the tab now: no longer new once you look elsewhere
+};
 // The Inventory's tabs: [id, name, the groups in it (by name, see invGroups)]. A group in none of them: Special.
 const INVTABS = [['materials', 'Materials', ['Ores', 'Bars', 'Gems', 'Logs', 'Forest finds', 'Animal goods', 'Materials']],
                  ['gear', 'Gear', ['Equipment', 'Tools']], ['food', 'Food', ['Food', 'Seeds']], ['special', 'Special', []]];
 const invTabOf = group => (INVTABS.find(([, , groups]) => groups.includes(group)) || INVTABS.at(-1))[0];
 // New items: the dot goes once you've looked (another tab, or away from the Inventory) or tapped the item.
-function invSeen(){ for(const id of invShownNew) delete S.invNew?.[id]; invShownNew = []; }
+export function invSeen(){ for(const id of INVUI.shownNew) delete S.invNew?.[id]; INVUI.shownNew = []; }
 
 // animate = true when a window is opened or closed: the windows glide to their new places and sizes.
-function renderInventory(animate){
+export function renderInventory(animate){
   const list = $('invList');
   // While Sell is being held, only change the numbers: rebuilding would replace the button under your finger.
   const held = SELL_HOLD.id && S.inv[SELL_HOLD.id] > 0 && list.querySelector(`.slot.open[data-invpick="${SELL_HOLD.id}"] .samt`);
@@ -223,18 +244,18 @@ function renderInventory(animate){
   }
   const before = animate ? invRects() : null;
   document.querySelector('[role=tab][data-t="inv"]')?.classList.toggle('hasnew', Object.keys(S.invNew || {}).length > 0);   // (the Inventory tab: a dot)
-  if(invFor === 'equip') return EQUIP.renderPick(list, before);   // choosing for an equipment slot
+  if(INVUI.for === 'equip') return EQUIP.renderPick(list, before);   // choosing for an equipment slot
   const have = ITEMS().filter(o => S.inv[o.id] > 0).sort((a, b) => a.value - b.value);   // cheapest first
-  if(!have.length){ invPick = null; list.innerHTML = '<div class="empty">Your inventory is empty.</div>'; return; }
-  if(invPick && !have.some(o => o.id === invPick)) invPick = null;   // sold out: nothing picked any more
+  if(!have.length){ INVUI.pick = null; list.innerHTML = '<div class="empty">Your inventory is empty.</div>'; return; }
+  if(INVUI.pick && !have.some(o => o.id === INVUI.pick)) INVUI.pick = null;   // sold out: nothing picked any more
 
   // The tabs (a dot: something new in it), then this tab's groups (Ores, Gems,
   // Bars ...), each under its own heading.
   const cats = invCategories(have), isNew = id => !!S.invNew?.[id];
   const tabs = INVTABS.map(([id, name]) => { const mine = cats.filter(([g]) => invTabOf(g) === id).flatMap(([, items]) => items);
-    return `<button data-invtab="${id}" class="${invTab === id ? 'on' : ''}">${name}${mine.some(it => isNew(it.id)) ? '<i class="newdot"></i>' : ''}</button>`; }).join('');
-  const shown = cats.filter(([g]) => invTabOf(g) === invTab);
-  invShownNew = shown.flatMap(([, items]) => items.filter(it => isNew(it.id)).map(it => it.id));
+    return `<button data-invtab="${id}" class="${INVUI.tab === id ? 'on' : ''}">${name}${mine.some(it => isNew(it.id)) ? '<i class="newdot"></i>' : ''}</button>`; }).join('');
+  const shown = cats.filter(([g]) => invTabOf(g) === INVUI.tab);
+  INVUI.shownNew = shown.flatMap(([, items]) => items.filter(it => isNew(it.id)).map(it => it.id));
   list.innerHTML = `<div class="seg anviltabs invtabs">${tabs}</div>` + (shown.map(([name, items]) =>
     `<h3 class="invcat">${esc(name)}</h3><div class="invgrid">${items.map(invTile).join('')}</div>`).join('') || '<div class="empty">Nothing here yet.</div>');
   fitInvNames();
@@ -244,7 +265,7 @@ function renderInventory(animate){
 // A small window per item: its name, picture and amount (a dot: new). Tap one and it opens up across the whole
 // row, adding its value and the Sell buttons (tap it again to close it).
 function invTile(ore){
-  const open = ore.id === invPick;
+  const open = ore.id === INVUI.pick;
   return `
   <div class="slot${open ? ' open' : ''}${open && ore.socket ? ' wide' : ''}${tintOf(ore)}" data-invpick="${ore.id}">${S.invNew?.[ore.id] ? '<i class="newdot"></i>' : ''}
     <div class="mwin-title"><span>${esc(ore.name.replace(/ ore$/i, ''))}</span></div>   <!-- "Copper ore" shows as "Copper" -->
@@ -270,12 +291,12 @@ function invTile(ore){
 
 // A window tapped open or closed: only that window (and the one that was open) is made again, not the whole list,
 // then the windows glide to their new places. (Choosing gear, or holding Sell: the whole list, as before.)
-function invToggle(id){
-  const list = $('invList'), was = invPick;
-  invPick = invPick === id ? null : id;
+export function invToggle(id){
+  const list = $('invList'), was = INVUI.pick;
+  INVUI.pick = INVUI.pick === id ? null : id;
   if(S.invNew?.[id]){ delete S.invNew[id]; return renderInventory(true); }   // (a new one, tapped: not new any more; its tab's dot too)
-  if(invFor === 'equip' || SELL_HOLD.id) return renderInventory(true);
-  const ids = [...new Set([was, invPick].filter(Boolean))], have = ITEMS();
+  if(INVUI.for === 'equip' || SELL_HOLD.id) return renderInventory(true);
+  const ids = [...new Set([was, INVUI.pick].filter(Boolean))], have = ITEMS();
   const els = ids.map(x => list.querySelector(`.slot[data-invpick="${CSS.escape(x)}"]`)), ores = ids.map(x => have.find(o => o.id === x));
   if(els.some(e => !e) || ores.some(o => !o || !(S.inv[o.id] > 0))) return renderInventory(true);
   const before = invRects();
@@ -285,7 +306,7 @@ function invToggle(id){
 }
 
 // An inventory window's colour: the same for everything in its group (see invGroups).
-const tintOf = it => { const t = invGroups().find(([, list]) => list.some(x => x.id === it.id))?.[2]; return t ? ' tint-' + t : ''; };
+export const tintOf = it => { const t = invGroups().find(([, list]) => list.some(x => x.id === it.id))?.[2]; return t ? ' tint-' + t : ''; };
 // The inventory window picture recoloured once (title bar and edges): one per colour, as CSS variables.
 workerIcons();
 function tintFrames(){
@@ -341,7 +362,7 @@ function invRects(){
 }
 
 // Make each window start where it was (place and size) and glide to where it is now.
-function invGlide(before){
+export function invGlide(before){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   MOTION.hold(260);                                          // (the pixel snap waits until the windows are in place: see MOTION)
   for(const el of $('invList').querySelectorAll('.slot')){
@@ -382,7 +403,7 @@ function evenInvRows(){
 // An opened one (BigFont) that still doesn't fit switches to SmallFont (fitsmall).
 // ids: only those windows' names (a tap); none: all of them. Each try is put on every name still too long, then
 // they're all measured: the page is laid out once per try, not once per name (that made tapping slow).
-function fitInvNames(ids){
+export function fitInvNames(ids){
   const list = $('invList');
   const titles = ids ? ids.map(id => list.querySelector(`.slot[data-invpick="${CSS.escape(id)}"] .mwin-title`)).filter(Boolean) : [...list.querySelectorAll('.slot .mwin-title')];
   const tries = [[], ['fit1'], ['fit2'], ['fitsmall'], ['fitsmall', 'fit1'], ['fitsmall', 'fit2']];
@@ -400,7 +421,7 @@ function fitInvNames(ids){
 const sellValue = it => Math.round(it.value * BONUS.mult('sell') * POND.marketMult(it.id));   // (fish: today's market)
 
 // Sell one of an item. "later" = don't save yet (while holding the button).
-function sellOne(id, later){
+export function sellOne(id, later){
   const ore = itemOf(id);
   if(!ore || !(S.inv[id] > 0)) return false;
   S.inv[id]--;
@@ -412,7 +433,7 @@ function sellOne(id, later){
 }
 
 // Sell the whole stack of an ore.
-function sellAll(id){
+export function sellAll(id){
   const ore = itemOf(id), n = S.inv[id] || 0;
   if(!ore || n <= 0) return;
   S.inv[id] = 0;
@@ -423,7 +444,7 @@ function sellAll(id){
 }
 
 // Holding a Sell button: sell one straight away, then keep selling, faster and faster, until you let go.
-const SELL_HOLD = {
+export const SELL_HOLD = {
   timer: null, id: null,
   start(id){
     this.stop();
@@ -458,7 +479,7 @@ function shopReady(item){
 }
 
 // What's still needed, one per line, e.g. "Depth 12/150", "Mining Lv 4/15", "Surface".
-function shopNeeds(item){
+export function shopNeeds(item){
   const req = item.req || {}, parts = [];
   if(req.depth) parts.push(`Depth ${fmt(Math.min(S.depth, req.depth))}/${fmt(req.depth)}`);
   for(const [id, n] of Object.entries(req.miners || {})){
@@ -473,7 +494,7 @@ function shopNeeds(item){
 }
 
 // Put a window for each shop item on the page (once, at the start).
-function buildShop(){
+export function buildShop(){
   if(!CFG.shop.length){ $('shopList').innerHTML = '<div class="empty">The shop is empty for now.</div>'; return; }
   $('shopList').innerHTML = CFG.shop.map(item => `
     <div class="row mwin srow" id="s-${item.id}" data-srow>
@@ -489,21 +510,21 @@ function buildShop(){
 // Update the shop windows: locked, ready to buy, or bought.
 // The Shop button opens the Shop in a window: its list (normally kept, hidden, in the menu) moves into the
 // window, and back again (shopHome) when the window closes or shows something else.
-function openShop(){
+export function openShop(){
   SCREEN.panel('Shop', '');
   SCREEN.current = 'shop';
   $('screenBody').appendChild($('shopList'));
   renderShop();
 }
 // The window's inside, ready to fill (the Shop's list taken back home first, so filling never wipes it out).
-function screenBody(){ shopHome(); return $('screenBody'); }
-function shopHome(){
+export function screenBody(){ shopHome(); return $('screenBody'); }
+export function shopHome(){
   const list = $('shopList');
   if(list && list.parentElement !== $('p-shop')) $('p-shop').appendChild(list);
 }
 $('shopBtn').style.backgroundImage = `url(${SPRITES.shopButton})`;
 
-function renderShop(){
+export function renderShop(){
   for(const item of CFG.shop){
     const row = $('s-' + item.id);
     if(!row) continue;                                       // (never happens: just to be safe)
@@ -520,7 +541,7 @@ function renderShop(){
   $('shopDone').hidden = CFG.shop.some(item => !S.shop[item.id]);   // everything bought: say so
 }
 
-function buyShop(id){
+export function buyShop(id){
   const item = CFG.shop.find(x => x.id === id);
   if(!item || S.shop[id] || !shopReady(item) || S.gold < item.cost) return;
   S.gold -= item.cost;
@@ -538,17 +559,17 @@ function buyShop(id){
 // Is a Workshop station unlocked? (Its requirements, like the shop's: depth and/or miners.)
 // A station can be opened: its requirements met (and, with a cost, bought: then S.shop[its id] is set). One
 // that's bought stays open (after an ascension too, when depth and levels start over).
-const stationReady = st => st.cost ? !!S.shop[st.id] : shopReady(st);
-const stationForSale = st => st.cost && !S.shop[st.id] && shopReady(st);
-function buyStation(st){
+export const stationReady = st => st.cost ? !!S.shop[st.id] : shopReady(st);
+export const stationForSale = st => st.cost && !S.shop[st.id] && shopReady(st);
+export function buyStation(st){
   if(!stationForSale(st) || S.gold < st.cost) return;
   S.gold -= st.cost; S.shop[st.id] = true;
   buzz(30, 'drop'); drawCounters(); save(); render();
 }
-const woodcuttingUnlocked = () => !!S.shop.surface && stationReady(CFG.stations.find(st => st.id === 'woodcutting'));
+export const woodcuttingUnlocked = () => !!S.shop.surface && stationReady(CFG.stations.find(st => st.id === 'woodcutting'));
 
 // A Surface place's window (tap its card): its picture, what it is, and Go! (or what it still needs, or Buy).
-function stationInfo(id, anchor){
+export function stationInfo(id, anchor){
   const st = CFG.stations.find(x => x.id === id); if(!st) return;
   const ready = stationReady(st), sale = stationForSale(st);
   const btn = ready ? `<button class="buy wide gobtn" data-stgo="${id}"><span>Go!</span></button>`
@@ -559,7 +580,7 @@ function stationInfo(id, anchor){
 }
 
 // Fill in the Workshop and Surface lists once at start-up.
-function buildWorkshop(){
+export function buildWorkshop(){
   for(const [tab, setup] of Object.entries(CFG.stationTabs)){
     const stations = CFG.stations.filter(st => st.tab === tab);
     if(setup.grid){                                          // just the cards, in a grid
@@ -595,7 +616,7 @@ function buildWorkshop(){
 
 // Show the Workshop and Surface tabs once each is bought in the shop. If one disappears while
 // open (after a wipe), go back to the Upgrades tab.
-function showWorkshopTab(){
+export function showWorkshopTab(){
   AREATOOL.update();                                         // (the Equipment button comes with the Workshop; per play area)
   for(const tab of document.querySelectorAll('[data-t=work], [data-t=out]')){
     const unlocked = !!S.shop[tab.dataset.t === 'work' ? 'furnace' : 'surface'];

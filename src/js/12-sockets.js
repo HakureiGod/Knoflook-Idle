@@ -1,6 +1,15 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {S, esc, fmt, randomInt, save} from './01-basics.js';
+import {buzz} from './02-mine.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {EQUIP} from './09-pond-tools-equipment.js';
+import {iconSize, rarityPic, socketItems, statHtml} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {CRAFTERS, SKILLS} from './13-skills-offline.js';
 // SOCKETS (the Anvil's second tab, see CFG.sockets): a small gem slot above a weapon slot, and Confirm. Tap a
 // slot to choose from what you have; Confirm uses up the gem and gives the weapon 1 or 2 random changes.
-const SOCKET = {
+export const SOCKET = {
   tab: 'make', weapon: null, gem: null, result: null,
   open: () => SKILLS.level('mining') >= CFG.sockets.level,
   tabs(){ return `<div class="seg anviltabs"><button data-anviltab="make" class="${this.tab === 'make' ? 'on' : ''}">Forge</button><button data-anviltab="socket" class="${this.tab === 'socket' ? 'on' : ''}">Socket</button></div>`; },

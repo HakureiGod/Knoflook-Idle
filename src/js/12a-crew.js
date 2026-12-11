@@ -1,3 +1,19 @@
+import {CFG} from './00-settings.js';
+import {ROSTER, S, esc, save} from './01-basics.js';
+import {BOSS} from './03-boss.js';
+import {DRILLS, WORKERS} from './05-mine-helpers.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {EQUIP} from './09-pond-tools-equipment.js';
+import {clock} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {HEALTH} from './12d-health-layers-goals-collection.js';
+import {STATS} from './12f-combat.js';
+import {DUNGEON} from './12m-dungeon.js';
+import {QUARRY} from './12s-quarry.js';
+import {CRAFTERS} from './13-skills-offline.js';
+import {render} from './14-ui-loop.js';
 // ===== WORKERS: THE CREW =====
 // The rules for who a Worker is and what they're doing, used by everything that has Workers in it (the mine,
 // the forest, Drills, stations, expeditions). Game rules first; the little picking window is at the end of CREW.
@@ -8,7 +24,7 @@
 // which is just their place among the Workers with that job in the roster (see ROSTER), worked out fresh each time.
 // Jobs that take a Worker off their feet remember them by id: an expedition (EXPED), riding a Drill (DRILLS),
 // building the Base (BASE) and running a station (S.operators = {station: id}).
-const CREW = {
+export const CREW = {
   // Where Workers can be: the two play areas they work in, and the bench (resting, not working: see BENCH).
   areas: ['mine', 'forest', 'bench'],
   miner: area => ({mine: 'worker', forest: 'woodWorker', bench: 'bench'})[area],

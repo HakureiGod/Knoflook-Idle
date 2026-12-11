@@ -1,3 +1,9 @@
+import {CFG, SPRITES, spriteCut, spriteReady} from './00-settings.js';
+import {randomInt} from './01-basics.js';
+import {SLIMES} from './05-mine-helpers.js';
+import {make} from './10-items-pictures.js';
+import {DGROOM} from './12l-dungeon-room.js';
+import {DUNGEON} from './12m-dungeon.js';
 // ----- THE DUNGEON HALLWAY (the Dungeon window's start screen) -----
 // A first-person walk down an endless hallway, built from your block pictures: the floor 8 tiles wide, walls on
 // both sides 3 blocks high, and a pillar (also 3 blocks high) one tile in from each wall, with 3 tiles between one
@@ -6,7 +12,7 @@
 // higher wall tile; a candle stands between each two pillars, a tile further in. It can't be turned; it just keeps walking. Drawn pixel by pixel at art-pixel size (a ray for
 // each pixel finds the floor, a wall or a pillar), darker in the distance. Slimes of every kind sit about in it,
 // hopping around now and then; the ones you walk past come back further ahead.
-const DGHALL = {
+export const DGHALL = {
   W: 184, H: 112,                   // the drawing's size in art pixels
   T: 16,                            // a block (your pictures are 16×16)
   half: 4,                          // the floor: 4 tiles each side of the middle (8 wide)

@@ -1,3 +1,21 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, ROSTER, S, WORKER, esc, fmt, money, owned, save} from './01-basics.js';
+import {M} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {MOVE} from './04-movement.js';
+import {ENCOUNTER, WORKERS} from './05-mine-helpers.js';
+import {INVUI, fitInvNames, invGlide, renderInventory, screenBody, tintOf} from './06-upgrades-inventory-shop.js';
+import {SCREEN, WIN} from './07-windows.js';
+import {FOREST} from './08-forest.js';
+import {AXEWEAR} from './08b-forest-life.js';
+import {POND} from './08c-pond.js';
+import {GEAR, iconSize, itemOf, make, rarityPic, statHtml} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {ROLES, STATS} from './12f-combat.js';
+import {LEVELUP, SKILLS} from './13-skills-offline.js';
+import {SHEET, render} from './14-ui-loop.js';
 
 // ===== TOOLS: FISHING RODS AND DRILL BITS (and the list of axes) =====
 // Rods are made at Crafting, bits and axes at the Anvil. The Rod button at the pond opens a window to pick which
@@ -58,12 +76,12 @@ function makeTool(o){
   };
 }
 // The axes (forest Workers chop with them): every kind, and whether your Woodcutting level allows it yet.
-const AXE = {list: () => CFG.smithing.filter(t => t.shape === 'axe'), ok: t => (t.wcLevel || 1) <= SKILLS.level('woodcutting')};
-const ROD = makeTool({name: 'Rod', key: 'rod', list: () => CFG.crafting.filter(t => t.shape === 'rod'), stat: 'fish',
+export const AXE = {list: () => CFG.smithing.filter(t => t.shape === 'axe'), ok: t => (t.wcLevel || 1) <= SKILLS.level('woodcutting')};
+export const ROD = makeTool({name: 'Rod', key: 'rod', list: () => CFG.crafting.filter(t => t.shape === 'rod'), stat: 'fish',
                       verb: 'catches', button: 'rodBtn', where: 'Make rods at Crafting in the Workshop.'});
 // Drill bits: the kind picked goes on as many Drills as you have of it, one bit per Drill (the rest have none).
 // Those Drills look like it (the Drill's card too, while any have one).
-const BIT = makeTool({name: 'Bit', key: 'bit', list: () => CFG.smithing.filter(t => t.shape === 'bit'), stat: 'drill',
+export const BIT = makeTool({name: 'Bit', key: 'bit', list: () => CFG.smithing.filter(t => t.shape === 'bit'), stat: 'drill',
                       button: 'bitBtn', where: 'Make drill bits at the Anvil in the Workshop.',
                       info: t => `${t.drill}× as many hits · lasts ${t.lasts} passes`,
                       changed: t => {
@@ -71,7 +89,7 @@ const BIT = makeTool({name: 'Bit', key: 'bit', list: () => CFG.smithing.filter(t
                         if(card) card.src = t?.drillImg || SPRITES.drill;
                       }});
 // (Each Drill wears its own bit: see DRILLS.bits.)
-const TOOLS = {rod: ROD, bit: BIT};
+export const TOOLS = {rod: ROD, bit: BIT};
 
 // ===== EQUIPMENT =====
 // The sword button (top right, once the Workshop is bought) opens the Equipment window: a page for the miner
@@ -80,7 +98,7 @@ const TOOLS = {rod: ROD, bit: BIT};
 // The Workers page: what's picked for a slot goes on as many Workers as you have of it, one each, never more
 // than you have Workers (if the miner wears the same kind, the miner's one is counted first).
 // During a boss fight the miner and the Workers hold their weapon.
-const EQUIP = {
+export const EQUIP = {
   tab: 'miner',        // the page showing: 'miner' or 'workers'
   choosing: null,      // the slot being chosen for in the Inventory (e.g. 'hand'), or null
   minerSide: 'right',  // which side the miner holds its weapon (the way it last moved)
@@ -254,7 +272,7 @@ const EQUIP = {
 
   // A slot tapped: the Inventory opens (the menu slides up on phones) showing only what fits it.
   choose(slot){
-    this.choosing = slot; invFor = 'equip'; invPick = this.picked(this.tab, slot)?.id || null;
+    this.choosing = slot; INVUI.for = 'equip'; INVUI.pick = this.picked(this.tab, slot)?.id || null;
     for(const t of document.querySelectorAll('[role=tab]')) t.setAttribute('aria-selected', t.dataset.t === 'inv');
     for(const panel of document.querySelectorAll('.panel')) panel.hidden = panel.id !== 'p-inv';
     if(SHEET.phone.matches) SHEET.setOpen(true);
@@ -265,34 +283,34 @@ const EQUIP = {
     const item = GEAR().find(it => it.id === id);
     if(item && !this.canWear(this.tab, item)) return;        // (too low a Combat level)
     if(this.choosing) this.set(this.tab)[this.choosing] = id === 'none' ? null : id;   // (the miner's, or the shown Worker's)
-    this.choosing = null; invFor = null; invPick = null; renderInventory();
+    this.choosing = null; INVUI.for = null; INVUI.pick = null; renderInventory();
     save();
     if(SHEET.phone.matches) SHEET.setOpen(false);            // (slide the menu down so the window shows)
     if(SCREEN.current !== 'equip') this.open(); else this.fill();
   },
   // Cancel while choosing: nothing changes, back to the Equipment window.
   cancel(){
-    this.choosing = null; invFor = null; invPick = null; renderInventory();
+    this.choosing = null; INVUI.for = null; INVUI.pick = null; renderInventory();
     if(SHEET.phone.matches) SHEET.setOpen(false);
     if(SCREEN.current !== 'equip') this.open();
   },
   // The Inventory while choosing: only what fits the slot. Opening one shows its numbers and an Equip button.
   renderPick(list, before){
     const slot = this.slot(this.choosing), page = this.tab;
-    if(!slot){ invFor = null; return renderInventory(); }
+    if(!slot){ INVUI.for = null; return renderInventory(); }
     const now = this.picked(page, slot.id), fits = this.fits(slot.id);
     const have = fits.filter(it => S.inv[it.id] > 0)
       .sort((a, b) => (this.canWear(page, b) - this.canWear(page, a)) || a.value - b.value);   // (what they can wear first)
     const header = `<div class="invfor"><span>${esc(slot.name)}: ${page === 'miner' ? 'Miner' : esc(EXPED.name('mine', this.wi))}</span>
       ${now ? '<button class="buy" data-equip="none"><span>Remove</span></button>' : ''}<button class="buy" data-invcancel><span>Cancel</span></button></div>`;
     if(!have.length){
-      invPick = null;
+      INVUI.pick = null;
       list.innerHTML = header + `<div class="empty">${fits.length ? 'You have nothing for this slot. Make it at the Anvil.' : 'Nothing fits this slot yet.'}</div>`;
       return;
     }
-    if(invPick && !have.some(it => it.id === invPick)) invPick = null;
+    if(INVUI.pick && !have.some(it => it.id === INVUI.pick)) INVUI.pick = null;
     list.innerHTML = header + `<div class="invgrid">${have.map(it => {
-      const open = it.id === invPick, on = now?.id === it.id, locked = !this.canWear(page, it);
+      const open = it.id === INVUI.pick, on = now?.id === it.id, locked = !this.canWear(page, it);
       const reach = '';
       return `
       <div class="slot${open ? ' open wide' : ''}${locked ? ' eqlocked' : ''}${tintOf(it)}" data-invpick="${it.id}">
@@ -388,8 +406,8 @@ const EQUIP = {
 // A blank play area (the Base, the Farm): the screen with that id, open once its shop item is bought.
 // Screens over the mine like the Base, the Farm and the Bench (owns(): may it open). Showing one hides every
 // other play screen.
-const PLACES = [];
-const blankArea = (id, owns = () => S.shop[id]) => { const area = {
+export const PLACES = [];
+export const blankArea = (id, owns = () => S.shop[id]) => { const area = {
   show(){
     if(!owns()) return;
     SCREEN.close(); WIN.closeBig($('settingsScreen'), true);
@@ -407,11 +425,11 @@ const blankArea = (id, owns = () => S.shop[id]) => { const area = {
   },
   open(){ return !$(id).hidden; },
 }; PLACES.push(area); return area; };
-const FARM = blankArea('farm');
+export const FARM = blankArea('farm');
 $('farmBack').addEventListener('click', () => FARM.hide());
 // Away from the mine (in the forest, at the pond, the Base or the Farm): the mine keeps going, unseen.
-const awayFromMine = () => POND.open() || PLACES.some(p => p.open());   // (the forest is a window: the mine stays in view)
-const BASE = {
+export const awayFromMine = () => POND.open() || PLACES.some(p => p.open());   // (the forest is a window: the mine stays in view)
+export const BASE = {
   ...blankArea('base'),
 
   // Called by render(): the Base button only shows once Base is bought, and not away from the mine (or in a boss fight,
@@ -426,7 +444,7 @@ $('baseBtn').addEventListener('click', () => BASE.show());
 $('baseBack').addEventListener('click', () => BASE.hide());
 
 // Each play screen has its own upgrades: the Upgrades tab shows the list for the screen you're on.
-function upgradeList(){
+export function upgradeList(){
   const screen = FOREST.open() ? 'forest' : POND.open() ? 'pond' : 'mine';
   $('genList').hidden = screen !== 'mine'; $('buyBar').hidden = screen === 'pond';
   $('woodList').hidden = screen !== 'forest';
@@ -442,7 +460,7 @@ function upgradeList(){
 // In the mine (and the Base and Bench) it's the sword: the Equipment window. In the forest an axe: the Axes
 // window (each forest Worker's axe). At the pond a rod: the rod window. On the Farm there's
 // nothing to equip, so it's hidden.
-const AREATOOL = {
+export const AREATOOL = {
   area: () => FOREST.open() ? 'forest' : POND.open() ? 'pond' : FARM.open() ? 'farm' : 'mine',
   icon(area){
     const id = {mine: 'ironSword', forest: 'ironAxe', pond: null}[area];
@@ -465,7 +483,7 @@ const AREATOOL = {
 
 // The Axes window (the Equipment button in the forest): every forest Worker's axe, with Change buttons; Equip
 // best gives the best axes you may use to the Workers, in order.
-const AXES = {
+export const AXES = {
   open(){ SCREEN.panel('Axes', ''); SCREEN.current = 'axes'; $('screen').classList.add('compact'); this.fill(); },
   fill(){
     if(SCREEN.current !== 'axes') return;

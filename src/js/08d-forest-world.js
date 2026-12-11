@@ -1,3 +1,24 @@
+import {CFG, spriteCut} from './00-settings.js';
+import {$, S, esc, fmt, gain, money, owned, randomInt, save} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
+import {WORLD} from './01d-world.js';
+import {buzz} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {drawCounters} from './04-movement.js';
+import {renderInventory, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
+import {FOREST} from './08-forest.js';
+import {REGION, STAMINA, YARD} from './08b-forest-life.js';
+import {itemOf} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {BOOSTS} from './12c-boosts.js';
+import {FINDS, RELICS} from './12e-finds-places.js';
+import {STATS} from './12f-combat.js';
+import {ASC} from './12j-away-daily-ascension.js';
+import {DGROOM} from './12l-dungeon-room.js';
+import {RAID} from './12q-raid.js';
+import {OFFLINE, SKILLS} from './13-skills-offline.js';
 // ===== THE FOREST'S WORLD: DAY AND NIGHT, WEATHER, ANIMALS, LANDMARKS, THE CAMP, FISHING AND RARE FINDS =====
 // (See CFG.forestWorld.) Everything here lives on top of FOREST: it adds things to its picture (see things and
 // over), gives forest Workers a few more things to do (see pick and act), and keeps a little in the save
@@ -5,13 +26,13 @@
 // The pictures of the animals, landmarks, camp and sparkles are placeholders, until you draw them.
 
 // A picture from rows of letters (each letter a colour; '.' = see-through), as a canvas.
-const fwArt = (rows, colours) => {
+export const fwArt = (rows, colours) => {
   const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length;
   const g = c.getContext('2d');
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if(colours[ch]){ g.fillStyle = colours[ch]; g.fillRect(x, y, 1, 1); } }));
   return c;
 };
-const FW_PICS = (() => {
+export const FW_PICS = (() => {
   const O = '#1a1410';
   const rabbit = c => fwArt(['..O.O....', '.OWOWO...', '.OWOWO...', '.OWWWO...', 'OWKWWWOO.', 'OWWWWWWWO', '.OWWWWWWO', '..OWOOWO.'], {O, W: c, K: '#000'});
   const deer = c => fwArt(['.O...O.......', 'OAO.OAO......', '.OAOAO.......', '..OBBO.......', '.OBKBBO......', 'OBBBBBOOOOOO.', '.OOBBBBBBBBBO', '..OBBBLBBBBBO', '..OBBBBBBBBO.', '..OBO.OO.OBO.', '..OBO....OBO.', '..OBO....OBO.', '..OO.....OO..'], {O, B: c[0], L: c[1], A: c[2], K: '#000'});
@@ -70,58 +91,31 @@ const FW_PICS = (() => {
   };
 })();
 
-const FWORLD = {
+export const FWORLD = {
   C: () => CFG.forestWorld,
-  data(){ const D = S.forestWorld ||= {}; D.time ??= 60; D.camp ||= 0; D.friends ||= []; D.bosses ||= {}; D.bossBar ||= {}; D.tools ||= {};
+  data(){ const D = S.forestWorld ||= {}; D.camp ||= 0; D.friends ||= []; D.bosses ||= {}; D.bossBar ||= {}; D.tools ||= {};
     if(!D.bossInit){   // (a save from before region bosses: the regions you've already reached stay open)
       D.bossInit = true; const L = CFG.forestLife.regions, at = L.findIndex(r => r.id === S.forestRegion);
       for(let k = 0; k < at; k++) D.bosses[L[k].id] = true;
-    } D.weather ||= {kind: 'clear', left: 90}; D.claimed ||= {seed: S.forestSeed, keys: []}; return D; },
-  wx: {rain: 0, wind: 0, fog: 0},   // how strong each weather is right now (0 to 1, changing smoothly)
+    } D.claimed ||= {seed: S.forestSeed, keys: []}; return D; },
   animals: [], sparks: [], ripples: [], camp: null, visitors: [], pets: [], fight: null, pops: [],
 
-  // ----- Day and night -----
-  // How dark it is: 0 (day) to 1 (night), with dusk and dawn in between.
-  night(){
-    const p = (this.data().time % this.C().day) / this.C().day, [d0, d1, n1, n0] = this.C().dusk;
-    return p < d0 ? 0 : p < d1 ? (p - d0) / (d1 - d0) : p < n1 ? 1 : p < n0 ? 1 - (p - n1) / (n0 - n1) : 0;
-  },
-  // The colour everything is multiplied by: white by day, warm at dusk and dawn, blue at night; greyer in rain.
-  light(){
-    const n = this.night(), warm = Math.sin(Math.PI * n) * 0.55, N = [80, 92, 160], Wm = [255, 170, 120];
-    let c = [0, 1, 2].map(k => 255 + (N[k] - 255) * n);
-    c = c.map((v, k) => v + (Wm[k] - v) * warm * (1 - n * 0.5));
-    const dim = 1 - this.wx.rain * 0.18 - this.wx.fog * 0.06;
-    return c.map(v => Math.round(Math.max(0, Math.min(255, v * dim))));
-  },
-  haze(){ const f = this.wx.fog, H = [190, 214, 222], G = [205, 208, 212]; return H.map((v, k) => v + (G[k] - v) * f); },
-
   // ----- Weather -----
-  weatherTick(dt){
-    const D = this.data(), W = D.weather, C = this.C();
-    if((W.left -= dt) <= 0){
-      const kinds = Object.entries(C.weather); let roll = Math.random() * kinds.reduce((n, [, w]) => n + w.weight, 0);
-      const pick = kinds.find(([, w]) => (roll -= w.weight) < 0) || kinds[0];
-      W.kind = pick[0]; W.left = pick[1].time[0] + Math.random() * (pick[1].time[1] - pick[1].time[0]);
-    }
-    for(const k of ['rain', 'wind', 'fog']){ const want = W.kind === k ? 1 : 0; this.wx[k] += (want - this.wx[k]) * Math.min(1, dt / 4); }
-  },
   // What the weather and the time do: rain brings finds faster, wind speeds up chopping a little; at night and
   // in fog rare finds turn up more often (and at night some finds are glowcaps).
-  forageMult(){ return (1 - 0.4 * this.wx.rain) * (this.season().finds || 1) / (1 + this.friendBonus('rabbit')); },
-  chopMult(){ return 1 + this.C().weather.wind.chop * this.wx.wind + this.friendBonus('deer') + this.dungeonBonus() + RAID.shopBonus('chop'); },   // (+ the raid whetstone)
-  rareMult(){ return (1 + this.night() + this.wx.fog) * (this.season().rare || 1) * (1 + this.friendBonus('bird')); },
+  forageMult(){ return (1 - 0.4 * WORLD.wx.rain) * (WORLD.season().finds || 1) / (1 + this.friendBonus('rabbit')); },
+  chopMult(){ return 1 + this.C().weather.wind.chop * WORLD.wx.wind + this.friendBonus('deer') + this.dungeonBonus() + RAID.shopBonus('chop'); },   // (+ the raid whetstone)
+  rareMult(){ return (1 + WORLD.night() + WORLD.wx.fog) * (WORLD.season().rare || 1) * (1 + this.friendBonus('bird')); },
   forageKinds(kinds){
-    const s = this.season();
-    if(this.night() > 0.5 && Math.random() < this.C().nightGlowcap) return ['glowcap'];
+    const s = WORLD.season();
+    if(WORLD.night() > 0.5 && Math.random() < this.C().nightGlowcap) return ['glowcap'];
     return s.extra && Math.random() < s.share ? [s.extra] : kinds;
   },
-  // ----- Seasons (by the real date: each lasts seasonDays days) -----
-  season(){ const L = this.C().seasons; return L[Math.floor(Date.now() / (86400000 * this.C().seasonDays)) % L.length]; },
+  // ----- Seasons (WORLD.season) -----
   // A tree's picture for this season (made once each): spring blossom, autumn colours, winter snow on top.
   // (season: a given one instead of today's, e.g. the Hunting grounds' snowy hills.)
   seasonPic(pic, leaves = true, season){
-    const s = season || this.season().id; if(!pic || s === 'summer' || !leaves) return pic;
+    const s = season || WORLD.season().id; if(!pic || s === 'summer' || !leaves) return pic;
     const w = pic.naturalWidth ?? pic.width; if(!w || pic.complete === false) return pic;
     const cache = this.seasonPics ||= new Map(), key = s, have = cache.get(pic); if(have?.[key]) return have[key];
     const h = pic.naturalHeight ?? pic.height, c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -152,24 +146,24 @@ const FWORLD = {
   },
   // The ground for this season (on a chunk's picture): autumn warmer, winter snowy.
   seasonGround(g, w, h){
-    const s = this.season().id;
+    const s = WORLD.season().id;
     if(s === 'autumn'){ g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.3; g.fillStyle = '#e0a050'; g.fillRect(0, 0, w, h); }
     if(s === 'winter'){ g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.62; g.fillStyle = '#eef4fa'; g.fillRect(0, 0, w, h); }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   },
   // The Dungeon helps: its best floor makes forest Workers chop faster.
   dungeonBonus(){ const L = this.C().links; return Math.min(L.max, (S.dungeon?.best || 0) * L.chop); },
-  sway(){ const w = this.wx.wind + this.wx.rain * 0.3; if(w < 0.02) return null; const t = this.data().time; return tree => Math.sin(t * 2.2 + tree.x * 0.05) * 0.07 * w; },
+  sway(){ const w = WORLD.wx.wind + WORLD.wx.rain * 0.3; if(w < 0.02) return null; const t = WORLD.time(); return tree => Math.sin(t * 2.2 + tree.x * 0.05) * 0.07 * w; },
   skyInfo(){
-    const n = this.night(), W = this.data().weather.kind;
-    const when = n > 0.8 ? 'Night' : n > 0.2 ? (((this.data().time % this.C().day) / this.C().day) < 0.75 ? 'Dusk' : 'Dawn') : 'Day';
+    const n = WORLD.night(), W = WORLD.weather();
+    const when = WORLD.phase();
     const what = {clear: 'Clear', rain: 'Rain: finds turn up faster', wind: 'Wind: Workers chop a little faster', fog: 'Fog: more rare finds'}[W];
-    const s = this.season();
+    const s = WORLD.season();
     return [`${s.name} · ${when} · ${W[0].toUpperCase() + W.slice(1)}`, `${s.desc}. ${what}.${n > 0.5 ? ' At night: fireflies, wisps, glowcaps and more rare finds.' : ''}`];
   },
   chip(){
     const el = $('forestSky'); if(!el) return;
-    const n = this.night(), W = this.data().weather.kind, s = this.season().id, key = (n > 0.5 ? 'moon' : 'sun') + W + s;
+    const n = WORLD.night(), W = WORLD.weather(), s = WORLD.season().id, key = (n > 0.5 ? 'moon' : 'sun') + W + s;
     if(el.dataset.k === key) return;
     el.dataset.k = key;
     el.innerHTML = `<img alt="" src="${FW_PICS[s].toDataURL()}"><img alt="" src="${(n > 0.5 ? FW_PICS.moon : FW_PICS.sun).toDataURL()}">${W !== 'clear' ? `<img alt="" src="${FW_PICS[W].toDataURL()}">` : ''}`;
@@ -177,9 +171,8 @@ const FWORLD = {
 
   // ----- Every frame (with FOREST.step) -----
   step(dt){
-    const D = this.data(); D.time += dt;
+    const D = this.data();
     if(D.claimed.seed !== S.forestSeed) D.claimed = {seed: S.forestSeed, keys: []};   // (a new forest: new landmarks)
-    this.weatherTick(dt);
     if(OFFLINE.quiet || !FOREST.cam) return;
     // The chunks around the camera exist, so landmarks show far away (in the haze).
     const cx = Math.floor(FOREST.cam.x / (16 * FOREST.CH)), cy = Math.floor(FOREST.cam.y / (16 * FOREST.CH));
@@ -192,9 +185,9 @@ const FWORLD = {
     this.fightTick(dt);
     for(const r of this.ripples) r.t += dt;
     this.ripples = this.ripples.filter(r => r.t < 0.7);
-    if(this.wx.rain > 0.2 && this.season().id !== 'winter' && FOREST.open()) for(let k = 0; k < 3; k++){   // raindrops on the water
+    if(WORLD.wx.rain > 0.2 && WORLD.season().id !== 'winter' && FOREST.open()) for(let k = 0; k < 3; k++){   // raindrops on the water
       const x = FOREST.cam.x + (Math.random() - 0.5) * 260, y = FOREST.cam.y - 30 - Math.random() * 280;
-      if(Math.random() < this.wx.rain && FOREST.water(...FOREST.tileOf(x, y))) this.ripples.push({x, y, t: 0});
+      if(Math.random() < WORLD.wx.rain && FOREST.water(...FOREST.tileOf(x, y))) this.ripples.push({x, y, t: 0});
     }
     if((this.chipIn = (this.chipIn || 0) - dt) <= 0){ this.chipIn = 1; this.chip(); }
     if((this.hudIn = (this.hudIn || 0) - dt) <= 0){ this.hudIn = 0.2; this.bossHud(); }
@@ -207,7 +200,7 @@ const FWORLD = {
     if(F.open() && (this.animalIn = (this.animalIn ?? 3) - dt) <= 0 && this.animals.length < A.max){
       this.animalIn = A.every[0] + Math.random() * (A.every[1] - A.every[0]);
       const gold = !this.animals.some(a => a.kind === 'golden') && Math.random() < A.golden, Wp = this.C().wisps;
-      const wisp = this.night() > 0.6 && this.animals.filter(a => a.kind === 'wisp').length < Wp.max && Math.random() < Wp.chance;
+      const wisp = WORLD.night() > 0.6 && this.animals.filter(a => a.kind === 'wisp').length < Wp.max && Math.random() < Wp.chance;
       const kinds = Object.entries(A.kinds); let roll = Math.random() * kinds.reduce((n, [, w]) => n + w, 0);
       const kind = gold ? 'golden' : wisp ? 'wisp' : (kinds.find(([, w]) => (roll -= w) < 0) || kinds[0])[0];
       const spot = F.randomDry({x: focus.x + (Math.random() - 0.5) * 160, y: focus.y - 40 - Math.random() * 100}, 3 * 16);
@@ -223,7 +216,7 @@ const FWORLD = {
       }
       if(a.kind === 'wisp'){   // a wisp: floating, drifting; gone by day
         a.h = 7 + Math.sin(a.t * 2) * 3;
-        if(this.night() < 0.3) a.life = Math.min(a.life, 0);
+        if(WORLD.night() < 0.3) a.life = Math.min(a.life, 0);
       }
       const chased = this.chaseable(a) && a.chaser, calm = a.calm > 0;
       if(calm) a.calm -= dt;
@@ -696,7 +689,7 @@ const FWORLD = {
   // Things standing on the ground, for FOREST.drawThings (add: as it adds its own; o.far: shows far off in the
   // haze; o.scale: bigger than its picture; o.flip: mirrored; o.tap: what a tap on it does).
   things(add){
-    const t = this.data().time, P = FW_PICS, F = FOREST;
+    const t = WORLD.time(), P = FW_PICS, F = FOREST;
     for(const lm of this.landmarks()){
       const tap = (rect) => this.openLandmark(lm, rect);
       if(lm.kind === 'giantTree'){
@@ -745,7 +738,7 @@ const FWORLD = {
   // Over the drawn picture: ripples, fishing lines, then the light (dusk, night), then what glows (fireflies,
   // the campfire, the golden deer, the sparkles) and the rain and leaves in the air.
   over(g){
-    const F = FOREST, W = F.W, H = F.H, t = this.data().time, px = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
+    const F = FOREST, W = F.W, H = F.H, t = WORLD.time(), px = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
     // Ripples on the water (raindrops, a fish caught): little rings spreading.
     for(const r of this.ripples){
       const rad = 1.5 + r.t * 8, a = Math.max(0, 0.75 * (1 - r.t / 0.7));
@@ -760,9 +753,9 @@ const FWORLD = {
       px(bob.x, by, '#e83a3a'); px(bob.x, by - 1, '#fff');
     }
     // The light.
-    const [lr, lg, lb] = this.light();
+    const [lr, lg, lb] = WORLD.light();
     if(lr < 254 || lg < 254 || lb < 254){ g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lr},${lg},${lb})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
-    const n = this.night();
+    const n = WORLD.night();
     g.globalCompositeOperation = 'lighter';
     // The campfire's glow, and the golden deer's.
     const glow = (p, rad, col, a) => { if(!p) return; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(p.x - rad, p.y - rad, rad * 2, rad * 2); };
@@ -785,15 +778,15 @@ const FWORLD = {
     }
     g.globalCompositeOperation = 'source-over';
     // Rain: streaks falling (slanted in the wind).
-    if(this.wx.rain > 0.05 && this.season().id === 'winter'){   // (winter: snow)
-      const flakes = Math.round(60 * this.wx.rain);
+    if(WORLD.wx.rain > 0.05 && WORLD.season().id === 'winter'){   // (winter: snow)
+      const flakes = Math.round(60 * WORLD.wx.rain);
       g.fillStyle = 'rgba(245,250,255,.9)';
       for(let k = 0; k < flakes; k++){
         const x = ((k * 61.7 + t * 8 + Math.sin(t + k) * 6) % (W + 20)) - 10, y = ((k * 97.3 + t * (22 + (k % 5) * 4)) % (H + 10)) - 5;
         g.fillRect(Math.round(x), Math.round(y), k % 3 ? 1 : 2, 1);
       }
-    } else if(this.wx.rain > 0.05){
-      const drops = Math.round(70 * this.wx.rain);
+    } else if(WORLD.wx.rain > 0.05){
+      const drops = Math.round(70 * WORLD.wx.rain);
       g.fillStyle = 'rgba(200,215,235,.55)';
       for(let k = 0; k < drops; k++){
         const x = ((k * 61.7 + t * 25) % (W + 20)) - 10, y = ((k * 97.3 + t * (170 + (k % 5) * 12)) % (H + 10)) - 5;
@@ -801,8 +794,8 @@ const FWORLD = {
       }
     }
     // Wind: leaves blowing past.
-    if(this.wx.wind > 0.05){
-      const leaves = Math.round(12 * this.wx.wind);
+    if(WORLD.wx.wind > 0.05){
+      const leaves = Math.round(12 * WORLD.wx.wind);
       for(let k = 0; k < leaves; k++){
         const x = ((k * 47.1 + t * (55 + k * 3)) % (W + 30)) - 15, y = (k * 31.7) % H + Math.sin(t * 2 + k) * 6;
         g.fillStyle = k % 3 ? '#4f8a3a' : '#c9a23a'; g.fillRect(Math.round(x), Math.round(y), 2, 1); g.fillRect(Math.round(x) + (Math.sin(t * 6 + k) > 0 ? 1 : 0), Math.round(y) + 1, 1, 1);
@@ -811,6 +804,40 @@ const FWORLD = {
     // Damage numbers in the boss fight (BiggerNumbers, like the Dungeon's).
     for(const p of this.pops){ const at = F.proj(p.x, p.y, p.h + p.t * 14), pic = at && DGROOM.popPic(p.text, p.color); if(!pic) continue; g.globalAlpha = p.t > 0.5 ? 1 - (p.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
     // Fog: a soft veil.
-    if(this.wx.fog > 0.05){ g.fillStyle = `rgba(215,220,226,${0.18 * this.wx.fog})`; g.fillRect(0, 0, W, H); }
+    if(WORLD.wx.fog > 0.05){ g.fillStyle = `rgba(215,220,226,${0.18 * WORLD.wx.fog})`; g.fillRect(0, 0, W, H); }
   },
 };
+
+// ===== THE FOREST IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({
+  id: 'forest', station: 'woodcutting',
+  show: () => FOREST.show(),
+  step: dt => FOREST.step(dt),
+  awayWork: () => woodcuttingUnlocked() && FOREST.ready && owned('woodWorker') > CREW.away('forest'),   // (forest Workers there to chop)
+  // Time away: playing out hours of walking and chopping step by step is slow on a phone, so play out up to
+  // forestSample seconds, count the logs that gave, and add the same rate for the remaining time. The rest is
+  // limited the same way as when you're there: food (forest Workers eat as they chop; with too little for the whole
+  // time, the rest is done tired), axes wearing out, and the yard's caps.
+  away(seconds){
+    if(!this.awayWork()) return;
+    const played = Math.min(seconds, CFG.offline.forestSample), before = {...S.inv}, xpBefore = S.xp.woodcutting || 0, n = owned('woodWorker');
+    STAMINA.drained = 0;
+    for(let k = 0; k < played * 4; k++) FOREST.step(0.25);
+    const scale = seconds / played - 1;
+    // Logs: the same rate for the rest of the time, as far as the yard has room (each kind its cap).
+    let could = 0, took = 0;
+    for(const l of YARD.logs()){ const got = (S.inv[l.id] || 0) - (before[l.id] || 0); if(got > 0){ could += got * scale; took += YARD.add(l.id, Math.floor(got * scale)); } }
+    const busy = could ? took / could : 0;                  // how much of the rest of the time they actually had trees to chop
+    // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
+    // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
+    const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));
+    let left = crew.reduce((t, r) => t + (r.stamina ?? CFG.forestLife.stamina.max), 0) - need;
+    while(left < 0){ const f = STAMINA.foods()[0]; if(!f) break; S.inv[f.id]--; left += STAMINA.gives(f); }
+    for(const r of crew) r.stamina = Math.max(0, Math.min(CFG.forestLife.stamina.max, left / Math.max(1, n)));
+    SKILLS.add('woodcutting', Math.floor(((S.xp.woodcutting || 0) - xpBefore) * scale * busy));   // the xp too
+    const rocks = (S.inv[CFG.forest.rockGives] || 0) - (before[CFG.forest.rockGives] || 0);
+    if(rocks > 0) gain(CFG.forest.rockGives, Math.floor(rocks * scale * busy));
+    // Axes: they wear with the condition that took (shared out).
+    for(let i = 0; i < n; i++) STAMINA.wear(i, Math.min(need / Math.max(1, n), 5000 * CFG.forestLife.stamina.wearEvery));
+  },
+});

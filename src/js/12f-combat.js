@@ -1,3 +1,22 @@
+import {CFG, SPRITES, spriteSize} from './00-settings.js';
+import {$, GOLD, S, dayNumber, esc, fmt, gain, money, randomInt, save, seededRng, tally} from './01-basics.js';
+import {COINS, M, ORE_FLY, buzz, rollCoins, tapDamage} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {MOVE, drawCounters} from './04-movement.js';
+import {ENCOUNTER, LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {AREATOOL, EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
+import {make, pixelIcon} from './10-items-pictures.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {WTRAITS} from './12a2-traits.js';
+import {LAYERRULE} from './12d-health-layers-goals-collection.js';
+import {itemPic} from './12e-finds-places.js';
+import {BONUS} from './12h-bonus.js';
+import {INBOX} from './12i-inbox.js';
+import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {render} from './14-ui-loop.js';
 // ===== COMBAT (see CFG.combat) =====
 // What makes fights more than a stat check:
 //   STATS     the five stats everyone has (atk, def, hp, speed, power), and turning old saves' stats into them
@@ -8,8 +27,8 @@
 //   THREAT    the threat meter: breaking blocks fills it, full = an enemy wave
 //   TROPHIES  a trophy for each boss beaten the first time: a lasting stat for everyone
 //   BOUNTIES  the bounty board (side menu): three daily jobs with rewards
-const COMBAT = () => CFG.combat;
-const STAT_NAMES = {atk: 'attack', def: 'defence', hp: 'HP', speed: 'speed', power: 'mining power'};
+export const COMBAT = () => CFG.combat;
+export const STAT_NAMES = {atk: 'attack', def: 'defence', hp: 'HP', speed: 'speed', power: 'mining power'};
 const statText = (stat, v) => `+${v}${stat === 'hp' ? '' : '%'} ${STAT_NAMES[stat]}`;
 
 // Elite loot pictures (drawn placeholders, 11×12 like the ore pictures, until there are sprites).
@@ -25,7 +44,7 @@ const statText = (stat, v) => `+${v}${stat === 'hp' ? '' : '%'} ${STAT_NAMES[sta
 })();
 
 // ----- STATS -----
-const STATS = {
+export const STATS = {
   ids: ['atk', 'def', 'hp', 'speed', 'power'],
   // A Worker's own, wherever they are ('mine', 'forest', 'bench'): ticket buffs, their upgrade levels and their trait.
   own(area, i, stat){
@@ -65,7 +84,7 @@ const STATS = {
 
 // ----- ROLES (see CFG.combat.roles) -----
 // Each Worker's role is in their record (see ROSTER); Miner if none picked yet.
-const ROLES = {
+export const ROLES = {
   of(i){ return CREW.at('mine', i)?.role || 'miner'; },
   set(i, role){
     const w = CREW.at('mine', i);
@@ -127,7 +146,7 @@ const ROLES = {
 };
 
 // ----- FX: damage numbers and hit feedback -----
-const FX = {
+export const FX = {
   live: [],
   // A number or word floating up from an element (or a spot on the screen). kind: 'dmg' (white: damage to an
   // enemy), 'crit' (yellow, with "!"), 'hurt' (red: damage taken), 'heal' (green), 'parry' (cyan), 'block' and
@@ -169,7 +188,7 @@ const FX = {
 };
 
 // ----- BLOCK: the shield button (see CFG.combat.block) -----
-const BLOCK = {
+export const BLOCK = {
   at: -1e9,            // when the shield was last raised (performance.now(), ms)
   last: null,          // the last hit the miner took with the shield down: {at, n, src} (a quick tap still parries it)
   shown: null,         // what the button showed last frame
@@ -235,7 +254,7 @@ $('blockBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;
 $('blockBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); BLOCK.tap(); });
 
 // ----- TRAITS: enemy behaviours and elites (see CFG.combat.traits and .elite) -----
-const TRAITS = {
+export const TRAITS = {
   // Each behaviour's little badge (drawn placeholders), shown beside the enemy's health bar.
   pics: {
     splitter: pixelIcon(['.......', '.OO.OO.', 'OGGOGGO', 'OGWOGWO', 'OGGOGGO', '.OO.OO.', '.......'], {O: '#000', G: '#7af06a', W: '#fff'}, true),
@@ -353,7 +372,7 @@ const TRAITS = {
 };
 
 // ----- THREAT: the threat meter (see CFG.combat.threat) -----
-const THREAT = {
+export const THREAT = {
   shown: null,
   // A block broke: the meter fills a little (more on layers with more encounters). Not while away, in a fight,
   // or going through a layer door.
@@ -385,7 +404,7 @@ const THREAT = {
 
 // ----- TROPHIES (see CFG.combat.trophies) -----
 // S.found['trophy' + n]: boss number n beaten at least once. Each gives everyone a stat, for good.
-const TROPHIES = {
+export const TROPHIES = {
   cache: null,
   list(){
     if(this.cache) return this.cache;
@@ -413,7 +432,7 @@ const TROPHIES = {
 
 // ----- BOUNTIES: the bounty board (see CFG.combat.bounties): a button in the side menu opens its window -----
 // S.bounties = {day, list: [{tally, text, n, base, get, done}]}: progress is how much a tally has gone up since.
-const BOUNTIES = {
+export const BOUNTIES = {
   // Which kinds can come up (those of places you haven't opened yet don't).
   kinds(){
     return COMBAT().bounties.kinds.filter(k => (k.tally !== 'hunts' || S.shop.hunting) && (k.tally !== 'dungeonFloors' || S.shop.dungeon));
@@ -460,7 +479,7 @@ const BOUNTIES = {
 };
 
 // Every frame (from the main loop): roles, enemy behaviours, the block button, the threat meter.
-const COMBAT_LOOP = {
+export const COMBAT_LOOP = {
   step(dt){
     ROLES.step(dt); TRAITS.step(dt); BLOCK.draw(); THREAT.step();
   },

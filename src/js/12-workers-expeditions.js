@@ -1,3 +1,19 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, ROSTER, S, WORKER, esc, fmt, gain, owned, randomInt, save} from './01-basics.js';
+import {M, buzz} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {WORKERS} from './05-mine-helpers.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {FOREST} from './08-forest.js';
+import {AXE, AXES, EQUIP} from './09-pond-tools-equipment.js';
+import {clock, iconSize, itemOf, needIcon, rarityPic} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {CREW} from './12a-crew.js';
+import {HEALTH, bandagePic} from './12d-health-layers-goals-collection.js';
+import {STATS} from './12f-combat.js';
+import {CREWWIN} from './12g-crew-window.js';
+import {SKILLS} from './13-skills-offline.js';
 // THE WORKERS WINDOW and EXPEDITIONS. The window has two sides: Workers (the Crew list: see CREWWIN) and
 // Expeditions (below). This also holds the small helpers about a Worker used everywhere: their name, picture,
 // rarity, buffs, axe and big picture.
@@ -7,7 +23,7 @@
 // Workers (by name; with their weapon, if they wear one) and send them. They come back in real time (also while
 // the game is closed); then the button glows. Opening it then: the game waits, the Workers walk in from the
 // right, and a reel pops out above each one with what they found.
-const EXPED = {
+export const EXPED = {
   area: 'mine', pending: null, revealing: null,
   A: () => CFG.expeditions.areas,
   jobs(area){ S.expeds ||= {}; return S.expeds[area] ||= [null, null, null]; },

@@ -1,3 +1,15 @@
+import {CFG} from './00-settings.js';
+import {S, dayNumber, esc, fmt, gain, randomInt, save, seededRng} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
+import {WORLD} from './01d-world.js';
+import {buzz} from './02-mine.js';
+import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {POND} from './08c-pond.js';
+import {BASE} from './09-pond-tools-equipment.js';
+import {iconSize, itemOf} from './10-items-pictures.js';
+import {BONUS} from './12h-bonus.js';
+import {INBOX} from './12i-inbox.js';
+import {SKILLS} from './13-skills-offline.js';
 // ===== MORE FISHING (added to POND): the fish market, fish moods and the forecast, the aquarium, legendary fish
 // quests, the bait bench, water events, and the fishing journal with its achievements =====
 // Numbers are in CFG.fishing: market, moods, tank, quest, baitBench, events, journal, achievements.
@@ -21,7 +33,7 @@ Object.assign(POND, {
 
   // ---- Fish moods: who bites better in which time and weather ----
   conditions(){
-    const n = this.night(), wx = FWORLD.wx, dark = !!this.water_().dark, rain = this.rain() > 0.3, wind = !dark && wx.wind > 0.45, fog = !dark && wx.fog > 0.35;
+    const n = this.night(), wx = WORLD.wx, dark = !!this.water_().dark, rain = this.rain() > 0.3, wind = !dark && wx.wind > 0.45, fog = !dark && wx.fog > 0.35;
     return {night: n > 0.5, day: n < 0.2, dawn: this.dusk(), rain, wind, fog, storm: rain && wind, calm: !dark && n < 0.2 && this.rain() < 0.1 && wx.wind < 0.25 && wx.fog < 0.15};
   },
   clueWhen: {night: 'at night', day: 'by day', dawn: 'at dawn and dusk', rain: 'in the rain', wind: 'when the wind blows', fog: 'in the fog', storm: 'in storms', calm: 'on calm, clear days'},
@@ -144,3 +156,6 @@ Object.assign(POND, {
     return `<p class="rtitle">Achievements ${L.filter(a => A[a.id]).length}/${L.length}</p><div class="stub">${L.map(a => `${A[a.id] ? '✓' : '·'} <b>${esc(a.name)}</b>: ${esc(a.says)} (${A[a.id] ? 'done' : `${Math.floor(Math.min(this.statOf(a), a.n)).toLocaleString('en')}/${a.n.toLocaleString('en')}`}, ${a.pay} tickets)`).join('<br>')}
       <br><small>Journal: ${this.pagesDone()} page${this.pagesDone() === 1 ? '' : 's'} finished (${this.P().journal.catches} catches and a gold medal), each ${BONUS.text(this.P().journal.pageBonus)} for good.</small></div>`; },
 });
+
+// ===== THE LAKE IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'lake', station: 'fishing', show: () => POND.show(), step: dt => POND.step(dt), away: seconds => POND.offline(seconds)});   // (away: the boats' catches)

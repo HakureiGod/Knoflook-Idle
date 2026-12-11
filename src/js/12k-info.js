@@ -1,3 +1,13 @@
+import {CFG} from './00-settings.js';
+import {$, S, esc} from './01-basics.js';
+import {buzz} from './02-mine.js';
+import {FWORLD} from './08d-forest-world.js';
+import {itemOf} from './10-items-pictures.js';
+import {WTRAITS} from './12a2-traits.js';
+import {COMBAT, STAT_NAMES} from './12f-combat.js';
+import {BONUS} from './12h-bonus.js';
+import {DUNGEON} from './12m-dungeon.js';
+import {QUARRY} from './12s-quarry.js';
 // ===== HOLD FOR DETAILS =====
 // Hold anything with a data-info key (a stat, a role, a rarity, Rested and the other effects at the bottom, the
 // crew chip, the side menu buttons) for a moment: a little box says what it is (and, for stats,
@@ -10,7 +20,7 @@ const INFO = {
     if(kind === 'stat'){
       const what = {atk: 'More damage in fights.', def: `Less damage taken (at most ${CFG.equipment.defMax}%).`, hp: 'More health in fights.',
                     speed: 'Faster digging and fighting.', power: 'More mining damage with every hit.'}[id] || '';
-      const src = BONUS.sources(id).map(([name, n]) => `${name} +${n}${id === 'hp' ? '' : '%'}`).join(', ');
+      const src = BONUS.from(id).map(([name, n]) => `${name} +${n}${id === 'hp' ? '' : '%'}`).join(', ');
       return [STAT_NAMES[id][0].toUpperCase() + STAT_NAMES[id].slice(1), what + (src ? ` Everyone gets: ${src}.` : '')];
     }
     if(kind === 'wtrait'){ const t = WTRAITS.get(id); return t ? [t.name, `${t.desc}: ${WTRAITS.effects(t)}.`] : null; }

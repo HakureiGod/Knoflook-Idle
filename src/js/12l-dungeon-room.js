@@ -1,3 +1,9 @@
+import {CFG, SPRITES, spriteCut} from './00-settings.js';
+import {ROSTER, randomInt} from './01-basics.js';
+import {SLIMES} from './05-mine-helpers.js';
+import {make, pixelIcon} from './10-items-pictures.js';
+import {workerPicture} from './12-gacha.js';
+import {DUNGEON} from './12m-dungeon.js';
 // ----- THE DUNGEON ROOM (drawn in the Dungeon window) -----
 // A little blocky 3D room seen from above at an angle, laid out as your layouts say (see CFG.dungeon.layouts):
 // walls are full blocks with your wall and floor tiles, the floor just its top, torches stand on their tiles,
@@ -9,7 +15,7 @@
 // the party walks out at the top, the room slides away for the next one, and everyone walks in again. A candle
 // (torch) stands on each T tile, against the wall beside it.
 // Drag on the room to turn it around (left / right) or tilt it (up / down; never below the floor).
-const DGROOM = {
+export const DGROOM = {
   W: 184, H: 162,                   // the drawing's size in art pixels
   T: 16,                            // a block's size (your pictures are 16×16)
   zoom: 1.12,                       // the room drawn this much bigger (the people and numbers stay their own size)

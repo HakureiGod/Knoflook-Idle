@@ -1,9 +1,13 @@
+import {CFG} from './00-settings.js';
+import {S, esc, randomInt} from './01-basics.js';
+import {pixelIcon, statHtml} from './10-items-pictures.js';
+import {STAT_NAMES} from './12f-combat.js';
 // ===== WORKER TRAITS (CFG.workerTraits; the plan is docs/worker-traits.md) =====
 // Every Worker is born with one trait, kept in their record as traits.born (see ROSTER) and picked at random when
 // they join. It's a trade-off that changes their five stats: everywhere (mods) or only in one area (where).
 // STATS.own adds it, so it counts wherever their stats do: the mine (with their gear, see EQUIP.sum), the forest,
 // stations, expeditions and fights.
-const WTRAITS = {
+export const WTRAITS = {
   C: () => CFG.workerTraits,
   get(id){ return this.C().born.find(t => t.id === id) || null; },
   of(w){ return this.get(w?.traits?.born); },

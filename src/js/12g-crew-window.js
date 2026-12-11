@@ -1,10 +1,31 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, GOLD, ROSTER, S, WORKER, esc, fmt, money, owned, save} from './01-basics.js';
+import {BOSS} from './03-boss.js';
+import {drawCounters} from './04-movement.js';
+import {WORKERS} from './05-mine-helpers.js';
+import {capOf, minerOf, nextCap, roomFor, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {FOREST} from './08-forest.js';
+import {AXEWEAR, STAMINA} from './08b-forest-life.js';
+import {EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
+import {BENCH} from './09c-bench.js';
+import {iconSize, rarityPic, statHtml} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {WTRAITS} from './12a2-traits.js';
+import {HEALTH, bandagePic} from './12d-health-layers-goals-collection.js';
+import {COMBAT, ROLES, STATS} from './12f-combat.js';
+import {BONUS} from './12h-bonus.js';
+import {SKILLS} from './13-skills-offline.js';
+import {render} from './14-ui-loop.js';
 // ===== THE CREW WINDOW =====
 // All your Workers in one list (the Worker side of the Workers window): everyone, or those in the mine, the forest
 // or on the bench (the tabs on top), each with their role and what they're doing. Tap one for their window
 // (CREWWIN.detail): the same window wherever they work, with their stats, role, gear (mine) or axe (forest), and
 // buttons to move them, upgrade them or retire them. Everything here goes by a Worker's id (see ROSTER), so the
 // window always shows the same Worker, even if someone else leaves meanwhile.
-const CREWWIN = {
+export const CREWWIN = {
   filter: 'all',       // the tab: 'all', 'mine', 'forest' or 'bench'
   armed: null,         // the Worker (id) whose Retire was tapped once (tap again: gone)
 
@@ -120,7 +141,7 @@ const CREWWIN = {
 // ===== THE CREW CHIP (top right, in the mine and the forest) =====
 // The same little button in every place that has Workers: a Worker, how many are here and how many fit. Red when
 // someone needs looking after (hurt in the mine, worn out in the forest). Tap: the Crew list, on this place's tab.
-const CREWCHIP = {
+export const CREWCHIP = {
   job: () => FOREST.open() ? 'forest' : awayFromMine() ? null : 'mine',
   update(){
     const el = $('crewChip'), job = this.job(), n = job ? CREW.count(job) : 0;

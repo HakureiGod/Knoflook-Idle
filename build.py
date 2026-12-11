@@ -37,7 +37,12 @@ nums = lambda s: [float(v) if '.' in v else int(v) for v in (x.strip() for x in 
 game_map = {'cell': int(m[1]), 'start': nums(m[2]), 'mooring': nums(m[3]), 'porch': nums(m[4]), 'rows': re.findall(r"'([^']*)'", m[5])}
 if m[6]: game_map['heights'] = re.findall(r"'([^']*)'", m[6])
 if file_map: game_map = {k: v for k, v in file_map.items() if v is not None}
-parts = [f.read_text(encoding='utf-8').rstrip('\n') for f in sorted((src / 'js').glob('*.js'))]
+# Each file is a module (its import lines say what it uses from the other files, "export" marks what they use from
+# it; tools/modules.js keeps those right). The game is one script, so the import lines and the "export" words go.
+def unmodule(text):
+    text = re.sub(r"^import \{[^}]*\} from '\./[^']+\.js';\n", '', text, flags=re.M)
+    return re.sub(r'^export (?=(?:const|let|var|function|class|async) )', '', text, flags=re.M)
+parts = [unmodule(f.read_text(encoding='utf-8')).rstrip('\n') for f in sorted((src / 'js').glob('*.js'))]
 # (always put in, right after the settings, between markers: the map maker's "Apply to the game" swaps it in the built
 # files without a build)
 the_map = file_map or {**game_map, 'heights': game_map.get('heights'), 'things': None}

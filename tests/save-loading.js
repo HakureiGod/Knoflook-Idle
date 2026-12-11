@@ -30,6 +30,8 @@ const SAVES = [
     const names = (S.workers || []).map(w => w.name);
     expect(names.includes('Old Bert'), `Worker "Old Bert" is missing (Workers: ${names.join(', ') || 'none'})`);
     for(const w of S.workers) expect(w.traits && Object.keys(w.traits).length, `${w.name} got no trait`);
+    expect(S.saveVersion >= 7, `the save upgrades did not all run (saveVersion ${S.saveVersion})`);
+    expect(S.operators && S.ridersFilled, 'the station and Drill Worker upgrades did not run');
   }},
   {file: 'crystal-idle-legacy.json', key: 'crystal-idle-v1', check(S, saved){
     expect(S.depth >= saved.depth, `depth went down: ${S.depth} < ${saved.depth}`);   // (time away can dig deeper)
@@ -39,6 +41,7 @@ const SAVES = [
     expect(S.axe === undefined, 'the old axe is still in the save');
     expect(S.shop.surface, 'a Workshop owner lost the Surface');
     expect(Number.isInteger(S.gold) && S.gold >= 9000, `gold is ${S.gold}`);
+    expect(S.saveVersion >= 7, `the save upgrades did not all run (saveVersion ${S.saveVersion})`);
   }},
 ];
 
@@ -80,7 +83,8 @@ async function open(browser, html, storage = {}){
       for(const e of errors) expect(false, e);
       if(!started) throw new Error('A new game did not start: stopping here.');
       const S = await page.evaluate(() => window.__G.S);
-      expect(S && S.depth === 0 && S.gold >= 0, 'a new game did not start'); await page.close(); }
+      expect(S && S.depth === 0 && S.gold >= 0, 'a new game did not start');
+      expect(S.saveVersion >= 7, 'a new game did not start with the latest save version'); await page.close(); }
 
     for(const t of SAVES){
       current = t.file; console.log(`Old save: ${t.file} (under ${t.key})`);

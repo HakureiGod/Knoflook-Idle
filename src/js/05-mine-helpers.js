@@ -1,3 +1,22 @@
+import {CFG} from './00-settings.js';
+import {$, ROSTER, S, esc, fmt, gain, hslToRgb, owned, randomInt, rgbToHsl, save, setSize, setTransform, tally} from './01-basics.js';
+import {COINS, DRILL_FLASH, M, ORE_FLY, buzz, chipsFly, chipsOf, freshLine, goDown, hit, hitBelow, paintLine, rand, rollCoins, rollOres, standingBlocks, tapDamage} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {MOVE, inShaft, layout, settle, snapPx, surfaceAt} from './04-movement.js';
+import {boughtCount, canPay, hitInterval, minerOf, pay, priceOf, renderInventory} from './06-upgrades-inventory-shop.js';
+import {WIN} from './07-windows.js';
+import {BIT, EQUIP} from './09-pond-tools-equipment.js';
+import {ITEMS, iconSize, itemOf, make} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {CHEST, DROPS} from './12-chests.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {BOOSTS} from './12c-boosts.js';
+import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
+import {FX, ROLES, TRAITS} from './12f-combat.js';
+import {BONUS} from './12h-bonus.js';
+import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {render} from './14-ui-loop.js';
 // Workers or Drills on screen: as many in list as "want", each new one an element of class cls at a random spot
 // along the shaft (make(x) gives the rest of it).
 function crowd(list, want, cls, make1){
@@ -5,7 +24,7 @@ function crowd(list, want, cls, make1){
   while(list.length > want) list.pop().el.remove();
 }
 
-const WORKERS = {
+export const WORKERS = {
   list: [],            // workers on screen: {el, x, y, tx (where it's walking to), timer, goal (block column, or -1)}
   hiddenTimer: 0,      // for workers beyond workerCap, which mine without being drawn
   info: () => minerOf('worker'),
@@ -219,7 +238,7 @@ const WORKERS = {
 // jumping at the miner or a Worker (landing on them hurts, as a boss's hits do). Tap it, or let the Workers jump
 // on it, until it dies: it drops gems, and maybe ores, bars or food. Not during a boss fight (any slimes about
 // then leave), not while away, and they're gone when the game is reopened.
-const SLIMES = {
+export const SLIMES = {
   // ---- The kinds' pictures: recolours of the blue one, made once as the game starts (see CFG.slime.kinds) ----
   pics: null,          // {kind number: {ground, jump, fall}} once made
   look(type, kind){ return this.pics?.[type]?.[kind] || CFG.slime.look[kind]; },
@@ -406,8 +425,7 @@ const SLIMES = {
     }
     if(Math.random() < D.chest) got.push(itemOf('chest'));   // (maybe a treasure chest)
     if(Math.random() < CFG.workerTicket.slimeChance) got.push(itemOf('workerTicket'));   // (maybe a worker ticket)
-    if(Math.random() < CFG.bombItem.slimeChance) for(let i = 0, n = this.rangeInt(CFG.bombItem.slimeN); i < n; i++) got.push(itemOf('bomb'));   // (maybe a bomb or two)
-    if(Math.random() < CFG.fishTicketItem.slimeChance) for(let i = 0, n = this.rangeInt(CFG.fishTicketItem.slimeN); i < n; i++) got.push(itemOf('fishTicket'));   // (maybe a fish ticket)
+    for(const [id, n] of DROPS.roll('slime')) for(let i = 0; i < n; i++) got.push(itemOf(id));   // (maybe a bomb or a fish ticket: CFG.drops)
     if(Math.random() < D.food.chance){
       const foods = D.food.items.map(id => itemOf(id)).filter(Boolean);
       for(let i = 0, n = this.rangeInt(D.food.n); i < n && foods.length; i++) got.push(foods[randomInt(foods.length)]);
@@ -454,7 +472,7 @@ const SLIMES = {
 };
 
 // ===== ENEMY ENCOUNTERS (see CFG.encounter) =====
-const ENCOUNTER = {
+export const ENCOUNTER = {
   active: false,
   // An enemy wave (when the threat meter is full: see THREAT). Sometimes one of them is an elite. A treasure map's
   // guardian (guardian: true) is a wave of one: a tough elite guarding treasure (see CFG.maps.guardian).
@@ -521,7 +539,7 @@ const ENCOUNTER = {
 // Workers and the Drills walk in, the screen fades to black (the counters and buttons stay), and it fades back
 // in on a new layer: the shaft starts fresh from the top (nothing above shows), everyone drops in from above,
 // and digging carries on. Depth, gold and everything else stay as they were.
-const LAYER = {
+export const LAYER = {
   el: null, depth: null,   // the door on screen, and the boss line it's on
   busy: null,          // going through: {phase: 'bars' | 'walk' | 'fade' | 'in', t}
   name(n){ const N = CFG.realms.names; return N[n - 1] || 'Layer ' + n; },
@@ -660,7 +678,7 @@ const LAYER = {
 
 // A tap on a Drill (in the mine): it gets a white outline and a little window opens above it, with the Bit
 // button (which drill bit the Drills wear: tap it for the list of bits you have).
-const DRILLPOP = {
+export const DRILLPOP = {
   el: null, drill: null, at: 0,
   tapAt(x, y){
     if(LAYER.busy) return false;
@@ -688,7 +706,7 @@ const DRILLPOP = {
 // A drill hops around. Every few seconds (hitInterval: pulseEvery, less with the Upgrade button) it launches into the air; when it lands it hits every
 // column of the top line pulseHits times, rippling outwards from where it landed. Whatever a top block
 // can't take (all of it, if the block is gone) carries into the block below.
-const DRILLS = {
+export const DRILLS = {
   list: [],            // drills on screen: {el, x, y, vx, vy, air ('hop', 'launch' or null), timer, hopIn, shake, flash}
   hiddenTimer: 0,      // for drills beyond drillCap, which fire without being drawn
   info: () => minerOf('drill'),

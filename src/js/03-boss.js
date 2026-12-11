@@ -1,7 +1,20 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, S, esc, fmt, gain, randomInt, save, setTransform, tally} from './01-basics.js';
+import {LAYERPICS, M, freshLine, giveOres, layerOfRow, rollCoins} from './02-mine.js';
+import {CAM, MOVE, layout, snapPx} from './04-movement.js';
+import {DRILLS, LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
+import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
+import {itemOf, make, pixelIcon} from './10-items-pictures.js';
+import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
+import {BLOCK, FX, ROLES, TROPHIES} from './12f-combat.js';
+import {BONUS} from './12h-bonus.js';
+import {LEVEL_NOTES, OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
 // BOSS BLOCKS (see CFG.boss): every so many lines the whole line is one big block that has to be broken within
 // a time limit, and that attacks the miner and the Workers while you try. It can only be beaten with the game
 // open: while away nothing hurts it (digging stops at it), and coming back starts the fight over.
-const BOSS = {
+export const BOSS = {
   attackTimer: 0,
   attacks: [],         // attacks being shown: {kind, t, ...}
   hpMiner: null,       // the miner's health (full at the start of each fight)

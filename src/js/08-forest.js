@@ -1,3 +1,24 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, ROSTER, S, esc, gain, money, owned, randomInt, save, seededRng} from './01-basics.js';
+import {WORLD} from './01d-world.js';
+import {M} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {renderInventory, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
+import {FULL, SCREEN} from './07-windows.js';
+import {AXEWEAR, FORAGE, REGION, STAMINA, YARD, forestHud} from './08b-forest-life.js';
+import {POND} from './08c-pond.js';
+import {FWORLD, FW_PICS} from './08d-forest-world.js';
+import {PLACES, upgradeList} from './09-pond-tools-equipment.js';
+import {chatBubble} from './09c-bench.js';
+import {iconSize, itemOf, make, popUp} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {BOOSTS} from './12c-boosts.js';
+import {STATS} from './12f-combat.js';
+import {CREWWIN} from './12g-crew-window.js';
+import {OFFLINE, SKILLS} from './13-skills-offline.js';
+import {SHEET} from './14-ui-loop.js';
 // ===== THE FOREST (Woodcutting) =====
 // A window (like the Dungeon) looking at an endless field from behind and above, in the same style as the
 // Dungeon's hallway: the ground is drawn pixel by pixel from your grass, path and water tiles, and the trees,
@@ -11,7 +32,7 @@
 // The camera: with no Workers, it drifts slowly over the field; with Workers, it stays behind one of them
 // (the one you picked with View, or the first), always looking the same way.
 // It keeps going whether or not the window is open (and while you're away: see OFFLINE).
-const FOREST = {
+export const FOREST = {
   T: 16, CH: 16,       // a tile (art pixels); a chunk (tiles each way)
   W: 184, H: 150,      // the view (art pixels)
   pics: {},            // the pictures, loaded below
@@ -344,7 +365,7 @@ const FOREST = {
   // Behind (camBack pixels towards you) and above (camEye pixels) what it follows, looking down a little
   // (camPitch). Always the same way: it never turns.
   camBack: 118, camEye: 70, camPitch: 0.52, camF: 150, fogFar: 26 * 16,
-  get fog(){ return this.fogFar * (1 - 0.45 * FWORLD.wx.fog); },   // (how far you can see: less in fog)
+  get fog(){ return this.fogFar * (1 - 0.45 * WORLD.wx.fog); },   // (how far you can see: less in fog)
   // Looking around: dragging moves the view over the ground (as far as the screen moved there), but never
   // further than panMax from the nearest Worker (with none, from where the camera's roaming).
   // After letting go, the view stays put for panWait seconds, then glides back to the Worker.
@@ -402,7 +423,7 @@ const FOREST = {
   // (the grass tufts), paths with their borders (from the path tile sheet, so every edge gets the right
   // piece) and water with its shore, in the region's colour.
   groundOf(ch){
-    if(ch.px && ch.season === FWORLD.season().id) return ch.px;
+    if(ch.px && ch.season === WORLD.season().id) return ch.px;
     const P = this.pics;
     if(![P.path, P.thick, P.decor, P.water, P.corners].every(i => i.complete && i.naturalWidth)) return null;
     const N = this.CH, T = this.T, c = document.createElement('canvas'); c.width = c.height = N * T;
@@ -431,7 +452,7 @@ const FOREST = {
     const tint = REGION.current().tint;
     if(tint){ g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.45; g.fillStyle = tint; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     FWORLD.seasonGround(g, c.width, c.height);   // (autumn: warmer; winter: snow)
-    ch.season = FWORLD.season().id;
+    ch.season = WORLD.season().id;
     return ch.px = new Uint32Array(g.getImageData(0, 0, c.width, c.height).data.buffer);
   },
   waterColour(){
@@ -477,7 +498,7 @@ const FOREST = {
     const W = this.W, H = this.H, T = this.T, N = this.CH, C = this.cam, px = new Uint32Array(this.img.data.buffer);
     const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF, eye = this.camEye, fog = this.fog;
     // The sky (above the far haze) and the haze everything fades into far away.
-    const haze = FWORLD.haze(), sky = y => { const k = y / H; return [110 + 80 * k, 160 + 54 * k, 220 + 2 * k]; };
+    const haze = WORLD.haze(), sky = y => { const k = y / H; return [110 + 80 * k, 160 + 54 * k, 220 + 2 * k]; };
     const pack = (r, g, b) => (0xff000000 | (b & 255) << 16 | (g & 255) << 8 | (r & 255)) >>> 0;
     let last = null, lastKey = -1;
     const pit = this.pitPx();
@@ -914,7 +935,7 @@ FOREST.pics.faces = CFG.workerSprite.faces.map(src => { const img = new Image();
 // picks the edge, corner or middle tile by its neighbours (is(r, c): the same ground there?). Where both
 // neighbours are the same but the one between them (diagonally) isn't, that quarter is an inside corner,
 // from the corner tiles (corners: row 0 short grass, row 1 farm dirt; one tile per corner TL, TR, BR, BL).
-function groundTile(g, sheet, row, is, r, c, corners){
+export function groundTile(g, sheet, row, is, r, c, corners){
   const T = 16, Q = 8;
   for(const dy of [0, 1]) for(const dx of [0, 1]){
     const sx = dx ? 1 : -1, sy = dy ? 1 : -1, side = is(r, c + sx), updown = is(r + sy, c);

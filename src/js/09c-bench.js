@@ -1,3 +1,14 @@
+import {CFG} from './00-settings.js';
+import {$, WORKER, esc, onNextFrame, randomInt, save, setHTML} from './01-basics.js';
+import {M} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {minerOf, roomFor, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
+import {FOREST} from './08-forest.js';
+import {blankArea} from './09-pond-tools-equipment.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {BONUS} from './12h-bonus.js';
+import {render} from './14-ui-loop.js';
 // ===== THE BENCH (CFG.bench) =====
 // Workers who aren't working: the Mining-level cap only counts Workers in the mine and the forest, so instead of
 // firing someone you put them on the bench (their window's Bench button) and bring them back when there's room.
@@ -7,7 +18,7 @@
 // benched Workers walking about, hopping, and now and then two of them meeting for a chat (they face each other,
 // each hops a few times in their own rhythm, then they wander off again); below it, the list of them with
 // buttons to send them back to work or retire them.
-const BENCH = {
+export const BENCH = {
   ...blankArea('bench', () => true),
   canvas: $('benchCanvas'),
   people: [],          // on screen: {x, y (feet, art pixels), vy, tx, facing, face, faceT, mode, t, hops, partner}
@@ -132,7 +143,7 @@ const BENCH = {
 };
 // A little speech bubble with dots over a chatting Worker (drawn at x, y: their top left; on the side they face).
 // The bench and the forest both use it.
-function chatBubble(g, x, y, facing){
+export function chatBubble(g, x, y, facing){
   const bx = x + (facing === 'right' ? CFG.workerSprite.w - 4 : -3), by = y - 7;
   g.fillStyle = '#000'; g.fillRect(bx, by, 9, 6); g.fillStyle = '#fff'; g.fillRect(bx + 1, by + 1, 7, 4);
   g.fillStyle = '#000'; for(let d = 0; d < 3; d++) g.fillRect(bx + 2 + d * 2, by + 3, 1, 1);

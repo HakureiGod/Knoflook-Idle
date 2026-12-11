@@ -11,15 +11,34 @@ APK builder exists in `android/`.
   - `data.html`: every picture as a base64 data URL in `window.SPRITES`
   - `js/*.js`: the game code
 - **`build.py`** joins them into `knoflook-idle.html`. The JS files are concatenated in file-name order into one
-  `<script type="module">`, so every top-level name is shared across files.
+  `<script type="module">`.
+- **Modules:** each JS file imports what it uses from other files (`import {CFG} from './00-settings.js';` at the
+  top) and exports what they use (`export const FOREST = …`). `build.py` drops the import lines and the `export`
+  words when it joins them, so the game runs as one script in file-name order. After using something from another
+  file, adding a file or merging a branch, run `node tools/modules.js --fix` (needs `npm install` once); `--check`
+  says what's wrong. Another file can't overwrite a name (`S = …`): give its file a setter (`setState`).
+- **Checks** (Node and Playwright): `node tests/save-loading.js` (old saves load) and `node tests/areas.js` (every
+  area opens and runs without errors; screenshots in `tests/out/`). `npm run check` runs all three. The plan for the
+  restructuring is `docs/overhaul.md`.
 - **Code style:**
   - Plain JavaScript with no framework and no imports.
   - Big singleton objects (`FOREST`, `DUNGEON`, `HUNT`, `RAID`, …) each own one feature.
+  - **Play areas** (`AREAS`, `01c-areas.js`): every Surface area adds itself to one list with the same parts
+    (`station`, `show`, `step(dt)`, `update()`, `awayWork()`, `away(seconds)`). The game loop, the refresh, opening
+    an area from its card and the away catch-up all go through the list. A new area: `AREAS.add({...})` at the end of
+    its file.
   - Comments are in plain language.
 - **Settings:** all tunable numbers and lists sit in `CFG`, in `00-settings.js`. The game state is `S`, saved to
   `localStorage` (key `knoflook-idle-v1`). Old saves must keep loading: new fields are added with `||=` / `??=`
   defaults.
+  A change an old save can't pick up with a default (renaming or moving something, putting something right once) is
+  a numbered save upgrade at the end of `SAVE_UPGRADES` (`00b-save-upgrades.js`): a save remembers the upgrades it has
+  had (`S.saveVersion`) and `load()` runs the rest in order. Settings has a save code and a save file (Save file /
+  Open file); both load through `load()`.
 - **Input:** one click dispatcher (`14-ui-loop.js`) maps `data-*` attributes on buttons to actions.
+- **Drops and bonuses:** where extra items (bombs, fish tickets) turn up is one table, `CFG.drops` (chests, slimes,
+  Dungeon floors, traps, quarry rubble; read through `DROPS`). Lasting bonuses add up in `BONUS` from its `sources`
+  list; a new system that gives them joins with `BONUS.add(name, kind => …)`.
 - **Hold for details:** holding a button with `data-info="kind:id"` shows details (`12k-info.js`).
 - **Pixel art rules:**
   - Every art pixel is the same size: `--sp` / `M.px`.
@@ -48,7 +67,7 @@ APK builder exists in `android/`.
   - Slimes and encounters (enemy fights).
   - Finds and relics.
   - Geodes, chests (with sparkles flying to the miner) and a gacha.
-  - Bombs and drills. Bombs are also an item (`bomb`, in `CFG.specials`; where it drops: `CFG.bombItem`): found in
+  - Bombs and drills. Bombs are also an item (`bomb`, in `CFG.specials`; where it drops: `CFG.drops`): found in
     chests, slimes, Dungeon floors, bird's nests, traps and order rewards, and used from the Inventory in the mine
     (`BOMBS.useItem`) or stocked in the raid's supply chest.
 - **Workers:**
@@ -107,7 +126,8 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Regions:** each locked behind the previous region's boss. A boss bar fills slowly, then a BOSS button summons the
   boss; if you lose, the button stays until it's beaten.
 - **The forest's world:**
-  - Day and night, weather and seasons.
+  - Day and night, weather and seasons: the game's one clock, `WORLD` (`01d-world.js`, saved in `S.world`), which
+    runs every frame whatever is open; the lake and the 3D views read it too.
   - Animals (incl. a golden deer) and animal friends.
   - Landmarks: a ruin, an animated shrine, standing stones.
   - A worker camp with levels.
@@ -133,7 +153,7 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **The fishing shop:** tap it (you walk there): your boat, rods, bait, chum and lures (`CFG.fishing.shop`).
   Everything costs **fish tickets** (item `fishTicket`), never gold: the boat is `shop.boat` tickets, other things
   are their gold value (rods and lures 1×, bait and chum packs the value of the pack) ÷ `shop.ticketGold`, at least 1.
-- **Fish tickets** (`CFG.fishTicketItem`): found in chests, slimes, Dungeon floors, nests, hunting traps and orders,
+- **Fish tickets** (where they drop: `CFG.drops`): found in chests, slimes, Dungeon floors, nests, hunting traps and orders,
   like bombs. The placeholder picture is drawn in `10-items-pictures.js`.
 - **Map maker** (`src/mapmaker.html`; the build writes `mapmaker.html` next to the game and `app/mapmaker.html`, with
   the game's current map in it). Paint grass, water, bridge and shop on a grid (drag; Fill; Undo; width and height),
@@ -254,7 +274,7 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Fighting** (`CFG.fishing.fights`): each fish is a darter, diver, jumper or heavy fish, and every pull is warned
   first (a "!", a twitch, a ripple). Pulls turn and drag your boat and shake the view; the rod bends with tension. Tap a bite at once for a perfect hook. Jumpers: tap at the top of the leap.
 - **Trophy fish** (`CFG.fishing.trophies`): a big named shadow far out now and then. Each can be caught once.
-- **Time and weather:** the forest's clock (`FWORLD`) keeps running here. Night and dawn fish, rain makes bites
+- **Time and weather:** the game's clock (`WORLD`) keeps running here. Night and dawn fish, rain makes bites
   sooner, fog brings rare fish, and in winter the lake freezes (ice fishing, 3 winter-only fish).
 - **Fish log:** bronze, silver and gold sizes per fish (each adds to the `fish` bonus), a weekly contest against
   rivals (prizes in the Inbox), trophies, and the Aquarium (a Base part) showing your record fish.

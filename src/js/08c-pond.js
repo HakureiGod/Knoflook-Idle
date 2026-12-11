@@ -1,3 +1,25 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, S, dayNumber, esc, fmt, gain, onNextFrame, owned, randomInt, save, seededRng, tally} from './01-basics.js';
+import {WORLD} from './01d-world.js';
+import {M, buzz} from './02-mine.js';
+import {drawCounters} from './04-movement.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN, WIN} from './07-windows.js';
+import {FOREST, groundTile} from './08-forest.js';
+import {FWORLD, fwArt} from './08d-forest-world.js';
+import {PLACES, ROD, upgradeList} from './09-pond-tools-equipment.js';
+import {clock, iconSize, itemOf, pixelIcon, popUp} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {BOOSTS} from './12c-boosts.js';
+import {FINDS} from './12e-finds-places.js';
+import {BONUS} from './12h-bonus.js';
+import {INBOX} from './12i-inbox.js';
+import {DGROOM} from './12l-dungeon-room.js';
+import {RAID} from './12q-raid.js';
+import {BLOB3D} from './12r-lowpoly-blob.js';
+import {BOAT3D} from './12r2-lowpoly-boat.js';
+import {OFFLINE, SKILLS} from './13-skills-offline.js';
+import {SHEET} from './14-ui-loop.js';
 // ===== THE POND (Fishing): A 3D LAKE =====
 // You fish from your own boat, seen in first person (the bow and your hands and rod at the bottom of the screen),
 // or from behind it (the camera button). The lake lies sunk into the ground (your water tiles, with your pit wall
@@ -13,7 +35,7 @@
 // Saved: S.fishLog {kind: {n, kg}, odd: {item: n}}, S.bait, S.lure, S.fishTrophies {name: kg}, S.fishContest,
 // S.boatJobs [job per boat]. The trophies' shadows, the net, the bobber and the medals are drawn placeholders.
 
-const POND = {
+export const POND = {
   canvas: $('pondCanvas'),
   fish: [],            // {x, d (how far out), vx, vd, kind, band: [near, far], target, shake, trophy}
   respawn: [],         // seconds until each caught fish is replaced
@@ -229,12 +251,12 @@ const POND = {
   keepIn(f){ if(!this.isWater(f.x, f.d)) Object.assign(f, this.spotIn(f.band, f.kind)); },
 
   // ---- Time, weather and season (the forest's clock) ----
-  winter(){ const s = FWORLD.season().id; return s === 'winter' || (!!this.water_().frozen && s !== 'summer'); },   // (the mountain lake: iced over but in summer)
-  night(){ return this.water_().dark ? 1 : FWORLD.night(); },   // (the cave: always night)
-  rain(){ return this.water_().dark ? 0 : FWORLD.wx.rain; },
+  winter(){ const s = WORLD.season().id; return s === 'winter' || (!!this.water_().frozen && s !== 'summer'); },   // (the mountain lake: iced over but in summer)
+  night(){ return this.water_().dark ? 1 : WORLD.night(); },   // (the cave: always night)
+  rain(){ return this.water_().dark ? 0 : WORLD.wx.rain; },
   // The light and haze the lake is drawn with: the forest's, or the cave's gloom.
-  light(){ return this.water_().dark ? [70, 78, 120] : FWORLD.light(); },
-  haze(){ return this.water_().dark ? [12, 12, 22] : FWORLD.haze(); },
+  light(){ return this.water_().dark ? [70, 78, 120] : WORLD.light(); },
+  haze(){ return this.water_().dark ? [12, 12, 22] : WORLD.haze(); },
   dusk(){ const n = this.night(); return n > 0.05 && n < 0.95; },
   // Can this kind swim in now? (Your level, its bait, the season, the time of day.)
   kindOk(k, bait = this.bait()){
@@ -263,7 +285,7 @@ const POND = {
   tackleIcons: {},
   // A kind of fish swimming in, by weight: bait, lures, dusk and fog change the odds.
   roll(bait = this.bait(), opts = {}){
-    const P = this.P(), fog = FWORLD.wx.fog, kinds = CFG.fishItems.filter(k => this.kindOk(k, bait) && (!opts.minDepth || k.depth[1] >= opts.minDepth) && (!opts.level || (k.level <= opts.level && !k.rare)));
+    const P = this.P(), fog = WORLD.wx.fog, kinds = CFG.fishItems.filter(k => this.kindOk(k, bait) && (!opts.minDepth || k.depth[1] >= opts.minDepth) && (!opts.level || (k.level <= opts.level && !k.rare)));
     if(!kinds.length) return CFG.fishItems.find(k => this.kindOk(k, null)) || CFG.fishItems[0];
     const weight = k => k.weight * (k.rare ? (bait?.rare || 1) * (opts.rare || 1) * (opts.boat ? 1 : this.line_().rare) * (1 + (P.fogRare - 1) * fog) : 1) * (bait?.boost?.[k.id] || 1)
       * (this.suits(k) ? this.lure().lure.weight : 1) * (k.time === 'dawn' && this.dusk() ? P.dawnBoost : 1)
@@ -962,7 +984,6 @@ const POND = {
     if(!this.open()) return this.idle(dt);
     if(!S.shop.surface){ this.hide(); return; }
     if(!this.L || !this.g) return this.resize();
-    if(!FOREST.open()){ FWORLD.data().time += dt; FWORLD.weatherTick(dt); }   // (the forest's clock keeps going while you fish)
     if((this.contestT = (this.contestT || 0) - dt) <= 0){ this.contestT = 5; this.contest(); }
     const P = this.P(), L = this.L, m = this.me, A = P.lake;
     this.syncBoats();
@@ -1051,8 +1072,8 @@ const POND = {
   },
   // The little line at the top: time of day, weather, season.
   sky(){
-    const n = this.night(), W = FWORLD.data().weather.kind, s = FWORLD.season();
-    const t = [n > 0.95 ? 'Night' : n > 0.05 ? (FWORLD.data().time % FWORLD.C().day / FWORLD.C().day < 0.75 ? 'Dusk' : 'Dawn') : 'Day', W !== 'clear' ? W[0].toUpperCase() + W.slice(1) : '', s.name].filter(Boolean).join(' · ');
+    const n = this.night(), W = WORLD.weather(), s = WORLD.season();
+    const t = [n > 0.95 ? 'Night' : n > 0.05 ? (WORLD.dayPart() < 0.75 ? 'Dusk' : 'Dawn') : 'Day', W !== 'clear' ? W[0].toUpperCase() + W.slice(1) : '', s.name].filter(Boolean).join(' · ');
     const W1 = this.water_(), t2 = (W1.dark ? `${W1.name} · Underground` : W1.id === 'lake' ? t : `${W1.name} · ${t}`) + (this.event() ? ` · ${this.event().def.name}` : '');
     const el = $('pondSky'); if(el.textContent !== t2) el.textContent = t2;
   },
@@ -1077,7 +1098,7 @@ const POND = {
   // its neighbours like the forest's paths (edges and inside corners), the decorations are the forest's decoration
   // tiles. Made once per map and season.
   floorTex(){
-    const M = this.map(), season = FWORLD.season().id; if(M.ft && M.ftSeason === season) return M.ft;
+    const M = this.map(), season = WORLD.season().id; if(M.ft && M.ftSeason === season) return M.ft;
     const P = FOREST.pics; if(![P.path, P.corners, P.decor, P.thick].every(i => i?.complete && i.naturalWidth)) return null;
     const cache = {}, ft = new Array(M.cols * M.rows).fill(null), cv = document.createElement('canvas'); cv.width = cv.height = 16;
     const g = cv.getContext('2d', {willReadFrequently: true}), code = (c, r) => c < 0 || r < 0 || c >= M.cols || r >= M.rows ? 0 : M.grid[r * M.cols + c];
@@ -1098,7 +1119,7 @@ const POND = {
     M.ftSeason = season; return M.ft = ft;
   },
   tilePx(name, sx, sy){
-    const key = 'px_' + name + (name === 'grass' ? FWORLD.season().id : ''); if(this.pics[key]) return this.pics[key];
+    const key = 'px_' + name + (name === 'grass' ? WORLD.season().id : ''); if(this.pics[key]) return this.pics[key];
     const src = name === 'water' ? FOREST.pics.water : FOREST.pics.thick; if(!src?.complete || !src.naturalWidth) return null;
     const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(src, sx, sy, 16, 16, 0, 0, 16, 16);
     if(name === 'grass') FWORLD.seasonGround(g, 16, 16);
@@ -1155,7 +1176,7 @@ const POND = {
 
   draw(){
     if(!this.cam || OFFLINE.quiet) return;
-    const W = this.w, H = this.h, L = this.L, C = this.cam, px = new Uint32Array(this.img.data.buffer), t = FWORLD.data().time, m = this.me, first = this.view() === 'first';
+    const W = this.w, H = this.h, L = this.L, C = this.cam, px = new Uint32Array(this.img.data.buffer), t = WORLD.time(), m = this.me, first = this.view() === 'first';
     const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF, eye = this.camEye, D = L.pitDepth, fog = L.fog;
     const grass = this.tilePx('grass', 0, 0), water = this.tilePx('water', 17, 17), wall = FOREST.pitPx(), winter = this.winter();
     const haze = this.haze(), Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
@@ -1323,7 +1344,7 @@ const POND = {
     else if(you && !showing){ const rod = ROD.current(); const z = this.L.meSize || 1; hand = {x: Math.round(you.x0 + you.w / 2 + 11 * z), y: you.y0 + Math.round(8 * z)}; tip = {x: hand.x + Math.round(6 * z), y: hand.y - Math.round(12 * z)};   /* (at your right side: your picture may be wider than you, in a boat) */ this.pixLine(g, hand, tip, rod ? '#c8ccd4' : '#7a4b26');
       if(c?.state === 'land'){ const u = 1 - c.t / 0.6; g.drawImage(this.netPic, hand.x, Math.round(you.y0 + 2 - u * 6)); } }
     if(tip) this.drawLine(g, tip);
-    const wx = FWORLD.wx;
+    const wx = WORLD.wx;
     if(wx.rain > 0.05){ const n = Math.round((winter ? 60 : 80) * wx.rain); g.fillStyle = winter ? 'rgba(245,250,255,.9)' : 'rgba(200,215,235,.55)';
       for(let k = 0; k < n; k++){ const x = ((k * 61.7 + t * (winter ? 8 : 25) - Y * 80) % (W + 20) + W + 20) % (W + 20) - 10, y = ((k * 97.3 + t * (winter ? 22 + (k % 5) * 4 : 170 + (k % 5) * 12)) % (H + 10)) - 5; g.fillRect(Math.round(x), Math.round(y), 1, winter ? 1 : 3); } }
     if(wx.fog > 0.05){ g.fillStyle = `rgba(215,220,226,${0.2 * wx.fog})`; g.fillRect(0, 0, W, H); }

@@ -1,3 +1,31 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, S, esc, fmt, gain, money, randomInt, save, tally} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
+import {M, buzz} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {drawCounters} from './04-movement.js';
+import {WORKERS} from './05-mine-helpers.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {FULL, SCREEN} from './07-windows.js';
+import {FOREST} from './08-forest.js';
+import {POND} from './08c-pond.js';
+import {FWORLD, fwArt} from './08d-forest-world.js';
+import {EQUIP, PLACES} from './09-pond-tools-equipment.js';
+import {BENCH} from './09c-bench.js';
+import {iconSize, itemOf, make} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {DROPS} from './12-chests.js';
+import {workerPicture} from './12-gacha.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {HEALTH} from './12d-health-layers-goals-collection.js';
+import {STATS} from './12f-combat.js';
+import {INBOX} from './12i-inbox.js';
+import {DGROOM} from './12l-dungeon-room.js';
+import {RAID} from './12q-raid.js';
+import {BLOB3D} from './12r-lowpoly-blob.js';
+import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {SHEET, render} from './14-ui-loop.js';
 // ===== THE MOUNTAIN QUARRY (CFG.quarry): A 3D LEDGE IN A WINDOW =====
 // Like the Hunting grounds: the miner (the low-poly blob) on a ledge of the mountain, seen from behind and above,
 // with the peaks on the skyline. Rocks stand about: tap one to walk over and break it (strikes by themselves once
@@ -54,7 +82,7 @@ const QUARRY_PICS = (() => {
 // The Quarry's card on the Surface tab.
 { const st = CFG.stations.find(x => x.id === 'quarry'); if(st) st.icon = QUARRY_PICS.card.toDataURL(); }
 
-const QUARRY = {
+export const QUARRY = {
   W: 184, H: 150, size0: {W: 184, H: 150}, T: 16,
   camBack: 100, camEye: 58, camPitch: 0.36, camF: 150, fog: 20 * 16,
   canvas: null, g: null, img: null, cam: null,
@@ -238,7 +266,7 @@ const QUARRY = {
       const n = Math.round((a + randomInt(b - a + 1)) * L.drops); if(n <= 0) continue;
       for(let k = 0; k < Math.min(n, 4); k++) this.drops.push({id, n: k === 0 ? n - Math.min(n, 4) + 1 : 1, x: r.x + (Math.random() - 0.5) * 14, y: r.y + (Math.random() - 0.5) * 8, t: -k * 0.08, vz: 40 + Math.random() * 20, z: 4});
     }
-    if(Math.random() < CFG.bombItem.trapChance) this.drops.push({id: 'bomb', n: 1, x: r.x, y: r.y, t: 0, vz: 50, z: 4});   // (now and then a bomb in the rubble)
+    for(const [id, n] of DROPS.roll('rubble')) this.drops.push({id, n, x: r.x, y: r.y, t: 0, vz: 50, z: 4});   // (now and then a bomb in the rubble: CFG.drops)
     const before = D.bar[L.id] || 0; D.bar[L.id] = Math.min(1, before + this.C().barPer);
     if(before < 1 && D.bar[L.id] >= 1) BOSS.note(`The ${L.boss.name} stirs`, 'Tap BOSS to fight it');
     save(); this.hud();
@@ -457,3 +485,6 @@ const QUARRY = {
     for(const q of this.pops){ const at = this.proj(q.x, q.y, q.h + q.t * 14), pic = at && DGROOM.popPic(q.text, q.color); if(!pic) continue; g.globalAlpha = q.t > 0.5 ? 1 - (q.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
   },
 };
+
+// ===== THE QUARRY IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'quarry', station: 'quarry', show: () => QUARRY.show(), step: dt => QUARRY.step(dt), update: () => QUARRY.cartUpdate()});   // (update: the crew's cart fills by the clock)
