@@ -1,3 +1,14 @@
+import {CFG} from './00-settings.js';
+import {$, S, esc, fmt, gain, onNextFrame, randomInt, save} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
+import {M, buzz} from './02-mine.js';
+import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {FOREST, groundTile} from './08-forest.js';
+import {FARM} from './09-pond-tools-equipment.js';
+import {clock, iconSize, itemOf, popUp} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {BONUS} from './12h-bonus.js';
+import {SKILLS} from './13-skills-offline.js';
 // ===== FARMING (the Farm screen, see CFG.farm) =====
 // Forest-like ground seen from above (thick grass, paths of short grass, flowers and pebbles), made fresh each
 // time the screen's size changes, with fenced areas of plots on farm dirt. Each area opens at a Farming level.
@@ -5,7 +16,7 @@
 // (a progress bar shows), then shows its crop: tap to harvest (the crops pop out, bounce, and are picked up
 // with a "+1"). The plot is then left messy: tap it once more to clear it, ready for the next seed.
 // Saved: S.farm.plots['area:col:row'] = {seed, end (when it's ready)} or {dirty: true}.
-const FARMING = {
+export const FARMING = {
   canvas: $('farmCanvas'),
   pics: {},
   drops: [],           // crops in the air or on the ground: {item, sx, sy, x, y, t}
@@ -228,3 +239,6 @@ const showFarm = FARM.show.bind(FARM);
 FARM.show = () => { showFarm(); FARMING.resize(); };
 FARMING.canvas.addEventListener('pointerdown', e => { e.preventDefault(); FARMING.tap(e.clientX, e.clientY); });
 new ResizeObserver(onNextFrame(() => { if(FARM.open()) FARMING.resize(); })).observe($('farm'));
+
+// ===== THE FARM IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'farm', station: 'farm', show: () => FARM.show(), step: dt => FARMING.step(dt)});

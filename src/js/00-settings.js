@@ -1,10 +1,10 @@
-const SPRITES = window.SPRITES;   // all pictures, by name (defined in the DATA part at the bottom)
+export const SPRITES = window.SPRITES;   // all pictures, by name (defined in the DATA part at the bottom)
 // A piece of one of your sprite sheets (SPRITES[name]: from x, y, w × h) as a canvas. It has its size at once;
 // the picture is drawn in as soon as the sheet has loaded (spriteReady says whether it has).
 const SHEETS = new Map();
 function sheetImg(name){ let i = SHEETS.get(name); if(!i){ i = new Image(); i.src = SPRITES[name]; SHEETS.set(name, i); } return i; }
-function spriteReady(name){ const i = sheetImg(name); return i.complete && i.naturalWidth > 0; }
-function spriteCut(name, x, y, w, h){
+export function spriteReady(name){ const i = sheetImg(name); return i.complete && i.naturalWidth > 0; }
+export function spriteCut(name, x, y, w, h){
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const img = sheetImg(name), draw = () => c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   if(spriteReady(name)) draw(); else img.addEventListener('load', draw);
@@ -12,14 +12,14 @@ function spriteCut(name, x, y, w, h){
 }
 // A sprite's size in art pixels, read straight from its PNG header (so it's known at once, before it has loaded):
 // {iconW, iconH}, for an item that uses one of your sprites as its picture.
-function spriteSize(name){
+export function spriteSize(name){
   const b = atob(SPRITES[name].split(',')[1].slice(0, 32)), n = i => (b.charCodeAt(i) << 24 | b.charCodeAt(i + 1) << 16 | b.charCodeAt(i + 2) << 8 | b.charCodeAt(i + 3)) >>> 0;
   return {iconW: n(16), iconH: n(20)};
 }
 
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
-const CFG = {
+export const CFG = {
   version: '0.5',    // the game's version, shown at the bottom of Settings (raise it with each build you hand out)
   // ---- Boss blocks ----
   // Every "every" lines (from startDepth down) the whole line is one boss. Everything that digs (your taps,
@@ -314,6 +314,7 @@ const CFG = {
     {id:'ranch',   name:'Ranch', desc:'Animals that give eggs, milk and wool.', tab:'out', cost:12000, req:{depth:650, shop:['farm']}},
     {id:'dungeon', name:'Dungeon', desc:'Fight down its floors for loot and relics.', tab:'out', cost:25000, req:{depth:300, bosses:3}},
     {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{depth:400, shop:['dungeon']}},
+    {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, bosses:2}},   // (see QUARRY)
   ],
   // (skill = which level it counts towards; see Levels below.)
   // Each tab's list is padded with greyed-out entries up to "slots", as placeholders for stations
@@ -408,7 +409,7 @@ const CFG = {
             // drawn up close (more pixels, never bigger ones). A tap skips it.
             showcase: {seconds: 2.8, zoomIn: 0.5, zoomOut: 0.45, back: 40, eye: 30, turn: 0.4, size: 2.25},
             landWalk: 56, landDrag: 10, shoreReach: 60, shorePerRod: 8,
-            // The fishing shop takes fish tickets (an item, see CFG.fishTicketItem), not gold: boat (your own boat),
+            // The fishing shop takes fish tickets (an item, see CFG.drops), not gold: boat (your own boat),
             // and everything else at its gold value ÷ ticketGold (at least 1 ticket). Bait comes in packs of baitPack,
             // chum in packs of chumPack.
             shop: {boat: 25, ticketGold: 250, baitPack: 10, chumPack: 5},
@@ -1195,6 +1196,16 @@ const CFG = {
   stone: [
     {id:'rock', name:'Rock', value:4, colors:['#4a5462', '#6d758d', '#8b93af']},
     {id:'obsidian', name:'Obsidian', value:300, colors:['#120a1e', '#2c1a46', '#6a4c9c']},   // (from obsidian blocks in the mine)
+    // From the Mountain quarry (CFG.quarry): cut stone, then minerals (mineral: drawn as a crystal, not a stone).
+    {id:'granite',   name:'Granite',   value:12,   colors:['#5a4a4a', '#9a8682', '#c8b4ae']},
+    {id:'slate',     name:'Slate',     value:20,   colors:['#22283a', '#3e4a62', '#6a7a96']},
+    {id:'marble',    name:'Marble',    value:35,   colors:['#9a9aa6', '#e2e2ea', '#ffffff']},
+    {id:'basalt',    name:'Basalt',    value:55,   colors:['#141416', '#2e2e34', '#55555e']},
+    {id:'quartz',    name:'Quartz',    value:90,   colors:['#8ab0c4', '#d8f0fa', '#ffffff'], mineral:true},
+    {id:'amber',     name:'Amber',     value:160,  colors:['#8a4a0a', '#e89a2a', '#ffd88a'], mineral:true},
+    {id:'jade',      name:'Jade',      value:260,  colors:['#1a5a3a', '#3aa86a', '#9ae8b8'], mineral:true},
+    {id:'moonstone', name:'Moonstone', value:450,  colors:['#5a6aa0', '#b4c4f0', '#f4f8ff'], mineral:true},
+    {id:'starstone', name:'Starstone', value:900,  colors:['#5a2a8a', '#c06ae8', '#ffe0ff'], mineral:true},
   ],
 
   // ---- Smelting (the Furnace) ----
@@ -1268,6 +1279,13 @@ const CFG = {
     {id:'silverBit',        name:'Silver drill bit',  input:'silverBar', cost:3, seconds:120, value:6000,  xp:75,  shape:'bit', metal:'silverBar', drill:3,   lasts:2000,  img:SPRITES.bitSilver, drillImg:SPRITES.drillSilver},
     {id:'goldBit',          name:'Gold drill bit',    input:'goldBar',   cost:3, seconds:180, value:10000, xp:110, shape:'bit', metal:'goldBar',   drill:4,   lasts:4000,  img:SPRITES.bitGold,   drillImg:SPRITES.drillGold},
     {id:'goldAxe',          name:'Gold axe',          input:'goldBar',   cost:2, seconds:120, value:7500, xp:90, shape:'axe', metal:'goldBar',   wcLevel:45, chop:2},
+    // Quarry picks: the best one you have (and may use: qLevel = the Quarrying level it needs) is used at the
+    // Mountain quarry by itself. cut = how much harder it hits rocks (and the ledge's boss).
+    {id:'copperPick',  name:'Copper quarry pick',  inputs:{copperBar:1, granite:20},  seconds:40,  value:1600,  xp:25,  shape:'pick', metal:'copperBar',  qLevel:1,  cut:1.3},
+    {id:'ironPick',    name:'Iron quarry pick',    inputs:{ironBar:2, slate:30},      seconds:70,  value:3400,  xp:45,  shape:'pick', metal:'ironBar',    qLevel:10, cut:1.7},
+    {id:'silverPick',  name:'Silver quarry pick',  inputs:{silverBar:2, marble:30},   seconds:100, value:5200,  xp:65,  shape:'pick', metal:'silverBar',  qLevel:20, cut:2.2},
+    {id:'goldPick',    name:'Gold quarry pick',    inputs:{goldBar:2, basalt:30},     seconds:140, value:8200,  xp:95,  shape:'pick', metal:'goldBar',    qLevel:30, cut:2.9},
+    {id:'mithrilPick', name:'Mithril quarry pick', inputs:{mithrilBar:2, jade:10},    seconds:260, value:16000, xp:180, shape:'pick', metal:'mithrilBar', qLevel:45, cut:4},
   ],
   // ---- Layers (going through doors) ----
   // Each boss line has a door on it (on top of one of its blocks, in the background), barred until the boss is
@@ -1492,6 +1510,7 @@ const CFG = {
       {id: 'trainingHall', name: 'Training hall', levels: {mining: 50, crafting: 30},  needs: {goldBar: 60, yewBeam: 60, ironSword: 10},         hours: 8, bonus: {upgradeCost: 25}},
       // The aquarium: fish you put in it live there, each kind adding a bonus (CFG.fishing.tank; in the fish log).
       {id: 'aquarium',     name: 'Aquarium',      levels: {fishing: 30, crafting: 20}, needs: {pike: 30, carp: 20, glowfin: 10, mapleBeam: 40},     hours: 4, bonus: {fish: 5}},
+      {id: 'stoneKeep',    name: 'Stone keep',    levels: {quarrying: 25, crafting: 25}, needs: {granite: 300, slate: 150, marble: 120, yewBeam: 40}, hours: 6, bonus: {def: 5, hp: 10}},
     ],
   },
 
@@ -1603,19 +1622,21 @@ const CFG = {
     {id:'treasureMap', name:'Treasure map', value:400, iconW:11, iconH:11},   // (from trees: open it in the Inventory; a drawn placeholder picture)
     // A bomb to keep (your bomb picture): use it in the mine (it blasts the two lines under the miner, or hurts a
     // boss block), or put it in the raid's supply chest (see CFG.raid.supplies). Found in the loot pools: see
-    // CFG.bombItem.
+    // CFG.drops.
     {id:'bomb', name:'Bomb', value:150, icon:SPRITES.bombFrames[0], iconW:12, iconH:12},
-    // Fish tickets: what the fishing shop takes (see CFG.fishing.shop). Found in the loot pools: CFG.fishTicketItem.
+    // Fish tickets: what the fishing shop takes (see CFG.fishing.shop). Found in the loot pools: CFG.drops.
     // (A drawn placeholder picture.)
     {id:'fishTicket', name:'Fish ticket', value:100, iconW:11, iconH:9},
   ],
-  // Where fish tickets turn up (like bombs, see CFG.bombItem): treasure chests and night crates, slimes, Dungeon
-  // floors, bird's nests, traps; and order rewards (CFG.orders weights).
-  fishTicketItem: {chestWeight: 0.9, chest: [1, 3], slimeChance: 0.05, slimeN: [1, 1], dungeonChance: 0.25, dungeonN: [1, 2], nest: 8, trapChance: 0.06},
-  // Where bomb items turn up: treasure chests and night crates (chestWeight, like a boost's weight; chest: how many
-  // at a time), slimes (slimeChance, slimeN at a time), Dungeon floors (dungeonChance per loot roll, dungeonN),
-  // felled trees' bird's nests (nest: their weight among a nest's contents) and Hunting grounds traps (trapChance).
-  bombItem: {chestWeight: 0.7, chest: [2, 5], slimeChance: 0.06, slimeN: [1, 2], dungeonChance: 0.3, dungeonN: [1, 3], nest: 8, trapChance: 0.05},
+  // Drops: where extra items turn up, one table for all of them (see DROPS). Each item: the places it turns up and
+  // how: chest = in treasure chests and night crates (weight: like a boost's weight in the chest's pool; n: how many
+  // at a time); slime = from slimes, dungeon = per Dungeon loot roll, trap = in a Hunting grounds trap, rubble = from
+  // a quarry rock (chance each time; n: how many, [from, to]). To make an item turn up somewhere: add it here.
+  // (Bird's nests have their own table, CFG.nest.weights; order rewards: CFG.orders.)
+  drops: {
+    bomb:       {chest: {weight: 0.7, n: [2, 5]}, slime: {chance: 0.06, n: [1, 2]}, dungeon: {chance: 0.3, n: [1, 3]}, trap: {chance: 0.05}, rubble: {chance: 0.05}},
+    fishTicket: {chest: {weight: 0.9, n: [1, 3]}, slime: {chance: 0.05, n: [1, 1]}, dungeon: {chance: 0.25, n: [1, 2]}, trap: {chance: 0.06}},
+  },
 
   // ---- Slimes ----
   // A broken block (in the mine, not during a boss fight) sometimes lets a slime out: chance per block, at most
@@ -1898,6 +1919,56 @@ const CFG = {
     {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', every: 900, price: 1800, growth: 1.6, max: 4, cap: 4},
   ]},
 
+  // ---- Mountain quarry (see QUARRY) ----
+  // A 3D ledge of the mountain, like the Hunting grounds: rocks stand about; tap one to walk over and break it (you
+  // strike by yourself every strikeEvery seconds once within reach; each tap, at most every tapGap seconds, is one
+  // more strike). Up to "max" rocks, a new one every spawnEvery seconds. A strike does (1 + Quarrying level ×
+  // perLevel) × your quarry pick's cut. Broken rocks give their drops ([item, from, to], × the ledge's drops) and
+  // Quarrying xp, and fill the ledge's boss bar by barPer. A full bar: summon the ledge's boss; beat it to open the
+  // next ledge (which also needs its Quarrying level). Losing (the miner's health runs out): the boss leaves, the
+  // bar stays full. hp: the rocks' and boss's health ×; tint/snow: the ground's look.
+  quarry: {max: 6, spawnEvery: 3, reach: 20, strikeEvery: 1, tapGap: 0.22, walk: 38, perLevel: 0.1, barPer: 0.05,
+    rocks: [
+      {id: 'boulder',   name: 'Boulder',        hp: 5,   xp: 3,  stone: 'rock',      drops: [['rock', 2, 4]]},
+      {id: 'granite',   name: 'Granite block',  hp: 8,   xp: 5,  stone: 'granite',   drops: [['granite', 2, 3], ['rock', 0, 2]]},
+      {id: 'slate',     name: 'Slate shelf',    hp: 14,  xp: 9,  stone: 'slate',     drops: [['slate', 2, 3], ['rock', 0, 1]]},
+      {id: 'marble',    name: 'Marble block',   hp: 22,  xp: 14, stone: 'marble',    drops: [['marble', 2, 3]]},
+      {id: 'basalt',    name: 'Basalt column',  hp: 34,  xp: 20, stone: 'basalt',    drops: [['basalt', 2, 3]]},
+      // Veins: a rock with a mineral showing (vein: the mineral's colours sparkle on it).
+      {id: 'quartzV',   name: 'Quartz vein',    hp: 12,  xp: 10, stone: 'granite',   vein: 'quartz',    drops: [['quartz', 1, 2], ['granite', 0, 2]]},
+      {id: 'amberV',    name: 'Amber vein',     hp: 20,  xp: 16, stone: 'slate',     vein: 'amber',     drops: [['amber', 1, 2], ['slate', 0, 2]]},
+      {id: 'jadeV',     name: 'Jade vein',      hp: 30,  xp: 24, stone: 'marble',    vein: 'jade',      drops: [['jade', 1, 1], ['marble', 0, 2]]},
+      {id: 'moonV',     name: 'Moonstone vein', hp: 44,  xp: 34, stone: 'basalt',    vein: 'moonstone', drops: [['moonstone', 1, 1], ['basalt', 0, 2]]},
+      {id: 'starV',     name: 'Starstone vein', hp: 60,  xp: 50, stone: 'basalt',    vein: 'starstone', drops: [['starstone', 1, 1], ['moonstone', 0, 1]]},
+    ],
+    // Ledges, from the bottom up: rocks = [rock id, how often] each; boss = its name, health (× hp) and how hard it
+    // slams (damage before your defence, every slamEvery seconds); reward = what beating it the first time gives.
+    ledges: [
+      {id: 'foothills', name: 'Foothills',     level: 1,  tint: '#b8a070', tree: 'oak',  hp: 1,   drops: 1,
+        rocks: [['boulder', 6], ['granite', 3], ['quartzV', 1]],
+        boss: {name: 'Rubble golem',   hp: 120,  damage: 2,  slamEvery: 2.6, colors: ['#3a3430', '#7a6e64', '#a89a8a', '#ffcc4a']}, reward: {gold: 5000, quartz: 3}},
+      {id: 'ridge',     name: 'Granite ridge', level: 10, tint: '#a08a84', tree: 'yew',  hp: 1.6, drops: 1.2,
+        rocks: [['granite', 5], ['slate', 3], ['quartzV', 2], ['amberV', 1]],
+        boss: {name: 'Granite golem',  hp: 300,  damage: 4,  slamEvery: 2.4, colors: ['#4a3a3a', '#9a8682', '#c8b4ae', '#ff8a4a']}, reward: {gold: 15000, amber: 3}},
+      {id: 'cliffs',    name: 'Marble cliffs', level: 20, tint: '#d0ccd4', tree: null,   hp: 2.5, drops: 1.4,
+        rocks: [['slate', 3], ['marble', 4], ['amberV', 2], ['jadeV', 1]],
+        boss: {name: 'Marble warden',  hp: 700,  damage: 7,  slamEvery: 2.2, colors: ['#6a6a76', '#e2e2ea', '#ffffff', '#4ae0ff']}, reward: {gold: 40000, jade: 3}},
+      {id: 'peaks',     name: 'Slate peaks',   level: 30, tint: '#6a7488', tree: null,   hp: 4,   drops: 1.7,
+        rocks: [['marble', 3], ['basalt', 3], ['jadeV', 2], ['moonV', 1]],
+        boss: {name: 'Basalt brute',   hp: 1500, damage: 11, slamEvery: 2,   colors: ['#101012', '#2e2e34', '#55555e', '#ff4a2a']}, reward: {gold: 90000, moonstone: 2}},
+      {id: 'snowline',  name: 'Snowline',      level: 45, tint: '#dde8f2', snow: true, tree: 'yew', hp: 6, drops: 2,
+        rocks: [['basalt', 4], ['jadeV', 2], ['moonV', 2], ['starV', 1]],
+        boss: {name: 'Frost colossus', hp: 3200, damage: 16, slamEvery: 1.9, colors: ['#4a6a8a', '#a8c8e8', '#f0f8ff', '#4affff']}, reward: {gold: 200000, starstone: 2}},
+      {id: 'summit',    name: 'Summit',        level: 60, tint: '#e8eef6', snow: true, tree: null, hp: 9, drops: 2.5,
+        rocks: [['basalt', 3], ['moonV', 3], ['starV', 2]],
+        boss: {name: 'Storm titan',    hp: 7000, damage: 24, slamEvery: 1.8, colors: ['#2a1a4a', '#6a4aa8', '#c0a0ff', '#ffff6a']}, reward: {gold: 500000, starstone: 5}},
+    ],
+    // The quarry crew: Workers (from the mine or forest) sent here. Each cuts a stone from the ledge you're on every
+    // "every" seconds (faster with their power: × 1 + power / 100), into the stone cart (at most cap each), also while
+    // you're away. Tap the cart (or Collect) to empty it. They also help hit the boss (crewHit × your strike each).
+    crew: {max: 4, every: 300, cap: 12, xp: 0.5, crewHit: 0.25},
+  },
+
   // ---- Dungeon (see DUNGEON) ----
   // Floors of enemies (1 to 3 a room). The miner and up to "party" - 1 of your best mine Workers (not injured or
   // busy) fight by themselves, one attack every tick seconds: each of them in turn hits a random enemy (miner: taps ×
@@ -2143,6 +2214,7 @@ const CFG = {
     crafting:    {name: 'Crafting'},
     farming:     {name: 'Farming'},
     herblore:    {name: 'Herblore'},   // (brewing potions at the Herbalist)
+    quarrying:   {name: 'Quarrying'},  // (breaking rocks at the Mountain quarry)
     combat:      {name: 'Miner combat', extraXp: 80},    // from hitting bosses: unlocks better equipment (CFG.equipment.levels)
     workerCombat:{name: 'Worker combat', extraXp: 80},   // the same for the Workers (all of them share one level)
   },

@@ -1,0 +1,13 @@
+{
+  "name": "knoflook-idle",
+  "private": true,
+  "description": "Tools and checks for Knoflook Idle (the game itself needs none of this: python3 build.py builds it).",
+  "scripts": {
+    "check": "node tools/modules.js --check && node tests/save-loading.js && node tests/areas.js --no-build",
+    "fix-imports": "node tools/modules.js --fix"
+  },
+  "devDependencies": {
+    "acorn": "^8.15.0",
+    "eslint-scope": "^9.1.0"
+  }
+}

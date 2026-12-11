@@ -1,3 +1,17 @@
+import {CFG, SPRITES, spriteSize} from './00-settings.js';
+import {$, GOLD, S, esc, fmt, gain, money, randomInt, save, setHTML, tally} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
+import {ORE_FLY, buzz} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {drawCounters} from './04-movement.js';
+import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {blankArea} from './09-pond-tools-equipment.js';
+import {clock, iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {LAYERRULE} from './12d-health-layers-goals-collection.js';
+import {BONUS} from './12h-bonus.js';
+import {INBOX} from './12i-inbox.js';
+import {render} from './14-ui-loop.js';
 // ===== PLACEHOLDER PICTURES (until there are sprites) =====
 // Drawn here, one letter per pixel (see pixelIcon): geodes, fossils, meteorite pieces, the ancient relics, animal
 // goods, the omelette, and the Hunting grounds' creatures and Ranch animals. Replace them with your own sprites.
@@ -23,7 +37,7 @@
 })();
 // Creatures and animals (art pixels; drawn exactly that size).
 const CREATURE_SIZE = {};   // (each one's size in art pixels: shown at exactly that, like every sprite)
-const CREATURE_PICS = (() => {
+export const CREATURE_PICS = (() => {
   const draw = (id, rows, pal) => { CREATURE_SIZE[id] = [rows[0].length, rows.length]; return pixelIcon(rows, pal, true); };
   const beast = (id, B, D) => draw(id, ['....OOOO.........', '...OBBBBOOOO.....', '..OBBBBBBBBBOOO..', '.OBBBBBBBBBBBBWO.', 'OBBBBBBBBBBBBBBNO', 'OBBBBBBBBBBBBBBBO', '.ODDDDDDDDDDDDDO.', '..OBO.OBO.OBO.OBO', '..OOO.OOO.OOO.OOO'], {O: '#000', B, D, W: '#fff', N: '#2a1a14'});
   return {
@@ -37,7 +51,7 @@ const CREATURE_PICS = (() => {
 
 // ===== RELICS (see CFG.relics) =====
 // Found ones: S.found[relic id]. Their bonuses count for good.
-const RELICS = {
+export const RELICS = {
   found: id => !!(S.found || {})[id],
   unfound: () => CFG.relics.filter(r => !RELICS.found(r.id)),
   // An ancient relic found (a random one you don't have yet, if none is given): its bonus from now on, and a note.
@@ -53,7 +67,7 @@ const RELICS = {
 
 // ===== FINDS WHILE DIGGING (see CFG.finds) =====
 // A broken block may give a geode, a fossil, a meteorite piece (only in The Core) or, very rarely, an ancient relic.
-const FINDS = {
+export const FINDS = {
   fossils: () => CFG.treasures.filter(t => t.fossil),
   pick(list){ let r = Math.random() * list.reduce((n, x) => n + (x.odds || 1), 0); return list.find(x => (r -= (x.odds || 1)) < 0) || list[0]; },
   // A random gem (by odds; layer gems too, so geodes and the Dungeon can give any of them).
@@ -95,13 +109,13 @@ const FINDS = {
 // ===== THE NEW PLAY AREAS =====
 // Each is a screen over the mine (which keeps going underneath), opened from its card on the Surface tab once
 // bought, with a Back to mine button (see blankArea).
-const itemPic = (id, n) => { const it = itemOf(id); return it ? `<span class="tpic" title="${esc(it.name)}"><img alt="${esc(it.name)}" src="${it.icon}"${iconSize(it, true)}>${n != null ? `<small>${fmt(n)}</small>` : ''}</span>` : ''; };
+export const itemPic = (id, n) => { const it = itemOf(id); return it ? `<span class="tpic" title="${esc(it.name)}"><img alt="${esc(it.name)}" src="${it.icon}"${iconSize(it, true)}>${n != null ? `<small>${fmt(n)}</small>` : ''}</span>` : ''; };
 const RANCH_AREA = blankArea('ranch');   // (the Hunting grounds, the Dungeon and Raids are windows: see HUNT, DUNGEON, RAID)
 
 // (The Hunting grounds: a 3D window of their own, see HUNT.)
 
 // ----- RANCH (see CFG.ranch) -----
-const RANCH = {
+export const RANCH = {
   ...RANCH_AREA,
   show(){ RANCH_AREA.show(); this.fill(); },
   data(){ return S.ranch ||= {}; },
@@ -151,12 +165,6 @@ const RANCH = {
 
 // (The Dungeon: see 12m-dungeon.js.)
 
-// Every frame / every refresh: the fights, and time passing at the traps and the Ranch (also while you're not there).
-const PLACES2 = {
-  step(dt){ HUNT.step(dt); DUNGEON.step(dt); RAID.step(dt); },
-  update(){
-    HUNT.traps(); RANCH.update(); RAID.update();
-    if(RANCH.open()) RANCH.fill();
-  },
-};
+// The Ranch in the list of areas (see AREAS): time passing in the pens, also while you're not there.
+AREAS.add({id: 'ranch', station: 'ranch', show: () => RANCH.show(), update(){ RANCH.update(); if(RANCH.open()) RANCH.fill(); }});
 $('ranchBack').addEventListener('click', () => RANCH.hide());

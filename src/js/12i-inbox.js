@@ -1,10 +1,19 @@
+import {SPRITES} from './00-settings.js';
+import {$, S, esc, fmt, save} from './01-basics.js';
+import {screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {iconSize, itemOf} from './10-items-pictures.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {WTRAITS} from './12a2-traits.js';
+import {GOALS} from './12d-health-layers-goals-collection.js';
+import {DAILY} from './12j-away-daily-ascension.js';
 // ===== THE INBOX (the chest button in the side menu) =====
 // One place for rewards. On top: everything waiting for a tap (the daily reward; treasure chests, night haul crates,
 // geodes and bird's nests to open, treasure maps to use,
 // Workers back from an expedition, goals done), each with its button. Under it: what happened lately (newest
 // first): trophies, relics, collection sets, Base parts, bounties, and what came in while you were away. The
 // button glows while something waits or there's news you haven't seen. (Notes still pop up at the top as before.)
-const INBOX = {
+export const INBOX = {
   max: 30,                                                   // (how many news lines are kept)
   news(){ return S.inbox ||= []; },
   // Something worth keeping: a news line (title, text, and the picture of "it" if there is one: an item).

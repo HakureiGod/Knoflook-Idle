@@ -1,4 +1,27 @@
-const CRAFTERS = {
+import {CFG, SPRITES} from './00-settings.js';
+import {$, S, WORKER, esc, fmt, money, owned, randomInt, save} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
+import {blockDamage, dropPic, freshLine, hit, resetShaft, standingBlocks, tapDamage} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {AUTO} from './04-movement.js';
+import {DRILLS, LAYER} from './05-mine-helpers.js';
+import {hitInterval, minerOf, renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {FOREST} from './08-forest.js';
+import {POND} from './08c-pond.js';
+import {AREATOOL, BASE, EQUIP, FARM} from './09-pond-tools-equipment.js';
+import {BENCH} from './09c-bench.js';
+import {ITEMS, LEVEL_SLOT_WAIT, clock, slotStill, welcomeShow} from './10-items-pictures.js';
+import {BOMBS, MADE, makeCrafter} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {WTRAITS} from './12a2-traits.js';
+import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
+import {BONUS} from './12h-bonus.js';
+import {INBOX} from './12i-inbox.js';
+import {AWAY} from './12j-away-daily-ascension.js';
+import {render} from './14-ui-loop.js';
+export const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
                         title: 'Smelting', verb: 'Smelt', activeWord: 'smelting', skill: 'smelting'}),
   cooking: makeCrafter({station: 'cooking', recipes: () => [...CFG.cooking, ...CFG.fishCooking], slots: () => CFG.cookSlots, key: 'cooks',
@@ -16,7 +39,7 @@ const CRAFTERS = {
 // ===== LEVELS =====
 // Each activity (CFG.skills) has a level, worked out from the xp collected in it (S.xp). SKILLS.add()
 // gives xp and notices when a level goes up.
-const SKILLS = {
+export const SKILLS = {
   // xp needed to go from level to level + 1 in skill id (plus that skill's extraXp, if it has one).
   need(level, id){ const L = CFG.levels; return Math.round(L.firstXp * L.growth ** (level - 1)) + (CFG.skills[id]?.extraXp || 0); },
 
@@ -54,7 +77,7 @@ const SKILLS = {
 
 // The Total Levels window (the button under the gold counter): every activity's level in a little box, and
 // all of them added up underneath.
-function showLevels(){
+export function showLevels(){
   const ids = Object.keys(CFG.skills), boxes = ids.map(id => { const k = SKILLS.info(id), share = k.max ? 100 : Math.floor(k.have / k.need * 100);
     return `<div class="lvbox"><b>${esc(CFG.skills[id].name)}</b><span>Lv ${k.level}</span><span class="xpbar"><i style="width:${share}%"></i></span></div>`; }).join('');
   SCREEN.panel('Total Levels', `<div class="furnace"><div class="lvgrid">${boxes}</div>
@@ -67,7 +90,7 @@ $('levelsIcon').src = SPRITES.totalLevels;
 // ===== LEVEL UP (see CFG.levelUp) =====
 // The Level up button in the side menu (a blank button for now): the window for the play area you're in. Every
 // level of its skill gives a level token; spend them on its stats. Spent tokens: S.levelUp = {area: {stat: n}}.
-const LEVELUP = {
+export const LEVELUP = {
   C: area => CFG.levelUp[area],
   spent(area){ return Object.values(S.levelUp?.[area] || {}).reduce((n, k) => n + k, 0); },
   tokens(area){ const A = this.C(area); return A ? Math.max(0, SKILLS.level(A.skill) - 1 + (S.tokenBonus?.[area] || 0) - this.spent(area)) : 0; },   // (tokenBonus: from goals)
@@ -113,7 +136,7 @@ const LEVELUP = {
   },
 };
 // The miner's health in boss fights and enemy encounters: the base plus Level up HP.
-const minerHp = () => CFG.boss.minerHp + Math.round(EQUIP.total('miner', 'hp'));   // (the HP stat: Level up tokens, gear, trophies, the collection book)
+export const minerHp = () => CFG.boss.minerHp + Math.round(EQUIP.total('miner', 'hp'));   // (the HP stat: Level up tokens, gear, trophies, the collection book)
 $('lvupBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;   // (blank for now)
 
 // Everything reaching this level of this skill unlocks, each {name, desc} (desc: a short line about it; html:
@@ -148,7 +171,7 @@ const levelUnlocks = (id, level) => levelRewards(id, level).map(r => r.name);
 
 // Level-up notes take turns: when another one comes while one is showing, the one showing leaves early
 // (after at least CFG.levelNote.least seconds, with a quick fade) and the next one plays. The last one stays the full time.
-const LEVEL_NOTES = {
+export const LEVEL_NOTES = {
   queue: [],           // notes waiting their turn
   current: null,       // the note on screen: {el, shownAt, timer, leaving}
   add(note){ this.queue.push(note); this.next(); },
@@ -251,7 +274,7 @@ function showDepthRewards(){
 document.querySelector('.depth').addEventListener('pointerdown', e => e.stopPropagation());   // (not a tap on the mine)
 document.querySelector('.depth').addEventListener('click', e => { e.stopPropagation(); showDepthRewards(); });
 
-function areaSkill(){
+export function areaSkill(){
   if(BASE.open() || BENCH.open()) return null;
   if(FARM.open()) return 'farming';
   return FOREST.open() ? 'woodcutting' : POND.open() ? 'fishing' : 'mining';
@@ -261,7 +284,7 @@ function areaSkill(){
 // When you come back (opening the game, or returning to its tab), work out what Workers, Drills and
 // Auto mine would have dug while you were away (at most CFG.offline.maxHours), using the same hits
 // as normal but without drawing anything, then show a "Welcome back" summary.
-const OFFLINE = {
+export const OFFLINE = {
   quiet: false,        // true while catching up: hits skip all drawing and pop-ups
   hiddenAt: 0,         // when the page was hidden
   before: null,        // items and levels as the save was loaded (smelting, cooking and smithing that finished
@@ -291,8 +314,7 @@ const OFFLINE = {
     const invBefore = start?.inv || {...S.inv};
     const levelsBefore = start?.levels || Object.fromEntries(Object.keys(CFG.skills).map(id => [id, SKILLS.level(id)]));
     const crafted = Object.keys(S.inv).some(id => (S.inv[id] || 0) > (invBefore[id] || 0));   // something finished in a station
-    const forestWork = woodcuttingUnlocked() && FOREST.ready && owned('woodWorker') > CREW.away('forest');   // (forest Workers there to chop)
-    if(!perSecond.worker && !perSecond.drill && !perSecond.auto && !forestWork && !crafted) return;   // nothing happened by itself
+    if(!perSecond.worker && !perSecond.drill && !perSecond.auto && !AREAS.awayWork() && !crafted) return;   // nothing happened by itself
 
     const depthBefore = S.depth, goldBefore = S.gold, due = {worker: 0, drill: 0, auto: 0};
     this.quiet = true;
@@ -302,9 +324,9 @@ const OFFLINE = {
         for(const k in due) due[k] += perSecond[k];
         for(; due.worker >= 1; due.worker--){                // a Worker hits a random block
           const standing = standingBlocks(), home = CREW.home('mine');
-          HITTER = home.length ? CREW.at('mine', home[randomInt(home.length)]) : null;   // (one of them: see blockDrops)
+          WTRAITS.hitter = home.length ? CREW.at('mine', home[randomInt(home.length)]) : null;   // (one of them: see blockDrops)
           hit(standing[randomInt(standing.length)]);
-          HITTER = null;
+          WTRAITS.hitter = null;
         }
         for(; due.drill >= 1; due.drill--){                  // a Drill fires: every column, rippling out
           const origin = randomInt(CFG.cols);
@@ -323,34 +345,7 @@ const OFFLINE = {
           hit(S.col, power);
         }
       }
-      POND.offline(seconds);                                 // (pond boats: their catches)
-      // The forest: playing out hours of walking and chopping step by step is slow on a phone, so play out
-      // up to forestSample seconds, count the logs that gave, and add the same rate for the remaining time.
-      // The rest is limited the same way as when you're there: food (forest Workers eat as they chop; with
-      // too little for the whole time, the rest is done tired), axes wearing out, and the yard's caps.
-      if(forestWork){
-        const played = Math.min(seconds, O.forestSample), before = {...S.inv}, xpBefore = S.xp.woodcutting || 0, n = owned('woodWorker');
-        STAMINA.drained = 0;
-        const crew0 = ROSTER.list('forest').slice(), trees0 = crew0.map(w => w.done?.trees || 0);   // (trees chopped: counted for the rest of the time too)
-        for(let k = 0; k < played * 4; k++) FOREST.step(0.25);
-        const scale = seconds / played - 1;
-        // Logs: the same rate for the rest of the time, as far as the yard has room (each kind its cap).
-        let could = 0, took = 0;
-        for(const l of YARD.logs()){ const got = (S.inv[l.id] || 0) - (before[l.id] || 0); if(got > 0){ could += got * scale; took += YARD.add(l.id, Math.floor(got * scale)); } }
-        const busy = could ? took / could : 0;                // how much of the rest of the time they actually had trees to chop
-        crew0.forEach((w, k) => WTRAITS.count(w, 'trees', Math.floor(((w.done?.trees || 0) - trees0[k]) * scale * busy)));
-        // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
-        // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
-        const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));
-        let left = crew.reduce((t, r) => t + (r.stamina ?? CFG.forestLife.stamina.max), 0) - need;
-        while(left < 0){ const f = STAMINA.foods()[0]; if(!f) break; S.inv[f.id]--; left += STAMINA.gives(f); }
-        for(const r of crew) r.stamina = Math.max(0, Math.min(CFG.forestLife.stamina.max, left / Math.max(1, n)));
-        SKILLS.add('woodcutting', Math.floor(((S.xp.woodcutting || 0) - xpBefore) * scale * busy));   // the xp too
-        const rocks = (S.inv[CFG.forest.rockGives] || 0) - (before[CFG.forest.rockGives] || 0);
-        if(rocks > 0) gain(CFG.forest.rockGives, Math.floor(rocks * scale * busy));
-        // Axes: they wear with the condition that took (shared out).
-        for(let i = 0; i < n; i++) STAMINA.wear(i, Math.min(need / Math.max(1, n), 5000 * CFG.forestLife.stamina.wearEvery));
-      }
+      AREAS.away(seconds);                                   // (each area catches up: the lake's boats, the forest's crew, …)
     } finally { this.quiet = false; }
 
     // Redraw everything once, save, and show what happened.

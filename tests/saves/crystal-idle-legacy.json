@@ -1,0 +1,20 @@
+{
+ "depth": 12,
+ "col": 1,
+ "line": null,
+ "below": null,
+ "gens": {"worker": 2, "automine": 2},
+ "speedUps": {},
+ "inv": {"copper": 40, "iron": 6, "ticketShard": 25},
+ "gold": 9000.7,
+ "shop": {"furnace": 1},
+ "taps": 812,
+ "started": 1735689600000,
+ "lastSeen": 1735776000000,
+ "smelts": [],
+ "rod": null,
+ "axe": "ironAxe",
+ "axeWear": 3,
+ "seed": 1234.5,
+ "xp": {"mining": 900}
+}

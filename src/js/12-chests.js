@@ -1,7 +1,32 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, S, esc, gain, money, owned, randomInt, save} from './01-basics.js';
+import {M, buzz} from './02-mine.js';
+import {drawCounters} from './04-movement.js';
+import {renderInventory, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {ITEMS, iconSize, itemOf} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {SKILLS} from './13-skills-offline.js';
 // Opening a treasure chest: the open chest on top, three reels under it. Each reel spins through pictures of
 // valuable items, slowing down, then stops (one after another) with a pop on its item and how many. What
 // they land on goes to the inventory.
-const CHEST = {
+// ===== DROPS (CFG.drops) =====
+// One table says where extra items (bombs, fish tickets) turn up. A place asks DROPS what it gives this time.
+export const DROPS = {
+  // How an item turns up in chests ({weight, n}), or null.
+  chest(id){ return CFG.drops[id]?.chest || null; },
+  // A number from [from, to] (both included; none: 1).
+  count(n = [1, 1]){ const [lo, hi] = n; return lo + randomInt(hi - lo + 1); },
+  // What a place gives this time ('slime', 'dungeon', 'trap', 'rubble'): [[item id, how many], ...]. roll(p) says
+  // whether a chance comes up (the Dungeon's makes everything more likely with curses).
+  roll(place, roll = p => Math.random() < p){
+    const out = [];
+    for(const [id, d] of Object.entries(CFG.drops)) if(d[place] && roll(d[place].chance)) out.push([id, this.count(d[place].n)]);
+    return out;
+  },
+};
+
+export const CHEST = {
   // Is item it from a tier you've reached? An ore: your Mining level (and depth) can find it. Anything made:
   // everything it's made from (its ore, bar, ...) is. (Things not made from ores, like logs: yes.)
   tierOpen(it, depth = 0){
@@ -24,8 +49,7 @@ const CHEST = {
       else if(it.id === 'workerTicket') w = 1;
       else if(T.tiers[it.id]) w = T.tiers[it.id].chestWeight;
       else if(CFG.boosts.includes(it)) w = C.boostWeight;
-      else if(it.id === 'bomb') w = CFG.bombItem.chestWeight;
-      else if(it.id === 'fishTicket') w = CFG.fishTicketItem.chestWeight;
+      else if(DROPS.chest(it.id)) w = DROPS.chest(it.id).weight;   // (bombs, fish tickets: see CFG.drops)
       else if(CFG.seeds.includes(it)) w = C.seedWeight;
       else if(it.value >= C.minValue && !CFG.specials.includes(it) && this.tierOpen(it)) w = this.isTool(it) ? (this.toolOpen(it) ? C.toolWeight : 0) : 1;
       if(w > 0) out.push([it, base(it) * w]);
@@ -45,8 +69,7 @@ const CHEST = {
     }
     const single = this.isTool(it) || CFG.workerTicket.tiers[it.id];
     if(CFG.seeds.includes(it)) return {item: it, n: C.seeds[0] + randomInt(C.seeds[1] - C.seeds[0] + 1)};   // (seeds: a handful)
-    if(it.id === 'bomb'){ const [lo, hi] = CFG.bombItem.chest; return {item: it, n: lo + randomInt(hi - lo + 1)}; }   // (bombs: a few)
-    if(it.id === 'fishTicket'){ const [lo, hi] = CFG.fishTicketItem.chest; return {item: it, n: lo + randomInt(hi - lo + 1)}; }   // (fish tickets: a few)
+    if(DROPS.chest(it.id)) return {item: it, n: DROPS.count(DROPS.chest(it.id).n)};   // (bombs, fish tickets: a few)
     return {item: it, n: single ? 1 : C.multiples[randomInt(C.multiples.length)]};
   },
   // Open a treasure chest (or id 'nightCrate': a night haul crate, with more prizes, each bigger: see CFG.away).
@@ -110,7 +133,7 @@ const CHEST = {
 // Little sparkles on a picture: each one starts on a random pixel of it (one that isn't see-through), plays your 3
 // frames once while falling a few art pixels, and is gone. Used on what a treasure chest gave you; they keep coming
 // for as long as the picture is on screen.
-const SPARKLE = {
+export const SPARKLE = {
   shown: [],           // pictures with sparkles: {img, box, pixels (art-pixel spots to start on), next}
   live: [],            // sparkles now: {el, born, x, y}
   // Start sparkling on picture img (inside box, where the sparkles are put).
@@ -158,7 +181,7 @@ const SPARKLE = {
 
 // Bird's nests opened (CFG.nest): each gives seeds (1 to 3 of one kind), a gem, or a worker ticket. One (Open)
 // or all of them (Open all); what came out is added up and shown in a little window by the buttons.
-function openNest(anchor, all = false){
+export function openNest(anchor, all = false){
   const count = all ? S.inv.birdNest || 0 : Math.min(1, S.inv.birdNest || 0);
   if(!count) return;
   const rect = anchor.getBoundingClientRect();               // (where the button was, before the Inventory changes)

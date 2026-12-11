@@ -1,9 +1,21 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, S, randomInt, save, tally} from './01-basics.js';
+import {M, buzz} from './02-mine.js';
+import {minerOf, renderInventory, roomFor} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {BENCH} from './09c-bench.js';
+import {itemOf, rarityPic, statHtml} from './10-items-pictures.js';
+import {SPARKLE} from './12-chests.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {WTRAITS} from './12a2-traits.js';
+import {render} from './14-ui-loop.js';
 // WORKER TICKETS: 10 tickets (CFG.workerTicket.cost) roll a new Worker with starting buffs. The window: one
 // reel spinning through Workers in every colour, slowing down, then a flash on the new Worker with its name,
 // rarity and buffs. They join straight away (and keep their buffs; see EQUIP.total).
 // A Worker standing (body in colour look, with face), drawn as one picture (made once per colour and face).
 const WORKER_PICS = new Map();
-function workerPicture(look, face = 0){
+export function workerPicture(look, face = 0){
   const key = look + ':' + face;
   if(!WORKER_PICS.has(key)) WORKER_PICS.set(key, (async () => {
     const P = CFG.workerSprite, load = src => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
@@ -15,7 +27,7 @@ function workerPicture(look, face = 0){
   return WORKER_PICS.get(key);
 }
 
-const GACHA = {
+export const GACHA = {
   T: () => CFG.workerTicket,
   // Where a recruit goes: the mine while your Mining level has room, else the bench (or nowhere: both full).
   dest(){ return roomFor(minerOf('worker')) > 0 ? 'mine' : BENCH.room() > 0 ? 'bench' : null; },

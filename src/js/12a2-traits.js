@@ -1,3 +1,17 @@
+import {CFG} from './00-settings.js';
+import {ROSTER, S, esc, fmt, randomInt, save} from './01-basics.js';
+import {WORLD} from './01d-world.js';
+import {BOSS} from './03-boss.js';
+import {EQUIP} from './09-pond-tools-equipment.js';
+import {pixelIcon, statHtml} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {STAT_NAMES} from './12f-combat.js';
+import {INBOX} from './12i-inbox.js';
+import {DUNGEON} from './12m-dungeon.js';
+import {OFFLINE} from './13-skills-offline.js';
+import {render} from './14-ui-loop.js';
 // ===== WORKER TRAITS (CFG.workerTraits; the plan is docs/worker-traits.md) =====
 // Every Worker is born with one trait (traits.born in their record, see ROSTER), picked at random when they join;
 // a Worker who rolls legendary on a ticket may get a rare one instead. On top of that they earn up to earnedMax
@@ -6,8 +20,9 @@
 // big their crew is...) and maybe things that aren't stats (effects: expedition danger, axe wear, injuries, wages,
 // bonus ore...). STATS.own adds the stats, so they count wherever their stats do: the mine (with their gear, see
 // EQUIP.sum), the forest, stations, expeditions and fights. Effects are asked for where they matter (effect()).
-const WTRAITS = {
+export const WTRAITS = {
   C: () => CFG.workerTraits,
+  hitter: null,        // (the Worker whose hit on a block is being dealt: see blockDrops)
   all(){ const C = this.C(); return this._all ||= [...C.born, ...C.rare, ...C.earned]; },
   get(id){ return this.all().find(t => t.id === id) || null; },
   of(w){ return this.get(w?.traits?.born); },
@@ -54,7 +69,7 @@ const WTRAITS = {
     this.pretend = {place, n}; EQUIP.memo.clear();
     try{ return f(); } finally { this.pretend = null; EQUIP.memo.clear(); }
   },
-  night: () => FWORLD.night() > 0.5,
+  night: () => WORLD.night() > 0.5,
   // Does a "when" situation hold for Worker w in area?
   fits(c, w, area){
     if(c.night != null && this.night() !== c.night) return false;

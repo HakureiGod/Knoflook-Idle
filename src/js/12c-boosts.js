@@ -1,8 +1,13 @@
+import {CFG} from './00-settings.js';
+import {$, S, esc, save, setHTML} from './01-basics.js';
+import {BOSS} from './03-boss.js';
+import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {AWAY} from './12j-away-daily-ascension.js';
 // ===== BOOSTS (CFG.boosts) =====
 // Short bursts from treasure chests: use one from the Inventory and its effect is on for its seconds (shown at
 // the bottom of the play area, with the time left). S.boosts = {effect: when it ends}. Real time, so one used
 // just before closing the game runs out while it's closed.
-const BOOSTS = {
+export const BOOSTS = {
   // How much an effect multiplies things right now (1 when it's off).
   mult(effect){ const end = S.boosts?.[effect]; if(!(end > Date.now())) return 1; return CFG.boosts.find(b => b.effect === effect)?.mult || 1; },
   use(id){

@@ -1,3 +1,7 @@
+import {CFG, SPRITES, spriteSize} from './00-settings.js';
+import {$, S, esc, fmt} from './01-basics.js';
+import {M, dropPic} from './02-mine.js';
+import {WIN} from './07-windows.js';
 // All items that can be in the inventory: ores, bars and wood.
 // Stats and rarities in pictures (your text sprites): e.g. [up arrow][+]12%[ATK]. Arrows (bobbing) only for a
 // socket's changes; the item's own numbers just get + and the stat.
@@ -5,15 +9,15 @@ const TXT = {plus: [7, 7], minus: [7, 3], atk: [13, 7], def: [13, 7], hp: [9, 7]
   common: [28, 7], uncommon: [36, 7], rare: [16, 7], epic: [13, 7], legendary: [34, 7], commonL: [7, 7], uncommonL: [7, 7], rareL: [7, 7], epicL: [6, 7], legendaryL: [6, 7]};
 const txtPic = (id, cls = '') => { const [w, h] = TXT[id] || [7, 7], key = 'txt' + id[0].toUpperCase() + id.slice(1);
   return `<img class="txt ${cls}" alt="${id}" src="${SPRITES[key]}" style="width:calc(${w}*var(--sp));height:calc(${h}*var(--sp))">`; };
-function statHtml(stat, value, arrow){
+export function statHtml(stat, value, arrow){
   if(!value) return '';
   const up = value > 0;
   return `<span class="stat" data-info="stat:${stat}">${arrow ? `<img class="arrow ${up ? 'up' : 'down'}" alt="" src="${up ? SPRITES.arrowUp : SPRITES.arrowDown}">` : ''}${txtPic(up ? 'plus' : 'minus')}<b>${Math.abs(Math.round(value))}${stat === 'hp' ? '' : '%'}</b>${txtPic(stat)}</span>`;
 }
-const rarityPic = (id, short) => id ? `<span class="rinfo" data-info="rarity:${id}">${txtPic(short ? id + 'L' : id, 'rarity')}</span>` : '';   // (hold: what it means)
+export const rarityPic = (id, short) => id ? `<span class="rinfo" data-info="rarity:${id}">${txtPic(short ? id + 'L' : id, 'rarity')}</span>` : '';   // (hold: what it means)
 
 // Socketed weapons (each one its own item): {uid, base, gem, mods: {atk, def}} in S.socketed.
-const socketItems = () => (S.socketed || []).map(sk => {
+export const socketItems = () => (S.socketed || []).map(sk => {
   const base = CFG.smithing.find(it => it.id === sk.base), gem = CFG.gems.find(g => g.id === sk.gem);
   const power = CFG.sockets.rarities.find(x => x.id === sk.rarity)?.power || 1;
   return base && {...base, id: 'sock' + sk.uid, name: `${gem?.name || ''} ${base.name.toLowerCase()}`, socket: sk, value: Math.round(base.value * (1.5 + power / 2)),
@@ -34,10 +38,10 @@ function socketIcon(base, gem){
   return SOCKET_ICONS.get(key);
 }
 // Everything that can be worn or used as a tool: the smithing items and the socketed weapons.
-const GEAR = () => [...CFG.smithing, ...socketItems()];
-const ITEMS = () => [...CFG.ores, ...CFG.gems, ...CFG.treasures, ...CFG.eliteLoot, ...CFG.animalItems, ...CFG.bars, ...CFG.wood, ...CFG.lumber, ...CFG.seeds, ...CFG.crops, ...CFG.stone, ...CFG.fishItems, ...CFG.oddItems, ...CFG.meatItems, ...CFG.cooking, ...CFG.smithing, ...CFG.crafting, ...CFG.specials, ...CFG.boosts, ...CFG.forage, ...CFG.fuels, ...socketItems()];
+export const GEAR = () => [...CFG.smithing, ...socketItems()];
+export const ITEMS = () => [...CFG.ores, ...CFG.gems, ...CFG.treasures, ...CFG.eliteLoot, ...CFG.animalItems, ...CFG.bars, ...CFG.wood, ...CFG.lumber, ...CFG.seeds, ...CFG.crops, ...CFG.stone, ...CFG.fishItems, ...CFG.oddItems, ...CFG.meatItems, ...CFG.cooking, ...CFG.smithing, ...CFG.crafting, ...CFG.specials, ...CFG.boosts, ...CFG.forage, ...CFG.fuels, ...socketItems()];
 // A new page element: its tag, class, properties (style: an object of styles) and, if given, where it goes.
-function make(tag, cls = '', {style, ...props} = {}, parent){
+export function make(tag, cls = '', {style, ...props} = {}, parent){
   const el = Object.assign(document.createElement(tag), props);
   if(cls) el.className = cls;
   if(style) Object.assign(el.style, style);
@@ -47,7 +51,7 @@ function make(tag, cls = '', {style, ...props} = {}, parent){
 // One item by its id. (Looked up in a table made once, and again only when socketed weapons change: building
 // the whole list for every look-up was slow, and it's asked for many times a second.)
 let ITEM_TABLE = null, ITEM_SOCKETS = null;
-function itemOf(id){
+export function itemOf(id){
   const key = S.socketed?.length ? S.socketed.map(sk => sk.uid).join() : '';   // (which socketed weapons there are)
   if(!ITEM_TABLE || ITEM_SOCKETS !== key){ ITEM_SOCKETS = key; ITEM_TABLE = new Map(ITEMS().map(it => [it.id, it])); }
   return ITEM_TABLE.get(id);
@@ -56,22 +60,22 @@ function itemOf(id){
 // A small placeholder picture (until there are sprites), 11×12 art pixels like the inventory ore pictures,
 // from rows of letters; each letter is a colour (see "colour"), "." is see-through. Sits at the bottom.
 // What a recipe takes, as pictures: e.g. "10 [copper ore] + 5 [coal]" (each picture at its own size).
-function needsHtml(crafter, rec){
+export function needsHtml(crafter, rec){
   return Object.entries(crafter.needs(rec)).map(([id, n]) => {
     return needIcon(itemOf(id) || {name: id}, fmt(n));
   }).join('<span class="needplus">+</span>');
 }
 // "3" with a small picture of the item after it (what a recipe needs, what a place gives).
-const needIcon = (it, label) => `<span class="need">${label}<img alt="${esc(it.name)}" src="${it.icon || ''}"${iconSize(it, true)}></span>`;
+export const needIcon = (it, label) => `<span class="need">${label}<img alt="${esc(it.name)}" src="${it.icon || ''}"${iconSize(it, true)}></span>`;
 // For an <img> of an item's icon: its own size, if it isn't the usual 11×12 (the drawn sprites), so every
 // picture keeps the same pixel size. Gives e.g. ' style="width:calc(16*var(--sp));height:calc(16*var(--sp))"'.
 // always = true: the size even when it's the usual 11×12 (for places whose own picture size is different).
-function iconSize(item, always = false){
+export function iconSize(item, always = false){
   return item?.iconW || always ? ` style="width:calc(${item?.iconW || 11}*var(--sp));height:calc(${item?.iconH || 12}*var(--sp))"` : '';
 }
 // exact = true: the picture is exactly the size of the shape (for the drawn sprites, which are bigger than 11×12).
 // extra(g): draws something more on top (e.g. a socketed weapon's gem).
-function pixelIcon(shape, colour, exact = false, extra = null){
+export function pixelIcon(shape, colour, exact = false, extra = null){
   const canvas = document.createElement('canvas');
   canvas.width = exact ? shape[0].length : 11; canvas.height = exact ? shape.length : 12;
   const g = canvas.getContext('2d'), top = exact ? 0 : 12 - shape.length - 1;
@@ -96,7 +100,9 @@ for(const gem of CFG.gems){
 // Rock: a small grey stone (the colours of the forest rocks).
 for(const stone of CFG.stone){
   const [dark, main, light] = stone.colors;
-  stone.icon = pixelIcon(['...OOOO....', '..OLLMMO...', '.OLMMMMDO..', 'OLMMMMMDDO.', 'OMMMMMDDDO.', 'ODMMDDDDDO.', '.ODDDDDDO..', '..OOOOOO...'],
+  stone.icon = stone.mineral   // (a mineral from the quarry: a little cluster of crystals)
+    ? pixelIcon(['....O......', '...OLO..O..', '...OLMO.OLO', '.O.OLMOOLMO', 'OLOOLMDOMDO', 'OLMOMMDOMDO', 'OMDOMDDOODO', '.OOODDOOOO.', '..OOOOOO...'], {O: '#000', L: light, M: main, D: dark})
+    : pixelIcon(['...OOOO....', '..OLLMMO...', '.OLMMMMDO..', 'OLMMMMMDDO.', 'OMMMMMDDDO.', 'ODMMDDDDDO.', '.ODDDDDDO..', '..OOOOOO...'],
                          {O: '#000', L: light, M: main, D: dark});
 }
 // Fish: a little fish facing left.
@@ -198,6 +204,8 @@ const SMITH_SHAPES = {
   // A lure (a hook under a shiny body) and chum (a bucket of fish bits): drawn placeholders.
   lure:       ['....OOO....', '...OLFFO...', '..OLFFFDO..', '..OFFFFDO..', '...OFFDO...', '....OOO....', '.....O.....', '...O.O.....', '...OOO.....'],
   chum:       ['...........', '.OOOOOOOOO.', 'OHRHHRHHRHO', 'OOOOOOOOOOO', '.OFFFFFFFO.', '.OFLFFFFDO.', '.OFFFFFFDO.', '..OFFFFDO..', '..OOOOOOO..'],
+  // A quarry pick: a heavy two-sided head on a long handle.
+  pick:       ['..OOOOOOO..', '.OLLLFFFDO.', 'OLFOOHOOFDO', 'OFO.OHO.ODO', 'OO..OHO..OO', '....OHO....', '....OHO....', '....OHO....', '....OHO....', '....OOO....'],
   rod:        ['.........OO', '........OHO', '.......OHO.', '......OHOL.', '.....OHO.L.', '....OHO..L.', '...OHO...L.', '..OFO....L.', '.OFDO...OFO', 'OFDO....ODO', 'OOO......O.'],
 };
 // Drawn sprites (yours) for some shapes, one letter per pixel. The metal parts are recoloured with the bar's
@@ -239,11 +247,11 @@ for(const item of [...CFG.smithing, ...CFG.crafting]){
 // The "Welcome back" window: it fades in, then its lines come in one by one, each number counting up from 0
 // (levels from the old level). When a number reaches its final value it shakes briefly and flashes red.
 // Tapping before everything is shown skips to the full results (welcomeSkip); the next tap closes it.
-let welcomeEnd = 0, welcomeSkipped = false;   // when the last number lands; whether it was skipped
+export let welcomeEnd = 0, welcomeSkipped = false;   // when the last number lands; whether it was skipped
 // A number in BiggerNumbers: anything that font doesn't have (the K in 2.9K) in the normal small letters at their own
 // size (BiggerNumbers' size would stretch their pixels).
 const bigNum = text => esc(text).replace(/[^0-9!?.+\-x\u00d7,]+/g, m => `<span class="bdother">${m}</span>`);
-function welcomeSkip(){
+export function welcomeSkip(){
   welcomeSkipped = true; welcomeEnd = 0;
   for(const line of $('screenBody').querySelectorAll('.awayline')) line.classList.remove('waiting');
   for(const count of $('screenBody').querySelectorAll('.count'))
@@ -252,7 +260,7 @@ function welcomeSkip(){
 }
 
 // Show a number in the slot machine's reels, standing still (so it sits exactly where the spinning digits do).
-function slotStill(el, value){
+export function slotStill(el, value){
   el.innerHTML = [...String(value)].map(d => `<span class="reel"><span class="strip"><span>${d}</span></span></span>`).join('');
   slotSize(el);
 }
@@ -268,7 +276,7 @@ function slotSize(el){
 // counter (but at most two full turns plus the rest). They stop one after another, from left to right, and the
 // whole number then shakes and flashes red. done() runs once they've all stopped.
 const SLOT_MS = 1400, SLOT_WAIT = 1000;   // how long it spins; how long it first shows the old depth
-const LEVEL_SLOT_WAIT = 400;              // the level lines (under the depth) spin the same way, after a shorter pause
+export const LEVEL_SLOT_WAIT = 400;              // the level lines (under the depth) spin the same way, after a shorter pause
 function spinSlot(el, done){
   const from = String(el.dataset.from), to = String(el.dataset.to), width = Math.max(from.length, to.length);
   const a = from.padStart(width, ' '), b = to.padStart(width, ' ');   // (a missing digit starts blank)
@@ -298,7 +306,7 @@ function spinSlot(el, done){
     anim.onfinish = () => { if(--left === 0) done(); };
   });
 }
-function welcomeShow(){
+export function welcomeShow(){
   welcomeSkipped = false;
   const screen = $('screen'), lines = [...$('screenBody').querySelectorAll('.awayline')];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -341,7 +349,7 @@ function welcomeShow(){
 
 // A "+1" with an item's picture (at its own size) floating up from a spot on the forest, pond or farm screen
 // (x, y in art pixels on canvas).
-function popUp(canvas, x, y, item){
+export function popUp(canvas, x, y, item){
   const box = canvas.getBoundingClientRect(), [src, w, h] = dropPic(item);
   floatUp('pop orepop forestpop', `<img alt="" src="${src}" style="width:calc(${w}*var(--sp));height:calc(${h}*var(--sp))"><span>+1</span>`, box.left + x * M.px, box.top + y * M.px);
 }
@@ -352,7 +360,7 @@ function floatUp(cls, html, x, y){
 }
 
 // "1:05" or "1:02:05" from seconds.
-function clock(seconds){
+export function clock(seconds){
   seconds = Math.max(0, Math.ceil(seconds));
   const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60), s = seconds % 60;
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');

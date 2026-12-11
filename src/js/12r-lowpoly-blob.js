@@ -9,7 +9,7 @@
 // flat (one flat blue, no shading: the outline, eyes and antenna stay)}.
 // Pictures are kept, so each pose is drawn once.
 
-const BLOB3D = (() => {
+export const BLOB3D = (() => {
   const W0 = 32, H0 = 34, PITCH = 0.3;   // (the canvas at size 1, its feet 2 pixels up from the bottom; seen from a little above)
   const C = {light: [86, 140, 232], base: [40, 92, 196], mid: [32, 76, 166], dark: [26, 62, 136], line: [20, 52, 100], eye: [18, 32, 32], gold: [255, 216, 74], goldD: [196, 140, 34]};
 

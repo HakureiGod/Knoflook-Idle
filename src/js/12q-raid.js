@@ -1,3 +1,28 @@
+import {CFG, spriteCut, spriteReady} from './00-settings.js';
+import {$, ROSTER, S, TALLY_HOOKS, esc, fmt, gain, randomInt, save, tally} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
+import {M, buzz, tapDamage} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {drawCounters} from './04-movement.js';
+import {renderInventory, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
+import {FULL, SCREEN} from './07-windows.js';
+import {FOREST} from './08-forest.js';
+import {POND} from './08c-pond.js';
+import {fwArt} from './08d-forest-world.js';
+import {EQUIP, PLACES} from './09-pond-tools-equipment.js';
+import {clock, iconSize, itemOf, make} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {WTRAITS} from './12a2-traits.js';
+import {HEALTH} from './12d-health-layers-goals-collection.js';
+import {COMBAT, ROLES, STATS} from './12f-combat.js';
+import {INBOX} from './12i-inbox.js';
+import {DGROOM} from './12l-dungeon-room.js';
+import {DUNGEON} from './12m-dungeon.js';
+import {DGHALL} from './12o-dungeon-hall.js';
+import {HUNT, HUNT_PICS} from './12p-hunt.js';
+import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {SHEET} from './14-ui-loop.js';
 // ===== RAIDS (CFG.raid): EVERY WORKER AGAINST ONE MASSIVE BOSS =====
 // The raid horn fills slowly from everything you do (mining, chopping, dungeon floors, hunts, bosses...). Once
 // it's full, summon a raid boss from the RAID window: it has a huge amount of health and stays a day. Every crew
@@ -75,7 +100,7 @@ const RAID_PICS = (() => {
   return {boss, add, shots, cracked, turn};
 })();
 
-const RAID = {
+export const RAID = {
   W: 184, H: 150, size0: {W: 184, H: 150},
   camBack: 120, camEye: 58, camPitch: 0.42, camF: 150,
   canvas: null, g: null, img: null, pops: [], hits: [], shake: 0, slamAt: null, clock: 0,
@@ -566,3 +591,6 @@ DGHALL.raidBannerPics = function(){
     return this.banner(c, 'R' + String(k.tier).slice(0, 2));
   });
 };
+
+// ===== THE RAID IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'raid', station: 'raid', show: () => RAID.show(), step: dt => RAID.step(dt), update: () => RAID.update()});   // (update: the crews' damage while away)

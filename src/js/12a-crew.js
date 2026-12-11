@@ -1,3 +1,20 @@
+import {CFG} from './00-settings.js';
+import {ROSTER, S, esc, save} from './01-basics.js';
+import {BOSS} from './03-boss.js';
+import {DRILLS, WORKERS} from './05-mine-helpers.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {EQUIP} from './09-pond-tools-equipment.js';
+import {clock} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {WTRAITS} from './12a2-traits.js';
+import {HEALTH} from './12d-health-layers-goals-collection.js';
+import {STATS} from './12f-combat.js';
+import {DUNGEON} from './12m-dungeon.js';
+import {QUARRY} from './12s-quarry.js';
+import {CRAFTERS} from './13-skills-offline.js';
+import {render} from './14-ui-loop.js';
 // ===== WORKERS: THE CREW =====
 // The rules for who a Worker is and what they're doing, used by everything that has Workers in it (the mine,
 // the forest, Drills, stations, expeditions). Game rules first; the little picking window is at the end of CREW.
@@ -8,7 +25,7 @@
 // which is just their place among the Workers with that job in the roster (see ROSTER), worked out fresh each time.
 // Jobs that take a Worker off their feet remember them by id: an expedition (EXPED), riding a Drill (DRILLS),
 // building the Base (BASE) and running a station (S.operators = {station: id}).
-const CREW = {
+export const CREW = {
   // Where Workers can be: the two play areas they work in, and the bench (resting, not working: see BENCH).
   areas: ['mine', 'forest', 'bench'],
   miner: area => ({mine: 'worker', forest: 'woodWorker', bench: 'bench'})[area],
@@ -26,7 +43,7 @@ const CREW = {
   busy(area){
     if(!this.memo.has(area)){
       const here = id => { const w = ROSTER.byId(id); return w && w.job === area ? this.index(w) : -1; };
-      const ids = [...Object.values(this.ops()), ...(S.base?.builders || []), ...EXPED.jobs(area).flatMap(j => j ? j.workers : []), ...DUNGEON.ids()];   // (and a Dungeon run's party)
+      const ids = [...Object.values(this.ops()), ...(S.base?.builders || []), ...EXPED.jobs(area).flatMap(j => j ? j.workers : []), ...DUNGEON.ids(), ...QUARRY.ids()];   // (and a Dungeon run's party, and the quarry crew)
       const set = new Set(ids.map(here).filter(i => i >= 0));
       if(area === 'mine') for(const i of DRILLS.riding()) set.add(i);
       for(const i of HEALTH.injuredList(area)) set.add(i);
@@ -47,6 +64,7 @@ const CREW = {
     if(area === 'mine' && DRILLS.riding(true).includes(i)) return DRILLS.battle() ? 'Off their drill, fighting' : DRILLS.riding().includes(i) ? 'Riding a drill' : 'Walking to their drill';
     if((S.base?.builders || []).includes(w.id)) return 'Building the Base';
     if(DUNGEON.ids().includes(w.id)) return 'In the Dungeon';
+    if(QUARRY.ids().includes(w.id)) return 'At the quarry';
     const st = this.stationOf(area, i);
     return st ? 'Running the ' + (CFG.stations.find(s => s.id === st)?.name || st) : '';
   },
@@ -59,6 +77,7 @@ const CREW = {
     if(S.base?.builders) S.base.builders = S.base.builders.filter(id => id !== w.id);
     for(const a of Object.keys(S.expeds || {})) for(const j of EXPED.jobs(a)) if(j) j.workers = j.workers.filter(id => id !== w.id);
     if(S.riders) S.riders = S.riders.map(id => id === w.id ? null : id);
+    QUARRY.forget(w.id);
     const all = ROSTER.all(); all.splice(all.indexOf(w), 1);
     ROSTER.touch();
     if(EQUIP.wi >= this.count('mine')) EQUIP.wi = Math.max(0, this.count('mine') - 1);

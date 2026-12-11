@@ -1,5 +1,23 @@
+import {CFG} from './00-settings.js';
+import {$, S, gain, hslToRgb, owned, randomInt, rgbToHsl, setTransform, tally} from './01-basics.js';
+import {BOSS} from './03-boss.js';
+import {AUTO, MOVE, ONSCREEN, groundUnder, inShaftOnScreen, layout, snapPx} from './04-movement.js';
+import {DRILLS, ENCOUNTER, LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
+import {minerOf, renderInventory} from './06-upgrades-inventory-shop.js';
+import {EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
+import {itemOf, make} from './10-items-pictures.js';
+import {BOMBS} from './11-bombs-crafting.js';
+import {WTRAITS} from './12a2-traits.js';
+import {BOOSTS} from './12c-boosts.js';
+import {LAYERRULE} from './12d-health-layers-goals-collection.js';
+import {FINDS} from './12e-finds-places.js';
+import {THREAT} from './12f-combat.js';
+import {BONUS} from './12h-bonus.js';
+import {AWAY, MAPS} from './12j-away-daily-ascension.js';
+import {OFFLINE, SKILLS} from './13-skills-offline.js';
+import {render} from './14-ui-loop.js';
 // M holds the drawing details of the shaft.
-const M = {
+export const M = {
   px: 1,               // one art pixel, in screen units
   cell: 32,            // one block, in screen units (32 art pixels)
   minerSize: 26,       // the miner, in screen units (26 art pixels)
@@ -12,7 +30,7 @@ const M = {
 
 // A random number between 0 and 1 for block (r, c), always the same for that block in this save.
 // "k" gives separate rolls for separate questions (its type, its picture...).
-function rand(r, c, k = 0){
+export function rand(r, c, k = 0){
   const x = Math.sin((r * CFG.cols + c) * 127.1 + k * 311.7 + S.seed) * 43758.5;
   return x - Math.floor(x);
 }
@@ -23,8 +41,8 @@ function rand(r, c, k = 0){
 const TIERS = () => [CFG.tier1, CFG.tier2, CFG.tier3, CFG.tier4];   // (tier 4 = obsidian)
 // A block's tier is settled the first time it's asked for (so it doesn't change once it's in the mine): a tier
 // your Mining level hasn't unlocked yet (CFG.tierLevels) makes it a normal block.
-const tierCache = new Map();
-function tierOf(r, c){
+export const tierCache = new Map();
+export function tierOf(r, c){
   const key = r * 16 + c;
   if(tierCache.has(key)) return tierCache.get(key);
   const roll = rand(r, c, 2);
@@ -42,13 +60,13 @@ function tierOf(r, c){
 const tierCfg = (r, c) => TIERS()[tierOf(r, c) - 1] || null;   // its settings, or null for normal
 
 // How many hits block (r, c) takes when untouched.
-function maxHp(r, c){
+export function maxHp(r, c){
   const tier = tierCfg(r, c), layer = r >= (S.layerTop ?? 0) ? S.layer || 1 : Math.max(1, (S.layer || 1) - 1);   // (rows above the layer's top: the last one)
   return Math.round((tier ? CFG.blockHp * tier.hpMult : CFG.blockHp) * CFG.realms.hpGrowth ** (layer - 1));
 }
 
 // Hits left on each block of an untouched line.
-const freshLine = r => Array.from({length: CFG.cols}, (_, c) => maxHp(r, c));
+export const freshLine = r => Array.from({length: CFG.cols}, (_, c) => maxHp(r, c));
 
 // Hits left on each block of line r right now.
 function lineHp(r){
@@ -62,7 +80,7 @@ function lineHp(r){
 
 // The columns on the line being dug that still have a block.
 // (In a boss fight, not where its top has already crumbled under the normal blocks: everyone hits the boss itself.)
-const standingBlocks = () => {
+export const standingBlocks = () => {
   const all = (S.line || freshLine(S.depth)).map((h, c) => h > 0 ? c : -1).filter(c => c >= 0);
   if(!BOSS.active()) return all;
   const open = all.filter(c => !BOSS.covered(c));
@@ -89,7 +107,7 @@ function picturesFor(r, c){
 }
 
 // Update how every block of line r looks.
-function paintLine(r){
+export function paintLine(r){
   const hp = lineHp(r), blocks = M.rows.get(r);
   if(!blocks) return;                                        // that line isn't on the page
   blocks.forEach((el, c) => {
@@ -130,12 +148,12 @@ function paintLine(r){
 }
 
 // Which layer line r is in (a line above the current layer's top still belongs to the one before).
-const layerOfRow = r => r >= (S.layerTop ?? 0) ? S.layer || 1 : Math.max(1, (S.layer || 1) - 1);
+export const layerOfRow = r => r >= (S.layerTop ?? 0) ? S.layer || 1 : Math.max(1, (S.layer || 1) - 1);
 
 // ===== LAYER COLOURS (CFG.realms.colors) =====
 // Each layer's blocks in its own colours: every block picture (and digging frame) recoloured once per layer, the
 // first time it's needed. Until a picture has loaded, its plain colours show; then every block is repainted.
-const LAYERPICS = {
+export const LAYERPICS = {
   made: new Map(),     // "layer|picture" → the recoloured picture
   imgs: new Map(),     // picture → its loaded Image
   get(picture, layer){
@@ -179,7 +197,7 @@ function setPicture(el, picture, layer = 1){
 }
 
 // Put line r's 6 blocks on the page.
-function makeLine(r){
+export function makeLine(r){
   const blocks = [];
   for(let c = 0; c < CFG.cols; c++){
     const el = make('div', 'blk', {}, M.world);
@@ -193,12 +211,12 @@ function makeLine(r){
 
 // Remove every block and character from the page (used after loading or wiping a save).
 // Remove a block from the screen, with its progress bar.
-function removeBlock(el){
+export function removeBlock(el){
   if(el._bar){ BARS.filling.delete(el._bar); BARS.showing.delete(el._bar); el._bar.remove(); }
   el.remove();
 }
 
-function resetShaft(){
+export function resetShaft(){
   for(const blocks of M.rows.values()) blocks.forEach(removeBlock);
   M.rows.clear();
   WORKERS.reset();
@@ -211,7 +229,7 @@ function resetShaft(){
 // ===== PROGRESS BARS =====
 // A bar in the bottom half of a part-dug block. It starts full and empties one green segment at a
 // time as the block is dug (like a health bar), and fades out when the block hasn't been hit for a moment.
-const BARS = {
+export const BARS = {
   filling: new Set(),  // bars still catching up with their block's damage
   showing: new Set(),  // bars that are visible and counting down to fade out
   timer: 0,
@@ -245,7 +263,7 @@ function barFor(el){
 }
 
 // Size and place a bar for the current art-pixel size.
-function sizeBar(bar){
+export function sizeBar(bar){
   const P = CFG.mineBar, px = M.px, el = bar._el;
   Object.assign(bar.style, {
     width: P.width * px + 'px', height: P.height * px + 'px',
@@ -304,7 +322,7 @@ function setBar(el, fraction){
 }
 
 // Called every frame: fade out bars that haven't been hit, and fill bars one segment at a time.
-function stepBars(dt){
+export function stepBars(dt){
   for(const bar of BARS.showing){
     bar._idle += dt;
     if(bar._idle >= CFG.mineBar.hideAfter){ bar.classList.add('idle'); BARS.showing.delete(bar); }
@@ -337,7 +355,7 @@ function oreType(){
 }
 
 // The ores from one roll: maybe one, then maybe more (each extra with extraOreChance).
-function rollOres(){
+export function rollOres(){
   const got = [];
   if(!oreRoll()) return got;
   got.push(oreType());
@@ -348,7 +366,7 @@ function rollOres(){
 // What a hit on block (r, c) gives. Normal blocks roll for ore when they break. Tiered blocks roll
 // on every hit, add their perHit ores on every hit, and add their bonus when they break.
 // n coins, each copper, silver or gold (the more valuable, the rarer). Returns a list of coin settings.
-function rollCoins(n){
+export function rollCoins(n){
   const weight = coin => 1 / coin.value, total = CFG.coins.reduce((sum, coin) => sum + weight(coin), 0);
   const got = [];
   for(let i = 0; i < n; i++){
@@ -366,11 +384,10 @@ function rollGem(){
   return (open.find(g => (r -= g.odds) < 0) || open[0]).id;
 }
 
-// The Worker whose hit this is (their record), while their hit is being dealt (see WORKERS.step), or null: what
-// their traits do with the blocks they break (see WTRAITS: counted, Golden touch, Greedy, Lucky).
-let HITTER = null;
-function blockDrops(r, c, hitsLeft, el){
-  let gold = 0, extraOre = null;
+// WTRAITS.hitter: the Worker whose hit this is (their record), while it's being dealt (see WORKERS.step), or null:
+// what their traits do with the blocks they break (see WTRAITS: counted, Golden touch, Greedy, Lucky).
+export function blockDrops(r, c, hitsLeft, el){
+  let gold = 0, extraOre = null; const HITTER = WTRAITS.hitter;
   if(hitsLeft === 0){
     BOMBS.roll(r, c);                                        // a very small chance of a bomb
     SLIMES.roll(r, c);                                       // and a small chance of a slime
@@ -402,9 +419,9 @@ function blockDrops(r, c, hitsLeft, el){
 // the inventory straight away; this is only the show (and only while you watch the mine).
 // An item's picture as a drop, at its own size: [picture, width, height] in art pixels. Your own item pictures
 // (iconW: gems, fish, cherries...) first; otherwise an ore's small drop picture (9×10), or its drawn icon.
-const dropPic = it => it.iconW ? [it.icon, it.iconW, it.iconH] : it.img ? [it.img, 9, 10] : [it.icon, 11, 12];
+export const dropPic = it => it.iconW ? [it.icon, it.iconW, it.iconH] : it.img ? [it.img, 9, 10] : [it.icon, 11, 12];
 
-const ORE_FLY = {
+export const ORE_FLY = {
   list: [],
   drop(el, counts){
     if(OFFLINE.quiet || !el || awayFromMine()) return;
@@ -488,7 +505,7 @@ const ORE_FLY = {
 // Coins (copper, silver, gold) dropped by a broken block: they fly out of it in a little arc, bounce once on the floor, lie there
 // for a moment, then glide up to the gold counter. The gold is yours straight away (S.gold), but the counter only
 // counts each coin once it arrives (pending = gold still on its way).
-const COINS = {
+export const COINS = {
   list: [], pending: 0,
   drop(el, coins){
     if(OFFLINE.quiet || !el || awayFromMine()) return;   // not watching the mine: no show
@@ -549,7 +566,7 @@ const COINS = {
 
 // Make the phone vibrate (a number of milliseconds, or a pattern: buzz, pause, buzz ...), unless that kind is
 // turned off in Settings ('tap' or 'drop'), the game isn't showing, or the phone can't.
-function buzz(pattern, kind){
+export function buzz(pattern, kind){
   if((kind === 'tap' && S.noVibrate) || (kind === 'drop' && S.noDropVibrate) || document.hidden || !navigator.vibrate || navigator.userActivation?.hasBeenActive === false) return;   // (not before the first tap: the browser refuses)
   try{ navigator.vibrate(pattern); }catch(_){}
 }
@@ -558,11 +575,11 @@ function buzz(pattern, kind){
 // hit (its picture can change or go when it breaks); chipsFly(look, x, y, last) then throws the little rocks out
 // from x, y in the shaft (where the hitter stands): up and apart, then they fall away (BOSS.bits moves them).
 // None when hitting a boss.
-function chipsOf(row, col){
+export function chipsOf(row, col){
   const el = M.rows.get(row)?.[col];
   return {el, pic: el?.style.backgroundImage || '', tier: el ? [...el.classList].find(c => /^tier\d$/.test(c)) || '' : '', boss: BOSS.active()};
 }
-function chipsFly(look, x, y, last){
+export function chipsFly(look, x, y, last){
   if(OFFLINE.quiet || !BOSS.watching() || !look?.el) return;
   const C = CFG.chips, range = ([a, b]) => a + randomInt(b - a + 1), n = range(last ? C.last : C.hit);
   if(look.boss) return;                                      // (hitting a boss: no rocks; it only cracks as it loses health)
@@ -582,7 +599,7 @@ function chipsFly(look, x, y, last){
 
 // Roll for ores (plus any bonus), add them to the inventory along with any coins (gold = a list of coins, or 0),
 // and show the pop-up over block el.
-function giveOres(el, bonus, gold = 0){
+export function giveOres(el, bonus, gold = 0){
   const got = rollOres();
   if(bonus) for(const [id, n] of Object.entries(bonus)){
     const ore = itemOf(id);              // (an ore, or e.g. Obsidian or a gem)
@@ -621,7 +638,7 @@ function nearestStanding(c){
 // more for the miner with Mining Power). Damage left over when the block breaks goes to the nearest
 // block on the same line, and so on; if the whole line breaks, what's left goes on to the next line.
 // Every block it reaches counts as hit once for ore drops. Returns false if there was no block there.
-function hit(c, damage = 1){
+export function hit(c, damage = 1){
   if(BOSS.active()) return BOSS.damage(damage);              // a boss line: every hit goes to the boss
   if(ENCOUNTER.active) return false;                         // (an enemy encounter: no block breaks until it's over)
   if(!S.line) S.line = freshLine(S.depth);
@@ -653,7 +670,7 @@ function hit(c, damage = 1){
 }
 
 // The line being dug is empty: go down a line (or more, if a bomb already emptied the next ones too).
-function goDown(){
+export function goDown(){
   do {
     S.depth++;
     S.line = S.below;                                        // the next line keeps any damage it took
@@ -670,22 +687,22 @@ function goDown(){
 }
 
 // How much damage each of the miner's taps does: 1, plus Mining Power (can be a fraction, like 1⅓).
-function tapDamage(){
+export function tapDamage(){
   const m = minerOf('power');
   return (1 + (m ? owned(m.id) * m.power.perLevel : 0)) * BOOSTS.mult('tap');   // (a Power taps boost: harder)
 }
 // The same as whole hits on a block: the fractions add up over the taps (1⅓: 1, 1, 2, 1, 1, 2 ...).
 let tapCarry = 0;
-function blockDamage(){
+export function blockDamage(){
   tapCarry += tapDamage() * Math.max(0.2, 1 + EQUIP.total('miner', 'power') / 100);   // (the miner's mining power: Level up tokens, gear, trophies, the collection book)
   const n = Math.floor(tapCarry + 1e-9);
   tapCarry -= n;
   return n;
 }
-const showDamage = n => String(Math.round(n * 100) / 100);   // (1.33, not 1.3333333)
+export const showDamage = n => String(Math.round(n * 100) / 100);   // (1.33, not 1.3333333)
 
 // One hit on block c of the line under the one being dug (when a drill's hits carry down).
-function hitBelow(c){
+export function hitBelow(c){
   if(BOSS.active()) return BOSS.damage(1);                   // (a drill's extra hits during a boss fight)
   const r = S.depth + 1;
   if(LAYER.busy || ENCOUNTER.active) return false;           // (the ground under the door stays whole; nor in an encounter)
@@ -699,7 +716,7 @@ function hitBelow(c){
 
 // When a drill lands, every block it hits flashes white for a moment (the block's own shape, as it looked
 // just before the hit), the top block first and the one below it a moment later.
-const DRILL_FLASH = {
+export const DRILL_FLASH = {
   // Copy the block now, before the hit changes (or removes) its picture.
   grab(r, c){
     const el = !OFFLINE.quiet && M.rows.get(r)?.[c];
@@ -720,7 +737,7 @@ const DRILL_FLASH = {
 // A tap: the miner hits its block, or picks a random one once its block is gone.
 // auto = true when Auto mine does it: then it isn't counted as a tap and the phone doesn't buzz.
 // col = the block to hit (Auto mine picks it before hopping); otherwise the miner's own block or a random one.
-function dig(auto, col){
+export function dig(auto, col){
   if(BOSS.lost || SLIMES.minerDown > 0 || LAYER.busy) return;
   if(ENCOUNTER.active){ if(!auto){ AUTO.wait = minerOf('auto').auto.waitAfterTap; buzz(8, 'tap'); } return ENCOUNTER.minerHit(); }   // (an encounter: at the slimes instead)   // going through a layer door, lost a boss fight (no digging until the tap that starts it over), or knocked out by a slime
   if(!S.line) S.line = freshLine(S.depth);

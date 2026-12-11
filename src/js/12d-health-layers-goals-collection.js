@@ -1,9 +1,26 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, ROSTER, S, esc, fmt, gain, money, randomInt, save, setHTML} from './01-basics.js';
+import {M, buzz, hit, rand, tierOf} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {drawCounters} from './04-movement.js';
+import {LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {AREATOOL, awayFromMine} from './09-pond-tools-equipment.js';
+import {iconSize, itemOf, make, pixelIcon, rarityPic} from './10-items-pictures.js';
+import {CREW} from './12a-crew.js';
+import {WTRAITS} from './12a2-traits.js';
+import {TROPHIES} from './12f-combat.js';
+import {BONUS} from './12h-bonus.js';
+import {INBOX} from './12i-inbox.js';
+import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {render} from './14-ui-loop.js';
 // ===== HEALTH (see CFG.health) =====
 // The miner and the mine's Workers keep the health a fight left them with (the miner's in S.hurt.miner, each
 // Worker's in their record: hp, null = full). Out of fights it comes back by itself, slowly; the Heal buttons fill
 // it with cooked food. A Worker knocked out outside a boss fight is injured (their record's injured = when they're
 // back): they leave to rest and can't work (CREW.busy counts them) until then, or until they're healed with food.
-const HEALTH = {
+export const HEALTH = {
   C: () => CFG.health,
   data(){ return S.hurt ||= {miner: null}; },
   rec: i => CREW.at('mine', i),
@@ -59,12 +76,12 @@ const HEALTH = {
 Object.defineProperty(BOSS, 'hpMiner', {configurable: true, get: () => HEALTH.data().miner ?? null, set: v => { HEALTH.data().miner = v; }});
 // A bandage (drawn here, until there's a picture for it): on an injured Worker.
 const BANDAGE = pixelIcon(['.OOOOO.', 'OWWRWWO', 'OWRRRWO', 'OWWRWWO', '.OOOOO.'], {O: '#000', W: '#f4efe6', R: '#d8343a'}, true);
-const bandagePic = () => `<img class="bandage" alt="Injured" title="Injured" src="${BANDAGE}" style="width:calc(7*var(--sp));height:calc(5*var(--sp))">`;
+export const bandagePic = () => `<img class="bandage" alt="Injured" title="Injured" src="${BANDAGE}" style="width:calc(7*var(--sp));height:calc(5*var(--sp))">`;
 
 // ===== LAYER RULES (see CFG.realms.rules) =====
 // What's different in the layer you're in: its rule, its rich ore and its boss (those are used where they apply:
 // slimes, encounters, gems, ores, coins, the boss). Here: crystals shattering, lava splashing and the darkness.
-const LAYERRULE = {
+export const LAYERRULE = {
   // The rule of layer n (the one you're in, if not given); after the last, from the second one again.
   // Which of CFG.realms.rules layer n uses, and that rule (the layer you're in, if not given); after the last, from
   // the second one again.
@@ -107,7 +124,7 @@ const LAYERRULE = {
 // ===== GOALS (see CFG.goals) =====
 // A few short goals at a time (S.goals), shown under the gold counter. Each counts from when it was given (using
 // the counts in S.tally); done ones are claimed in the Goals window, and a new one takes its place.
-const GOALS = {
+export const GOALS = {
   C: () => CFG.goals,
   count(keys){ return keys.reduce((n, k) => n + ((S.tally || {})[k] || 0), 0); },
   // What could be asked now: [kind, make()] for each kind that makes sense where you are.
@@ -200,7 +217,7 @@ const GOALS = {
 // ===== COLLECTION BOOK (see CFG.collection) =====
 // Everything you've ever had (S.found: {item id: 1, 'rarity:rare': 1 ...}), in sets: ores, gems, bars, fish, crops
 // and Worker rarities. A finished set gives its bonus for good.
-const COLLECTION = {
+export const COLLECTION = {
   items(set){
     if(set === 'workers') return CFG.workerTicket.rarities.map(r => ({id: 'rarity:' + r.id, rarity: r.id, name: r.id[0].toUpperCase() + r.id.slice(1)}));
     return {ores: CFG.ores, gems: CFG.gems, bars: CFG.bars, fish: CFG.fishItems.filter(f => !f.winter && (f.waters || ['lake']).includes('lake')),   // (the lake's own fish: the other waters' don't reopen a finished set)

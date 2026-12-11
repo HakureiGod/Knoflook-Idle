@@ -7,7 +7,7 @@
 // they sit down inside it); size: bigger, with more pixels (as BLOB3D's); seat: where someone sits, in the picture. A placeholder: about the old sprite's size.
 // Pictures are kept, so each way it faces is drawn once.
 
-const BOAT3D = (() => {
+export const BOAT3D = (() => {
   const W0 = 48, H0 = 36, PITCH = 0.42, SX = 1.4, SZ = 1.15;   // (SX, SZ: the model stretched wider and longer: room for a round rider)   // (the picture at size 1; seen from a little more above than the blob: you look down on boats)
   const C = {
     out: [[196, 140, 82], [164, 112, 60], [134, 88, 46], [104, 66, 34]],   // (the hull outside: lit to dark)

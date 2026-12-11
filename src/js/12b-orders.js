@@ -1,8 +1,18 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, S, esc, fmt, gain, randomInt, save} from './01-basics.js';
+import {buzz} from './02-mine.js';
+import {renderInventory, stationReady} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {clock, iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {CHEST} from './12-chests.js';
+import {SKILLS} from './13-skills-offline.js';
+import {render} from './14-ui-loop.js';
 // ===== ORDERS =====
 // See CFG.orders. One set of orders for the whole game, the same in every play area: S.orders.all = {slots:
 // [order or null ×3], next: when the next one comes}. An order: {item, n, rewards: [{id, n}]}. What can be asked
 // for: anything your stations can make (Furnace, Anvil, Sawmill, Crafting, Cooking), from tiers you've reached.
-const ORDERS = {
+export const ORDERS = {
   wanted(){
     const from = [['furnace', CFG.bars], ['anvil', CFG.smithing], ['sawmill', CFG.sawmill], ['crafting', CFG.crafting], ['cooking', CFG.cooking]];
     return from.filter(([id]) => stationReady(CFG.stations.find(s => s.id === id))).flatMap(([, list]) => list.filter(it => CHEST.tierOpen(it)));
