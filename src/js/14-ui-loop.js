@@ -1,5 +1,6 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, GOLD, MOTION, S, fmt, freshState, load, money, onNextFrame, save, setHTML, setState, setText} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
 import {BARS, COINS, M, ORE_FLY, buzz, dig, resetShaft, stepBars, tierCache} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {AUTO, CAM, MOVE, drawCounters, layout} from './04-movement.js';
@@ -22,7 +23,7 @@ import {CREW} from './12a-crew.js';
 import {ORDERS} from './12b-orders.js';
 import {BOOSTS} from './12c-boosts.js';
 import {COLLECTION, GOALS, HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
-import {FINDS, PLACES2, RANCH} from './12e-finds-places.js';
+import {FINDS, RANCH} from './12e-finds-places.js';
 import {BOUNTIES, COMBAT_LOOP} from './12f-combat.js';
 import {CREWCHIP, CREWWIN} from './12g-crew-window.js';
 import {INBOX} from './12i-inbox.js';
@@ -35,7 +36,7 @@ import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-sk
 export function render(){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
   EXPED.render();
-  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); PLACES2.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
+  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
   if($('gold').dataset.shown !== fmt(Math.max(0, S.gold - COINS.pending))) drawCounters();
   renderMiners();
   renderShop();
@@ -525,10 +526,9 @@ function loop(now){
   if(!BOSS.lost && !frozen){ WORKERS.step(dt); DRILLS.step(dt); }   // (after losing a boss fight they've fallen away: on hold)
   stepBars(dt);
   MOVE.step(dt);
-  FOREST.step(dt);
-  POND.step(dt);
-  FARMING.step(dt); BENCH.step(dt); AWAY.tick(dt);
-  COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); PLACES2.step(dt); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
+  AREAS.step(dt);                                            // (every play area: see AREAS)
+  BENCH.step(dt); AWAY.tick(dt);
+  COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
   renderTimer += dt; saveTimer += dt;
   if(renderTimer > 0.1){ renderTimer = 0; render(); }        // refresh the menu 10 times a second
   if(saveTimer > 10){ saveTimer = 0; save(); }               // save every 10 seconds

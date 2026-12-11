@@ -1,14 +1,16 @@
 import {CFG, spriteCut} from './00-settings.js';
-import {$, S, esc, fmt, gain, money, randomInt, save} from './01-basics.js';
+import {$, S, esc, fmt, gain, money, owned, randomInt, save} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
 import {buzz} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
-import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {renderInventory, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
 import {FOREST} from './08-forest.js';
-import {REGION, STAMINA} from './08b-forest-life.js';
+import {REGION, STAMINA, YARD} from './08b-forest-life.js';
 import {itemOf} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
 import {BOOSTS} from './12c-boosts.js';
 import {FINDS, RELICS} from './12e-finds-places.js';
 import {STATS} from './12f-combat.js';
@@ -832,3 +834,37 @@ export const FWORLD = {
     if(this.wx.fog > 0.05){ g.fillStyle = `rgba(215,220,226,${0.18 * this.wx.fog})`; g.fillRect(0, 0, W, H); }
   },
 };
+
+// ===== THE FOREST IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({
+  id: 'forest', station: 'woodcutting',
+  show: () => FOREST.show(),
+  step: dt => FOREST.step(dt),
+  awayWork: () => woodcuttingUnlocked() && FOREST.ready && owned('woodWorker') > CREW.away('forest'),   // (forest Workers there to chop)
+  // Time away: playing out hours of walking and chopping step by step is slow on a phone, so play out up to
+  // forestSample seconds, count the logs that gave, and add the same rate for the remaining time. The rest is
+  // limited the same way as when you're there: food (forest Workers eat as they chop; with too little for the whole
+  // time, the rest is done tired), axes wearing out, and the yard's caps.
+  away(seconds){
+    if(!this.awayWork()) return;
+    const played = Math.min(seconds, CFG.offline.forestSample), before = {...S.inv}, xpBefore = S.xp.woodcutting || 0, n = owned('woodWorker');
+    STAMINA.drained = 0;
+    for(let k = 0; k < played * 4; k++) FOREST.step(0.25);
+    const scale = seconds / played - 1;
+    // Logs: the same rate for the rest of the time, as far as the yard has room (each kind its cap).
+    let could = 0, took = 0;
+    for(const l of YARD.logs()){ const got = (S.inv[l.id] || 0) - (before[l.id] || 0); if(got > 0){ could += got * scale; took += YARD.add(l.id, Math.floor(got * scale)); } }
+    const busy = could ? took / could : 0;                  // how much of the rest of the time they actually had trees to chop
+    // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
+    // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
+    const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));
+    let left = crew.reduce((t, r) => t + (r.stamina ?? CFG.forestLife.stamina.max), 0) - need;
+    while(left < 0){ const f = STAMINA.foods()[0]; if(!f) break; S.inv[f.id]--; left += STAMINA.gives(f); }
+    for(const r of crew) r.stamina = Math.max(0, Math.min(CFG.forestLife.stamina.max, left / Math.max(1, n)));
+    SKILLS.add('woodcutting', Math.floor(((S.xp.woodcutting || 0) - xpBefore) * scale * busy));   // the xp too
+    const rocks = (S.inv[CFG.forest.rockGives] || 0) - (before[CFG.forest.rockGives] || 0);
+    if(rocks > 0) gain(CFG.forest.rockGives, Math.floor(rocks * scale * busy));
+    // Axes: they wear with the condition that took (shared out).
+    for(let i = 0; i < n; i++) STAMINA.wear(i, Math.min(need / Math.max(1, n), 5000 * CFG.forestLife.stamina.wearEvery));
+  },
+});

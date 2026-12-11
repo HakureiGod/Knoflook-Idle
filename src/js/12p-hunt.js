@@ -1,5 +1,6 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, GOLD, S, esc, fmt, gain, money, randomInt, save, tally} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
 import {M, buzz, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
@@ -392,3 +393,6 @@ export const HUNT = {
     if(this.sneak){ g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, W, 3); g.fillRect(0, H - 3, W, 3); g.fillRect(0, 0, 3, H); g.fillRect(W - 3, 0, 3, H); }
   },
 };
+
+// ===== THE HUNTING GROUNDS IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'hunting', station: 'hunting', show: () => HUNT.show(), step: dt => HUNT.step(dt), update: () => HUNT.traps()});   // (update: the traps catch by the clock)

@@ -1,5 +1,6 @@
 import {CFG, SPRITES, spriteSize} from './00-settings.js';
 import {$, GOLD, S, esc, fmt, gain, money, randomInt, save, setHTML, tally} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
 import {ORE_FLY, buzz} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
@@ -10,10 +11,6 @@ import {SLOTPOP} from './11-bombs-crafting.js';
 import {LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {BONUS} from './12h-bonus.js';
 import {INBOX} from './12i-inbox.js';
-import {DUNGEON} from './12m-dungeon.js';
-import {HUNT} from './12p-hunt.js';
-import {RAID} from './12q-raid.js';
-import {QUARRY} from './12s-quarry.js';
 import {render} from './14-ui-loop.js';
 // ===== PLACEHOLDER PICTURES (until there are sprites) =====
 // Drawn here, one letter per pixel (see pixelIcon): geodes, fossils, meteorite pieces, the ancient relics, animal
@@ -168,12 +165,6 @@ export const RANCH = {
 
 // (The Dungeon: see 12m-dungeon.js.)
 
-// Every frame / every refresh: the fights, and time passing at the traps and the Ranch (also while you're not there).
-export const PLACES2 = {
-  step(dt){ HUNT.step(dt); DUNGEON.step(dt); RAID.step(dt); QUARRY.step(dt); },
-  update(){
-    HUNT.traps(); RANCH.update(); RAID.update(); QUARRY.cartUpdate();
-    if(RANCH.open()) RANCH.fill();
-  },
-};
+// The Ranch in the list of areas (see AREAS): time passing in the pens, also while you're not there.
+AREAS.add({id: 'ranch', station: 'ranch', show: () => RANCH.show(), update(){ RANCH.update(); if(RANCH.open()) RANCH.fill(); }});
 $('ranchBack').addEventListener('click', () => RANCH.hide());

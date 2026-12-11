@@ -1,13 +1,13 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, S, WORKER, esc, fmt, gain, money, owned, randomInt, save} from './01-basics.js';
+import {$, S, WORKER, esc, fmt, money, owned, randomInt, save} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
 import {blockDamage, dropPic, freshLine, hit, resetShaft, standingBlocks, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {AUTO} from './04-movement.js';
 import {DRILLS, LAYER} from './05-mine-helpers.js';
-import {hitInterval, minerOf, renderInventory, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
+import {hitInterval, minerOf, renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
 import {FOREST} from './08-forest.js';
-import {STAMINA, YARD} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
 import {AREATOOL, BASE, EQUIP, FARM} from './09-pond-tools-equipment.js';
 import {BENCH} from './09c-bench.js';
@@ -313,8 +313,7 @@ export const OFFLINE = {
     const invBefore = start?.inv || {...S.inv};
     const levelsBefore = start?.levels || Object.fromEntries(Object.keys(CFG.skills).map(id => [id, SKILLS.level(id)]));
     const crafted = Object.keys(S.inv).some(id => (S.inv[id] || 0) > (invBefore[id] || 0));   // something finished in a station
-    const forestWork = woodcuttingUnlocked() && FOREST.ready && owned('woodWorker') > CREW.away('forest');   // (forest Workers there to chop)
-    if(!perSecond.worker && !perSecond.drill && !perSecond.auto && !forestWork && !crafted) return;   // nothing happened by itself
+    if(!perSecond.worker && !perSecond.drill && !perSecond.auto && !AREAS.awayWork() && !crafted) return;   // nothing happened by itself
 
     const depthBefore = S.depth, goldBefore = S.gold, due = {worker: 0, drill: 0, auto: 0};
     this.quiet = true;
@@ -343,32 +342,7 @@ export const OFFLINE = {
           hit(S.col, power);
         }
       }
-      POND.offline(seconds);                                 // (pond boats: their catches)
-      // The forest: playing out hours of walking and chopping step by step is slow on a phone, so play out
-      // up to forestSample seconds, count the logs that gave, and add the same rate for the remaining time.
-      // The rest is limited the same way as when you're there: food (forest Workers eat as they chop; with
-      // too little for the whole time, the rest is done tired), axes wearing out, and the yard's caps.
-      if(forestWork){
-        const played = Math.min(seconds, O.forestSample), before = {...S.inv}, xpBefore = S.xp.woodcutting || 0, n = owned('woodWorker');
-        STAMINA.drained = 0;
-        for(let k = 0; k < played * 4; k++) FOREST.step(0.25);
-        const scale = seconds / played - 1;
-        // Logs: the same rate for the rest of the time, as far as the yard has room (each kind its cap).
-        let could = 0, took = 0;
-        for(const l of YARD.logs()){ const got = (S.inv[l.id] || 0) - (before[l.id] || 0); if(got > 0){ could += got * scale; took += YARD.add(l.id, Math.floor(got * scale)); } }
-        const busy = could ? took / could : 0;                // how much of the rest of the time they actually had trees to chop
-        // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
-        // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
-        const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));
-        let left = crew.reduce((t, r) => t + (r.stamina ?? CFG.forestLife.stamina.max), 0) - need;
-        while(left < 0){ const f = STAMINA.foods()[0]; if(!f) break; S.inv[f.id]--; left += STAMINA.gives(f); }
-        for(const r of crew) r.stamina = Math.max(0, Math.min(CFG.forestLife.stamina.max, left / Math.max(1, n)));
-        SKILLS.add('woodcutting', Math.floor(((S.xp.woodcutting || 0) - xpBefore) * scale * busy));   // the xp too
-        const rocks = (S.inv[CFG.forest.rockGives] || 0) - (before[CFG.forest.rockGives] || 0);
-        if(rocks > 0) gain(CFG.forest.rockGives, Math.floor(rocks * scale * busy));
-        // Axes: they wear with the condition that took (shared out).
-        for(let i = 0; i < n; i++) STAMINA.wear(i, Math.min(need / Math.max(1, n), 5000 * CFG.forestLife.stamina.wearEvery));
-      }
+      AREAS.away(seconds);                                   // (each area catches up: the lake's boats, the forest's crew, …)
     } finally { this.quiet = false; }
 
     // Redraw everything once, save, and show what happened.

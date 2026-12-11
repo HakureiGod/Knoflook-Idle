@@ -4148,6 +4148,29 @@ function hslToRgb(h, s, l){
   const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
   return [f(p, q, h + 1 / 3), f(p, q, h), f(p, q, h - 1 / 3)].map(v => Math.round(v * 255));
 }
+// ===== PLAY AREAS: ONE LIST =====
+// Every play area on the Surface tab (the forest, the lake, the farm, the ranch, the hunting grounds, the Dungeon,
+// the raid, the quarry) adds itself here with the same parts, and the rest of the game goes through this list
+// instead of naming each area:
+//   id        the area's name in the code
+//   station   its entry in CFG.stations (the Surface tab's card that opens it)
+//   show()    open it
+//   step(dt)  every frame, whichever window is open (dt in seconds)
+//   update()  every refresh (10 times a second): time that passed by the clock (crops growing, a cart filling,
+//             traps catching), also after the game was closed
+//   awayWork() true when it has work to catch up on after the game was closed (shows the Welcome back summary)
+//   away(s)   catch up on s seconds the game was closed, quietly (OFFLINE.catchUp: nothing is drawn)
+// All parts but id are optional. A new area: AREAS.add({...}) at the end of its file.
+const AREAS = {
+  list: [],
+  add(area){ this.list.push(area); return area; },
+  get(id){ return this.list.find(a => a.id === id) || null; },
+  byStation(station){ return this.list.find(a => a.station === station) || null; },
+  step(dt){ for(const a of this.list) a.step?.(dt); },
+  update(){ for(const a of this.list) a.update?.(); },
+  awayWork(){ return this.list.some(a => a.awayWork?.()); },
+  away(seconds){ for(const a of this.list) a.away?.(seconds); },
+};
 // M holds the drawing details of the shaft.
 const M = {
   px: 1,               // one art pixel, in screen units
@@ -7462,11 +7485,8 @@ const SCREEN = {
     const st = CFG.stations.find(x => x.id === id);
     if(st && stationForSale(st)) return buyStation(st);      // (not bought yet: the button buys it)
     if(!st || !stationReady(st)) return;
-    if(id === 'woodcutting') return FOREST.show();         // its own window (see FOREST)
-    if(id === 'fishing') return POND.show();
-    if(id === 'farm') return FARM.show();
-    const place = {hunting: HUNT, ranch: RANCH, dungeon: DUNGEON, raid: RAID, quarry: QUARRY}[id];
-    if(place) return place.show();
+    const area = AREAS.byStation(id);                        // a play area: its own window (see AREAS)
+    if(area) return area.show();
     const C = CRAFTERS[id];
     this.present(st.name, C ? C.html() : `<div class="stub">Nothing here yet.</div>`, {current: id, compact: !!C});
     C?.render();
@@ -10494,6 +10514,9 @@ Object.assign(POND, {
     return `<p class="rtitle">Achievements ${L.filter(a => A[a.id]).length}/${L.length}</p><div class="stub">${L.map(a => `${A[a.id] ? '✓' : '·'} <b>${esc(a.name)}</b>: ${esc(a.says)} (${A[a.id] ? 'done' : `${Math.floor(Math.min(this.statOf(a), a.n)).toLocaleString('en')}/${a.n.toLocaleString('en')}`}, ${a.pay} tickets)`).join('<br>')}
       <br><small>Journal: ${this.pagesDone()} page${this.pagesDone() === 1 ? '' : 's'} finished (${this.P().journal.catches} catches and a gold medal), each ${BONUS.text(this.P().journal.pageBonus)} for good.</small></div>`; },
 });
+
+// ===== THE LAKE IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'lake', station: 'fishing', show: () => POND.show(), step: dt => POND.step(dt), away: seconds => POND.offline(seconds)});   // (away: the boats' catches)
 // ===== THE FOREST'S WORLD: DAY AND NIGHT, WEATHER, ANIMALS, LANDMARKS, THE CAMP, FISHING AND RARE FINDS =====
 // (See CFG.forestWorld.) Everything here lives on top of FOREST: it adds things to its picture (see things and
 // over), gives forest Workers a few more things to do (see pick and act), and keeps a little in the save
@@ -11311,6 +11334,40 @@ const FWORLD = {
   },
 };
 
+// ===== THE FOREST IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({
+  id: 'forest', station: 'woodcutting',
+  show: () => FOREST.show(),
+  step: dt => FOREST.step(dt),
+  awayWork: () => woodcuttingUnlocked() && FOREST.ready && owned('woodWorker') > CREW.away('forest'),   // (forest Workers there to chop)
+  // Time away: playing out hours of walking and chopping step by step is slow on a phone, so play out up to
+  // forestSample seconds, count the logs that gave, and add the same rate for the remaining time. The rest is
+  // limited the same way as when you're there: food (forest Workers eat as they chop; with too little for the whole
+  // time, the rest is done tired), axes wearing out, and the yard's caps.
+  away(seconds){
+    if(!this.awayWork()) return;
+    const played = Math.min(seconds, CFG.offline.forestSample), before = {...S.inv}, xpBefore = S.xp.woodcutting || 0, n = owned('woodWorker');
+    STAMINA.drained = 0;
+    for(let k = 0; k < played * 4; k++) FOREST.step(0.25);
+    const scale = seconds / played - 1;
+    // Logs: the same rate for the rest of the time, as far as the yard has room (each kind its cap).
+    let could = 0, took = 0;
+    for(const l of YARD.logs()){ const got = (S.inv[l.id] || 0) - (before[l.id] || 0); if(got > 0){ could += got * scale; took += YARD.add(l.id, Math.floor(got * scale)); } }
+    const busy = could ? took / could : 0;                  // how much of the rest of the time they actually had trees to chop
+    // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
+    // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
+    const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));
+    let left = crew.reduce((t, r) => t + (r.stamina ?? CFG.forestLife.stamina.max), 0) - need;
+    while(left < 0){ const f = STAMINA.foods()[0]; if(!f) break; S.inv[f.id]--; left += STAMINA.gives(f); }
+    for(const r of crew) r.stamina = Math.max(0, Math.min(CFG.forestLife.stamina.max, left / Math.max(1, n)));
+    SKILLS.add('woodcutting', Math.floor(((S.xp.woodcutting || 0) - xpBefore) * scale * busy));   // the xp too
+    const rocks = (S.inv[CFG.forest.rockGives] || 0) - (before[CFG.forest.rockGives] || 0);
+    if(rocks > 0) gain(CFG.forest.rockGives, Math.floor(rocks * scale * busy));
+    // Axes: they wear with the condition that took (shared out).
+    for(let i = 0; i < n; i++) STAMINA.wear(i, Math.min(need / Math.max(1, n), 5000 * CFG.forestLife.stamina.wearEvery));
+  },
+});
+
 // ===== TOOLS: FISHING RODS AND DRILL BITS (and the list of axes) =====
 // Rods are made at Crafting, bits and axes at the Anvil. The Rod button at the pond opens a window to pick which
 // one to use (you need to have one in your inventory): a rod makes each tap fill the catch bar more ("fish").
@@ -12026,6 +12083,9 @@ const showFarm = FARM.show.bind(FARM);
 FARM.show = () => { showFarm(); FARMING.resize(); };
 FARMING.canvas.addEventListener('pointerdown', e => { e.preventDefault(); FARMING.tap(e.clientX, e.clientY); });
 new ResizeObserver(onNextFrame(() => { if(FARM.open()) FARMING.resize(); })).observe($('farm'));
+
+// ===== THE FARM IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'farm', station: 'farm', show: () => FARM.show(), step: dt => FARMING.step(dt)});
 // ===== THE BENCH (CFG.bench) =====
 // Workers who aren't working: the Mining-level cap only counts Workers in the mine and the forest, so instead of
 // firing someone you put them on the bench (their window's Bench button) and bring them back when there's room.
@@ -14362,14 +14422,8 @@ const RANCH = {
 
 // (The Dungeon: see 12m-dungeon.js.)
 
-// Every frame / every refresh: the fights, and time passing at the traps and the Ranch (also while you're not there).
-const PLACES2 = {
-  step(dt){ HUNT.step(dt); DUNGEON.step(dt); RAID.step(dt); QUARRY.step(dt); },
-  update(){
-    HUNT.traps(); RANCH.update(); RAID.update(); QUARRY.cartUpdate();
-    if(RANCH.open()) RANCH.fill();
-  },
-};
+// The Ranch in the list of areas (see AREAS): time passing in the pens, also while you're not there.
+AREAS.add({id: 'ranch', station: 'ranch', show: () => RANCH.show(), update(){ RANCH.update(); if(RANCH.open()) RANCH.fill(); }});
 $('ranchBack').addEventListener('click', () => RANCH.hide());
 // ===== COMBAT (see CFG.combat) =====
 // What makes fights more than a stat check:
@@ -16648,6 +16702,9 @@ const DUNGEON = {
     DGMAP.draw(); SLOTPOP.place();   // (sized again, now that the map is in it)
   },
 };
+
+// ===== THE DUNGEON IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'dungeon', station: 'dungeon', show: () => DUNGEON.show(), step: dt => DUNGEON.step(dt)});
 // ----- THE DUNGEON MAP (the Map button in a run opens it) -----
 // A row for each set of 5 floors (ending in a boss) so far: floors behind you show what room they were, the one
 // you're on has your party marker, the ones ahead a "?", and the boss floor (bigger, red frame) its crown. "2 to
@@ -17361,6 +17418,9 @@ const HUNT = {
     if(this.sneak){ g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, W, 3); g.fillRect(0, H - 3, W, 3); g.fillRect(0, 0, 3, H); g.fillRect(W - 3, 0, 3, H); }
   },
 };
+
+// ===== THE HUNTING GROUNDS IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'hunting', station: 'hunting', show: () => HUNT.show(), step: dt => HUNT.step(dt), update: () => HUNT.traps()});   // (update: the traps catch by the clock)
 // ===== RAIDS (CFG.raid): EVERY WORKER AGAINST ONE MASSIVE BOSS =====
 // The raid horn fills slowly from everything you do (mining, chopping, dungeon floors, hunts, bosses...). Once
 // it's full, summon a raid boss from the RAID window: it has a huge amount of health and stays a day. Every crew
@@ -17927,6 +17987,9 @@ DGHALL.raidBannerPics = function(){
     return this.banner(c, 'R' + String(k.tier).slice(0, 2));
   });
 };
+
+// ===== THE RAID IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'raid', station: 'raid', show: () => RAID.show(), step: dt => RAID.step(dt), update: () => RAID.update()});   // (update: the crews' damage while away)
 // ===== THE LOW-POLY BLOB (a 3D take on the blue Worker sprite) =====
 // A small low-poly model of the round blue Worker (the pointed ear on the left, the curled antenna on top, two eyes
 // and a mouth), drawn by a tiny renderer of its own: flat-shaded faces in the sprite's blues, a dark outline round
@@ -18599,6 +18662,9 @@ const QUARRY = {
     for(const q of this.pops){ const at = this.proj(q.x, q.y, q.h + q.t * 14), pic = at && DGROOM.popPic(q.text, q.color); if(!pic) continue; g.globalAlpha = q.t > 0.5 ? 1 - (q.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
   },
 };
+
+// ===== THE QUARRY IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'quarry', station: 'quarry', show: () => QUARRY.show(), step: dt => QUARRY.step(dt), update: () => QUARRY.cartUpdate()});   // (update: the crew's cart fills by the clock)
 const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
                         title: 'Smelting', verb: 'Smelt', activeWord: 'smelting', skill: 'smelting'}),
@@ -18892,8 +18958,7 @@ const OFFLINE = {
     const invBefore = start?.inv || {...S.inv};
     const levelsBefore = start?.levels || Object.fromEntries(Object.keys(CFG.skills).map(id => [id, SKILLS.level(id)]));
     const crafted = Object.keys(S.inv).some(id => (S.inv[id] || 0) > (invBefore[id] || 0));   // something finished in a station
-    const forestWork = woodcuttingUnlocked() && FOREST.ready && owned('woodWorker') > CREW.away('forest');   // (forest Workers there to chop)
-    if(!perSecond.worker && !perSecond.drill && !perSecond.auto && !forestWork && !crafted) return;   // nothing happened by itself
+    if(!perSecond.worker && !perSecond.drill && !perSecond.auto && !AREAS.awayWork() && !crafted) return;   // nothing happened by itself
 
     const depthBefore = S.depth, goldBefore = S.gold, due = {worker: 0, drill: 0, auto: 0};
     this.quiet = true;
@@ -18922,32 +18987,7 @@ const OFFLINE = {
           hit(S.col, power);
         }
       }
-      POND.offline(seconds);                                 // (pond boats: their catches)
-      // The forest: playing out hours of walking and chopping step by step is slow on a phone, so play out
-      // up to forestSample seconds, count the logs that gave, and add the same rate for the remaining time.
-      // The rest is limited the same way as when you're there: food (forest Workers eat as they chop; with
-      // too little for the whole time, the rest is done tired), axes wearing out, and the yard's caps.
-      if(forestWork){
-        const played = Math.min(seconds, O.forestSample), before = {...S.inv}, xpBefore = S.xp.woodcutting || 0, n = owned('woodWorker');
-        STAMINA.drained = 0;
-        for(let k = 0; k < played * 4; k++) FOREST.step(0.25);
-        const scale = seconds / played - 1;
-        // Logs: the same rate for the rest of the time, as far as the yard has room (each kind its cap).
-        let could = 0, took = 0;
-        for(const l of YARD.logs()){ const got = (S.inv[l.id] || 0) - (before[l.id] || 0); if(got > 0){ could += got * scale; took += YARD.add(l.id, Math.floor(got * scale)); } }
-        const busy = could ? took / could : 0;                // how much of the rest of the time they actually had trees to chop
-        // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
-        // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
-        const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));
-        let left = crew.reduce((t, r) => t + (r.stamina ?? CFG.forestLife.stamina.max), 0) - need;
-        while(left < 0){ const f = STAMINA.foods()[0]; if(!f) break; S.inv[f.id]--; left += STAMINA.gives(f); }
-        for(const r of crew) r.stamina = Math.max(0, Math.min(CFG.forestLife.stamina.max, left / Math.max(1, n)));
-        SKILLS.add('woodcutting', Math.floor(((S.xp.woodcutting || 0) - xpBefore) * scale * busy));   // the xp too
-        const rocks = (S.inv[CFG.forest.rockGives] || 0) - (before[CFG.forest.rockGives] || 0);
-        if(rocks > 0) gain(CFG.forest.rockGives, Math.floor(rocks * scale * busy));
-        // Axes: they wear with the condition that took (shared out).
-        for(let i = 0; i < n; i++) STAMINA.wear(i, Math.min(need / Math.max(1, n), 5000 * CFG.forestLife.stamina.wearEvery));
-      }
+      AREAS.away(seconds);                                   // (each area catches up: the lake's boats, the forest's crew, …)
     } finally { this.quiet = false; }
 
     // Redraw everything once, save, and show what happened.
@@ -18982,7 +19022,7 @@ const OFFLINE = {
 function render(){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
   EXPED.render();
-  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); PLACES2.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
+  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
   if($('gold').dataset.shown !== fmt(Math.max(0, S.gold - COINS.pending))) drawCounters();
   renderMiners();
   renderShop();
@@ -19472,10 +19512,9 @@ function loop(now){
   if(!BOSS.lost && !frozen){ WORKERS.step(dt); DRILLS.step(dt); }   // (after losing a boss fight they've fallen away: on hold)
   stepBars(dt);
   MOVE.step(dt);
-  FOREST.step(dt);
-  POND.step(dt);
-  FARMING.step(dt); BENCH.step(dt); AWAY.tick(dt);
-  COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); PLACES2.step(dt); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
+  AREAS.step(dt);                                            // (every play area: see AREAS)
+  BENCH.step(dt); AWAY.tick(dt);
+  COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
   renderTimer += dt; saveTimer += dt;
   if(renderTimer > 0.1){ renderTimer = 0; render(); }        // refresh the menu 10 times a second
   if(saveTimer > 10){ saveTimer = 0; save(); }               // save every 10 seconds

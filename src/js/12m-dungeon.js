@@ -1,5 +1,6 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, ROSTER, S, esc, fmt, gain, money, randomInt, save, seededRng, tally} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
 import {M, buzz, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
@@ -686,3 +687,6 @@ export const DUNGEON = {
     DGMAP.draw(); SLOTPOP.place();   // (sized again, now that the map is in it)
   },
 };
+
+// ===== THE DUNGEON IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'dungeon', station: 'dungeon', show: () => DUNGEON.show(), step: dt => DUNGEON.step(dt)});

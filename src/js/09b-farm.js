@@ -1,5 +1,6 @@
 import {CFG} from './00-settings.js';
 import {$, S, esc, fmt, gain, onNextFrame, randomInt, save} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
 import {M, buzz} from './02-mine.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {FOREST, groundTile} from './08-forest.js';
@@ -238,3 +239,6 @@ const showFarm = FARM.show.bind(FARM);
 FARM.show = () => { showFarm(); FARMING.resize(); };
 FARMING.canvas.addEventListener('pointerdown', e => { e.preventDefault(); FARMING.tap(e.clientX, e.clientY); });
 new ResizeObserver(onNextFrame(() => { if(FARM.open()) FARMING.resize(); })).observe($('farm'));
+
+// ===== THE FARM IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'farm', station: 'farm', show: () => FARM.show(), step: dt => FARMING.step(dt)});

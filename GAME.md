@@ -23,6 +23,10 @@ APK builder exists in `android/`.
 - **Code style:**
   - Plain JavaScript with no framework and no imports.
   - Big singleton objects (`FOREST`, `DUNGEON`, `HUNT`, `RAID`, …) each own one feature.
+  - **Play areas** (`AREAS`, `01c-areas.js`): every Surface area adds itself to one list with the same parts
+    (`station`, `show`, `step(dt)`, `update()`, `awayWork()`, `away(seconds)`). The game loop, the refresh, opening
+    an area from its card and the away catch-up all go through the list. A new area: `AREAS.add({...})` at the end of
+    its file.
   - Comments are in plain language.
 - **Settings:** all tunable numbers and lists sit in `CFG`, in `00-settings.js`. The game state is `S`, saved to
   `localStorage` (key `knoflook-idle-v1`). Old saves must keep loading: new fields are added with `||=` / `??=`

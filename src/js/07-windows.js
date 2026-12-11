@@ -1,19 +1,18 @@
 import {CFG} from './00-settings.js';
 import {$, MOTION, gain, save} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
 import {M} from './02-mine.js';
 import {CAM} from './04-movement.js';
 import {DRILLPOP} from './05-mine-helpers.js';
 import {INVUI, buyStation, renderInventory, screenBody, shopHome, stationForSale, stationReady} from './06-upgrades-inventory-shop.js';
 import {FOREST} from './08-forest.js';
-import {POND} from './08c-pond.js';
 import {fwArt} from './08d-forest-world.js';
-import {FARM, upgradeList} from './09-pond-tools-equipment.js';
+import {upgradeList} from './09-pond-tools-equipment.js';
 import {make, welcomeEnd, welcomeSkip} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST} from './12-chests.js';
 import {GACHA} from './12-gacha.js';
 import {EXPED} from './12-workers-expeditions.js';
-import {RANCH} from './12e-finds-places.js';
 import {DUNGEON} from './12m-dungeon.js';
 import {HUNT} from './12p-hunt.js';
 import {RAID} from './12q-raid.js';
@@ -149,11 +148,8 @@ export const SCREEN = {
     const st = CFG.stations.find(x => x.id === id);
     if(st && stationForSale(st)) return buyStation(st);      // (not bought yet: the button buys it)
     if(!st || !stationReady(st)) return;
-    if(id === 'woodcutting') return FOREST.show();         // its own window (see FOREST)
-    if(id === 'fishing') return POND.show();
-    if(id === 'farm') return FARM.show();
-    const place = {hunting: HUNT, ranch: RANCH, dungeon: DUNGEON, raid: RAID, quarry: QUARRY}[id];
-    if(place) return place.show();
+    const area = AREAS.byStation(id);                        // a play area: its own window (see AREAS)
+    if(area) return area.show();
     const C = CRAFTERS[id];
     this.present(st.name, C ? C.html() : `<div class="stub">Nothing here yet.</div>`, {current: id, compact: !!C});
     C?.render();

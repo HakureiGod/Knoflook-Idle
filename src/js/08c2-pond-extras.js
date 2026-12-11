@@ -1,5 +1,6 @@
 import {CFG} from './00-settings.js';
 import {S, dayNumber, esc, fmt, gain, randomInt, save, seededRng} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
 import {buzz} from './02-mine.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {POND} from './08c-pond.js';
@@ -155,3 +156,6 @@ Object.assign(POND, {
     return `<p class="rtitle">Achievements ${L.filter(a => A[a.id]).length}/${L.length}</p><div class="stub">${L.map(a => `${A[a.id] ? '✓' : '·'} <b>${esc(a.name)}</b>: ${esc(a.says)} (${A[a.id] ? 'done' : `${Math.floor(Math.min(this.statOf(a), a.n)).toLocaleString('en')}/${a.n.toLocaleString('en')}`}, ${a.pay} tickets)`).join('<br>')}
       <br><small>Journal: ${this.pagesDone()} page${this.pagesDone() === 1 ? '' : 's'} finished (${this.P().journal.catches} catches and a gold medal), each ${BONUS.text(this.P().journal.pageBonus)} for good.</small></div>`; },
 });
+
+// ===== THE LAKE IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'lake', station: 'fishing', show: () => POND.show(), step: dt => POND.step(dt), away: seconds => POND.offline(seconds)});   // (away: the boats' catches)

@@ -1,5 +1,6 @@
 import {CFG, spriteCut, spriteReady} from './00-settings.js';
 import {$, ROSTER, S, TALLY_HOOKS, esc, fmt, gain, randomInt, save, tally} from './01-basics.js';
+import {AREAS} from './01c-areas.js';
 import {M, buzz, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
@@ -587,3 +588,6 @@ DGHALL.raidBannerPics = function(){
     return this.banner(c, 'R' + String(k.tier).slice(0, 2));
   });
 };
+
+// ===== THE RAID IN THE LIST OF AREAS (see AREAS) =====
+AREAS.add({id: 'raid', station: 'raid', show: () => RAID.show(), step: dt => RAID.step(dt), update: () => RAID.update()});   // (update: the crews' damage while away)

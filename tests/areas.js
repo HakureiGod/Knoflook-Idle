@@ -26,6 +26,8 @@ const AREAS = [
   {id: 'raid',     open: "SCREEN.open('raid'); S.inv.cookedFish = 20; RAID.summon()"},
   {id: 'quarry',   open: "SCREEN.open('quarry')"},
   {id: 'base',     open: "BASE.show ? BASE.show() : 0"},
+  // Time away with every area working: forest Workers, boats, a raid boss (each area's away catch-up).
+  {id: 'away', open: "S.miners.woodWorker = 2; ROSTER.touch(); FOREST.show(); OFFLINE.remember(); OFFLINE.catchUp(3 * 3600)"},
   ...['furnace', 'anvil', 'cooking', 'crafting', 'sawmill', 'herbalist'].map(id => ({id, open: `SCREEN.open('${id}')`})),
 ];
 
