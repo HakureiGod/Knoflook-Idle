@@ -61,7 +61,7 @@ APK builder exists in `android/`.
     Old saves get one on load (`WTRAITS.migrate`). The full plan, with later steps, is `docs/worker-traits.md`.
   - The Crew window manages them.
   - Expeditions, orders and boosts give extra goals.
-- **Skills (levels):** Mining, Woodcutting, Fishing, Smelting, Cooking, Smithing, Crafting, Farming, Herblore,
+- **Skills (levels):** Mining, Woodcutting, Fishing, Smelting, Cooking, Smithing, Crafting, Farming, Herblore, Quarrying,
   Miner combat and Worker combat.
 - **Tabs in the bottom menu:**
   - General
@@ -70,7 +70,7 @@ APK builder exists in `android/`.
   - Upgrades
   - Workshop: Furnace, Anvil, Cooking, Crafting, Sawmill, Herbalist. These turn ores into bars, then into weapons and
     armour, food, planks and potions.
-  - Surface: the play areas below, each bought once.
+  - Surface: the play areas below, each bought once (all 8 slots are used).
 - **Side menu:**
   - Inbox (rewards).
   - Bounty board: daily tasks with rewards.
@@ -324,6 +324,24 @@ Resets the run for ascension points, which are spent in a perk tree.
   - Split by each crew's damage share: ore, logs, hides, boss gear, gold and tokens.
   - First wins per tier give ascension points and a banner.
 - **Raid shop** (one of each): Iron-jaw traps, Raid whetstone, Horn polish, War drums, Raid crown.
+
+**Mountain quarry (Quarrying), `12s-quarry.js`** (numbers in `CFG.quarry`)
+- **The view:** a 3D ledge like the Hunting grounds, with two ridges of peaks on the skyline. The miner is the
+  low-poly blob. Tap a rock to walk over and break it (strikes by itself once close; taps add strikes). A strike is
+  (1 + Quarrying level × `perLevel`) × the best **quarry pick** you have (Anvil: copper to mithril, `shape: 'pick'`,
+  `qLevel`, `cut`; made from bars plus quarry stone).
+- **Rocks** (`rocks`): boulders, granite, slate, marble, basalt, and veins that also give a mineral (quartz, amber,
+  jade, moonstone, starstone: new `CFG.stone` items with `mineral: true`, drawn as crystals).
+- **Ledges** (`ledges`): Foothills, Granite ridge, Marble cliffs, Slate peaks, Snowline, Summit. Each has its own
+  rocks, ground colour and a boss. Breaking rocks fills the boss bar (`barPer`); a full bar shows BOSS. Beating the
+  boss opens the next ledge (which also needs its Quarrying level) and pays `reward` (a fifth on rematches). Losing
+  (health runs out): the boss leaves, the bar stays full. Bosses are stone golems recoloured per ledge.
+- **Quarry crew** (`crew`): up to 4 mine or forest Workers sent here (busy everywhere else: `CREW.busy`, "At the
+  quarry"). Each cuts a stone into the cart every `every` seconds (faster with power), also while away; tap the cart
+  to empty it. They also hit the boss.
+- **Uses:** stone sells, makes quarry picks, and builds the **Stone keep** (the last Base part).
+- **Saved:** `S.quarry` = {ledge, beaten, bar, crew, cart, cartClock, cartPart}. Ascension keeps `ledge` and `beaten`.
+- Rocks, cart, golems, pick and the Surface card are placeholder art in `QUARRY_PICS`.
 
 ## Where to look
 

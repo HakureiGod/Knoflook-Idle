@@ -96,7 +96,9 @@ for(const gem of CFG.gems){
 // Rock: a small grey stone (the colours of the forest rocks).
 for(const stone of CFG.stone){
   const [dark, main, light] = stone.colors;
-  stone.icon = pixelIcon(['...OOOO....', '..OLLMMO...', '.OLMMMMDO..', 'OLMMMMMDDO.', 'OMMMMMDDDO.', 'ODMMDDDDDO.', '.ODDDDDDO..', '..OOOOOO...'],
+  stone.icon = stone.mineral   // (a mineral from the quarry: a little cluster of crystals)
+    ? pixelIcon(['....O......', '...OLO..O..', '...OLMO.OLO', '.O.OLMOOLMO', 'OLOOLMDOMDO', 'OLMOMMDOMDO', 'OMDOMDDOODO', '.OOODDOOOO.', '..OOOOOO...'], {O: '#000', L: light, M: main, D: dark})
+    : pixelIcon(['...OOOO....', '..OLLMMO...', '.OLMMMMDO..', 'OLMMMMMDDO.', 'OMMMMMDDDO.', 'ODMMDDDDDO.', '.ODDDDDDO..', '..OOOOOO...'],
                          {O: '#000', L: light, M: main, D: dark});
 }
 // Fish: a little fish facing left.
@@ -198,6 +200,8 @@ const SMITH_SHAPES = {
   // A lure (a hook under a shiny body) and chum (a bucket of fish bits): drawn placeholders.
   lure:       ['....OOO....', '...OLFFO...', '..OLFFFDO..', '..OFFFFDO..', '...OFFDO...', '....OOO....', '.....O.....', '...O.O.....', '...OOO.....'],
   chum:       ['...........', '.OOOOOOOOO.', 'OHRHHRHHRHO', 'OOOOOOOOOOO', '.OFFFFFFFO.', '.OFLFFFFDO.', '.OFFFFFFDO.', '..OFFFFDO..', '..OOOOOOO..'],
+  // A quarry pick: a heavy two-sided head on a long handle.
+  pick:       ['..OOOOOOO..', '.OLLLFFFDO.', 'OLFOOHOOFDO', 'OFO.OHO.ODO', 'OO..OHO..OO', '....OHO....', '....OHO....', '....OHO....', '....OHO....', '....OOO....'],
   rod:        ['.........OO', '........OHO', '.......OHO.', '......OHOL.', '.....OHO.L.', '....OHO..L.', '...OHO...L.', '..OFO....L.', '.OFDO...OFO', 'OFDO....ODO', 'OOO......O.'],
 };
 // Drawn sprites (yours) for some shapes, one letter per pixel. The metal parts are recoloured with the bar's

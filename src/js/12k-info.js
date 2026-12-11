@@ -20,6 +20,8 @@ const INFO = {
     if(kind === 'charm'){ const c = DUNGEON.charm(id); return c ? [c.name, `${c.desc} (Dungeon only)`] : null; }
     if(kind === 'fsky') return FWORLD.skyInfo();
     if(kind === 'htrap') return ['Traps', `They catch something every ${Math.round(CFG.hunt.trap.trapEvery / 60)} minutes, also while you're away. Tap a trap in the field to walk over and empty them.`];
+    if(kind === 'qcrew') return ['Quarry crew', `Workers you send here cut a stone every ${Math.round(CFG.quarry.crew.every / 60)} minutes (faster with more power) into the cart, also while you're away, and help against the boss. Tap the cart to empty it.`];
+    if(kind === 'qpick'){ const p = QUARRY.pick(); return ['Quarry pick', p ? `${p.name}: hits rocks ${p.cut}× as hard. The best pick you have is used by itself.` : 'No quarry pick yet: make one at the Anvil. Better picks break rocks faster.']; }
     if(kind === 'hsneak') return ['Sneak', 'Walk slower, but creatures notice you from half as far. Standing still helps too.'];
     if(kind === 'fboss') return FWORLD.bossInfo();
     if(kind === 'fcamp'){ const L = CFG.forestWorld.camp.levels, lv = FWORLD.level(); return ['Camp', lv ? `${L.slice(0, lv).map(l => l.name).join(', ')} built. Tap to build more.` : 'Tap to build a camp for your forest Workers.']; }

@@ -153,9 +153,9 @@ const RANCH = {
 
 // Every frame / every refresh: the fights, and time passing at the traps and the Ranch (also while you're not there).
 const PLACES2 = {
-  step(dt){ HUNT.step(dt); DUNGEON.step(dt); RAID.step(dt); },
+  step(dt){ HUNT.step(dt); DUNGEON.step(dt); RAID.step(dt); QUARRY.step(dt); },
   update(){
-    HUNT.traps(); RANCH.update(); RAID.update();
+    HUNT.traps(); RANCH.update(); RAID.update(); QUARRY.cartUpdate();
     if(RANCH.open()) RANCH.fill();
   },
 };

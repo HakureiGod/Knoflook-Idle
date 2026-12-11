@@ -26,7 +26,7 @@ const CREW = {
   busy(area){
     if(!this.memo.has(area)){
       const here = id => { const w = ROSTER.byId(id); return w && w.job === area ? this.index(w) : -1; };
-      const ids = [...Object.values(this.ops()), ...(S.base?.builders || []), ...EXPED.jobs(area).flatMap(j => j ? j.workers : []), ...DUNGEON.ids()];   // (and a Dungeon run's party)
+      const ids = [...Object.values(this.ops()), ...(S.base?.builders || []), ...EXPED.jobs(area).flatMap(j => j ? j.workers : []), ...DUNGEON.ids(), ...QUARRY.ids()];   // (and a Dungeon run's party, and the quarry crew)
       const set = new Set(ids.map(here).filter(i => i >= 0));
       if(area === 'mine') for(const i of DRILLS.riding()) set.add(i);
       for(const i of HEALTH.injuredList(area)) set.add(i);
@@ -47,6 +47,7 @@ const CREW = {
     if(area === 'mine' && DRILLS.riding(true).includes(i)) return DRILLS.battle() ? 'Off their drill, fighting' : DRILLS.riding().includes(i) ? 'Riding a drill' : 'Walking to their drill';
     if((S.base?.builders || []).includes(w.id)) return 'Building the Base';
     if(DUNGEON.ids().includes(w.id)) return 'In the Dungeon';
+    if(QUARRY.ids().includes(w.id)) return 'At the quarry';
     const st = this.stationOf(area, i);
     return st ? 'Running the ' + (CFG.stations.find(s => s.id === st)?.name || st) : '';
   },
@@ -59,6 +60,7 @@ const CREW = {
     if(S.base?.builders) S.base.builders = S.base.builders.filter(id => id !== w.id);
     for(const a of Object.keys(S.expeds || {})) for(const j of EXPED.jobs(a)) if(j) j.workers = j.workers.filter(id => id !== w.id);
     if(S.riders) S.riders = S.riders.map(id => id === w.id ? null : id);
+    QUARRY.forget(w.id);
     const all = ROSTER.all(); all.splice(all.indexOf(w), 1);
     ROSTER.touch();
     if(EQUIP.wi >= this.count('mine')) EQUIP.wi = Math.max(0, this.count('mine') - 1);

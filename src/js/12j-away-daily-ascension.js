@@ -271,7 +271,9 @@ const ASC = {
                       dungeon: S.dungeon?.runBest || 0, forest: FWORLD.bossesThisRun(), twist: this.twist()?.name || null}, ...(A.history || [])].slice(0, this.C().memorial);
     // (Raids: the horn, tier, tokens, shop and trophies stay; a raid going on doesn't.)
     const raid = S.raid ? {...S.raid, boss: null} : undefined;
-    const keep = {found: S.found, shop, dungeon, forestWorld, raid, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
+    // (The quarry remembers its beaten bosses; the crew and cart don't come along.)
+    const quarry = S.quarry ? {ledge: S.quarry.ledge, beaten: [...(S.quarry.beaten || [])]} : undefined;
+    const keep = {found: S.found, shop, dungeon, forestWorld, raid, quarry, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
                   inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
                   started: S.started, ascendedAt: Date.now()};
     S = Object.assign(freshState(), keep);
