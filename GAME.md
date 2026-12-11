@@ -1,7 +1,7 @@
 # Knoflook Idle: game description (for AI assistants)
 
 Version 0.5. A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
-(`knoflook-idle.html`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
+(`index.html` in the project folder, built from `src/`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
 APK builder exists in `android/`.
 
 ## How the project is built
@@ -10,7 +10,7 @@ APK builder exists in `android/`.
   - `index.html` (head), `style.css`, `body.html` (markup)
   - `data.html`: every picture as a base64 data URL in `window.SPRITES`
   - `js/*.js`: the game code
-- **`build.py`** joins them into `knoflook-idle.html`. The JS files are concatenated in file-name order into one
+- **`build.py`** joins them into `index.html` (in the project folder, next to `build.py`). The JS files are concatenated in file-name order into one
   `<script type="module">`.
 - **Modules:** each JS file imports what it uses from other files (`import {CFG} from './00-settings.js';` at the
   top) and exports what they use (`export const FOREST = …`). `build.py` drops the import lines and the `export`
@@ -197,7 +197,7 @@ Resets the run for ascension points, which are spent in a perk tree.
   on that side, in takes them away (the markers and heights move with the tiles). 8×6 to 120×90.
 - **Apply to the game** (map maker, Files): **into the project** (Chrome or Edge on a computer: you choose your
   Knoflook Idle folder once, it's remembered) writes `src/fishmap.json` and swaps the map straight into the built
-  files, between markers the build puts there (`/*@fishmap*/…/*@end*/` in `knoflook-idle.html`, `idle.html`,
+  files, between markers the build puts there (`/*@fishmap*/…/*@end*/` in `index.html`, `idle.html`,
   `app/index.html`; `/*@GAME_MAP*/…/*@end*/` in both `mapmaker.html`), so no build is needed (an older build without
   the markers: build once). Or **in this browser** (any device): `localStorage` `knoflook-fishmap-mine`, used by the game
   in that browser until "Use the game's own map" (the map maker shows a green bar; the lake's hint says so).
