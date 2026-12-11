@@ -1,0 +1,9 @@
+# Your APK signing key: never commit it
+android/key.pem
+*.pem
+*.keystore
+*.apk
+# A second copy written by build.py
+idle.html
+__pycache__/
+.DS_Store

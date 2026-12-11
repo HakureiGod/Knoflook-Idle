@@ -1,0 +1,299 @@
+# Knoflook Idle: game description (for AI assistants)
+
+Version 0.5. A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
+(`knoflook-idle.html`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
+APK builder exists in `android/`.
+
+## How the project is built
+
+- **Sources** live in `src/`:
+  - `index.html` (head), `style.css`, `body.html` (markup)
+  - `data.html`: every picture as a base64 data URL in `window.SPRITES`
+  - `js/*.js`: the game code
+- **`build.py`** joins them into `knoflook-idle.html`. The JS files are concatenated in file-name order into one
+  `<script type="module">`, so every top-level name is shared across files.
+- **Code style:**
+  - Plain JavaScript with no framework and no imports.
+  - Big singleton objects (`FOREST`, `DUNGEON`, `HUNT`, `RAID`, …) each own one feature.
+  - Comments are in plain language.
+- **Settings:** all tunable numbers and lists sit in `CFG`, in `00-settings.js`. The game state is `S`, saved to
+  `localStorage` (key `knoflook-idle-v1`). Old saves must keep loading: new fields are added with `||=` / `??=`
+  defaults.
+- **Input:** one click dispatcher (`14-ui-loop.js`) maps `data-*` attributes on buttons to actions.
+- **Hold for details:** holding a button with `data-info="kind:id"` shows details (`12k-info.js`).
+- **Pixel art rules:**
+  - Every art pixel is the same size: `--sp` / `M.px`.
+  - Workers always keep their own pixel size, even in 3D views. Items, ground and other flat pictures may scale
+    with perspective.
+  - An item that uses one of the developer's sprites: `Object.assign(item, {icon: SPRITES.name, ...spriteSize('name')})`
+    (`spriteSize` reads the PNG's size, so the picture keeps the shared pixel size).
+- **Rules from the developer:**
+  - Use the developer's sprites instead of text where possible. Unfinished art is placeholder pixel art drawn in
+    code (`fwArt`, `pixelIcon`).
+  - No visible scroll bars.
+  - Don't change `CFG.version` unless asked.
+  - Never commit `android/key.pem`.
+
+## Core loop: the mine
+
+- **Mining:**
+  - The miner digs down a vertical shaft of blocks. Tap to hit blocks, or buy Auto mine.
+  - Blocks drop ores (copper, tin, iron, silver, gold, gems…) by depth and Mining level.
+  - Depth is the main progress number.
+- **Layers** change every so many metres: The Mine, The Caverns, Crystal Caves, The Deep Dark, Magma Depths, The Abyss
+  and The Core. Each has its own colours, ores and random layer rules (e.g. "Slimes everywhere").
+- **Bosses** appear every 100 m. The miner and Workers fight them using equipment (attack, defence, HP, crit), food
+  for healing and a block (shield) button.
+- **Things you run into while digging:**
+  - Slimes and encounters (enemy fights).
+  - Finds and relics.
+  - Geodes, chests (with sparkles flying to the miner) and a gacha.
+  - Bombs and drills. Bombs are also an item (`bomb`, in `CFG.specials`; where it drops: `CFG.bombItem`): found in
+    chests, slimes, Dungeon floors, bird's nests, traps and order rewards, and used from the Inventory in the mine
+    (`BOMBS.useItem`) or stocked in the raid's supply chest.
+- **Workers:**
+  - Hired in Upgrades, they wander the shaft and mine. Each has a name, colour look, stats, equipment and a job
+    (`ROSTER`).
+  - Jobs: `mine`, `forest`, `bench`.
+  - The Crew window manages them.
+  - Expeditions, orders and boosts give extra goals.
+- **Skills (levels):** Mining, Woodcutting, Fishing, Smelting, Cooking, Smithing, Crafting, Farming, Herblore,
+  Miner combat and Worker combat.
+- **Tabs in the bottom menu:**
+  - General
+  - Inventory (sell ores)
+  - Shop: one-time purchases, which unlock the Workshop, Surface, Base and so on.
+  - Upgrades
+  - Workshop: Furnace, Anvil, Cooking, Crafting, Sawmill, Herbalist. These turn ores into bars, then into weapons and
+    armour, food, planks and potions.
+  - Surface: the play areas below, each bought once.
+- **Side menu:**
+  - Inbox (rewards).
+  - Bounty board: daily tasks with rewards.
+  - Lasting bonuses and Settings.
+- **Away and daily:**
+  - Offline progress when you come back.
+  - A daily reward.
+  - Treasure maps.
+  - Goals and a collection book.
+
+## Ascension (prestige)
+
+Resets the run for ascension points, which are spent in a perk tree.
+
+- **What stays:**
+  - The Workshop, Surface and places bought there.
+  - Dungeon progress.
+  - The forest camp, animal friends and tools.
+  - Raid progress.
+- **Extras:**
+  - Unlocks that only ascension gives.
+  - Twists from ascension 3 on.
+  - A memorial of past runs.
+  - Points come from everything you did in the run.
+
+## Play areas (Surface tab)
+
+**Forest (Woodcutting), `08*-forest*.js`**
+- **The view:** a 3D raycast forest: a ground plane with flat upright pictures, the camera behind the selected Worker.
+  - Drag to look around. The view returns to the worker after 3 seconds.
+  - Full-screen button.
+- **Chopping:** forest Workers walk between trees and chop them for logs (each log capped at 1000, raised by the "Log
+  piles" upgrade). Axes wear out.
+- **Regions:** each locked behind the previous region's boss. A boss bar fills slowly, then a BOSS button summons the
+  boss; if you lose, the button stays until it's beaten.
+- **The forest's world:**
+  - Day and night, weather and seasons.
+  - Animals (incl. a golden deer) and animal friends.
+  - Landmarks: a ruin, an animated shrine, standing stones.
+  - A worker camp with levels.
+  - Fishing spots, rare finds, big trees and night wisps.
+  - Visitors (a forest merchant, travellers with quests).
+  - Forest tools (shovel, net).
+- **Ponds** are sunk into the ground: the water-coloured pixels lie 8 px down with dirt walls (the `pitWall` sprite),
+  while the shore stays at ground level.
+- **Links to other areas:** logs build the Dungeon barricade, the Dungeon's best floor speeds chopping, and the camp
+  cooks a hot meal after Dungeon bosses.
+
+**Fishing lake, `08c-pond.js`**
+- **The map** (`CFG.fishing.map`, the developer's drawing, one character per cell): water, grass, a wooden bridge and
+  the fishing shop, with thick forest all round and bushes and grass on the land. The lake is sunk into the ground
+  with the `pitWall` sides; the bridge is planks at ground level.
+- **On foot first:** you arrive by the shop and walk the shore, casting from the edge (`shoreReach`, `shorePerRod`).
+  You're the low-poly blob (`BLOB3D`, drawn in one flat blue with outlines: `flat: true`), always seen from behind
+  (third person) when you arrive; the camera button switches to first person for that visit. If you push into the
+  water at an angle you slide along the edge (a few nearby directions are tried), and you're put back on land if stuck.
+- **Your boat:** bought at the fishing shop for fish tickets (`shop.boat`). It waits moored by the bridge: walk onto the bridge and
+  tap Board; row back to the bridge and tap Get off. Fish marked `boat` (Bream, Glowfin, Eel, Carp, Burbot) swim too
+  far out to reach from the shore. In winter the lake freezes and you walk out on the ice instead.
+- **The fishing shop:** tap it (you walk there): your boat, rods, bait, chum and lures (`CFG.fishing.shop`).
+  Everything costs **fish tickets** (item `fishTicket`), never gold: the boat is `shop.boat` tickets, other things
+  are their gold value (rods and lures 1×, bait and chum packs the value of the pack) ÷ `shop.ticketGold`, at least 1.
+- **Fish tickets** (`CFG.fishTicketItem`): found in chests, slimes, Dungeon floors, nests, hunting traps and orders,
+  like bombs. The placeholder picture is drawn in `10-items-pictures.js`.
+- **Map maker** (`src/mapmaker.html`; the build writes `mapmaker.html` next to the game and `app/mapmaker.html`, with
+  the game's current map in it). Paint grass, water, bridge and shop on a grid (drag; Fill; Undo; width and height),
+  place You start, Boat (the mooring) and Shop door, and it checks the map works. **Test in the game** saves the map
+  in that browser tab (`sessionStorage` `knoflook-fishmap`, until the tab is closed; an old one kept in `localStorage` is cleared) and opens the game: the lake then uses it (the hint says
+  "Testing your map…") until **Stop testing**. It only works where the map maker and the game share a website, like
+  GitHub Pages (`…/mapmaker.html`). **Copy for the settings** gives the `map: {…}` block to put in `00-settings.js`.
+  The game reads a test map through `POND.mapCfg()`; an invalid one is ignored.
+- **Forest tiles and things.** Ground letters in `rows`: `.` thick grass, `,` short grass (joins up with its neighbours
+  like the forest's paths: `groundTile` with the corners sheet), `~` water, `1`-`6` the forest's decoration tiles
+  (blue flowers, grass tuft, pebble, red flowers, vine, small pebble), `B` bridge, `S` shop. Optional `things` (map
+  files only; one string a row, one letter a square, `.` for none): `o w m y e` oak, willow, maple, yew, elder (coloured
+  like the forest's tree kinds), `t` stump, `r c` rock, cracked rock, `u g p a b` bush, grass, small rock, grass bits.
+  Trees and the two rocks block walking (`map().block`); things stand as pictures (`thingPic`). The lake draws short
+  grass and decorations from `POND.floorTex()` (made once per map and season). The map maker shows the real pictures
+  (put in by `build.py` from `data.html`: `ART`, and `TREE_KINDS` from `CFG.trees`), with a Density slider to scatter
+  things (a forest), an Eraser, and the things as upright pictures in 3D. Painting water or the shop clears things.
+  A marker on a square you can't stand on (a door on a shop square) is moved to the nearest open square (`spot`).
+  Fish: `CFG.fishing.min`/`max` are for a lake of `lakeSize` water squares; bigger lakes get more, up to 4×.
+- **Your map:** `src/fishmap.json` is the game's fishing map (90 × 90, hills).
+- **Map maker controls** (made for PC, works by touch too). Wide screens: tools in a side panel, the map fills the
+  window. Mouse: wheel zooms toward the mouse; middle-drag (hold the wheel) moves the view; right-drag turns and tilts
+  in 3D (moves the view in the top view). Keys: WASD / arrows move, Q E turn, R F tilt, + − zoom, Home or 0 fits the
+  map, V or Tab switches top / 3D, [ ] brush size, 1-8 strength, Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) undo / redo. Phones:
+  Turn and Move tools and the buttons on the map. The bar at the bottom of the map shows the tile under the mouse
+  and its height.
+- **Brush:** size 1, 2, 3, 5, 7, 9 or 13 (round; paints tiles and shapes the ground), Strength 1-8 (steps a Raise or
+  Lower adds; Smooth passes), Soft edge (less toward the brush's edge, for rounded hills). Holding still keeps
+  shaping. Level flattens toward the height where the stroke started.
+- **Size:** drag any side or corner of the map (the forest ring round it) in the top view: out adds rows or columns
+  on that side, in takes them away (the markers and heights move with the tiles). 8×6 to 120×90.
+- **Apply to the game** (map maker, Files): **into the project** (Chrome or Edge on a computer: you choose your
+  Knoflook Idle folder once, it's remembered) writes `src/fishmap.json` and swaps the map straight into the built
+  files, between markers the build puts there (`/*@fishmap*/…/*@end*/` in `knoflook-idle.html`, `idle.html`,
+  `app/index.html`; `/*@GAME_MAP*/…/*@end*/` in both `mapmaker.html`), so no build is needed (an older build without
+  the markers: build once). Or **in this browser** (any device): `localStorage` `knoflook-fishmap-mine`, used by the game
+  in that browser until "Use the game's own map" (the map maker shows a green bar; the lake's hint says so).
+- **Map files:** the map maker's **Save map file** downloads the map as `<name>.json` (`game`, `kind`, `version`,
+  `cell`, `hstep`, `start`, `mooring`, `porch`, `rows`, and `heights` if it has hills); **Open map file** loads one back.
+  **To make one the game's map, put it in the project as `src/fishmap.json`** and build: `build.py` checks it (and stops
+  with the reason if it's broken), puts it into the game right after the settings
+  (`Object.assign(CFG.fishing.map, …)`) and into the map maker as its starting map. While that file is there it wins
+  over the map in `00-settings.js`; delete it to go back to that one.
+- **Hills** (optional `heights` in the map, after `rows`): a height at every corner of the grid, `rows + 1` strings of
+  `cols + 1` letters (`0`-`9` `a`-`z`; `2` is the normal ground, each letter up is `hstep` higher, default 4; lowest `0`).
+  A tile's corners are shared with its neighbours, so raising one tilts the tiles round it. The water keeps its level.
+  The map maker's **Raise / Lower / Smooth** tools set them (tap or drag; each tile once per stroke), in the top view
+  (raised corners show as dots, high tiles lighter) or the **3D view**: the map as low-poly flat-shaded ground with banks,
+  which you can paint on and Turn (drag), Move (drag), tilt (⤒ ⤓), rotate (⟲ ⟳) and zoom (− +).
+  In the game a flat map uses the old renderer unchanged; a map with hills uses `POND.drawHills`: each screen column
+  steps over the ground (`zSteps`), grass lit by its tile's slope (`map().light`), dirt walls only for banks up from the
+  water, and per column how high nearer ground reaches (`horizon`) so trees and people behind a hill are hidden.
+  `liftAt(x, d)` is the ground's height; `proj` adds it, so everything stands on the hills; the camera rises with you
+  (`camZ`); taps find the ground along the real ray (`pick`).
+- **Fish tickets while fishing** (`CFG.fishing.tickets`): the first catch of a kind (more for a rare one), a new
+  record, each new medal (bronze, silver, gold), a trophy fish, sometimes a perfect hook, a **bottle** that now and then
+  bobs on the water (cast onto it; some drift out where only the boat reaches), an **old crate** on the line (an odd
+  catch, opened on the spot: tickets or a little gold), a shimmering **ticket spot** (each catch from it +1), three
+  **daily tasks** a day (in the shop and the fish log), the weekly contest's prizes, log milestones (every 5 kinds, and
+  all the night or winter fish), and now and then from a boat's catch. The shop also **trades fish for tickets** (fish
+  worth `trade` gold for one). The catch card lists the tickets a catch earned and why; the bottle and spot show on the
+  fish finder too. Saved: `S.fishDaily`, `S.fishMilestones`.
+- **Back to mine** closes the lake.
+- **Moving:** drag to steer (sideways turns, up walks or rows), hold a spot to go there by yourself (a path round
+  the water or the land, a buoy marks it). The lake canvas has `touch-action:none` (class `fcanvas`) and captures the finger,
+  so a phone never takes a drag as a page pan (that sent `pointercancel` and stopped you); a held spot works on
+  grass as well as water (`spotAt`).
+  Responsiveness is set in `CFG.fishing.lake`: `camTurn` / `camKeep` (how fast the camera swings round and keeps up),
+  `footStart` / `footStop` (getting going and stopping on foot), `dragTurn` / `dragWalk` (how big a drag is needed). The boat has weight: strokes, gliding, soft bumps; a wake and oar splashes.
+- **Casting:** a quick tap casts toward where you tapped, as far as you reach, landing in the water.
+- **Showing off a catch** (`CFG.fishing.showcase`): the camera comes in close, you turn round and hold up the fish
+  with its name and weight over you (NEW the first time, RECORD when it's your biggest of that kind); the catch card
+  follows. A tap skips it.
+- **Seeing fish:** shadows only near the boat (`CFG.fishing.lake.see`). Further out, fish give themselves away by
+  rings and leaps; a trophy fish by a big swirl. Pond upgrades: Polarised glasses (see further), Fish finder (a sonar
+  screen, top right), Faster boat.
+- **Fighting** (`CFG.fishing.fights`): each fish is a darter, diver, jumper or heavy fish, and every pull is warned
+  first (a "!", a twitch, a ripple). Pulls turn and drag your boat and shake the view; the rod bends with tension. Tap a bite at once for a perfect hook. Jumpers: tap at the top of the leap.
+- **Trophy fish** (`CFG.fishing.trophies`): a big named shadow far out now and then. Each can be caught once.
+- **Time and weather:** the forest's clock (`FWORLD`) keeps running here. Night and dawn fish, rain makes bites
+  sooner, fog brings rare fish, and in winter the lake freezes (ice fishing, 3 winter-only fish).
+- **Fish log:** bronze, silver and gold sizes per fish (each adds to the `fish` bonus), a weekly contest against
+  rivals (prizes in the Inbox), trophies, and the Aquarium (a Base part) showing your record fish.
+- **Bait, lures and chum:** a Bluegill is live bait. Lures (made at Crafting) are kept and suit certain fish. Chum
+  draws fish to where you fish.
+- **Boats** have jobs (tap one): line, net, deep line or treasure diver. They keep catching while you're away.
+
+**Farm:** crops, which also feed the Ranch.
+
+**Ranch:** buy animals that give eggs, milk and wool over time (they eat crops).
+
+**Hunting grounds, `12p-hunt.js`**
+- **The view:** a 3D field like the forest, with the hunter walking about. The hunter is a low-poly 3D model of
+  the blue Worker sprite (`BLOB3D`, `12r-lowpoly-blob.js`): flat-shaded, outlined, at the shared pixel size, turning to
+  face where it goes, hopping as it walks and lunging to strike. Tap the ground to walk, tap a creature or its
+  tracks to go after it.
+- **Fighting:** the miner auto-strikes when close, and taps add strikes. Health bars and damage numbers.
+- **Creature behaviour:**
+  - Timid (rabbit, deer): run away.
+  - Defensive (boar, beetle): charge once hit.
+  - Aggressive (wolf packs, bear): charge on sight.
+- **Sneak toggle:** halves how far creatures notice you and shows their awareness rings.
+- **Grounds:** Meadow, Pine woods, Swamp, Snowy hills, unlocked by Combat level. Each is tougher and gives more drops.
+- **Drops** (meat, leather, bone) fly to the miner.
+- **Traps** stand in the field and catch things over time, also while away. Walk to them to empty them.
+
+**Dungeon, `12l/m/n/o-dungeon*.js`**
+- **Runs:** a party (the miner and mine Workers) fights down floors in a small blocky 3D room.
+- **Room layouts:**
+  - Random regular rooms; some have two exits, where you choose the next room.
+  - A lead-up room before each boss, and a boss room with a carpet.
+  - Torches, and the mine door with a gate on each exit.
+- **Room types:** fight, elite, treasure, merchant, unknown, trap, rest, boss and shrine (each has a map icon).
+- **Extras:**
+  - Run modifiers (curses), floor milestones and floor hazards.
+  - A daily challenge floor and party synergies.
+  - Slime variants per theme.
+  - Boss gear sets.
+  - Secret rooms behind a cracked wall.
+  - Worker medals and scars.
+  - A fight timer: 2 minutes, bosses 5 minutes.
+- **The start screen** is a hallway: the top 5 runs hang as hall of fame banners on the pillars, and raid banners hang
+  on the walls.
+
+**Raid, `12q-raid.js`**
+- **Starting a raid:** a raid horn fills from everything you do. When it's full, Summon a massive boss that stays 24
+  hours.
+- **The fight:**
+  - Every crew fights it at once: the Mine crew, the Forest crew, the Dungeon party and the Hunter.
+  - They keep fighting while you're away, at half rate.
+  - You tap to help.
+- **Slams:** the boss slams one crew at a time. A crew knocked out stays out until healed with cooked food.
+- **Roles** (`CFG.raid.roles`): a Worker's role counts in every crew they're in. Guards soak slams, Medics heal the
+  most hurt crew (even a knocked-out one), Fighters hit harder in phases, Miners dig at a burrowed boss. The Crews
+  button lists everyone, and tapping a Worker opens their window to change their role.
+- **Supply chest** (`S.raid.chest`, `CFG.raid.supplies`): stocked from the Inventory with cooked food, potions and
+  bombs. It's used by itself, also while you're away: food for low or knocked-out crews, a bomb every few seconds,
+  and potions one after another (all crews hit harder).
+- **The show** (`CFG.raid.show`): the boss rises when summoned (crews wait), each crew's weapon flies at it
+  (pickaxes, axes, arrows, swords), it cracks more at each phase, and the final blow freezes the screen before it
+  sinks away. The weapons and cracks are placeholder art in `RAID_PICS`.
+- **Phases** at 75%, 50% and 25% health:
+  - Burrowed: only miners can hit it.
+  - Thicket: the Forest crew hits double.
+  - Minions: they take the hits first; the Dungeon party hits them triple.
+- **Rewards:**
+  - Split by each crew's damage share: ore, logs, hides, boss gear, gold and tokens.
+  - First wins per tier give ascension points and a banner.
+- **Raid shop** (one of each): Iron-jaw traps, Raid whetstone, Horn polish, War drums, Raid crown.
+
+## Where to look
+
+| What | File |
+|---|---|
+| Numbers / balance | `00-settings.js` (`CFG`) |
+| Game state & saving | `01-basics.js` |
+| Mine, blocks, ores | `01-basics.js`, `02-mine.js`, `05-mine-helpers.js` |
+| Bosses & health | `03-boss.js`, `12d-health-layers-goals-collection.js` |
+| Windows, full screen | `07-windows.js` (`SCREEN`, `FULL`, `SLOTPOP`) |
+| Items, smithing, equipment | `09-pond-tools-equipment.js`, `10-items-pictures.js` |
+| Workers / crew | `12a-crew.js`, `12g-crew-window.js`, `12-workers-expeditions.js` |
+| Combat, bounties | `12f-combat.js` |
+| Ascension, away, daily | `12j-away-daily-ascension.js` |
+| Main loop & input | `14-ui-loop.js` |
+
+**Tests** are Playwright scripts outside the repo. They load the built HTML with a test hook (`window.__G`) and check
+each feature.

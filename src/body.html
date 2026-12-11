@@ -1,0 +1,187 @@
+</head>
+
+<body>
+<!-- ==========================================================================
+     2. THE PAGE
+     ========================================================================== -->
+
+<!-- The mine shaft. Blocks, workers and drills are added inside #world by the code. -->
+<section class="stage" aria-label="Mine shaft">
+  <button id="tap" aria-label="Mine a block">
+    <div id="shaft"><canvas id="bg"></canvas><div id="world"><div id="miner"></div></div></div>
+    <div id="layerFade"></div>   <!-- going through a layer door: the screen fades to black (not the counters and buttons) -->
+  </button>
+  <div class="depth" aria-label="Depth"><b id="depth">0</b></div>
+  <div class="goldc" aria-label="Gold"><b id="gold">0</b></div>
+  <button class="slot goalchip" id="goalChip" hidden></button>
+  <!-- The crew chip (top right, in the mine and the forest): Workers here / room; tap for the Crew list (see CREWCHIP) -->
+  <button class="crewchip" id="crewChip" hidden></button>   <!-- the goals, in an inventory window at the lower left: the first one (or "Goal done!"), tap for all of them (see GOALS) -->
+  <!-- Combat (see 12f-combat.js): the threat meter under the gold counter, the shield button (only in a fight: lower
+       right, above the bottom menu), and the red flash at the screen's edges when the miner is hurt. -->
+  <div class="threatc" id="threatC" hidden><span>Threat</span><span class="xpbar"><i id="threatBar"></i></span></div>
+  <button class="equipbtn blockbtn" id="blockBtn" aria-label="Block" hidden><img alt="" id="blockIcon"></button>
+  <div class="hurtedge" id="hurtEdge"></div>
+  <!-- The level of the activity on screen (Mining, Woodcutting or Fishing), top middle of the play area. -->
+  <div class="skillc" id="skillHud"></div>
+  <div class="boosthud" id="boostHud" hidden></div>   <!-- boosts that are on (see BOOSTS): bottom middle of the play area -->
+  <div class="foodc" aria-label="Cooked food" hidden><span class="foodbox" id="foodBox"><img alt="" id="foodIcon"></span><b id="food">0</b></div>   <!-- cooked food (boss fights): lower left -->
+  <div class="bosshud" id="bossHud" hidden><span class="bname">Boss</span><div class="bbar"><i id="bossBar"></i></div><span id="bossInfo"></span></div>
+
+  <!-- (The forest is a window now: see FOREST.) -->
+
+  <!-- The Base screen: blank for now (the mine keeps going underneath). -->
+  <div class="forest" id="base" hidden>
+    <div class="baseplan" id="basePlan"></div>   <!-- the parts of the Base, filled in by the code (see BASE) -->
+    <button class="buy forestback" id="baseBack">Back to mine</button>
+  </div>
+
+  <!-- The Bench: Workers resting (not working) walk, hop and chat on a floor of blue blocks; the list below. -->
+  <div class="forest" id="bench" hidden>
+    <canvas id="benchCanvas"></canvas>
+    <div class="benchlist" id="benchList"></div>
+    <button class="buy forestback" id="benchBack">Back to mine</button>
+  </div>
+
+  <!-- The Farm screen: blank for now (the mine keeps going underneath). -->
+  <div class="forest" id="farm" hidden>
+    <div class="farmscroll"><canvas id="farmCanvas"></canvas></div>
+    <button class="buy forestback" id="farmBack">Back to mine</button>
+  </div>
+
+  <!-- The new play areas (see 12e-finds-places.js): each over the mine, which keeps going underneath. -->
+  <div class="forest place ranch" id="ranch" hidden><div class="placebody" id="ranchBody"></div><button class="buy forestback" id="ranchBack">Back to mine</button></div>
+
+  <!-- The fishing screen: a pond over the mine (which keeps going underneath). -->
+  <div class="forest" id="pond" hidden>
+    <canvas id="pondCanvas" class="fcanvas"></canvas>
+    <button class="buy forestback" id="pondBack">Back to mine</button>
+    <div class="pondhint" id="pondHint" hidden></div>   <!-- what to do now: cast, wait, tap, hold to reel -->
+    <!-- Bait (what's on your hook) and the Fish log, bottom left. -->
+    <div class="pondbtns"><button class="equipbtn" id="baitBtn" aria-label="Bait"><img alt="" id="baitIcon"><b id="baitCount"></b></button>
+      <button class="equipbtn" id="chumBtn" aria-label="Chum"><img alt="" id="chumIcon"><b id="chumCount"></b></button>
+      <button class="equipbtn" id="fishLogBtn" aria-label="Fish log"><img alt="" id="fishLogIcon"></button>
+      <button class="equipbtn" id="viewBtn" aria-label="Camera"><img alt="" id="viewIcon"></button></div>
+    <button class="forestback pondboard" id="pondBoard" hidden>Board</button>   <!-- on the bridge: board your boat; by it: get off -->
+    <div class="pondsky" id="pondSky"></div>   <!-- the time of day, weather and season -->
+    <div class="pondcard" id="pondCard" hidden></div>   <!-- the catch card: what you just landed -->
+    <!-- The rod in use: tap to pick one (like the forest's Axe button). -->
+    <button class="forestaxe" id="rodBtn" aria-label="Rod"><div class="ico card blank"><img class="cardicon" alt="" hidden
+      style="left:calc(12*var(--sp));top:calc(6*var(--sp));width:calc(11*var(--sp));height:calc(12*var(--sp))"><span class="tablabel">Rod</span></div></button>
+  </div>
+
+  <!-- "+1 Copper bar" windows when a station finishes something (bottom left, see MADE). -->
+  <div class="madebox" id="madeBox"></div>
+
+  <!-- The Settings button (top right of the play area) and its window: stats, moving your save, wiping it. -->
+  <!-- The side menu: your tab in the top right; tap it and the menu slides in from the right with the buttons
+       (it glows while one of them does). Tapping a button, the tab again, or anywhere else slides it away. -->
+  <div class="sidemenu" id="sideMenu">
+    <button class="sidetab" id="sideTab" aria-label="Menu" aria-expanded="false" aria-controls="sideBody"></button>
+    <div class="sidebody" id="sideBody">
+      <!-- The buttons, in groups (a heading, then rows of 4 from the left; a button that isn't unlocked yet leaves no
+           gap, and a group with none showing is left out). Base and Settings at the bottom. -->
+      <div class="sidegroup"><p class="sidehead">Crew</p><div class="sidegrid">
+        <!-- Workers (and Expeditions): the same button picture with a Worker in it (glows when some are back) -->
+        <button class="equipbtn" id="expBtn" aria-label="Workers"><img alt="" id="expIcon"></button>
+        <!-- Equipment (once the Workshop is bought): your button picture with the area's tool or a sword in it -->
+        <button class="equipbtn" id="equipBtn" aria-label="Equipment" hidden><img alt="" id="equipIcon"></button>
+      </div></div>
+      <div class="sidegroup"><p class="sidehead">Progress</p><div class="sidegrid">
+        <!-- Inbox: chests and rewards waiting, and what happened lately (a treasure chest in it; glows when something waits) -->
+        <button class="equipbtn" id="inboxBtn" aria-label="Inbox"><img alt="" id="inboxIcon"></button>
+        <!-- Total Levels: with the levels sign in it -->
+        <button class="equipbtn" id="levelsBtn" aria-label="Total levels"><img alt="" id="levelsIcon"></button>
+        <!-- Level up: the play area's stats, bought with level tokens (a blank button for now; glows while there are tokens) -->
+        <button class="equipbtn" id="lvupBtn" aria-label="Level up"></button>
+        <!-- Collection: everything you've found, in sets (a blank button for now) -->
+        <button class="equipbtn" id="colBtn" aria-label="Collection"></button>
+        <!-- Ascension: start over from depth 1500 for lasting perks (shown once you can; an arrow in it) -->
+        <button class="equipbtn" id="ascBtn" aria-label="Ascension" hidden><img alt="" id="ascIcon"></button>
+      </div></div>
+      <div class="sidegroup"><p class="sidehead">Trade</p><div class="sidegrid">
+        <!-- Orders (from a Mining level): with a clipboard; for the play area you're in -->
+        <button class="equipbtn" id="orderBtn" aria-label="Orders" hidden><img alt="" id="orderIcon"></button>
+      </div></div>
+      <button class="buy" id="baseBtn" hidden>Base</button>   <!-- once Base is bought (not away from the mine) -->
+      <!-- The bounty board: three daily jobs with rewards (see BOUNTIES), in a window -->
+      <button class="buy" id="bountyBtn">Bounty board</button>
+      <!-- Rested and a rumor, while on (see AWAY.side): above the Settings button -->
+      <div class="sideeffects" id="sideEffects" hidden></div>
+      <button class="buy settingsbtn" id="settingsBtn">Settings</button>
+    </div>
+  </div>
+  <div class="screen" id="settingsScreen" hidden>
+    <div class="row mwin" role="dialog" aria-label="Settings">
+      <div class="mwin-title"><span>Settings</span><button id="settingsClose" aria-label="Close">×</button></div>
+      <div id="p-set">
+        <div class="box"><h2>Stats</h2><dl class="stats" id="stats"></dl></div>
+        <div class="box">
+          <h2>Save</h2>
+          <p>Saves automatically on this device. Copy the code to move your game elsewhere.</p>
+          <textarea id="saveTxt" placeholder="Paste a save code here to load it"></textarea>
+          <div class="btns"><button class="ghost" id="exp">Show code</button><button class="ghost" id="copy">Copy</button><button class="ghost" id="imp">Load code</button></div>
+          <div class="note" id="saveNote"></div>
+        </div>
+        <div class="box"><h2>Vibration</h2>
+          <p>Taps: a tiny buzz with every tap.</p><div class="btns"><button class="ghost" id="vibBtn">On</button></div>
+          <p>Drops: a buzz every time a dropped item lands or bounces.</p><div class="btns"><button class="ghost" id="vibDropBtn">On</button></div></div>
+        <div class="box"><h2>Wipe everything</h2><p>Deletes your save.</p><button class="ghost danger" id="wipe">Wipe save</button></div>
+        <p class="version" id="version"></p>   <!-- the game's version (CFG.version) -->
+      </div>
+    </div>
+  </div>
+
+  <!-- A station's own screen (e.g. the Furnace). Hidden until opened from the Workshop tab. -->
+  <div class="screen" id="screen" hidden>
+    <div class="row mwin" role="dialog" aria-labelledby="screenTitle">
+      <div class="mwin-title"><button id="screenFull" aria-label="Full screen" hidden></button><span id="screenTitle"></span><button id="screenClose" aria-label="Close">×</button></div>
+      <div id="screenBody"></div>
+    </div>
+  </div>
+</section>
+
+<!-- The menu. Each tab button (data-t="...") opens the panel with the matching id (p-...). -->
+<div class="side">
+  <div class="grip" aria-hidden="true"></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-t="gen"  aria-selected="true"  class="tabimg" aria-label="Upgrades"><span class="tablabel">Upgrades</span></button>
+    <button role="tab" data-t="inv"  aria-selected="false" class="tabimg" aria-label="Inventory"><span class="tablabel">Inventory</span></button>
+    <button role="tab" data-t="work" aria-selected="false" class="tabimg tabblank" aria-label="Workshop" hidden><span class="tablabel">Workshop</span></button>
+    <button role="tab" data-t="out"  aria-selected="false" class="tabimg tabblank" aria-label="Surface" hidden><span class="tablabel">Surface</span></button>
+    <!-- The Shop window: its button last, at the right of the tabs (always one row) -->
+    <button class="shopbtn" id="shopBtn" aria-label="Shop"></button>
+  </nav>
+  <main>
+    <!-- Upgrades: the miners you can buy (filled in by the code) -->
+    <section class="panel" id="p-gen">
+      <div class="bar" id="buyBar">
+        <div class="seg" id="useg"><button data-ucat="miner" class="on">Miner</button><button data-ucat="helper" aria-label="Workers">Worker</button></div>   <!-- which upgrades show -->
+        <span class="barspace"></span>
+        <span>Buy amount</span>
+        <div class="seg" id="seg"><button data-n="1" class="on">×1</button><button data-n="10">×10</button><button data-n="max">Max</button></div>
+      </div>
+      <div id="genList"></div>
+      <!-- Woodcutting's own upgrades: shown instead of the mining ones while the forest is open. -->
+      <div id="woodList" hidden></div>
+      <div id="fishList" hidden><div class="empty">No fishing upgrades yet.</div></div>
+    </section>
+
+    <!-- Inventory: your ores (filled in by the code) -->
+    <section class="panel" id="p-inv" hidden><div id="invList"></div></section>
+
+    <!-- Shop: one-time purchases (filled in by the code) -->
+    <section class="panel" id="p-shop" hidden><div id="shopList"></div></section>
+
+    <!-- Workshop: stations like the Furnace (filled in by the code). Unlocked by buying the Workshop in the shop. -->
+    <section class="panel" id="p-work" hidden><div id="workList"></div></section>
+
+    <!-- Surface: places to go, like the forest and the pond (filled in by the code). Unlocked by buying Surface in the shop. -->
+    <section class="panel" id="p-out" hidden><div id="outList"></div></section>
+  </main>
+</div>
+
+<!-- ==========================================================================
+     3. THE CODE
+     "type=module" makes the browser run this after the whole page, including the DATA at the
+     bottom, has loaded, so the pictures are ready when the code starts.
+     ========================================================================== -->

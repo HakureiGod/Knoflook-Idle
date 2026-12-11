@@ -1,0 +1,1227 @@
+/* No scroll bars anywhere: everything still scrolls by finger, mouse wheel or trackpad */
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+/* ============================================================================
+   1. LOOKS (CSS)
+   CSS is a list of rules: "for these elements, use these looks".
+   A name starting with a dot (.blk) means "elements with that class"; a name starting with # (#miner)
+   means "the one element with that id". Values like var(--sp) are variables set from the code.
+   ============================================================================ */
+
+/* ---------- Variables used everywhere ----------
+   Colours, plus sizes that the code updates when the screen size changes:
+     --sp  one art pixel, in screen units (all sprites are sized as "so many art pixels")
+     --fp  one pixel of the pixel font; text sizes are whole multiples of the font's 9-pixel letters
+     --st / --sb  the space taken by a phone's notch (top) and home bar (bottom)
+   The --img-... variables (the pictures) are filled in by the code at start-up. */
+:root{
+  color-scheme:dark;
+  --bg:#0f1c1d; --bg2:#162b2b; --card:#1d3434; --line:#2b4847;
+  --ink:#eef7f3; --mute:#9dbab3; --cy:#5ee6d0; --gold:#ffc94a; --red:#ff6f59;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+  --sp:1.5px; --fp:1.5px;
+  --f1:calc(var(--fp)*9);        /* normal text: letters 9 font pixels tall */
+  --f2:calc(var(--fp)*18);       /* big text: twice that */
+}
+
+/* ---------- Page basics ---------- */
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}                       /* anything marked "hidden" is never shown */
+html,body{height:100%}
+body{
+  margin:0; padding-top:var(--st); background:var(--bg); color:var(--ink);
+  font:var(--f1)/1.45 SmallFont,Nunito,system-ui,sans-serif;   /* the small pixel font first, Nunito as backup */
+  font-synthesis:none;                                  /* never fake a bold version of the pixel font */
+  overflow:hidden; touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  display:flex; flex-direction:column;
+}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:14px}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+
+/* ---------- The mine shaft (the game screen) ----------
+   .stage  the whole play area
+   #tap    a big invisible button over it: tapping anywhere digs
+   #shaft  the column the blocks sit in (6 blocks wide)
+   #world  everything that scrolls up as you dig deeper; the code moves it
+   Layers, back to front: blocks, workers + drills (2), miner (3), progress bars (4). */
+.stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:var(--bg)}
+#tap{position:absolute;inset:0;background:none;padding:0;border-radius:0;z-index:1;overflow:hidden}
+#shaft{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);background:#081111}
+#world{position:absolute;inset:0;will-change:transform}
+/* The background behind the 6 block columns (not the side walls): drawn by the code on a canvas,
+   behind #world, so it shows wherever blocks have been dug away. */
+#bg{position:absolute;top:0;left:6px;pointer-events:none;image-rendering:pixelated}
+
+/* ---------- Blocks ----------
+   .blk     one block; the code picks its picture
+   .tiled   it is part-dug and shows a digging frame
+   .gone    it is completely dug out (invisible)
+   .tier1   a rare tougher block, drawn slightly grey
+   .tier2   an even rarer one, drawn greyer still
+   .tier3   the rarest, tinted dark red
+   .tier4   obsidian (deep down only), very dark with a purple sheen
+   The code also gives each block data-hp (hits left) and --hp (health from 1 down to 0). */
+.blk{position:absolute;background:#26393a center/100% 100% no-repeat;image-rendering:pixelated;
+  opacity:calc(.35 + .65*var(--hp,1))}                 /* fades as it is hit, if no digging frames exist */
+.blk.tiled{opacity:1;background-color:transparent}
+.blk.gone,.blk.tiled.gone{opacity:0}
+.blk.tier1{filter:saturate(.3) brightness(1.08)}
+.blk.tier2{filter:saturate(0) brightness(1.45)}
+.blk.tier3{filter:brightness(.72) saturate(1.8) hue-rotate(-12deg)}
+.blk.tier4{filter:brightness(.38) saturate(1.6) hue-rotate(230deg)}
+/* Little rocks knocked out of a block when it's hit: a small piece of the block's own picture (same colouring). */
+.chip{position:absolute;left:0;top:0;z-index:6;pointer-events:none;background:#26393a no-repeat;image-rendering:pixelated}
+.chip.tier1{filter:saturate(.3) brightness(1.08)}
+.chip.tier2{filter:saturate(0) brightness(1.45)}
+.chip.tier3{filter:brightness(.72) saturate(1.8) hue-rotate(-12deg)}
+.chip.tier4{filter:brightness(.38) saturate(1.6) hue-rotate(230deg)}
+
+/* ---------- Characters ----------
+   The code positions them every frame, always on whole art pixels so the pixel art doesn't shimmer.
+   #miner   the player (a yellow square for now); .fall while it drops to the next line
+   .worker  a Worker; .walk while moving, .airborne while hopping, .mine on the moment it hits
+   .drill   a Drill; .airborne while jumping, .drilling flashes when it fires */
+#miner{position:absolute;left:0;top:0;background:var(--gold);z-index:3;will-change:transform}
+.worker{position:absolute;left:0;top:0;z-index:2;will-change:transform;
+  background:0 0/100% 100% no-repeat;image-rendering:pixelated}
+.drill{position:absolute;left:0;top:0;z-index:2;will-change:transform;
+  background:var(--img-drill) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+.drill.drilling{filter:brightness(1.8)}
+.drill .rider{position:absolute;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none}   /* the Worker riding it (placed by the code) */
+.drill::after{content:"";position:absolute;inset:0;background:inherit;pointer-events:none}   /* the Drill again, in front of its rider */
+.drillpop .buy{display:block;margin:0 auto calc(2*var(--sp))}
+
+/* ---------- Progress bar on a part-dug block ----------
+   .pbar is the empty bar; the <i> inside it shows the full bar, cut off at the right width.
+   .idle = not hit for a moment, so it fades out. .broken = its block just broke: shown empty, with a shake.
+   On tiered blocks the green changes:
+   .tier1 slightly whitish, .tier2 white, .tier3 reddish.
+   The bars sit next to the blocks (not inside them), so a block's tint doesn't change its bar. */
+.pbar{position:absolute;z-index:4;pointer-events:none;image-rendering:pixelated;
+  background:0 0/100% 100% no-repeat;transition:opacity .15s}   /* (fades out quickly) */
+.pbar.idle{opacity:0}
+/* A bomb (its pictures: CFG.bomb.frames) and the flash where the blast clears a block. */
+.bomb i{position:absolute;inset:0;background:0 0/100% 100% no-repeat;image-rendering:pixelated;opacity:0}   /* its pulse frames */
+.bomb{position:absolute;z-index:8;pointer-events:none;image-rendering:pixelated;background:0 0/100% 100% no-repeat}
+.blk.drillflash{z-index:5;pointer-events:none;filter:saturate(0) brightness(3.2)!important;animation:drillflash .18s linear forwards}   /* a block a drill hit, in white */
+@keyframes drillflash{from{opacity:.9}to{opacity:0}}
+.blast{position:absolute;z-index:5;pointer-events:none;background:#ffd36b;opacity:.85;animation:blast .35s steps(4) forwards}
+@keyframes blast{to{opacity:0;transform:scale(1.15)}}
+.pbar.broken{animation:bar-shake .35s steps(1) 1}         /* the empty bar after its block breaks: a slight shake */
+@keyframes bar-shake{0%{translate:var(--sp) 0}20%{translate:calc(-1*var(--sp)) 0}40%{translate:var(--sp) 0}
+  60%{translate:calc(-1*var(--sp)) 0}80%{translate:0 0}}
+.pbar i{position:absolute;left:0;top:0;bottom:0;overflow:hidden;background:0 0/auto 100% no-repeat;image-rendering:pixelated}
+.pbar.tier1 i{filter:saturate(.45) brightness(1.35)}       /* green with a slight white tint */
+.pbar.tier2 i{filter:saturate(0) brightness(3)}              /* white */
+.pbar.tier3 i{filter:hue-rotate(-110deg) saturate(1.3)}     /* green turned towards red */
+.pbar.tier4 i{filter:hue-rotate(160deg) saturate(1.2)}      /* green turned purple (obsidian) */
+
+/* ---------- Depth and gold counters (top left) ----------
+   Each is a sprite with a black bar; the number sits inside the bar.
+   The number's line box is 12 font pixels tall with the baseline at 10, so 7-pixel digits land on
+   rows 9 to 15 of the sprite: centred in the bar. */
+.depth,.goldc{position:absolute;left:8px;z-index:1;pointer-events:none;height:calc(20*var(--sp));
+  background:0 0/100% 100% no-repeat;image-rendering:pixelated}
+.depth{top:8px;width:calc(53*var(--sp));background-image:var(--img-depth-counter);pointer-events:auto;cursor:pointer}   /* tap it: what depth unlocks */
+.goldc{top:calc(8px + 22*var(--sp));width:calc(45*var(--sp));background-image:var(--img-gold-counter)}
+.depth b,.goldc b{position:absolute;left:calc(5*var(--sp));top:calc(6*var(--sp));
+  font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));white-space:nowrap;color:#fff}
+/* The depth and gold numbers' slot machine reels (heights set by the code), and the coins flying to the counter. */
+.depth .reel,.goldc .reel{display:inline-block;overflow:hidden;vertical-align:top}
+.depth .strip,.goldc .strip{display:flex;flex-direction:column}
+/* The numbers only show inside the black part of their bar (rows 8-16 of the sprite), so rolling digits never
+   cover its white edge. */
+.depth b,.goldc b{clip-path:inset(calc(2*var(--sp)) -50px calc(1*var(--sp)) -50px)}
+.goldc.shake{animation:goldshake .18s steps(1, end)}     /* a coin arrived: a little shake */
+@keyframes goldshake{0%{transform:translateX(var(--sp))}33%{transform:translateX(calc(-1*var(--sp)))}66%{transform:translateY(calc(-1*var(--sp)))}100%{transform:none}}
+.coinfly,.orefly{position:fixed;left:0;top:0;z-index:5;pointer-events:none;image-rendering:pixelated;will-change:transform}
+
+/* ---------- Levels ----------
+   .skillc    the level of the activity on screen, at the top in the middle of the play area (above the forest and pond too)
+   .xpbar     a thin bar filling up towards the next level
+   .skillline the same in the Furnace, Cooking and Anvil screens
+   .levelup   the short "Mining level 3!" note, its letters waving */
+.skillc{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;cursor:pointer;align-items:center !important}   /* tap it: the level rewards */
+/* The level rewards window: one row per level that unlocks something; reached ones bright, the rest dimmed. */
+.rewards{display:flex;flex-direction:column;gap:calc(2*var(--sp))}
+.rewards .reward{display:flex;gap:calc(4*var(--sp));align-items:baseline}
+.rewards .reward b{flex:0 0 calc(34*var(--sp));white-space:nowrap;font-family:BigFont,SmallFont,sans-serif}
+.rewards .reward.todo{opacity:.45}
+.rewards .rlist{display:flex;flex-direction:column;gap:calc(2*var(--sp));min-width:0}   /* each reward on its own line, */
+.rewards .rname{display:inline-flex;align-items:center;gap:calc(2*var(--sp))}
+.rewards .ritem small{display:block;color:var(--mute)}                            /* with a short description under it */
+.rewards .now{text-align:center;margin:0 0 calc(2*var(--sp))}
+.skillc[hidden]{display:none}
+.skillc,.skillline{display:flex;flex-direction:column;align-items:flex-start;gap:calc(1*var(--sp));
+  font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;white-space:nowrap}
+.skillline{align-items:center;margin-bottom:calc(3*var(--sp))}
+.xpbar{display:block;width:calc(34*var(--sp));height:calc(4*var(--sp));background:#000;border:var(--sp) solid #fff;box-sizing:content-box}
+.xpbar i{display:block;height:100%;background:#ffc94a}
+.xprow{display:flex;align-items:center;gap:calc(2*var(--sp))}   /* "Lv 3" with the bar beside it */
+.levelup{position:absolute;left:50%;top:calc(72*var(--sp));z-index:12;transform:translateX(-50%);pointer-events:none;white-space:nowrap;
+  font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));
+  font-palette:--yellow;color:#ffc94a;animation:levelup 4s ease-out forwards}
+.levelup.leaving{animation:levelleave .35s ease-in forwards}   /* another note is waiting: leave quickly */
+@keyframes levelleave{from{opacity:1;margin-top:0}to{opacity:0;margin-top:calc(-6*var(--sp))}}
+@keyframes levelup{0%{opacity:0;margin-top:calc(4*var(--sp))}6%,85%{opacity:1;margin-top:0}100%{opacity:0;margin-top:calc(-6*var(--sp))}}
+/* The wave: each letter hops up and down in whole art pixels, one after the other. */
+.levelup{text-align:center}
+.levelup .unlocks{margin-top:calc(2*var(--sp))}
+.levelup .unlocks span{font-palette:--red;color:#ff4a4a}
+.levelup .unlocks .what{font-weight:inherit;position:relative;display:inline-block}
+.levelup .unlocks .what .red,.levelup .unlocks .what .white{display:inline}
+.levelup .unlocks .what .white{position:absolute;left:0;top:0;white-space:nowrap;animation:unlockpulse .7s ease-in-out infinite alternate}
+.levelup .unlocks .what .white span{font-palette:normal;color:#fff}
+@keyframes unlockpulse{from{opacity:0}to{opacity:1}}
+.levelup span{display:inline-block;animation:wave .6s steps(1, end) infinite;animation-delay:calc(var(--i) * .05s)}
+@keyframes wave{0%{transform:translateY(0)}20%{transform:translateY(calc(-2*var(--sp)))}40%{transform:translateY(calc(-3*var(--sp)))}
+  60%{transform:translateY(calc(-2*var(--sp)))}80%{transform:translateY(0)}}
+
+/* ---------- Ore pop-up ("[ore] +1" floating up from a block) ---------- */
+.pop{position:fixed;z-index:5;pointer-events:none;transform:translate(-50%,-50%);animation:pop .9s ease-out forwards}
+@keyframes pop{to{opacity:0;transform:translate(-50%,-160%)}}
+.orepop{display:flex;align-items:center;gap:calc(2*var(--sp))}
+.orepop img{width:calc(9*var(--sp));height:calc(10*var(--sp));image-rendering:pixelated}
+.orepop img.coin,.awayore img.coin{width:calc(5*var(--sp));height:calc(5*var(--sp))}   /* the gold coin is 5×5 */
+.forestpop{z-index:6}                                       /* "+1" over the forest and the pond (above their screens) */
+.forestpop img{width:calc(11*var(--sp));height:calc(12*var(--sp))}
+
+/* ---------- The menu: tabs and panels ----------
+   .side   the whole menu (beside the game on wide screens, a sliding sheet on phones)
+   .tabs   the row of tab buttons; sprite tabs (.tabimg) are a 36×34 picture instead of a button,
+           dimmed while another tab is open
+   main    the area below the tabs where the open panel shows */
+.side{display:flex;flex-direction:column;flex:1;overflow:hidden;
+  font-family:BigDigits,SmallFont,Nunito,system-ui,sans-serif}   /* in the menu: BigFont's digits, SmallFont for the rest */
+.grip{display:none}                                     /* the drag handle, only on phones */
+.tabs{display:flex;flex-wrap:nowrap;justify-content:center;gap:6px;padding:8px 10px;background:var(--bg2);border-block:1px solid var(--line)}   /* always one row, centred: the tabs, then the Shop button */
+.tabs button{flex:1;background:transparent;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 -3px 0 var(--cy)}
+.tabs button.tabimg{flex:none;width:calc(36*var(--sp));height:calc(34*var(--sp));min-height:0;padding:0;border-radius:0;
+  align-self:center;background:0 0/100% 100% no-repeat;image-rendering:pixelated;box-shadow:none;opacity:.55}
+.tabs button.tabimg[aria-selected=true]{opacity:1;background-color:transparent;background-position:0 0;
+  background-size:100% 100%;background-repeat:no-repeat;box-shadow:none}
+.tabs button.tabimg:active{transform:translateY(var(--sp))}
+/* Tab names (SmallFont) along the bottom of the tab, like the "SHOP" in the Shop tab's sprite: white letters on a
+   black strip that covers the tab's bottom border, the letters' bottom row 1 pixel above the tab's bottom edge.
+   The letters sit 2 pixels closer together than normal so the longer names fit in the 36-pixel tab. */
+.tabs button.tabimg{position:relative;overflow:hidden}
+.tablabel{position:absolute;left:50%;bottom:calc(-1*var(--sp));transform:translateX(-50%);pointer-events:none;white-space:nowrap;
+  font-family:SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(9*var(--sp));color:#fff;
+  letter-spacing:calc(-2*var(--sp));background:#000;padding-top:var(--sp)}   /* (padding: the black reaches 1 pixel above the letters) */
+.tabs button[data-t=gen]{background-image:var(--img-tab-upgrades);position:relative}
+/* While an upgrade can be bought (.ready), the Upgrades tab's black pixels very faintly pulse red:
+   a copy of the sprite with only its black pixels, turned red (made by the code), fades in and out on top. */
+.tabs button[data-t=gen]::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:var(--img-tab-upgrades-red) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+.tabs button[data-t=gen].ready::after{animation:pulse-red 1.6s ease-in-out infinite}
+@keyframes pulse-red{50%{opacity:.22}}
+/* The tab's name sits above that red copy, with its own pulse in step: a red layer that only lightens, so the
+   black strip and the letters' black edges turn faintly red while the white letters stay white. */
+.tabs button[data-t=gen] .tablabel{z-index:1}
+.tabs button[data-t=gen] .tablabel::after{content:"";position:absolute;left:0;bottom:0;top:0;right:calc(-2*var(--sp));   /* (a bit past the box: the last letter's edge pokes out) */
+
+  background:rgb(220,30,30);mix-blend-mode:lighten;opacity:0;pointer-events:none}
+.tabs button[data-t=gen].ready .tablabel::after{animation:pulse-red 1.6s ease-in-out infinite}
+.tabs button[data-t=inv]{background-image:var(--img-tab-inventory)}
+.tabs button[data-t=shop]{background-image:var(--img-tab-shop)}
+/* Workshop and Surface tabs: the blank card (with their names) until they get their own sprites.
+   [hidden] keeps each away until it has been bought in the shop. */
+.tabs button.tabblank{background-image:var(--img-blank-card);
+  font-size:calc(14*var(--sp));line-height:1;color:#fff}
+.tabs button.tabblank[hidden]{display:none}
+/* The Shop button: the last in the bar, right of the tabs. */
+.tabs button.shopbtn{flex:none;align-self:flex-end;background-color:transparent;background-repeat:no-repeat;background-size:100% 100%;background-position:0 0;box-shadow:none}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px calc(16px + var(--sb))}
+.empty{color:var(--mute);text-align:center;padding:24px 8px}
+
+/* "Buy amount" switch: ×1 / ×10 / Max */
+.bar{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:2px 2px 10px;color:var(--mute)}   /* label right next to the buttons */
+.bar[hidden]{display:none}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px}
+.seg button{min-height:36px;padding:0 12px;border-radius:10px;background:none;color:var(--mute)}
+.seg button.on{background:var(--cy);color:#06302a}
+
+/* ---------- Pixel frames drawn whole (see FRAMES) ----------
+   A frame drawn with border-image is 9 pieces; some browsers (Safari) leave thin lines where the pieces meet.
+   So once the page knows a framed element's size, the code draws the whole frame as one picture (same pieces,
+   same stretching) and shows that instead (.pxframe). --fsrc next to each border-image-source says which picture. */
+.pxframe{border-image-source:none!important;border-color:transparent!important;background-image:var(--frame),none!important;background-size:100% 100%,auto!important;
+  background-repeat:no-repeat!important;background-position:0 0!important;background-origin:border-box!important;background-clip:border-box,padding-box!important}
+
+/* ---------- Menu window (Upgrades and Shop entries) ----------
+   Your window (6 pieces joined into one 22×33 picture), stretched as a frame ("border-image"): the
+   corners stay exact, the edges and the black middle stretch. Slices in art pixels: top 15 (the blue
+   title bar with its light line, and the top of the black area's frame), sides 6, bottom 5 (the
+   rounded bottom). The same picture for every window: menu entries, screens, popups, inventory.
+   Inside: .mwin-title sits in the title bar; the picture, description and buy button sit in the
+   black area. .locked = greyed out (can't be bought yet). */
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.row.mwin{position:relative;margin-bottom:8px;padding:calc(2*var(--sp)) calc(1*var(--sp));
+  border-style:solid;border-width:calc(15*var(--sp)) calc(6*var(--sp)) calc(5*var(--sp));
+  border-image-source:var(--img-menu-window);--fsrc:var(--img-menu-window);border-image-slice:15 6 5 6 fill;border-image-width:1;border-image-repeat:stretch;
+  image-rendering:pixelated}
+.row.mwin > *{min-width:0;max-width:100%}
+.row.locked{opacity:.45}
+.mwin-title{position:absolute;left:calc(-3*var(--sp));right:calc(-3*var(--sp));top:calc(-12*var(--sp));
+  display:flex;justify-content:space-between;gap:calc(4*var(--sp));
+  font-size:calc(9*var(--sp));line-height:calc(10*var(--sp));white-space:nowrap;overflow:hidden;color:#fff}   /* (in the middle of the blue title bar) */
+.mwin-title small{font-size:inherit;flex:none}          /* "Owned: X" on the right */
+.ds{color:var(--mute);line-height:1.3;white-space:pre-line}   /* description text (a line break in the text starts a new line) */
+
+/* ---------- Station screen (e.g. the Furnace) ----------
+   Opens on top of the mine shaft. The mine keeps running behind it, seen through the dark
+   see-through backdrop. Inside sits one big menu window with a Close button. */
+.screen{position:absolute;inset:0;z-index:10;display:grid;place-items:center;
+  padding:calc(16px + var(--st)) 12px 16px;background:#000a}
+.screen[hidden]{display:none}
+.screen{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}   /* (one row exactly the room there is: a taller window's inside scrolls instead of running off the bottom) */
+.screen > .mwin:not(.slotpop){width:min(100%,420px);max-height:100%;margin:0;display:flex;flex-direction:column}   /* (too tall: its inside shrinks and scrolls) */
+.screen > .mwin:not(.slotpop) > .mwin-title{flex:none;align-self:stretch}
+.screen > .mwin:not(.slotpop) > #screenBody{flex:0 1 auto;align-self:stretch}
+/* Its shadow: a black copy of the window's shape, half see-through, shifted down and to the right. */
+.screen > .mwin:not(.slotpop){filter:drop-shadow(calc(4*var(--sp)) calc(4*var(--sp)) 0 rgba(0,0,0,.5))}
+#screenBody{max-height:calc(100vh - 200px);min-height:0;overflow:auto}    /* long contents scroll inside the window (no scroll bar), not past its title */
+.screen.compact #screenBody{max-height:none;overflow-y:auto}   /* (sized by the window; taller than the room: it scrolls) */
+/* A station slot's little window (see SLOTPOP), just under the slot. */
+.row.mwin.slotpop{position:fixed;z-index:40;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));margin:0;display:flex;align-items:stretch;flex-direction:column;gap:calc(2*var(--sp));
+  filter:drop-shadow(calc(3*var(--sp)) calc(3*var(--sp)) 0 rgba(0,0,0,.5))}
+.slotpop .recipe{min-height:0;align-self:stretch}
+.slotpop .buy.wide{display:block;width:100%}
+.popmore{display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--sp))}
+.popmore input{width:calc(40*var(--sp));font:inherit;color:#fff;background:#000;border:var(--sp) solid #fff;padding:var(--sp) calc(2*var(--sp));text-align:right;border-radius:0}
+.poplist{display:flex;flex-direction:column;gap:calc(2*var(--sp));overflow:auto}
+.slotpop .sbar{width:100%}
+.poprow{flex:none;display:flex;justify-content:flex-start;width:100%;align-items:center;gap:calc(4*var(--sp));padding:calc(2*var(--sp));margin:0;min-height:0;border-radius:0;background:none;border:0;color:inherit;text-align:left}
+.poprow > img{width:calc(11*var(--sp));height:calc(12*var(--sp));image-rendering:pixelated;flex:none}   /* (full size) */
+.needs{display:flex;align-items:center;flex-wrap:nowrap;gap:calc(2*var(--sp));white-space:nowrap}
+.need{display:inline-flex;align-items:center;gap:var(--sp)}
+.need img{image-rendering:pixelated;flex:none}
+.needplus{color:var(--mute)}
+.poprow:disabled{opacity:.4}
+.poprow:not(:disabled):active{background:#ffffff22}
+.screen .mwin-title button, #settingsClose{min-height:0;padding:0;border-radius:0;background:none;color:#fff;font-size:calc(11*var(--sp));line-height:inherit;font-family:BiggerNumbers,BigFont,sans-serif}   /* the close ×, in BiggerNumbers (font size 11: one font pixel = one art pixel) */
+.screen .stub{color:var(--mute);text-align:center;padding:calc(8*var(--sp)) 0}
+/* The Furnace screen: smelt slots and recipes, one row each: picture, text, button. */
+.furnace h3{font-family:BigFont,SmallFont,sans-serif;font-size:inherit;margin:calc(3*var(--sp)) 0 calc(2*var(--sp))}
+.smelt,.recipe{display:flex;align-items:center;gap:calc(4*var(--sp));padding:calc(2*var(--sp)) 0;min-height:calc(18*var(--sp))}
+.smelt img,.recipe img{width:calc(11*var(--sp));height:calc(12*var(--sp));image-rendering:pixelated;flex:none}
+.rtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp);text-align:left}
+.rtext b{font-weight:inherit}
+.rtext small{font-size:inherit;color:var(--mute)}
+.sbar{height:calc(5*var(--sp));border:var(--sp) solid #fff;background:#000}   /* smelt progress */
+.sbar i{display:block;height:100%;width:0;background:#e8792b}
+/* A station's slots: grey squares in a row with what's being made in them and a small progress bar underneath
+   (yellow outline = repeating, dimmed = waiting); Cooking's fire is one more square above the middle one. */
+.screen.compact > .mwin:not(.slotpop){width:max-content;min-width:min(100%,240px);max-width:100%}   /* as wide as its contents need (no wrapping) */
+.furnace .recipe{white-space:nowrap}
+#screenBody{overflow-x:hidden}
+.furnace{display:flex;flex-direction:column;align-items:center}
+.cslots{display:flex;justify-content:center;gap:calc(8*var(--sp));margin:calc(6*var(--sp)) 0 calc(2*var(--sp))}
+.cslotwrap{display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--sp))}
+.cslot{position:relative;width:calc(26*var(--sp));height:calc(25*var(--sp));padding:0;margin:0;min-height:0;border:0;border-radius:0;
+  background:none no-repeat 0 0/100% 100%;image-rendering:pixelated;display:grid;place-items:center}   /* (the Equipment button's picture) */
+.cslot img{image-rendering:pixelated}
+.cslot.repeat{outline:var(--sp) solid #f0d020}
+.cslot.waiting img{opacity:.4}
+.cslot:disabled{opacity:.5}
+.cslot:active{transform:translateY(var(--sp))}
+.cbar{width:calc(26*var(--sp));height:calc(3*var(--sp));background:#333}
+.cbar i{display:block;height:100%;width:0;background:#e8792b}
+.cbar.off{visibility:hidden}
+.cbar.fire i{background:#f0a020}
+.cfire{margin-top:calc(4*var(--sp))}
+.cfire small{font-size:inherit;color:var(--mute)}
+.furnace .recipe{align-self:stretch}
+/* Workshop tab: just the cards, 5 to a row. Tap a card to open it; greyed-out cards are still to come. */
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill, calc(36*var(--sp)));gap:calc(8*var(--sp));justify-content:center;
+  padding:calc(4*var(--sp)) 0;max-width:calc(5*36*var(--sp) + 4*8*var(--sp));margin:0 auto}   /* at most 5 to a row (fewer if the menu is too narrow) */
+.stcard{padding:0;margin:0;background:none;min-height:0;border-radius:0;line-height:0}
+.stcard:active:not(:disabled){transform:translateY(var(--sp))}
+.stcard:disabled{cursor:default;opacity:.45}
+/* Under each card: its level, and a yellow "Active" while something is being made there (the line stays empty otherwise). */
+.stinfo{display:flex;flex-direction:column;align-items:center;margin-top:calc(2*var(--sp));white-space:nowrap;
+  font-family:SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(10*var(--sp));letter-spacing:calc(-1*var(--sp));color:#fff}
+.stact{visibility:hidden;font-palette:--yellow;color:#ffc94a}
+.stcard.active .stact{visibility:visible}
+.away{text-align:center;padding:calc(4*var(--sp)) 0;font-family:BigDigits,SmallFont,sans-serif}   /* the "Welcome back" summary (its digits in BigFont) */
+.away .count,.away .slotnum{font-family:BiggerNumbers,SmallFont,sans-serif;font-size:calc(11*var(--fp))}   /* its numbers in BiggerNumbers (font size 11: one font pixel = one art pixel) */
+.away .bdother{font-family:SmallFont,sans-serif;font-size:var(--f1)}   /* (a letter in a number, like the K in 2.9K: the small letters at their own size) */
+.away p{margin:0 0 calc(3*var(--sp))}
+.awayore{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp))}
+.awayore img{width:calc(9*var(--sp));height:calc(10*var(--sp));image-rendering:pixelated}
+/* The window fades in; each line waits its turn (.waiting), then fades in while its number counts up.
+   .landed: the number reached its final value: a short shake and a brief red flash. */
+.screen.growing > .mwin:not(.slotpop){clip-path:inset(0 calc(-4*var(--sp)) calc(-4*var(--sp)) 0)}   /* growing open or shrinking (see SCREEN.grow); room for the shadow */
+.screen > .mwin:not(.slotpop) > *{transition:opacity .25s}
+.screen.growing > .mwin:not(.slotpop) > *,.slotpop.growing > *{opacity:0}
+/* While a window grows or shrinks its pixel frame (see FRAMES) isn't redrawn every frame: the plain stretched frame
+   shows for that moment, then the exact one again. */
+.screen.growing > .mwin.pxframe:not(.slotpop),.slotpop.growing.pxframe,.slot.gliding.pxframe{border-image-source:var(--fsrc)!important;background-image:none!important}
+.slotpop.growing{overflow:hidden}                       /* contents hidden while it changes size, then they fade in */
+.screen{transition:background-color .45s}
+.screen.backdropout{background-color:transparent}         /* the dark backdrop fading out while it closes */
+.screen:not([hidden]):not(.backdropout){animation:backdropin .45s}
+@keyframes backdropin{from{background-color:transparent}}
+.screen.fadeout{pointer-events:none}                       /* going away (then it closes) */
+.away .awayline{transition:opacity .3s ease-out, transform .3s ease-out}
+.away .awayline.waiting{opacity:0;transform:translateX(calc(-16*var(--sp)))}   /* slides in from the left while fading in */
+.away .awayname{font-family:BigFont,SmallFont,sans-serif}   /* names (Depth, items, levels) in BigFont */
+.away .count{display:inline-block;font-weight:inherit}
+/* The depth's slot machine: each digit a reel one line tall, its strip of digits rolling up inside it. */
+.away .slotnum{display:inline-block;font-weight:inherit;vertical-align:bottom}
+.away .reel{display:inline-block;height:1.5em;line-height:1.5em;overflow:hidden;vertical-align:bottom}
+.away .strip{display:flex;flex-direction:column}
+.away .strip span{height:1.5em;line-height:1.5em}
+.away .count.landed,.away .slotnum.landed{animation:landshake .3s steps(1, end)}
+.away .count.flash,.away .slotnum.flash{font-palette:--red;color:#ff4a4a}
+@keyframes landshake{0%{transform:translateX(var(--sp))}25%{transform:translateX(calc(-1*var(--sp)))}
+  50%{transform:translateX(var(--sp))}75%{transform:translateX(calc(-1*var(--sp)))}100%{transform:none}}
+
+/* ---------- Settings button and Settings window ----------
+   The button sits in the top right of the play area, drawn with the buy-button sprite, with the Base
+   button under it (grey until Base is bought in the shop; hidden on the forest, pond and Base screens).
+   The window is a menu window like the station screens; its contents scroll inside it. */
+/* The side menu: your tab in the top right of the play area; the panel (your 6 pieces as one stretched frame,
+   drawn a little into its inside so the buttons sit in the black) slides in from the right when it's tapped.
+   The tab sits over the panel's outer black edge (1 art pixel), so its blue runs on into the panel's. */
+.sidemenu{position:absolute;top:0;bottom:0;right:0;width:max(50%,calc(122*var(--sp)));z-index:7;display:flex;transform:translateX(100%);transition:transform .22s ease-out}   /* (the panel: the whole height of the play area, half its width, but at least wide enough for a row of 4 buttons: 26+27+26+26, 3 gaps of 2 and its edges 6+5) */
+.sidemenu.dragging{transition:none}   /* (following a finger) */
+.sidemenu.open{transform:none}
+.sidetab{position:absolute;right:calc(100% - var(--sp));top:calc(8px + 4*var(--sp));width:calc(12*var(--sp));height:calc(20*var(--sp));padding:0;margin:0;min-height:0;
+  border:0;border-radius:0;background:var(--img-side-tab) 0 0/100% 100% no-repeat;image-rendering:pixelated;cursor:pointer;touch-action:none}
+/* While one of its buttons pulses (Workers back, an order ready, level tokens), the tab pulses too: the same faint
+   red pulse as the Upgrades tab (a red copy of its black pixels fading in and out on top). */
+.sidetab::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:var(--img-side-tab-red) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+.sidetab.ready::after{animation:pulse-red 1.6s ease-in-out infinite}
+.sidebody{flex:1;touch-action:pan-y;display:flex;flex-direction:column;align-items:stretch;gap:calc(2*var(--sp));overflow-y:auto;scrollbar-width:none;
+  padding:calc(7*var(--sp)) calc(5*var(--sp)) calc(7*var(--sp)) calc(6*var(--sp));
+  border:0 solid;border-image-source:var(--img-side-panel);--fsrc:var(--img-side-panel);border-image-slice:11 12 12 fill;
+  border-image-width:calc(11*var(--sp)) calc(12*var(--sp)) calc(12*var(--sp));border-image-repeat:stretch;image-rendering:pixelated}
+.sidebody::-webkit-scrollbar{display:none}   /* (lots of buttons: its inside scrolls, with no scroll bar) */
+.sidegrid{position:relative;z-index:0;display:grid;grid-template-columns:repeat(4,calc(26*var(--sp)));gap:calc(2*var(--sp));justify-content:center;align-items:end}   /* rows of 4, centred (z-index: the glows show over the panel) */
+.sidebody #settingsBtn{margin-top:auto}   /* Settings: at the bottom of the panel */
+.sidebody .sideeffects:not([hidden]){margin-top:auto}   /* (Rested and a rumor: down there with it, just above it) */
+.sidebody .sideeffects:not([hidden]) + #settingsBtn{margin-top:0}
+.sidebody #baseBtn[hidden]{display:none}
+.sidebody #bountyBtn{margin-top:auto}.sidebody #bountyBtn ~ #settingsBtn,.sidebody #bountyBtn ~ .sideeffects:not([hidden]){margin-top:0}   /* the Bounty board: at the bottom, just above Settings */
+/* The Level up window: the skill, the miner and the tokens, then a row per stat: name, value, + button. */
+.lvup .lvuptop{display:flex;align-items:center;justify-content:center;gap:calc(6*var(--sp));margin:calc(4*var(--sp)) 0}
+.lvup .lvminer{width:calc(26*var(--sp));height:calc(26*var(--sp));background:var(--gold);flex:none}   /* the miner (as in the mine) */
+.lvup .lvuptokens{margin:0}
+.lvupgrid{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:calc(2*var(--sp)) calc(6*var(--sp));align-self:stretch;text-align:left}
+.lvupgrid .lvupval{text-align:right}
+.lvupgrid .lvupplus{min-width:calc(16*var(--sp))}
+/* The Base screen: blank for now, over the mine. While it's open the menu's tabs and lists are blank too. */
+#base,#farm{background:var(--bg)}
+body.atbase .tabs > *, body.atbase main > *{visibility:hidden}
+/* The woodcutting screen: on top of the mine shaft, under the Settings button and windows. */
+.forest{position:absolute;inset:0;z-index:5}
+.goldc{z-index:6}
+/* The cooked food counter, under the gold counter, only during a boss fight (they eat from it). Its white
+   edge (the shadow) starts at the same x as the gold counter's. */
+.foodc{position:absolute;left:8px;bottom:8px;z-index:6;pointer-events:none;display:flex;align-items:center;gap:calc(3*var(--sp));
+  font-size:calc(9*var(--sp));color:#fff;text-shadow:0 0 2px #000}
+.foodc[hidden]{display:none}
+.foodc .foodbox{width:calc(26*var(--sp));height:calc(25*var(--sp));display:grid;place-items:center;background:no-repeat 0 0/100% 100%;image-rendering:pixelated}   /* (the Equipment button's picture) */
+.foodc img{width:calc(11*var(--sp));height:calc(12*var(--sp));image-rendering:pixelated}
+/* Boss fights: the boss's health and time left at the top, the boss itself over its line, health bars over
+   everyone, the warnings and attacks, and anyone knocked out lying on their side. */
+.bosshud{position:absolute;left:50%;top:calc(8px + 64*var(--sp));transform:translateX(-50%);z-index:6;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--sp));font-size:calc(9*var(--sp));color:#fff;white-space:nowrap}
+  /* (BOSS on top, the bar, then health · time under it; placed just under the Mining level by the code) */
+.bosshud .bname{font-family:BigFont,SmallFont,sans-serif;color:#ff5a4a}
+.bbar{position:relative;width:calc(70*var(--sp));height:calc(13*var(--sp));background:var(--img-boss-bar) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+/* (your boss life bar: the empty one, with the green bar filling it from the left as far as the boss's health) */
+.bbar i{position:absolute;left:calc(3*var(--sp));top:calc(3*var(--sp));height:calc(7*var(--sp));width:calc(64*var(--sp));
+  background:var(--img-boss-bar-fill) 0 0/calc(64*var(--sp)) 100% no-repeat;image-rendering:pixelated;transition:width .15s}
+.boss{position:absolute;z-index:3;pointer-events:none;image-rendering:pixelated;background:0 0/100% 100% no-repeat}
+.bface{position:absolute;z-index:5;pointer-events:none;image-rendering:pixelated}   /* its face: on top of everything of the boss */
+.boss.hurt,.bface.hurt{filter:brightness(2.2)}
+/* The normal blocks under the boss: as it loses health they come up over it one by one (see BOSS.cover). */
+.blk.overboss{z-index:4;animation:overboss .12s ease-out}
+.blk.underboss{z-index:4}                                    /* the line just under the boss: over it, so a nudge doesn't overlap it */
+@keyframes overboss{from{opacity:0}}
+/* The Equipment button (in the side menu) and its window: Miner / Workers tabs, then the six slots on your slots picture. */
+.shopbtn{align-self:flex-end;width:calc(27*var(--sp));height:calc(33*var(--sp));padding:0;margin:0;min-height:0;border-radius:0;
+  background:none no-repeat 0 0/100% 100%;image-rendering:pixelated}   /* the Shop button (your picture, set by the code) */
+.shopbtn:active{transform:translateY(var(--sp))}
+#screenBody #shopList{display:flex;flex-direction:column;gap:calc(4*var(--sp))}
+.srow{display:flex;flex-direction:column;align-items:center;gap:0;cursor:pointer}
+.srow .sbody{display:grid;grid-template-rows:0fr;width:100%;transition:grid-template-rows .22s ease}
+.srow.open .sbody{grid-template-rows:1fr}
+.srow .sbin{overflow:hidden;min-height:0;display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp))}
+.srow .sbin .ds{padding-top:calc(3*var(--sp));text-align:center}
+.srow .sbin .buy{width:70%}
+#levelsIcon{width:calc(14*var(--sp));height:calc(15*var(--sp));left:calc(6*var(--sp));top:calc(5*var(--sp))}
+.lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(64*var(--sp)),1fr));gap:calc(3*var(--sp));width:100%}
+.lvbox{display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:calc(3*var(--sp)) calc(2*var(--sp));background:var(--card);border:var(--sp) solid var(--line);text-align:center}
+.lvbox b{font-size:calc(9*var(--sp))}.lvbox .xpbar{width:90%}
+.lvtotal{margin-top:calc(5*var(--sp));font-family:BigFont,SmallFont,sans-serif}
+.nestbtns{display:flex;gap:calc(3*var(--sp))}.nestbtns .buy{flex:1}
+.opbtn{display:flex;align-items:center;gap:calc(3*var(--sp));margin:calc(2*var(--sp)) auto 0;padding:calc(2*var(--sp)) calc(5*var(--sp))}   /* a station's worker: under the middle slot */
+.opbtn small{opacity:.8}
+.opbtn.need{animation:expready 0.9s ease-in-out infinite}
+.wbenchbtn{display:block;margin:calc(4*var(--sp)) auto 0;min-width:calc(70*var(--sp))}   /* the Workers window: the Bench, at the bottom */
+#bench{background:#0d1418}
+#benchCanvas{position:absolute;left:0;top:0;image-rendering:pixelated;pointer-events:none}
+.benchlist{position:absolute;left:0;right:0;bottom:calc(30*var(--sp) + 14*var(--sp));overflow-y:auto;padding:calc(3*var(--sp)) 8px;display:flex;flex-direction:column;gap:calc(3*var(--sp))}
+.brow{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(3*var(--sp));padding:calc(3*var(--sp));background:var(--card);border:var(--sp) solid var(--line);font-size:calc(9*var(--sp))}
+.brow .rtext small{display:block}
+.bbtns{grid-column:1/-1;display:flex;justify-content:flex-end;gap:calc(2*var(--sp))}.bbtns .buy{width:auto;min-width:0;white-space:nowrap;padding-left:calc(4*var(--sp));padding-right:calc(4*var(--sp))}
+.nestbtns.col{flex-direction:column;align-self:stretch}   /* (bird's nests: Open, with Open all underneath) */
+.wtext .wprof,.wprof{margin:0;white-space:normal;max-width:calc(120*var(--sp))}   /* (a long "what it does" line wraps instead of running off the window) */
+.equipbtn{align-self:flex-end;position:relative;width:calc(26*var(--sp));height:calc(25*var(--sp));padding:0;margin:0;min-height:0;
+  border-radius:0;background:none no-repeat 0 0/100% 100%;image-rendering:pixelated}
+.equipbtn[hidden]{display:none}
+.equipbtn:active{transform:translateY(var(--sp))}
+.equipbtn img,.eqslot img,.held{position:absolute;image-rendering:pixelated;pointer-events:none}
+.equip{display:flex;flex-direction:column;align-items:center;gap:calc(6*var(--sp))}
+.equip .seg{align-self:stretch}
+.equip .seg button{flex:1}
+.eqgrid{position:relative;width:calc(58*var(--sp));height:calc(58*var(--sp));background:no-repeat 0 0/100% 100%;image-rendering:pixelated}
+.eqgrid.eqgo{display:block;padding:0;margin:0;min-height:0;border:0;border-radius:0;background-color:transparent;cursor:pointer}.eqgrid.eqgo:active{transform:translateY(var(--sp))}   /* (in a Worker's window: a button to their equipment) */
+.eqslot{position:absolute;width:calc(18*var(--sp));height:calc(18*var(--sp));padding:0;margin:0;min-height:0;border-radius:0;background:none}
+.eqslot:active{transform:translateY(var(--sp))}
+.eqfill{position:absolute;left:calc(3*var(--sp));top:calc(3*var(--sp));width:calc(12*var(--sp));height:calc(12*var(--sp));background:#122020}   /* covers the slot's own picture */
+.eqstats,.eqnote{margin:0;text-align:center}
+.eqlevel{display:flex;flex-direction:column;align-items:center;gap:var(--sp);background:none;border:0;padding:0;margin:0;min-height:0;color:inherit}
+.eqtiers{align-self:stretch;display:flex;flex-direction:column;gap:calc(3*var(--sp))}
+.eqtier{display:flex;align-items:center;gap:calc(4*var(--sp))}
+.eqtier img{image-rendering:pixelated;flex:none}
+.eqtname{width:calc(48*var(--sp))}
+.eqtgear{flex:1;display:flex;gap:calc(2*var(--sp));align-items:center}
+.eqtier.locked,.slot.eqlocked .item{opacity:.45}
+.eqnote,.sstat{color:var(--mute)}
+.sstat{text-align:center;margin:calc(2*var(--sp)) 0}
+.held[hidden]{display:none}
+.g-head,.g-offhand{z-index:1}
+/* The layer door (see LAYER): the black way in, the bars (rising when it opens), the frame on top. */
+.door{position:absolute;z-index:-1;pointer-events:none}   /* behind the blocks: only seen once the lines above it are dug out */
+.door img,.door .dbars{position:absolute;image-rendering:pixelated}
+.door .dbars{overflow:hidden}
+#layerFade{position:absolute;inset:0;z-index:20;background:#000;opacity:0;pointer-events:none}
+/* The side menu's buttons that pulse (Workers back, an order ready, level tokens): the Upgrades tab's red pulse. */
+#expBtn::after,#orderBtn::after,#lvupBtn::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;z-index:1;
+  background:var(--img-equip-button-red) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+#expBtn.ready::after,#orderBtn.ready::after,#lvupBtn.ready::after{animation:pulse-red 1.6s ease-in-out infinite}
+/* (the glow is a soft yellow light behind it that fades in and out: only size and fading are animated, which
+   phones do cheaply, instead of a moving filter or shadow, which they have to redraw every frame) */
+.cslot.ready::after{content:"";position:absolute;inset:calc(-4*var(--sp));z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,216,74,.85),rgba(255,216,74,0));animation:glowfade 0.9s ease-in-out infinite}
+@keyframes glowfade{0%,100%{opacity:0}50%{opacity:1}}
+.oslots{display:flex;gap:calc(4*var(--sp));justify-content:center}
+.oslot{position:relative;width:calc(26*var(--sp));height:calc(25*var(--sp));padding:0;margin:0;min-height:0;border:0;background:none center/100% 100% no-repeat;image-rendering:pixelated;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp)}
+.oslot.empty{opacity:.4;border:var(--sp) dashed var(--line)}
+.oslot img{image-rendering:pixelated}
+.oslot small{position:absolute;bottom:calc(-9*var(--sp))}
+.oslot.done small{color:#7cff6b}
+.oslots{margin-bottom:calc(8*var(--sp))}
+@keyframes expready{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.cslot.locked{opacity:.4}
+.cslot small{position:absolute;bottom:calc(-1*var(--sp));font-size:inherit}
+.cslot.ready{animation:expready 0.9s ease-in-out infinite}
+.exprow.on{background:#ffffff22;outline:var(--sp) solid #f0d020}
+.exprow .wicon{margin:0}
+.expscene{position:relative;align-self:stretch;height:calc(80*var(--sp));overflow:hidden}
+.expw{position:absolute;bottom:0;background-repeat:no-repeat;image-rendering:pixelated}
+.expreel{position:absolute;display:grid;place-items:center;background:no-repeat 0 0/100% 100%;image-rendering:pixelated;transform:scale(0)}
+.expreel img{image-rendering:pixelated}
+.explabel{position:absolute;text-align:center;white-space:nowrap;transform:translateX(-50%)}
+.stats{display:inline-flex;flex-wrap:wrap;align-items:center;gap:calc(2*var(--sp)) calc(5*var(--sp))}
+.stats.col{flex-direction:column;align-items:flex-start}
+.stat{display:inline-flex;align-items:center;gap:var(--sp);white-space:nowrap}
+.stat b{font-weight:inherit}
+img.txt,img.arrow{image-rendering:pixelated;flex:none}
+img.arrow{width:calc(9*var(--sp));height:calc(13*var(--sp))}
+img.arrow.up{animation:bobup 1s ease-in-out infinite}
+img.arrow.down{animation:bobdown 1s ease-in-out infinite}
+@keyframes bobup{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(-1*var(--sp)))}}
+@keyframes bobdown{0%,100%{transform:translateY(0)}50%{transform:translateY(var(--sp))}}
+.anviltabs{align-self:stretch;margin-bottom:calc(4*var(--sp))}
+.anviltabs button{flex:1}
+.socketbox{display:flex;flex-direction:column;align-items:center;gap:calc(4*var(--sp));margin:calc(4*var(--sp)) 0}
+.gemslot{width:calc(16*var(--sp));height:calc(16*var(--sp));padding:0;margin:0;min-height:0;border-radius:0;background:#122020;
+  border:var(--sp) solid #7a7a7a;display:grid;place-items:center}
+.gemslot img{image-rendering:pixelated}
+.sockinfo{margin:0;text-align:center;line-height:1.4}
+.sockinfo .good{color:#5fd36a}
+.sockinfo .bad{color:#ff5a4a}
+.eqslot.eqoff img,.seg button:disabled{opacity:.35}
+.wscroll{display:flex;gap:calc(4*var(--sp));overflow-x:auto;scroll-snap-type:x mandatory;padding:calc(2*var(--sp)) 0}
+#screen .wscroll{width:0;min-width:100%}
+/* The Workers window: wide, its Workers in two rows (more to the side: scroll). */
+.screen.compact > .mwin:not(.slotpop):has(.wgrid){width:min(100%,560px)}
+.wscroll.wgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content}                   /* (as wide as the window, never wider: the rest scrolls) */
+.wbtns{display:flex;gap:calc(3*var(--sp));justify-content:center}
+.wbtns .buy{flex:1}
+.wbtns .buy.fire{filter:hue-rotate(-50deg) saturate(1.6)}   /* (red: Fire) */
+.wcard{flex:none;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:calc(3*var(--sp));margin:0;min-height:0;
+  border-radius:0;background:#122020;border:var(--sp) solid #7a7a7a;color:inherit;min-width:calc(46*var(--sp))}
+.wcard.on{border-color:#f0d020}
+.wcard.away{opacity:.5}
+.madebox{position:fixed;left:8px;bottom:calc(var(--peek,96px) + 8px + var(--goallift,0px));z-index:30;display:flex;flex-direction:column-reverse;gap:calc(2*var(--sp));pointer-events:none}
+@media(min-width:760px){.madebox{bottom:8px}}
+.made{font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));margin:0;display:flex;flex-direction:column;gap:0;white-space:nowrap;width:max-content}
+/* (no title: your roll window's frame, the white-edged one, around just the picture and the number) */
+.row.mwin.made{border-width:calc(5*var(--sp));border-image-source:var(--img-roll-window);--fsrc:var(--img-roll-window);border-image-slice:5 fill;padding:0}
+.made .madein{display:flex;align-items:center;gap:calc(3*var(--sp));padding:calc(3*var(--sp)) calc(5*var(--sp))}
+.made img{image-rendering:pixelated;width:calc(11*var(--sp));height:calc(12*var(--sp))}   /* (an item with its own size says so itself) */
+.made.growing > *{opacity:0}
+.made .madenote{flex-direction:column;align-items:flex-start;gap:var(--sp)}
+.levelup .unlocks.later{display:none}   /* several unlocks: one at a time (see levelUp) */
+.wcard.r-common{border-color:#9a9a9a}.wcard.r-uncommon{border-color:#3cc04a}.wcard.r-rare{border-color:#3a7ae0}.wcard.r-epic{border-color:#a04ae0}.wcard.r-legendary{border-color:#f0b020}
+.wiconbox{position:relative;display:inline-block;line-height:0}
+.wcap{display:flex;align-items:center;justify-content:center;gap:calc(2*var(--sp));margin:calc(2*var(--sp)) 0 0}
+.wcap b{margin-right:calc(3*var(--sp))}
+.wiconrow{display:inline-flex;align-items:center;gap:calc(2*var(--sp));line-height:0}
+.wplus{position:absolute;right:calc(-4*var(--sp));top:calc(-3*var(--sp));line-height:1;color:#7cff6b;font-size:inherit}   /* "+2" on an upgraded Worker */
+/* The ticket roll: your 36×34 window; inside it (clipped to its black middle) the strip of Workers slides up. */
+.rollwin{position:relative;width:calc(36*var(--sp));height:calc(34*var(--sp));background:0 0/100% 100% no-repeat;image-rendering:pixelated;flex:none}
+.rollclip{position:absolute;left:calc(5*var(--sp));top:calc(3*var(--sp));width:calc(26*var(--sp));height:calc(28*var(--sp));overflow:hidden}
+.rollstrip{position:absolute;left:calc(3*var(--sp));top:calc(3*var(--sp));will-change:transform}
+.rollstrip img{position:absolute;left:0;image-rendering:pixelated}
+.gachawin .gname{margin:0;font-family:BigFont,SmallFont,sans-serif;min-height:calc(10*var(--sp))}   /* the new Worker's name, above the window */
+.gachawin .grarity{min-height:calc(7*var(--sp));line-height:0}   /* their rarity, under it */
+.gachawin .gres{display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp));min-height:calc(34*var(--sp))}
+.wdetail{display:flex;align-items:center;gap:calc(6*var(--sp));padding:calc(2*var(--sp)) calc(2*var(--sp))}   /* gear | Worker | numbers */
+.wmid{display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp))}
+.wtext{display:flex;flex-direction:column;align-items:flex-start;gap:calc(2*var(--sp))}
+.wtext p{margin:0;white-space:nowrap}
+.wtext .faxe{display:flex;align-items:center;gap:calc(2*var(--sp))}
+.wtext .stats{display:flex;flex-direction:column;align-items:flex-start;gap:calc(2*var(--sp))}
+.wbig{background-repeat:no-repeat;image-rendering:pixelated}
+.wdetail .eqslot{pointer-events:none}
+.wcard img{image-rendering:pixelated}
+.wcard .wicon{margin:0}
+.wstats{display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp));text-align:center;min-height:calc(30*var(--sp))}
+.wstats b{font-weight:inherit}
+.wgear{display:flex;gap:calc(3*var(--sp))}
+.wgear img{image-rendering:pixelated}
+.equip .buy.wide{display:block;width:100%}
+#genList[data-cat=miner] .urow[data-cat=helper],#genList[data-cat=helper] .urow[data-cat=miner]{display:none}   /* only the chosen section */
+.barspace{flex:1}
+.urow{grid-template-columns:auto minmax(0,1fr) auto;cursor:pointer}
+.urow .buys{grid-column:1 / -1;display:grid;grid-template-rows:0fr;margin-top:-12px;transition:grid-template-rows .22s ease,margin-top .22s ease}   /* (folds open smoothly) */
+.urow.open .buys{grid-template-rows:1fr;margin-top:0}
+.urow .buysin{overflow:hidden;min-height:0;display:flex;justify-content:center;align-items:center}
+.urow.open .rprice{visibility:hidden}                        /* (still taking its room, so the text doesn't move) */
+.urow .ds span{display:block}
+.urow .buys .buy{width:70%}
+.rprice{white-space:nowrap;align-self:center}
+.chestwin{display:flex;flex-direction:column;align-items:center;gap:calc(6*var(--sp))}
+.chestopen{image-rendering:pixelated}
+.reels{display:flex;gap:calc(8*var(--sp))}
+.reelwrap{display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--sp));width:calc(40*var(--sp))}
+.reelwrap small{font-size:inherit;text-align:center;white-space:normal;line-height:1.3}
+.creel{width:calc(26*var(--sp));height:calc(25*var(--sp));display:grid;place-items:center;background:no-repeat 0 0/100% 100%;image-rendering:pixelated}
+.creel img{image-rendering:pixelated}
+.sparkle{position:absolute;width:calc(4*var(--sp));height:calc(4*var(--sp));background:0 0/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none;z-index:1}   /* (see SPARKLE) */
+.chestwin .buy.wide{display:block;width:100%}
+.slot .openchest{display:block;width:100%;margin-top:calc(3*var(--sp))}
+/* A tapped Drill: a 1-pixel white outline, and its little window above it. */
+.drill.picked{filter:drop-shadow(var(--sp) 0 0 #fff) drop-shadow(calc(-1*var(--sp)) 0 0 #fff) drop-shadow(0 var(--sp) 0 #fff) drop-shadow(0 calc(-1*var(--sp)) 0 #fff)}
+.slime{position:absolute;left:0;top:0;z-index:3;pointer-events:none;background:no-repeat 0 0/100% 100%;image-rendering:pixelated}
+.slime.hurt{filter:brightness(2.2)}
+.hpbar{position:absolute;left:50%;top:calc(-5*var(--sp));transform:translateX(-50%);width:calc(14*var(--sp));height:calc(3*var(--sp));
+  background:#000;box-shadow:0 0 0 calc(var(--sp)/2) #fff;pointer-events:none}
+.hpbar i{display:block;height:100%;background:#3fd14a}
+.ko{filter:grayscale(1) brightness(.7)}               /* knocked out (lying on its side: rotate(90deg) added to its transform by the code) */
+.hurtflash{filter:brightness(2) sepia(1) saturate(6) hue-rotate(-40deg)}
+.bwarn{position:absolute;z-index:4;pointer-events:none;background:rgba(255,40,40,.28);animation:bwarn .2s steps(2) infinite}
+@keyframes bwarn{50%{background:rgba(255,40,40,.12)}}
+.bshadow{position:absolute;z-index:4;pointer-events:none;border-radius:50%;background:rgba(0,0,0,.55)}
+.brock{position:absolute;z-index:6;pointer-events:none;image-rendering:pixelated}
+.bpunch{position:absolute;z-index:1;pointer-events:none;overflow:hidden}   /* blocks pushed up from behind the boss (behind it and everyone) */
+.fallaway{z-index:8 !important}                             /* falling away after losing: in front of everything */
+/* Welcome back: a fight is on. BigFont's colours come from its palette (colour alone doesn't change them), so
+   it's a red copy with a white copy on top that blinks on and off. */
+.bossalert{font-family:BigFont,SmallFont,sans-serif;text-align:center}
+.bossalert .both{position:relative;display:inline-block}
+.bossalert .red{font-palette:--red;color:#ff4a4a}
+.bossalert .white{position:absolute;left:0;top:0;white-space:nowrap;font-palette:normal;color:#fff;animation:bossalert .5s steps(1) infinite}
+@keyframes bossalert{0%{opacity:1}50%{opacity:0}}
+/* Losing a boss fight: a red tint that slowly fades in over the play area, with DEFEATED, the reason and
+   "Tap to try again" coming in after it. */
+.defeat{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;
+  background:rgba(170,0,0,.45);animation:defeatin 2.5s ease-in both;cursor:pointer}
+.defeat.out{animation:defeatout .4s ease-out forwards}
+@keyframes defeatin{from{background:rgba(170,0,0,0)}to{background:rgba(170,0,0,.45)}}
+@keyframes defeatout{to{opacity:0}}
+.defeat .dtext{text-align:center;animation:defeattext 1s ease-out 1.2s both}
+@keyframes defeattext{from{opacity:0;transform:translateY(calc(6*var(--sp)))}to{opacity:1;transform:none}}
+.defeat .dtitle{font-family:BigFont,SmallFont,sans-serif;font-size:calc(18*var(--sp));font-palette:--red;color:#ff4a4a}
+.defeat .dwhy{margin-top:calc(4*var(--sp));color:#fff;font-size:calc(9*var(--sp))}
+.defeat .dtap{margin-top:calc(8*var(--sp));color:#fff;opacity:.7;font-size:calc(9*var(--sp))}
+.stage.bossshake{animation:bossshake .4s steps(1)}
+@keyframes bossshake{0%{transform:translate(3px,0)}20%{transform:translate(-3px,2px)}40%{transform:translate(2px,-2px)}60%{transform:translate(-2px,1px)}80%{transform:translate(1px,0)}100%{transform:none}}                                           /* the gold counter stays on top of the forest, pond and base */
+.forest[hidden]{display:none}
+.forest canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.farmscroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden}   /* (more areas than fit: it scrolls, no bar) */
+.farmscroll canvas{position:static;display:block;width:100%}
+.forestback{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-family:BigFont,SmallFont,sans-serif}
+/* The forest's Axe button and the pond's Rod button (bottom right), and the recipe group buttons: blank cards with a picture and a name. */
+.rgroup{padding:0;margin:0;background:none;min-height:0;border-radius:0;line-height:0}
+.rgroup:active{transform:translateY(var(--sp))}
+#bitBtn{align-self:center}
+#bitBtn[hidden]{display:none}                                  /* the Drill's Bit button, under its Buy and Upgrade buttons */
+/* How much of the fitted bit is left: a thin bar on the Bit button, under the bit's picture. */
+.wearbar{position:absolute;left:calc(8*var(--sp));top:calc(20*var(--sp));width:calc(20*var(--sp));height:calc(2*var(--sp));background:#000;display:block}
+.wearbar[hidden]{display:none}
+.wearbar b{display:block;height:100%;background:#ffc94a}
+.rgroup:not(.on){opacity:.55}                              /* the picked group shows bright */
+.tools .recipe.on b{font-palette:--yellow;color:#ffc94a}   /* the tool in use */
+.tools .noimg{width:calc(11*var(--sp));flex:none}
+.buy.forestback:active:not(:disabled){transform:translate(-50%, var(--sp))}   /* pressed: keep it centred (only nudge it down) */
+#p-set{max-height:min(70vh,560px);overflow-y:auto}
+#p-set .box{background:none;border:0;border-radius:0;padding:calc(2*var(--sp)) 0;margin:0 0 calc(4*var(--sp))}
+
+/* The picture on the left of a window:
+   .ico.card  a 36×34 sprite that replaces the whole box
+   .ico.blank the blank card, for anything without its own sprite yet */
+.ico{width:48px;height:48px;display:grid;place-items:center;flex:none}
+.ico.card{width:calc(36*var(--sp));height:calc(34*var(--sp));background:0 0/100% 100% no-repeat;image-rendering:pixelated}
+.ico.card{position:relative;overflow:hidden}             /* (so a name along the bottom is cut off at its edge) */
+.ico.blank{background-image:var(--img-blank-card)}        /* no sprite yet: the blank card, with the name (and any icon) on it */
+.ico .cardicon{position:absolute;image-rendering:pixelated}
+.ico img{image-rendering:pixelated}
+
+/* Buy button: your 4-piece button joined into 12×12 and stretched (5-pixel corners).
+   Yellow when you can buy, grey when you can't (or it's maxed or locked). */
+.buy{white-space:nowrap;color:#fff;line-height:1.15;min-height:0;border-radius:0;
+  padding:calc(1*var(--sp)) calc(2*var(--sp));background:none;
+  border-style:solid;border-width:calc(5*var(--sp));
+  border-image-source:var(--img-button-on);--fsrc:var(--img-button-on);border-image-slice:5 fill;border-image-width:1;border-image-repeat:stretch;
+  image-rendering:pixelated}
+.buy small{display:block;opacity:.75;font-size:inherit}
+.buy .g{font-palette:--yellow}                          /* the "g" of a gold price, in yellow (see --yellow below) */
+img.wicon{width:calc(14*var(--sp));height:calc(14*var(--sp));margin-left:var(--sp);vertical-align:middle;image-rendering:pixelated}   /* the Worker picture */
+img.gcoin,.slot img.gcoin{width:calc(5*var(--sp));height:calc(5*var(--sp));margin-left:var(--sp);vertical-align:middle;image-rendering:pixelated}   /* the spinning gold coin after a gold amount */
+.buy:disabled{border-image-source:var(--img-button-off);--fsrc:var(--img-button-off);cursor:default}
+.buys{display:flex;flex-direction:column;align-items:stretch;gap:calc(2*var(--sp))}   /* buy button with the Upgrade button under it */
+.buy:active:not(:disabled){transform:translateY(var(--sp))}
+
+/* ---------- Inventory window (one per item) ----------
+   Your purple 4-piece window, stretched the same way as the menu window, 3 to a row.
+   Title bar: name. Black area: picture with the amount right next to it. Tapped (.open), it grows downwards
+   (same width) and adds the value and, underneath each other, Sell, Sell all and what Sell all gives.
+   Choosing a recipe for a station (.wide), an opened window spans the whole row instead, to fit the recipes. */
+.invcat{font-family:BigFont,SmallFont,sans-serif;font-size:inherit;font-weight:inherit;margin:calc(6*var(--sp)) 0 calc(3*var(--sp))}   /* an Inventory group's heading */
+.invcat:first-child,.invfor + .invcat{margin-top:0}
+.invgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}   /* (closed windows in a row are made equally tall by evenInvRows) */
+.slot{cursor:pointer}
+.slot.open.wide{grid-column:1 / -1}
+.version{margin:0;text-align:center;opacity:.6;font-family:SmallFont,sans-serif}   /* "Version 0.2.1" at the bottom of Settings */
+.slot .recipe{margin-top:calc(3*var(--sp));align-self:stretch;text-align:left}   /* choosing for an equipment slot: the item's row (lined up on the left) */
+.slot .recipe .rtext{flex:1}                                 /* (its button lines up on the right) */
+.slot .recipe img{flex:none}
+.invfor{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-family:BigFont,SmallFont,sans-serif}
+.furnace .buy.wide{display:block;width:100%;margin-top:calc(6*var(--sp))}   /* the Recipes button (Furnace, Anvil, Cooking) */
+/* Names: SmallFont in a small window, BigFont when opened. Long ones (set by the code): 1 or 2 pixels less between the letters. */
+.slot:not(.open) .mwin-title span,.slot .mwin-title.fitsmall span{font-family:SmallFont,sans-serif}
+.slot .mwin-title.fit1 span{letter-spacing:calc(-1*var(--sp))}
+.slot .mwin-title.fit2 span{letter-spacing:calc(-2*var(--sp))}
+.slot{clip-path:inset(0)}                                 /* (while one opens or closes, nothing pokes out of it) */
+.slot{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.15;
+  padding:calc(1*var(--sp)) 0;gap:calc(2*var(--sp));
+  border-style:solid;border-width:calc(15*var(--sp)) calc(6*var(--sp)) calc(5*var(--sp));
+  border-image-source:var(--img-inventory-window);--fsrc:var(--img-inventory-window);border-image-slice:15 6 5 6 fill;border-image-width:1;border-image-repeat:stretch;
+  image-rendering:pixelated}
+.slot.tint-treasure{border-image-source:var(--img-inv-treasure,var(--img-inventory-window));--fsrc:var(--img-inv-treasure,var(--img-inventory-window))}   /* windows coloured by group (see invGroups) */
+.slot.tint-ore{border-image-source:var(--img-inv-ore,var(--img-inventory-window));--fsrc:var(--img-inv-ore,var(--img-inventory-window))}
+.slot.tint-bar{border-image-source:var(--img-inv-bar,var(--img-inventory-window));--fsrc:var(--img-inv-bar,var(--img-inventory-window))}
+.slot.tint-gear{border-image-source:var(--img-inv-gear,var(--img-inventory-window));--fsrc:var(--img-inv-gear,var(--img-inventory-window))}
+.slot .item{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(1*var(--sp)) calc(4*var(--sp))}   /* picture group and value side by side */
+.slot .pic{display:flex;align-items:center;gap:calc(1*var(--sp))}                          /* the picture with its amount hugging it */
+.slot img{width:calc(11*var(--sp));height:calc(12*var(--sp));image-rendering:pixelated}
+/* The value in yellow. The pixel font has its own colours (black outline, white inside),
+   so plain "color" can't change it; instead a second colour set, "yellow", swaps the
+   white (colour number 1) for yellow, and font-palette picks that set. */
+@font-palette-values --yellow{font-family:SmallFont,BigFont,BigDigits,BiggerNumbers;override-colors:1 #ffc94a}
+@font-palette-values --red{font-family:SmallFont,BigFont,BigDigits,BiggerNumbers;override-colors:1 #ff4a4a}
+.slot .sval{color:var(--gold);font-palette:--yellow}
+.slot .btnrow{display:flex;flex-direction:column;align-items:stretch;width:100%;gap:calc(2*var(--sp))}    /* underneath each other, as wide as the window */
+/* Sell buttons: your 4-piece buttons, stretched like the buy button. Orange = Sell, red = Sell all */
+.sell{min-height:0;max-width:100%;padding:0 calc(1*var(--sp));line-height:1.1;border-radius:0;background:none;
+  border-style:solid;border-width:calc(5*var(--sp));
+  border-image-source:var(--img-sell);--fsrc:var(--img-sell);border-image-slice:5 fill;border-image-width:1;border-image-repeat:stretch;
+  image-rendering:pixelated}
+.sell.sellall{border-image-source:var(--img-sell-all);--fsrc:var(--img-sell-all)}
+.sell:active{transform:translateY(var(--sp))}
+
+/* ---------- Settings window contents: stats, save code, wipe ---------- */
+/* The big pixel font (BigFont: letters and 0-9; anything else falls back to SmallFont):
+   used for the names in Upgrades, Shop, Inventory and Workshop windows, window titles (like "Welcome back"), everything in Settings,
+   and the Settings and Base buttons. */
+#genList .mwin-title span, #shopList .mwin-title span, .slot .mwin-title span, #workList .mwin-title span, #outList .mwin-title span, #woodList .mwin-title span,
+#screenTitle, #p-set, #p-set button, #p-set textarea, .sidebody .buy{font-family:BigFont,SmallFont,Nunito,system-ui,sans-serif}
+.slot .mwin-title{justify-content:center}               /* inventory item names centred in their title bar */
+#screenTitle{transform:translateY(calc(var(--sp) / 3))}
+/* Full screen (the forest, the Dungeon: see FULL): the window fills the play area; the button left of the title turns it on */
+.screen.stagefull{padding:0;background:none}
+.screen.stagefull > .mwin:not(.slotpop){width:100%!important;max-width:none!important;height:100%;max-height:100%;filter:none}
+.screen.stagefull > .mwin:not(.slotpop) > #screenBody{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
+.screen.stagefull #screenBody::-webkit-scrollbar{display:none}
+.screen.stagefull .forestwin,.screen.stagefull .dungeonwin{padding:0;margin:0}
+.screen #screenFull{display:flex;align-items:center;margin-right:calc(3*var(--sp))}.screen #screenFull[hidden]{display:none}
+.screen #screenFull img{width:calc(9*var(--sp));height:calc(9*var(--sp));image-rendering:pixelated}
+.screen.dgtitle #screenTitle{position:absolute;left:0;right:0;text-align:center;pointer-events:none}   /* the Dungeon's title: in the middle of the bar */
+.screen.dgtitle #screenClose{margin-left:auto}   /* window titles: nudged so the BigFont letters sit in the middle of the blue bar */
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px}
+.box h2{line-height:1.1;margin:0 0 10px;font-size:var(--f2)}
+.box p{margin:0 0 12px;color:var(--mute)}
+dl.stats{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0}   /* (Settings: name and number) */
+dl.stats dt{color:var(--mute)}
+dl.stats dd{margin:0;text-align:right;white-space:nowrap}
+textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;
+  padding:10px;font:13px/1.4 ui-monospace,monospace;user-select:text;-webkit-user-select:text;resize:vertical}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ghost{background:var(--bg2);border:1px solid var(--line);padding:0 14px}
+.danger{background:var(--red);color:#330b04}
+.note{color:var(--mute);min-height:1.3em;margin-top:6px}
+
+/* ---------- Wide screens: the menu sits on the right ---------- */
+@media(min-width:760px){
+  body{display:grid;grid-template-columns:minmax(0,1fr) max(440px, calc(171*var(--sp) + 46px));grid-template-rows:1fr}   /* (the side panel: at least wide enough for the bottom bar's one row: Shop and 4 tabs) */
+  .side{border-left:1px solid var(--line)}
+}
+
+/* ---------- Phones: the menu is a sheet that slides up from the bottom ----------
+   Closed, only the grip and the tab buttons show (--peek tall, worked out by the code).
+   .open = slid up; .dragging = following your finger. */
+@media(max-width:759px){
+  body{padding-bottom:var(--peek,96px)}
+  /* The menu's rounded top sticks up 14 pixels over the play area, so anything pinned to the bottom of the
+     play area is lifted above it (food counter, Back and axe buttons, the "+1 item" windows) */
+  .foodc{bottom:calc(8px + 14*var(--sp))}
+  .forestback,#pond .pondbtns{bottom:calc(12px + 14*var(--sp))}
+  /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
+     cut it off). Open, it sits over the bottom menu; closed, it drops back under the windows, but only once it
+     has slid away (so its tab never shows over an open window). */
+  .sidemenu{position:fixed;top:var(--st);bottom:0;transition:transform .22s ease-out,z-index 0s .22s}
+  .sidemenu.open{z-index:25;transition:transform .22s ease-out,z-index 0s}
+  .sidemenu.dragging{z-index:25;transition:none}   /* (being dragged out: over the bottom menu already) */
+  #pond .pondhint{bottom:calc(12px + 44*var(--sp))}
+  .madebox{bottom:calc(var(--peek,96px) + 8px + 14*var(--sp))}
+  .screen{padding-bottom:calc(16px + 14*var(--sp))}   /* (big windows too: never under the menu's rounded top) */
+  /* The menu as a sheet sliding up from the bottom (your sheet sprites): a rounded blue top bar with the handle
+     in the middle (the drag handle: corners, a stretch either side, the handle), then the window's sides and a
+     black inside. */
+  .side{position:fixed;left:0;right:0;bottom:0;z-index:20;height:min(64vh,560px);flex:none;overflow:visible;
+    background:#000 padding-box;border-style:solid;border-width:var(--sp) calc(3*var(--sp)) var(--sp) calc(4*var(--sp));
+    border-image:var(--img-sheet-body) 1 3 1 4 fill / var(--sp) calc(3*var(--sp)) var(--sp) calc(4*var(--sp)) stretch;--fsrc:var(--img-sheet-body);image-rendering:pixelated;
+    transform:translateY(calc(100% - var(--peek,96px)));transition:transform .25s ease}
+  .side.open{transform:translateY(0)}
+  .side.dragging{transition:none}
+  .grip{display:block;position:absolute;left:calc(-4*var(--sp));right:calc(-3*var(--sp));top:calc(-14*var(--sp));height:calc(13*var(--sp));touch-action:none;cursor:grab;
+    padding:0 calc(14*var(--sp)) 0 calc(15*var(--sp));image-rendering:pixelated;
+    background:var(--img-sheet-handle) center top / calc(17*var(--sp)) 100% no-repeat padding-box,
+               var(--img-sheet-tl) left top / calc(15*var(--sp)) 100% no-repeat padding-box,
+               var(--img-sheet-tr) right top / calc(14*var(--sp)) 100% no-repeat padding-box,
+               var(--img-sheet-tm) left top / calc(9*var(--sp)) 100% repeat-x content-box;
+    background-clip:padding-box,padding-box,padding-box,content-box;background-origin:padding-box,padding-box,padding-box,content-box}
+  .grip::before{content:none}
+  .side .tabs{background:none;border:0;touch-action:none}
+}
+
+/* Less motion (a phone or computer setting): these animations are switched off. */
+@media(prefers-reduced-motion:reduce){
+  .pbar.broken{animation:none}
+  .goldc.shake{animation:none}
+  .levelup .unlocks .what .white{animation:none;opacity:0}
+  .levelup,.levelup span,.levelup.leaving{animation:none}
+  .pop{display:none}
+  .tabs button[data-t=gen].ready::after,.tabs button[data-t=gen].ready .tablabel::after{animation:none;opacity:.15}
+  .screen,.away .count.landed{animation:none}.away .awayline{transition:none}
+  #expBtn.ready::after,#orderBtn.ready::after,#lvupBtn.ready::after,.sidetab.ready::after{animation:none;opacity:.15}
+  img.arrow{animation:none}
+}
+/* The Base screen: its parts, one under another (built, the one being worked on, later ones) */
+.baseplan{position:absolute;left:8px;right:calc(12px + 27*var(--sp));top:calc(8px + 72*var(--sp));bottom:calc(30*var(--sp) + 14*var(--sp));overflow-y:auto;display:flex;flex-direction:column;gap:calc(3*var(--sp));font-size:calc(9*var(--sp))}
+.bpart{display:flex;flex-direction:column;gap:calc(2*var(--sp));padding:calc(4*var(--sp));background:var(--card);border:var(--sp) solid var(--line)}
+.bpart.built{border-color:#3fae4a}.bpart.later{opacity:.55}.bpart.now{border-color:#ffd84a}
+.bpart .ok{color:#7fe07f}.bpart .no{color:#ff7a7a}
+.bneeds{display:flex;flex-direction:column;gap:calc(2*var(--sp))}
+.bneed{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:calc(3*var(--sp))}.bneed.done{opacity:.6}
+.bbuild{display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--sp))}.bbuild .cbar{width:100%}
+.bteam{display:flex;flex-wrap:wrap;gap:calc(2*var(--sp));justify-content:center}
+.danger{color:#ff7a7a}
+.worker .armour{position:absolute;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none}
+.worker .armour[hidden]{display:none}
+.boosthud{position:absolute;right:8px;bottom:calc(8px + 30*var(--sp));z-index:6;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:55%;gap:calc(3*var(--sp));pointer-events:none;font-size:calc(9*var(--sp));white-space:nowrap}   /* (lower right, above the block button; more stack upwards) */
+.boosthud[hidden]{display:none}
+.boost{display:flex;align-items:center;gap:calc(2*var(--sp));padding:var(--sp) calc(3*var(--sp));background:#000c;border:var(--sp) solid #ffd84a}
+.boost[data-info]{pointer-events:auto}   /* (Rested, a rumor, a map's event: hold one for what it is) */
+.boost img{width:calc(9*var(--sp));height:calc(10*var(--sp));image-rendering:pixelated}
+@media (max-width:759px){.boosthud{bottom:calc(8px + 44*var(--sp))}}
+.explabel.lost{color:#ff5a5a}
+/* The pond: the Bait and Fish log buttons (bottom left), the hint over the Back button, unseen fish in the log as shadows */
+.pondbtns{position:absolute;left:8px;bottom:12px;z-index:3;display:flex;flex-direction:column;gap:calc(2*var(--sp))}
+.pondbtns b{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));font-size:calc(7*var(--sp));line-height:1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;pointer-events:none}
+.pondhint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + 30*var(--sp));z-index:3;background:#000b;color:#fff;
+  padding:var(--sp) calc(3*var(--sp));font-size:calc(8*var(--sp));line-height:1.2;pointer-events:none;width:max-content;max-width:90%;text-align:center}
+.pondhint[hidden]{display:none}
+.pondboard{bottom:calc(80*var(--sp))!important;z-index:5}
+.pondbtns .equipbtn.on{filter:brightness(1.35) drop-shadow(0 0 calc(1*var(--sp)) #ffd84a)}   /* (the oar, while rowing is on) */
+/* The lake: the time and weather line (top middle), and the catch card */
+.pondsky{position:absolute;top:calc(34*var(--sp));left:50%;transform:translateX(-50%);z-index:3;color:#fff;font-size:calc(5*var(--sp));text-shadow:0 1px 0 #000,0 0 2px #000;pointer-events:none;white-space:nowrap}
+.pondcard{position:absolute;top:calc(44*var(--sp));left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:calc(3*var(--sp));background:#000c;color:#fff;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(5*var(--sp));line-height:1.35;pointer-events:none;max-width:90%;animation:pondcard .25s ease-out}
+.pondcard[hidden]{display:none}
+.pondcard b{display:block;font-size:calc(6*var(--sp));font-weight:normal;color:#ffd84a}
+.pondcard small{display:block}
+.pondcard .medalpic{margin-left:calc(2*var(--sp));vertical-align:middle}
+@keyframes pondcard{from{transform:translate(-50%,calc(-4*var(--sp)));opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.fishlog .medalpic,.medalpic{image-rendering:pixelated;vertical-align:middle}
+.fishlog .aquarium{margin:0 auto calc(2*var(--sp))}
+.fishlog img.unseen{filter:brightness(0);opacity:.6}
+.forestfood{position:absolute;left:calc(12px + 26*var(--sp));bottom:calc(12px + 6*var(--sp));z-index:3;display:flex;align-items:center;gap:var(--sp);font-size:calc(9*var(--sp));background:#000a;padding:var(--sp) calc(2*var(--sp))}
+.forestfood img{width:calc(9*var(--sp));height:calc(9*var(--sp));image-rendering:pixelated}.forestfood.none{color:#ff7a7a}
+.regionbtn{position:absolute;left:8px;top:calc(8px + 72*var(--sp));z-index:3;font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp))}
+@media (max-width:759px){.stage .forestfood{bottom:calc(12px + 20*var(--sp))}}
+.stambar{display:block;width:calc(60*var(--sp))}
+.axeswin,.fishlog,.baitwin{align-items:stretch;width:100%}.axeswin .brow,.fishlog .brow,.baitwin .brow{align-self:stretch}
+
+/* ---------- Health, layers, goals, collection ---------- */
+.bandage{image-rendering:pixelated;vertical-align:middle}
+.wiconbox{position:relative}.wbandage{position:absolute;right:calc(-3*var(--sp));bottom:calc(-1*var(--sp));line-height:0}   /* (an injured Worker's picture: a bandage on it) */
+.healbtn{margin-top:calc(2*var(--sp))}
+.lvup .lvuphp{display:flex;align-items:center;justify-content:center;gap:calc(4*var(--sp));margin:0 0 calc(3*var(--sp))}
+/* A layer's darkness (see LAYERRULE): a step down into black, a few lines under the one being dug. */
+.darkness{position:absolute;left:0;z-index:1;pointer-events:none;
+  background:linear-gradient(rgba(0,0,0,0) 0, rgba(0,0,0,.45) calc(var(--sp)*8), rgba(0,0,0,.75) calc(var(--sp)*20), #000 calc(var(--sp)*32))}
+/* Lava blocks (see LAYERRULE): glowing orange. */
+.blk.lava{filter:sepia(1) saturate(5) hue-rotate(-18deg) brightness(1.25)}
+/* The goal window: an inventory window at the lower left of the mine, just above the bottom menu. The first goal
+   and how far along it is; tap for all of them. A goal that's done turns the window gold and makes it pulse. */
+.goalchip{position:absolute;left:8px;bottom:8px;z-index:6;justify-content:center;gap:var(--sp);
+  min-width:calc(64*var(--sp));max-width:calc(50% - 16px);min-height:0;border-radius:0;background:none;color:#fff;
+  padding:calc(1*var(--sp)) calc(1*var(--sp));font:calc(7*var(--fp))/1.2 SmallFont,sans-serif}
+.goalchip[hidden]{display:none}
+.goalchip b{font-weight:normal;white-space:normal}.goalchip small{font-size:inherit;color:var(--mute)}
+.goalchip.ready{animation:goalpulse 1.2s ease-in-out infinite}.goalchip.ready small{color:#ffd84a;font-palette:--yellow}
+@keyframes goalpulse{50%{filter:brightness(1.35)}}
+@media (max-width:759px){.goalchip{bottom:calc(8px + 14*var(--sp))}}
+.goals{display:flex;flex-direction:column;gap:calc(4*var(--sp))}
+.goalrow{display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--sp));padding:calc(3*var(--sp)) 0;border-bottom:var(--sp) solid #ffffff22}
+.goalrow:last-child{border-bottom:0}
+.goalprog{display:flex;align-items:center;gap:calc(3*var(--sp))}.goalprog .xpbar{width:calc(60*var(--sp))}
+.greward{display:inline-flex;align-items:center;gap:calc(2*var(--sp))}.greward img{image-rendering:pixelated}.greward img.coin{width:calc(5*var(--sp));height:calc(5*var(--sp))}
+.goalrow.done b{color:#ffd84a}
+/* The collection book: each set, its pictures (not found yet: a dark shape), and its bonus. */
+.collection{display:flex;flex-direction:column;gap:calc(5*var(--sp))}
+.colset .colhead{margin:0 0 calc(2*var(--sp))}.colset .colhead small{font-size:inherit;color:var(--mute)}
+.colgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(3*var(--sp))}
+.colitem{display:inline-flex;align-items:center;justify-content:center;min-width:calc(14*var(--sp));min-height:calc(14*var(--sp))}
+.colitem img{image-rendering:pixelated}
+.colitem.unfound{filter:brightness(0) invert(.28)}   /* (not found yet: a dark grey shape) */
+.colbonus{margin:calc(2*var(--sp)) 0 0;color:var(--mute)}.colset.full .colbonus{color:#7be07b}
+
+/* ---------- The new play areas (Hunting grounds, Ranch, Town market, Dungeon) ---------- */
+.place{overflow:hidden}
+.place.ranch{background:#5a7a3a}
+.placebody{position:absolute;left:8px;right:8px;top:calc(12px + 52*var(--sp));z-index:1;display:flex;flex-direction:column;gap:calc(4*var(--sp));
+  font-size:calc(9*var(--sp));line-height:calc(12*var(--sp))}
+.placebody{bottom:calc(24px + 22*var(--sp));overflow-y:auto;scrollbar-width:none}.placebody::-webkit-scrollbar{display:none}
+.placewin{display:flex !important;flex-direction:column;align-items:stretch;gap:calc(3*var(--sp));margin:0}
+.placewin .mwin-title small{font-size:inherit}
+.phrow{display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--sp));flex-wrap:wrap}
+.phrow .cbar{flex:1;min-width:calc(30*var(--sp))}
+.placenote{margin:0;color:#fff;text-align:center;display:flex;align-items:center;justify-content:center;gap:calc(2*var(--sp));flex-wrap:wrap}
+.tpic{display:inline-flex;align-items:center;gap:var(--sp)}.tpic img{image-rendering:pixelated}.tpic small{font-size:inherit}
+.herd{display:flex;flex-wrap:wrap;gap:calc(3*var(--sp));justify-content:center;min-height:calc(18*var(--sp));align-items:flex-end}
+.herd .animal{image-rendering:pixelated}
+.offer{display:flex;align-items:center;gap:calc(3*var(--sp));flex-wrap:wrap;justify-content:center;padding:calc(2*var(--sp)) 0}
+.offer .oside{display:inline-flex;gap:calc(3*var(--sp));align-items:center}
+.dminer{display:block;width:calc(14*var(--sp));height:calc(14*var(--sp));background:var(--gold)}
+/* The Dungeon's choices and extras (see DUNGEON.fill) */
+.dcharms,.dfoods{display:flex;justify-content:center;gap:calc(3*var(--sp));flex-wrap:wrap}
+.dcharm{width:calc(20*var(--sp));height:calc(20*var(--sp));min-height:0;min-width:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0;
+  background:rgba(0,0,0,.45);border:var(--sp) solid #fff;border-radius:0}
+.dcharm img,.dshop img,.dbag img{image-rendering:pixelated}
+.dfood{background:none;border:0;padding:0;color:inherit;font:inherit}
+/* Curses (run modifiers) on the start screen: tap to pick; picked ones light up red */
+.dcurses{display:flex;justify-content:center;gap:calc(2*var(--sp));flex-wrap:wrap}
+.dcurse{font:inherit;font-size:calc(8*var(--fp));padding:calc(2*var(--sp)) calc(3*var(--sp));background:rgba(0,0,0,.45);color:#ccc;border:var(--sp) solid #777;border-radius:0}
+.dcurse.on{color:#fff;border-color:#ff5a5a;background:rgba(150,20,20,.6)}
+.dnext{font:inherit;font-size:calc(8*var(--fp));background:none;border:0;color:var(--gold);padding:calc(2*var(--sp));text-decoration:underline}   /* the next floor milestone (tap: all of them) */
+.dmile.on b{color:var(--gold)}
+.dsyn{color:#9fd8ff;margin:0 calc(var(--sp))}.dsyn.none{color:#888}
+.dhall{position:relative}
+.dfame{position:absolute;top:calc(2*var(--sp));right:calc(2*var(--sp));z-index:1;font-family:BiggerNumbers,sans-serif;font-size:calc(9*var(--fp));line-height:1;
+  padding:calc(2*var(--sp)) calc(3*var(--sp));background:rgba(0,0,0,.55);color:var(--gold);border:var(--sp) solid var(--gold);border-radius:0}   /* the hall of fame */
+.ascwin .abranch{margin-top:calc(4*var(--sp));color:var(--gold)}
+.ascwin .aperk.deep{margin-left:calc(6*var(--sp))}.ascwin .aperk.locked{opacity:.45}.ascwin .aperk.unlock b{color:#9fd8ff}
+.dfame.on{background:var(--gold);color:#000}
+.darrow{position:absolute;top:50%;transform:translateY(-50%);z-index:1;font-family:BiggerNumbers,sans-serif;font-size:calc(11*var(--fp));line-height:1;
+  padding:calc(4*var(--sp)) calc(3*var(--sp));background:rgba(0,0,0,.55);color:#fff;border:var(--sp) solid #fff;border-radius:0;min-height:0}   /* the hall of fame: previous / next */
+.darrow.left{left:calc(2*var(--sp))}.darrow.right{right:calc(2*var(--sp))}
+.dfameinfo{position:absolute;left:calc(24*var(--sp));right:calc(24*var(--sp));bottom:calc(3*var(--sp));margin:0;text-align:center;pointer-events:none;
+  font-size:calc(8*var(--fp));text-shadow:0 0 calc(2*var(--sp)) #000,0 0 calc(2*var(--sp)) #000;z-index:1}
+.dgearrow{display:flex;justify-content:center;gap:calc(3*var(--sp));margin:calc(2*var(--sp)) auto 0;background:none;border:0;padding:0;min-height:0}   /* boss gear: tap for the list */
+.dgear{position:relative;display:block;width:calc(15*var(--sp));height:calc(15*var(--sp));border:var(--sp) solid #777;background:#0008}
+.dgear img{position:absolute;left:calc(1*var(--sp));top:calc(2*var(--sp));width:calc(11*var(--sp));height:auto;image-rendering:pixelated}
+.dgear.none img{opacity:.25}.dgear small{position:absolute;right:calc(-1*var(--sp));bottom:calc(-2*var(--sp));font-size:calc(7*var(--fp))}
+.dhd{position:relative}.dmedal{position:absolute;left:calc(-1*var(--sp));top:calc(-2*var(--sp));font-style:normal;font-size:calc(7*var(--fp));color:#000;background:var(--gold);padding:0 calc(var(--sp));line-height:1.2}   /* medals */
+.dhazard{filter:brightness(.8) sepia(1) saturate(20) hue-rotate(-58deg)}
+.dsecret{margin-bottom:calc(2*var(--sp))}
+.dbarr{display:block;margin:calc(2*var(--sp)) auto 0}
+.ddoors{display:grid;grid-template-columns:1fr 1fr;gap:calc(3*var(--sp))}
+.ddoors .buy{white-space:normal}
+.ddoors .ddoor.bossdoor{grid-column:1 / -1;border-color:#ff6a6a}
+.dshop{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(3*var(--sp))}
+.dbuy{display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:calc(2*var(--sp))}
+.dbless{display:inline-block;margin:0 calc(2*var(--sp));color:#9fd8ff}
+.dscene{display:flex;justify-content:center;position:relative}
+.dhall{display:flex;justify-content:center;position:relative}
+/* Text and buttons on top of the room / hallway (see DUNGEON.fill) */
+.dhead{position:absolute;top:calc(3*var(--sp));left:calc(36*var(--sp));right:calc(36*var(--sp));margin:0;text-align:center;pointer-events:none;white-space:normal;
+  text-shadow:0 0 calc(2*var(--sp)) #000,0 0 calc(2*var(--sp)) #000;z-index:1}
+.dbottom{position:absolute;left:calc(3*var(--sp));right:calc(2*var(--sp));bottom:calc(2*var(--sp));display:flex;align-items:flex-end;gap:calc(2*var(--sp));z-index:1;pointer-events:none}
+.dbottom > *{pointer-events:auto}
+.dbottom .dlog{flex:1;margin:0;text-align:left;text-shadow:0 0 calc(2*var(--sp)) #000,0 0 calc(2*var(--sp)) #000;pointer-events:none}
+.dtimer{display:inline-block}   /* the fight timer: red (the font has its own colours, so a filter) and pulsing when nearly out */
+.dtimer.low{filter:brightness(.75) sepia(1) saturate(25) hue-rotate(-58deg);animation:dtimerPulse .5s steps(2) infinite alternate}
+@keyframes dtimerPulse{to{transform:scale(1.15)}}
+.dheads{display:flex;gap:calc(2*var(--sp));align-items:flex-start}
+.dhd{background:none;border:0;padding:0;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:var(--sp)}
+.dhd:disabled{cursor:default}
+.dhd .wplus,.dhd small{display:none}
+.dhd .cbar{width:calc(16*var(--sp))}
+.dhd .dminer{width:calc(12*var(--sp));height:calc(12*var(--sp));border:var(--sp) solid #000}
+.dhd.back{transform:translateY(calc(4*var(--sp)))}
+.dhd.down{opacity:.35}
+.dbag{background:none;border:0;padding:0;flex:none}
+.dbag img{display:block;width:calc(17*var(--sp));height:calc(17*var(--sp));image-rendering:pixelated}
+.dbagwin{display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp));padding:calc(2*var(--sp))}
+.dbagitems{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(2*var(--sp));max-width:calc(150*var(--sp))}
+.dhallc{display:block;image-rendering:pixelated}   /* the start screen's endless hallway (see DGHALL) */
+.dmapbox{display:flex;justify-content:center;padding:calc(2*var(--sp)) 0}
+.dmapc{display:block;image-rendering:pixelated;flex:none;max-width:none}   /* the map between floors (see DGMAP) */
+.dspeed{position:absolute;top:calc(2*var(--sp));right:calc(2*var(--sp));z-index:1;font-family:BiggerNumbers,sans-serif;font-size:calc(11*var(--fp));line-height:1;
+  padding:calc(2*var(--sp)) calc(3*var(--sp));background:rgba(0,0,0,.55);color:#fff;border:var(--sp) solid #fff;border-radius:0}   /* fast-forward: x1 / x2 / x4 */
+.dmapbtn{position:absolute;top:calc(2*var(--sp));left:calc(2*var(--sp));z-index:1;font-family:BiggerNumbers,sans-serif;font-size:calc(11*var(--fp));line-height:1;
+  padding:calc(2*var(--sp)) calc(3*var(--sp));background:rgba(0,0,0,.55);color:#fff;border:var(--sp) solid #fff;border-radius:0}   /* the Map button */
+/* Back home with the loot (see DUNGEON.homeFill): walking in with a chest on top, hopping; chests open; loot pops in */
+.dhome{position:relative;width:calc(184*var(--sp));min-height:calc(90*var(--sp));overflow:hidden;background:#0b0a10}
+.dret{position:absolute;top:calc(4*var(--sp));left:-20%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;width:calc(36*var(--sp))}
+.dhome.go .dret{left:var(--x);transition:left 1.7s linear var(--d)}
+.dhome.go .dbody{animation:dhop .34s ease-in-out var(--d) 5}
+.dhome.still .dret{transition:none}.dhome.still .dbody{animation:none}
+@keyframes dhop{50%{transform:translateY(calc(-3*var(--sp)))}}
+.dbody{display:flex;flex-direction:column;align-items:center;width:calc(19*var(--sp))}
+.dbody img{image-rendering:pixelated;display:block}
+.dchest{width:calc(17*var(--sp));height:calc(17*var(--sp));margin:calc(9*var(--sp)) 0 calc(-2*var(--sp));flex:none}
+.dchest.open{height:calc(26*var(--sp));margin-top:0}   /* (your open chest is taller: the lid stands up) */
+.dchest.opening{animation:dpop .3s ease-out}
+@keyframes dpop{40%{transform:translateY(calc(-3*var(--sp)))}}
+.dworker{width:calc(19*var(--sp));height:calc(21*var(--sp))}
+.dminer.small{width:calc(12*var(--sp));height:calc(12*var(--sp));border:var(--sp) solid #000}
+.dloot{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp);margin-top:calc(3*var(--sp))}
+.dloot img.coin{width:calc(5*var(--sp));height:calc(5*var(--sp))}
+.dl{visibility:hidden}.dl.on{visibility:visible;animation:dpop .25s ease-out}
+.droom{display:block;image-rendering:pixelated;touch-action:none;cursor:grab}   /* the Dungeon room (drag to turn it; see DGROOM) */
+.dlog{margin:0;text-align:center;color:#ffd84a}
+.placenote img.coin{width:calc(5*var(--sp));height:calc(5*var(--sp));image-rendering:pixelated}
+
+/* ===== Combat (see 12f-combat.js) ===== */
+/* Damage numbers and words, in BigFont: white = damage to an enemy, yellow = a critical hit, red = damage taken,
+   green = healing, cyan = a parry, grey = a block or a Guard stepping in. They rise in whole art pixels and fade. */
+@font-palette-values --green{font-family:SmallFont,BigFont,BigDigits,BiggerNumbers;override-colors:1 #5ee05a}
+@font-palette-values --cyan{font-family:SmallFont,BigFont,BigDigits,BiggerNumbers;override-colors:1 #5ce8f0}
+@font-palette-values --grey{font-family:SmallFont,BigFont,BigDigits,BiggerNumbers;override-colors:1 #b8bcc6}
+.fxnum{position:fixed;z-index:9;pointer-events:none;white-space:nowrap;transform:translateX(-50%);color:#fff;
+  font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));
+  animation:fxup .85s steps(12, end) forwards}
+.fxnum.k-crit,.fxnum.k-break,.fxnum.k-gold{color:#ffc94a;font-palette:--yellow}
+.fxnum.k-hurt{color:#ff4a4a;font-palette:--red}
+.fxnum.k-heal{color:#5ee05a;font-palette:--green}
+.fxnum.k-parry{color:#5ce8f0;font-palette:--cyan;z-index:10}
+.fxnum.k-block,.fxnum.k-guard{color:#b8bcc6;font-palette:--grey}
+@keyframes fxup{0%{opacity:0;margin-top:0}12%{opacity:1}70%{opacity:1}100%{opacity:0;margin-top:calc(-12*var(--sp))}}
+/* A critical hit or a parry: a small shake of the play area. The miner hurt: the screen's edges flash red. */
+.stage.hitshake{animation:hitshake .15s steps(1)}
+@keyframes hitshake{0%{transform:translate(2px,0)}33%{transform:translate(-2px,1px)}66%{transform:translate(1px,-1px)}100%{transform:none}}
+.hurtedge{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;box-shadow:inset 0 0 calc(18*var(--sp)) calc(4*var(--sp)) rgba(220,30,30,.75)}
+
+/* The shield button: lower right of the mine, above the bottom menu, only in a fight. Dim while the shield is up or
+   cooling down. The miner holds a small shield while it's up. */
+.blockbtn{position:absolute;right:8px;bottom:8px;z-index:6}
+.blockbtn img{left:calc(6*var(--sp));top:calc(5*var(--sp));width:calc(13*var(--sp));height:calc(15*var(--sp))}
+.blockbtn.cool{filter:brightness(.55)}
+@media (max-width:759px){.blockbtn{bottom:calc(8px + 14*var(--sp))}}
+#miner.shielded::after{content:'';position:absolute;right:calc(-3*var(--sp));top:calc(5*var(--sp));width:calc(7*var(--sp));height:calc(7*var(--sp));
+  background:var(--shield-small) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+
+/* The threat meter: under the gold counter. It glows red when nearly full. */
+.threatc{position:absolute;left:8px;top:calc(8px + 44*var(--sp));z-index:6;display:flex;align-items:center;gap:calc(2*var(--sp));pointer-events:none;
+  font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;white-space:nowrap}
+.threatc[hidden]{display:none}
+.threatc .xpbar i{background:#d42335}
+.threatc.hot span:first-child{color:#ff4a4a;font-palette:--red}
+.threatc.hot .xpbar{animation:threatpulse .7s steps(2, jump-none) infinite}
+@keyframes threatpulse{from{border-color:#fff}to{border-color:#ff4a4a}}
+
+/* Enemy behaviours: a little badge beside the health bar (placed by the code). Elites: a gold outline, one art
+   pixel wide. A splitter's parts are a little paler. A bomber's bomb flashes before it goes off. */
+.slime .tbadge{position:absolute;background:0 0/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none}
+.slime.elite{filter:drop-shadow(var(--sp) 0 0 #f2c43a) drop-shadow(calc(-1*var(--sp)) 0 0 #f2c43a) drop-shadow(0 var(--sp) 0 #f2c43a) drop-shadow(0 calc(-1*var(--sp)) 0 #f2c43a)}
+.slime.elite.hurt{filter:brightness(2.2) drop-shadow(var(--sp) 0 0 #f2c43a) drop-shadow(calc(-1*var(--sp)) 0 0 #f2c43a) drop-shadow(0 var(--sp) 0 #f2c43a) drop-shadow(0 calc(-1*var(--sp)) 0 #f2c43a)}
+.slime.part{filter:brightness(1.25) saturate(.8)}
+.slime.part.hurt{filter:brightness(2.2)}
+.tfuse{position:absolute;background-size:100% 100%;image-rendering:pixelated;animation:tfuse .2s steps(1) infinite}
+@keyframes tfuse{50%{filter:brightness(3)}}
+
+/* A Worker's role: four buttons in their window (the picked one lit), and the role's picture. */
+.wroles{display:flex;justify-content:center;gap:calc(3*var(--sp));margin:calc(3*var(--sp)) 0 calc(1*var(--sp))}
+.rolebtn{min-height:0;padding:calc(2*var(--sp));border-radius:0;background:#1a1a22;border:var(--sp) solid #555;display:flex;align-items:center;justify-content:center;
+  width:calc(15*var(--sp));height:calc(15*var(--sp))}
+.rolebtn.on{border-color:#ffc94a;background:#2a2a1a}
+.rolepic{image-rendering:pixelated;flex:none}
+
+/* The bounty board (Market): each bounty's text and progress, its reward, and Claim. */
+.offer.bounty .btext{flex:1;min-width:0;display:flex;flex-direction:column;white-space:normal}
+.offer.bounty .btext small{color:var(--mute)}
+.offer.bounty.done{opacity:.55}
+
+/* ===== The Crew window (see 12g-crew-window.js) ===== */
+/* Tabs: All / Mine / Forest / Bench, with how many in each. A card's last line: role picture and what they're
+   doing (cut short with "..." when long). */
+.crewtabs button{white-space:nowrap}
+.wcard .wjob{display:flex;align-items:center;gap:var(--sp);max-width:calc(44*var(--sp));color:var(--mute)}
+.wcard .wjob em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cwlabel{margin:calc(3*var(--sp)) 0 calc(1*var(--sp))}
+.slotpop .wbtns + .wbtns{margin-top:calc(2*var(--sp))}
+/* The Bench screen's list: tap a Worker's picture for their window. */
+.brow .bwho{min-height:0;padding:0;margin:0;background:none;border:0;border-radius:0}
+/* A Worker's window: the text column may shrink and wrap, so long lines never run past the edge. */
+.slotpop .wdetail .wtext{min-width:0}
+.slotpop .wdetail .wtext p{white-space:normal;overflow-wrap:anywhere}
+.slotpop .wnext{margin-top:0}
+/* The Inbox (see 12i-inbox.js): what's waiting (each with its button), then the news. */
+.inboxwin{align-items:stretch;width:100%}
+.inboxwin .brow{grid-template-columns:auto minmax(0,1fr) auto;align-self:stretch}
+.inboxwin .brow.inews{grid-template-columns:auto minmax(0,1fr)}
+.inboxwin .rtext small{white-space:normal}
+.inboxwin .iago{color:var(--mute)}
+.inboxwin .brow .buy{min-width:calc(40*var(--sp))}
+/* Side menu groups: a small heading over each group's buttons; a group with no button showing is left out.
+   (Every group's grid has the same 4 columns, so the buttons line up from group to group.) */
+.sidegroup{display:flex;flex-direction:column;align-items:center;gap:var(--sp)}
+.sidegroup + .sidegroup{margin-top:calc(3*var(--sp))}
+.sidegroup:not(:has(.equipbtn:not([hidden]))){display:none}
+.sidehead{margin:0;width:calc(110*var(--sp));color:var(--mute);font-size:calc(6*var(--sp));text-align:left}
+/* The crew chip (see CREWCHIP): top right under the menu tab, over the mine and the forest alike. */
+.crewchip{position:absolute;right:8px;top:calc(8px + 26*var(--sp));z-index:6;display:flex;align-items:center;gap:var(--sp);min-height:0;margin:0;
+  padding:var(--sp) calc(2*var(--sp));background:#000a;border:var(--sp) solid #7a7a7a;border-radius:0;font-size:calc(8*var(--sp));color:inherit}
+.crewchip[hidden]{display:none}
+.crewchip img{width:calc(14*var(--sp));height:calc(14*var(--sp));image-rendering:pixelated}
+.crewchip.warn{border-color:#d42335}.crewchip.warn b{color:#ff7a7a}
+/* ===== Inventory: tabs, small windows, new dots ===== */
+/* The tabs on top stay put while the items scroll under them. */
+.invtabs{position:sticky;top:0;z-index:2;margin-bottom:calc(3*var(--sp))}
+.invtabs button{white-space:nowrap;position:relative;flex:auto;padding:0 calc(3*var(--sp))}   /* (each as wide as its word) */
+/* A new item (or a tab, or the Inventory tab, with one in it): a small yellow square, top right. */
+.newdot{position:absolute;top:calc(1*var(--sp));right:calc(1*var(--sp));width:calc(3*var(--sp));height:calc(3*var(--sp));background:#ffd84a;box-shadow:0 0 0 var(--sp) #000;z-index:3;pointer-events:none}
+.slot > .newdot{top:calc(-12*var(--sp));right:calc(-4*var(--sp))}
+[role=tab].hasnew{position:relative}
+[role=tab].hasnew::after{content:'';position:absolute;top:calc(3*var(--sp));right:calc(3*var(--sp));width:calc(3*var(--sp));height:calc(3*var(--sp));background:#ffd84a;box-shadow:0 0 0 var(--sp) #000;pointer-events:none}
+
+/* ===== Treasure map events, Ascension, Crew shortcuts (see 12j-away-daily-ascension.js) ===== */
+/* A golden vein or a bonus layer: a soft glow over the mine shaft (gold; violet for the bonus layer). */
+#shaft::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .6s}
+#shaft[data-mapglow="vein"]::after{opacity:1;background:radial-gradient(ellipse at 50% 60%,#ffd84a33,#ffb20022 60%,transparent 80%);box-shadow:inset 0 0 calc(12*var(--sp)) #ffd84a55}
+#shaft[data-mapglow="dive"]::after{opacity:1;background:radial-gradient(ellipse at 50% 60%,#b98cff2a,transparent 75%);box-shadow:inset 0 0 calc(12*var(--sp)) #b98cff55}
+/* The treasure map's guardian: an elite with a gold outline. */
+.slime.guardian{filter:drop-shadow(var(--sp) 0 0 #ffd84a) drop-shadow(calc(-1*var(--sp)) 0 0 #ffd84a) drop-shadow(0 var(--sp) 0 #ffd84a) drop-shadow(0 calc(-1*var(--sp)) 0 #ffd84a)}
+.ascwin .asclaunch{margin:calc(2*var(--sp)) 0}
+.crewtools{margin:calc(2*var(--sp)) 0}
+.ascwin .brow{grid-template-columns:minmax(0,1fr) auto}   /* (perks: no picture, the button on the right) */
+/* Hold for details (see INFO): a small box over (or under) what you held. */
+.infotip{position:fixed;z-index:60;max-width:min(80vw,calc(150*var(--sp)));display:flex;flex-direction:column;gap:var(--sp);padding:calc(3*var(--sp));
+  background:#000e;border:var(--sp) solid #ffd84a;font-size:calc(7*var(--sp));line-height:1.35;pointer-events:none;white-space:normal}
+.infotip b{color:#ffd84a}
+[data-info]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.rinfo{display:inline-flex}
+.ascwin .wcard.picked{outline:var(--sp) solid #ffd84a;outline-offset:calc(-1*var(--sp))}   /* (Old friends: coming along) */
+.defeat.out{pointer-events:none}   /* (fading out after a retry: taps go through) */
+
+/* The Surface tab's cards: the level on top (see buildWorkshop); locked ones dimmed (still tappable: their window
+   says what's missing). Their window: the picture, the description and a big Go!. */
+.stcard.top .stinfo{margin:0 0 calc(2*var(--sp))}
+.stcard.top .stact{display:none}
+.stcard.top.locked .ico{opacity:.45}
+.stdetail{display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp));text-align:center;max-width:calc(150*var(--sp))}
+.stdetail .ds{white-space:normal;margin:0}
+.gobtn span{font-family:BiggerNumbers,sans-serif;font-size:calc(11*var(--fp));line-height:1;font-weight:normal}   /* Go! all in BiggerNumbers (one font pixel = one art pixel) */
+.fwinfo{display:flex;flex-direction:column;gap:calc(3*var(--sp));min-width:calc(110*var(--sp))}   /* a forest Worker's little window (see FOREST.workerInfo) */
+/* A boost on (see BOOSTS.hud): a small frame, its picture with the time left under it. */
+.boost.mini{flex-direction:column;gap:var(--sp);padding:calc(2*var(--sp));pointer-events:auto}
+.boost.mini small{font-size:calc(7*var(--sp));line-height:1}
+/* Rested and a rumor, in the side menu above Settings (see AWAY.side). */
+.sideeffects{display:flex;flex-direction:column;gap:calc(2*var(--sp));margin:calc(3*var(--sp)) 0}
+.sideeffects[hidden]{display:none}
+.sideeffects .boost{justify-content:space-between;font-size:calc(8*var(--sp))}
+
+/* The forest window (see FOREST): the view, with the region (top left), the log yard and the food on it. */
+.fview{position:relative;display:flex;justify-content:center}
+.fcanvas{display:block;image-rendering:pixelated;touch-action:none}
+.fview .regionbtn{left:calc(2*var(--sp));top:calc(2*var(--sp))}
+.fview .forestfood{left:calc(2*var(--sp));bottom:calc(2*var(--sp))}
+.fview .fcrew{top:calc(2*var(--sp));right:calc(2*var(--sp))}   /* the crew button (top right of the view) */
+.fview .fsky{position:absolute;top:calc(20*var(--sp));right:calc(2*var(--sp));z-index:3;display:flex;gap:calc(2*var(--sp));align-items:center;
+  background:#000a;border:0;padding:calc(2*var(--sp));min-height:0;min-width:0}   /* time of day and weather */
+.fview .fboss{position:absolute;left:50%;transform:translateX(-50%);top:calc(25*var(--sp));white-space:nowrap;z-index:3;display:flex;align-items:center;gap:calc(2*var(--sp))}   /* the region boss: bar / BOSS / the fight's health */
+.fview .fboss .cbar{display:block;width:calc(50*var(--sp));height:calc(4*var(--sp))}
+.fview .fboss .fbfill i{background:#c03a3a}
+.fview .fboss .fbbar{width:calc(70*var(--sp))}.fview .fboss .fbbar i{background:#ff5a5a}
+.fview .fboss .fbname,.fview .fboss .fbtime{font-size:calc(8*var(--fp));text-shadow:0 0 calc(2*var(--sp)) #000}
+.fview .fbossbtn{font-family:BiggerNumbers,sans-serif;font-size:calc(11*var(--fp));line-height:1;padding:calc(3*var(--sp)) calc(5*var(--sp));background:#a81e1e;color:#fff;border:var(--sp) solid #fff;border-radius:0;min-height:0;animation:dtimerPulse .6s steps(2) infinite alternate}
+.fview .fsky img{width:calc(9*var(--sp));height:auto;image-rendering:pixelated}
+.fview .forestcamp{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));z-index:3}   /* the camp button */
+.fview .forestcamp img{width:calc(17*var(--sp));height:calc(9*var(--sp));left:calc(4.5*var(--sp));top:calc(7*var(--sp))}
+/* Away from the mine (another play area covering it, depth meter and all): the gold counter moves up to the top left. */
+.stage:has(> .forest:not([hidden])) .goldc{top:8px}
+
+/* The Hunting grounds (see HUNT): the miner's health top right, the traps bottom left, Sneak bottom right */
+.hview .hhp{position:absolute;top:calc(2*var(--sp));right:calc(2*var(--sp));z-index:3;display:flex;gap:calc(2*var(--sp));align-items:center;font-size:calc(7*var(--sp));color:#fff;text-shadow:0 1px 0 #000}
+.hview .hhp .cbar{display:block;width:calc(30*var(--sp));height:calc(4*var(--sp))}
+.hview .hhp .buy{font-size:calc(7*var(--sp));min-width:0;padding:calc(1*var(--sp)) calc(3*var(--sp))}
+.hview .htrapbtn{position:absolute;left:calc(2*var(--sp));bottom:calc(2*var(--sp));z-index:3}
+.hview .htrapbtn img{width:calc(17*var(--sp));height:calc(8*var(--sp));left:calc(4.5*var(--sp));top:calc(8*var(--sp))}
+.hview .htrapbtn b{position:absolute;right:0;bottom:0;font-size:calc(7*var(--sp));color:#fff;text-shadow:0 1px 0 #000}
+.hview .hsneak{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));z-index:3;font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp))}
+.hview .hsneak.on{filter:brightness(.7) sepia(.6) hue-rotate(60deg)}
+
+/* The Raid window (see RAID): the boss's health on top, the horn (no boss), the crews along the bottom */
+.rview{color:#fff;text-shadow:0 1px 0 #000}
+.rview p{margin:0}
+.rview .rtop{position:absolute;top:calc(2*var(--sp));left:calc(4*var(--sp));right:calc(4*var(--sp));z-index:3;text-align:center;pointer-events:none;font-size:calc(5*var(--sp));line-height:1.3}
+.rview .rtitle{font-size:calc(6*var(--sp))}
+.rview .cbar{width:100%;display:block}
+.rview .rtop .cbar{height:calc(4*var(--sp));margin:calc(1*var(--sp)) 0}
+.rview .rtop .cbar i{background:#d83a3a}
+.rview .rphase{color:#ffd84a}
+.rview .rhorn{position:absolute;top:calc(6*var(--sp));left:calc(16*var(--sp));right:calc(16*var(--sp));z-index:3;text-align:center;background:rgba(0,0,0,.55);padding:calc(3*var(--sp));font-size:calc(5*var(--sp));line-height:1.3;display:flex;flex-direction:column;gap:calc(2*var(--sp))}
+.rview .rhorn .cbar{height:calc(4*var(--sp))}
+.rview .rhorn .buy{font-size:calc(7*var(--sp))}
+.rview .rcrews{position:absolute;left:calc(2*var(--sp));right:calc(28*var(--sp));bottom:calc(2*var(--sp));z-index:3;display:grid;grid-template-columns:repeat(4,1fr);gap:calc(1*var(--sp))}
+.rview .rcrew{background:rgba(0,0,0,.55);font-size:calc(4*var(--sp));padding:calc(1*var(--sp));display:flex;flex-direction:column;gap:calc(1*var(--sp));min-width:0}
+.rview .rcrew b{white-space:nowrap;overflow:hidden;text-overflow:clip;font-weight:normal}
+.rview .rcrew .cbar{height:calc(2*var(--sp))}
+.rview .rcrew .rheal{font:inherit;color:#7dff8a;background:rgba(0,0,0,.4);border:0;padding:0;margin:0;min-height:0;min-width:0;height:auto;width:auto;line-height:1.2;border-image:none;box-shadow:none;cursor:pointer;text-shadow:0 1px 0 #000}
+.rview .rcrew .rheal:disabled{color:#888}
+.rview .rcrew.down b{color:#ff8a8a}
+.rview .rbtns{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));z-index:3;display:flex;flex-direction:column;gap:calc(1*var(--sp));width:calc(25*var(--sp))}
+.rview .rshop{min-width:0;width:100%;font-size:calc(5*var(--sp));padding:calc(1*var(--sp)) calc(1*var(--sp))}
+.rview .rshop small{font-size:calc(4*var(--sp))}
+.rview .rcrew .rroles{display:flex;gap:calc(1*var(--sp));align-items:center;min-height:calc(7*var(--sp))}
+/* The raid's supply chest and crews windows */
+.rsup{align-items:center}
+.rsupbtns{display:flex;gap:calc(1*var(--sp));margin-left:auto}
+.rsupbtns .sell{min-width:0;padding:0 calc(2*var(--sp))}
+.rwho{display:flex;flex-wrap:wrap;gap:calc(1*var(--sp));margin:calc(1*var(--sp)) 0 calc(2*var(--sp))}
+.rmember{display:inline-flex;align-items:center;gap:calc(1*var(--sp));font:inherit;font-size:calc(5*var(--sp));color:#fff;background:rgba(255,255,255,.08);border:0;padding:calc(1*var(--sp)) calc(2*var(--sp));min-height:0;cursor:pointer}
+span.rmember{cursor:default;color:#ffd84a}
+.rlegend{display:flex;align-items:center;gap:calc(2*var(--sp));margin:calc(1*var(--sp)) 0;font-size:calc(5*var(--sp));text-align:left}
+#pondCanvas{touch-action:none}

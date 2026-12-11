@@ -1,0 +1,43 @@
+# Knoflook Idle
+
+A pixel-art idle mining game in a single HTML file. Dig down, hire Workers, smelt and smith gear, fight bosses,
+chop wood, fish, farm, and ascend from depth 1500.
+
+Version 0.5.
+
+## Play
+
+- **On any device:** open `knoflook-idle.html` in a web browser.
+- **As an app on your phone:** open the GitHub Pages link of this repository (see below) in Chrome (Android) or
+  Safari (iPhone) and choose **Add to Home screen**. It then opens full screen and works offline.
+
+## Make changes
+
+The game is built from the parts in `src/`:
+
+| Part | What it is |
+| --- | --- |
+| `src/index.html` | the page |
+| `src/style.css` | how everything looks |
+| `src/body.html` | the page's pieces (play area, menus, windows) |
+| `src/js/*.js` | the game code, one file per topic (`00-settings.js` has the numbers to tweak) |
+| `src/data.html` | the fonts and sprites |
+| `src/app/` | the app's manifest, icons and offline support |
+
+After editing, run:
+
+```
+python3 build.py
+```
+
+This writes `knoflook-idle.html` (the single file) and the `app/` folder (the installable version).
+
+## Publishing the app (GitHub Pages)
+
+Once, in this repository on GitHub: **Settings → Pages → Source: GitHub Actions**. After that, every push to
+`main` builds the game and puts it online automatically (see `.github/workflows/pages.yml`). The link appears in
+**Settings → Pages** and looks like `https://<your-name>.github.io/knoflook-idle/`.
+
+## Android APK
+
+`android/make_apk.py` builds an APK. It needs your own signing key, which is never stored in this repository.

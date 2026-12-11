@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!--
+  KNOFLOOK IDLE
+  =============
+  A small idle mining game in a single file. Open it in any web browser to play.
+
+  HOW THE CODE IS ORGANISED
+    The game you play is one file, built by build.py from the parts in src/ (edit those, then run it):
+      index.html   this page: the parts below are put into it
+      style.css    how everything looks
+      body.html    the page's pieces: the play area (mine, forest, pond, windows), counters, menu and tabs
+      js/          how the game works, one file per topic, joined in order:
+        00-settings          SETTINGS (CFG): the numbers you are most likely to want to change
+        01-basics            small helpers, the save (S), saving and loading
+        02-mine              the shaft: blocks, progress bars, ores, coins, hitting and digging down
+        03-boss              boss blocks and fights
+        04-movement          Auto mine, the ground, the miner walking, background, camera, layout, counters
+        05-mine-helpers      Workers, slimes, layer doors, Drills
+        06-upgrades-...      buying Upgrades, the Inventory, the Shop, the Workshop
+        07-windows           opening and closing windows (SCREEN)
+        08-forest            Woodcutting
+        09-pond-tools-...    Fishing, tools (axe, rod, drill bit), Equipment, the Base
+        10-items-pictures    items, text pictures, item icons, the Welcome back window
+        11-bombs-crafting    Bombs; the stations (Furnace, Anvil, Cooking, Crafting); little windows
+        12-chests-...        treasure chests, worker tickets, sockets, Expeditions and the Workers window
+        13-skills-offline    levels and xp, time away
+        14-ui-loop           drawing everything, the menu, taps, Settings, the game loop and start-up
+      data.html    the pictures (sprites) and pixel font, stored as text: only referred to by name,
+                   for example SPRITES.drill
+
+  A FEW WORDS USED THROUGHOUT
+    line / row     One horizontal row of blocks in the shaft. Line 0 is the first one you dig.
+    depth          The number of the line you are digging right now.
+    art pixel      One pixel of the original pixel art. All sprites are drawn with the same art-pixel
+                   size, which is always a whole number of real screen pixels, so the art stays sharp.
+    sprite         A small picture (a block, a worker, a button...).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1c1d">
+<!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
+     plain file these do nothing. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Knoflook">
+<title>Knoflook Idle</title>
+<!-- Nunito: a normal font, only used for characters the pixel font doesn't have yet -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+
+<style>
+<!--@style.css-->
+</style>
+<!--@body.html-->
+<script type="module">
+<!--@js-->
+</script>
+
+<!-- ==========================================================================
+     4. DATA: pictures and the pixel font, stored as text. No need to read below this line.
+     The pictures are listed by name in SPRITES; the code above refers to them by those names.
+     The font is built from your letter sheets by font/build_font.py.
+     ========================================================================== -->
+<!--DATA-->
+</body>
+</html>

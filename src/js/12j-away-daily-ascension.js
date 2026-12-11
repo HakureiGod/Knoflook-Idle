@@ -1,0 +1,328 @@
+// ===== COMING BACK, DAILY REWARD, TREASURE MAPS, ASCENSION =====
+//   DAILY  the daily reward (a 7-day cycle; a new day at 00:00 GMT+1), claimed from the Inbox
+//   AWAY   what time away gives on top of what was mined: Rested, night haul crates, treasure maps, a rumor
+//   MAPS   a treasure map used: a golden vein, a guardian, or a bonus layer
+//   ASC    ascension: start over from depth 1500 for points to spend on lasting perks
+// What's on right now (Rested, a map's event, a rumor) shows in the row at the bottom of the play area, next to
+// the boosts (see BOOSTS.hud).
+
+// The chest's pictures in night colours, for the night haul crate (made once the chest's pictures have loaded).
+(() => {
+  const crate = CFG.specials.find(it => it.id === 'nightCrate'), chest = CFG.specials.find(it => it.id === 'chest');
+  const night = (src, done) => { const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+    for(let k = 0; k < p.length; k += 4){
+      if(!p[k + 3]) continue;
+      const [h, s, l] = rgbToHsl(p[k], p[k + 1], p[k + 2]);
+      // Wood and gold go night blue and silver; black outlines stay black.
+      const [r, gg, b] = s > 0.15 ? hslToRgb(h < 0.2 && l > 0.45 ? 0.55 : 0.64, Math.min(1, s * 0.9), l * (h < 0.2 && l > 0.45 ? 1.1 : 0.85)) : [p[k], p[k + 1], p[k + 2]];
+      p[k] = r; p[k + 1] = gg; p[k + 2] = b;
+    }
+    g.putImageData(d, 0, 0); done(c.toDataURL());
+  }; im.src = src; };
+  crate.icon = chest.icon; crate.open = chest.open;          // (until the night ones are ready)
+  night(chest.icon, url => { crate.icon = url; renderInventory?.(); });
+  night(chest.open, url => { crate.open = url; });
+  // The treasure map: rolled parchment with a red X (a drawn placeholder picture).
+  CFG.specials.find(it => it.id === 'treasureMap').icon = pixelIcon(
+    ['.OOOOOOOOO.', 'OPPPPPPPPPO', 'OPpPPPRPPPO', 'OPPpPRPRPPO', 'OPPPpPRPPPO', 'OPPPPpPpPPO', 'OPPPPPPPpPO', 'OPPPPPPPPPO', 'OOOOOOOOOOO', '.O.......O.'],
+    {O: '#000', P: '#e8d39a', p: '#8a6a3a', R: '#d42335'}, true);
+})();
+
+// ---- The daily reward ----
+const DAILY = {
+  C: () => CFG.daily,
+  // Today's number (days since 1970, with the new day at 00:00 GMT+1).
+  today(){ return Math.floor((Date.now() + this.C().utcOffset * 3600e3) / 86400e3); },
+  data(){ return S.daily ||= {last: null, step: 0}; },     // last: the day last claimed; step: the next day of the cycle (0 to 6)
+  ready(){ return this.data().last !== this.today(); },
+  // Which day of the cycle today's is: the next one if you claimed yesterday; a day (or more) missed: back one step.
+  stepNow(){ const d = this.data(); if(d.last == null) return 0; return this.today() - d.last <= 1 ? d.step : Math.max(0, d.step - 1); },
+  // A day's reward, gold worked out ({gold, items...}).
+  reward(step){ const C = this.C(), r = {...C.days[step]}; if(r.gold) r.gold = Math.round(r.gold * (C.goldUnit + C.goldPerDepth * S.depth)); return r; },
+  text(r){ return Object.entries(r).map(([id, n]) => id === 'gold' ? `${fmt(n)} gold` : `${n} ${itemOf(id)?.name || id}`).join(', '); },
+  claim(){
+    if(!this.ready()) return;
+    const d = this.data(), step = this.stepNow(), r = this.reward(step);
+    for(const [id, n] of Object.entries(r)) id === 'gold' ? (S.gold += n) : gain(id, n);
+    d.last = this.today(); d.step = (step + 1) % this.C().days.length;
+    BOSS.note(`Daily reward: day ${step + 1}`, this.text(r));
+    INBOX.add(`Daily reward: day ${step + 1}`, this.text(r));
+    drawCounters(); renderInventory(); save(); render();
+  },
+};
+
+// ---- Coming back ----
+const AWAY = {
+  C: () => CFG.away,
+  // How many hours of time away count (more with the Long nights perk: see ASC).
+  maxHours(){ return CFG.offline.maxHours + ASC.value('away'); },
+  // Rested: seconds left (S.rested), the most you can have, and what it multiplies (coins from blocks, all xp).
+  restedMax(){ return (this.C().rested.max + ASC.value('rested')) * 60; },
+  mult(){ return (S.rested || 0) > 0 && !OFFLINE.quiet ? this.C().rested.mult : 1; },
+  // Back after "seconds" away ("counted": the part that counts, up to the time-away limit): what it gives.
+  reward(seconds, counted){
+    const C = this.C(), hours = counted / 3600, got = [];
+    if(seconds >= C.rested.fromMinutes * 60){
+      const before = S.rested || 0;
+      S.rested = Math.min(this.restedMax(), before + hours * C.rested.perHour * 60);
+      if(S.rested > before + 30) got.push(`${Math.round(S.rested / 60)}m Rested`);
+    }
+    S.crateClock = (S.crateClock || 0) + counted;            // (the time left over counts towards the next crate)
+    let crates = 0;
+    while(S.crateClock >= C.crateEvery * 3600 && crates < C.crateMax){ S.crateClock -= C.crateEvery * 3600; crates++; }
+    if(crates >= C.crateMax) S.crateClock = 0;
+    if(crates){ gain('nightCrate', crates); got.push(crates > 1 ? `${crates} night haul crates` : 'a night haul crate'); }
+    let maps = 0;
+    for(let h = hours; h > 0; h--) if(Math.random() < C.mapChance * Math.min(1, h)) maps++;
+    if(maps){ gain('treasureMap', maps); got.push(maps > 1 ? `${maps} treasure maps` : 'a treasure map'); }
+    // (a rumor: once the time away has been played out, so it's below where you are now)
+    if(seconds >= C.rumor.fromMinutes * 60 && !this.rumorOn()){ setTimeout(() => this.newRumor(), 0); got.push('a rumor'); }
+    if(got.length){ INBOX.add('While you were away', got.join(', ')); setTimeout(() => BOSS.note('Welcome back!', got.join(', ')), 2500); }
+    renderInventory(); save();
+  },
+
+  // A rumor: {text, depth (get there), until (time), kind (its number in CFG.away.rumor.kinds)}.
+  rumorOn(){ return !!S.rumor && S.rumor.until > Date.now(); },
+  newRumor(){
+    const R = this.C().rumor, total = R.kinds.reduce((s, k) => s + k.weight, 0);
+    let r = Math.random() * total, kind = R.kinds.findIndex(k => (r -= k.weight) < 0);
+    if(kind < 0) kind = 0;
+    const depth = S.depth + R.from + randomInt(R.to - R.from + 1);
+    S.rumor = {kind, depth, until: Date.now() + R.minutes * 60e3, text: R.kinds[kind].text};
+    INBOX.add('A rumor', `${R.kinds[kind].text} at depth ${depth}. Get there within ${R.minutes} minutes!`);
+  },
+  // The best ore your Mining level and depth can give.
+  bestOre(){ const level = SKILLS.level('mining'); return CFG.ores.filter(o => level >= (o.level || 1) && S.depth >= (o.minDepth || 0)).sort((a, b) => b.value - a.value)[0]; },
+  // Every frame: Rested runs down while you play; a rumor reached (or gone cold).
+  tick(dt){
+    if(OFFLINE.quiet) return;
+    if(S.rested > 0 && document.visibilityState === 'visible'){ S.rested = Math.max(0, S.rested - dt); if(!S.rested) BOSS.note('Rested used up', 'Back to normal'); }
+    const R = S.rumor;
+    if(R){
+      if(S.depth >= R.depth){
+        const k = this.C().rumor.kinds[R.kind] || {}, got = {...(k.get || {})};
+        if(k.vein){ const ore = this.bestOre(); if(ore) got[ore.id] = k.vein; }
+        for(const [id, n] of Object.entries(got)) gain(id, n);
+        const text = Object.entries(got).map(([id, n]) => `${n} ${itemOf(id)?.name || id}`).join(', ');
+        BOSS.note('The rumor was true!', text); INBOX.add('The rumor was true', `${R.text}: ${text}`);
+        S.rumor = null; renderInventory(); save();
+      } else if(R.until <= Date.now()){ BOSS.note('The rumor went cold', ''); S.rumor = null; save(); }
+    }
+    MAPS.tick();
+  },
+  // In the side menu, above Settings: Rested and a rumor while they're on (hold one for what it is).
+  side(){
+    const el = $('sideEffects'), mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, out = [];
+    if(S.rested > 0) out.push([`Rested ×${this.C().rested.mult}`, mmss(S.rested), 'rested']);
+    if(S.rumor) out.push([`Rumor ${S.rumor.depth}`, mmss(Math.max(0, (S.rumor.until - Date.now()) / 1000)), 'rumor']);
+    el.hidden = !out.length;
+    setHTML(el, out.map(([name, time, key]) => `<div class="boost" data-info="${key}"><span>${esc(name)}</span><span>${time}</span></div>`).join(''));
+  },
+  // For the row at the bottom of the play area: a map's event (each [text, info key]).
+  hud(){
+    const out = [];
+    const E = S.mapEvent;
+    if(MAPS.veinOn()) out.push([`Vein ${Math.ceil((E.until - Date.now()) / 1000)}s`, 'vein']);
+    if(MAPS.diveOn()) out.push([`Bonus ${E.toDepth - S.depth} lines`, 'dive']);
+    return out;
+  },
+};
+
+// ---- Treasure maps ----
+const MAPS = {
+  C: () => CFG.maps,
+  veinOn(){ return S.mapEvent?.kind === 'vein' && S.mapEvent.until > Date.now(); },
+  diveOn(){ return S.mapEvent?.kind === 'dive' && S.depth < S.mapEvent.toDepth; },
+  // What the events change (see oreRoll, oreType, rollGem and blockDrops).
+  oreAlways(){ return this.veinOn() || this.diveOn(); },
+  coinsAlways(){ return this.veinOn(); },
+  coinMult(){ return this.veinOn() ? this.C().vein.coins : 1; },
+  gemMult(){ return this.veinOn() ? this.C().vein.gems : this.diveOn() ? this.C().dive.gems : 1; },
+  // In a bonus layer: one of your most valuable ores (or null: as usual).
+  diveOre(open){ if(!this.diveOn()) return null; const best = [...open].sort((a, b) => b.value - a.value).slice(0, this.C().dive.best); return best[randomInt(best.length)]; },
+  use(){
+    if(!(S.inv.treasureMap > 0)) return;
+    if(awayFromMine()) return BOSS.note('Use it in the mine', '');
+    if(this.veinOn() || this.diveOn() || ENCOUNTER.active || BOSS.active() || LAYER.busy) return BOSS.note('Not now', 'Something else is going on');
+    const C = this.C(), kinds = Object.keys(C), total = kinds.reduce((s, k) => s + C[k].weight, 0);
+    let r = Math.random() * total, kind = kinds.find(k => (r -= C[k].weight) < 0) || kinds[0];
+    S.inv.treasureMap--;
+    SCREEN.shut?.(); if(SHEET.phone.matches) SHEET.setOpen(false);   // (out of the way: the event is in the mine)
+    if(kind === 'vein'){ S.mapEvent = {kind, until: Date.now() + C.vein.seconds * 1000}; BOSS.note('Golden vein!', `Break blocks fast: ${C.vein.seconds} seconds`); }
+    else if(kind === 'dive'){ S.mapEvent = {kind, toDepth: S.depth + C.dive.lines}; BOSS.note('Bonus layer!', `The next ${C.dive.lines} lines are rich`); }
+    else { S.mapEvent = null; ENCOUNTER.start({guardian: true}); }
+    tally('maps'); renderInventory(); save(); render();
+  },
+  // An event over: gone, with a note. (The golden glow on the mine follows S.mapEvent.)
+  tick(){
+    const E = S.mapEvent;
+    if(E && !this.veinOn() && !this.diveOn()){ S.mapEvent = null; BOSS.note(E.kind === 'vein' ? 'The vein ran dry' : 'Bonus layer done', ''); save(); }
+    const glow = this.veinOn() ? 'vein' : this.diveOn() ? 'dive' : '';
+    if(glow !== this.glow){ this.glow = glow; $('shaft').dataset.mapglow = glow; }
+  },
+};
+
+// ---- Ascension ----
+const ASC = {
+  C: () => CFG.ascension,
+  data(){ return S.asc ||= {count: 0, points: 0, perks: {}}; },
+  level(id){ return this.data().perks[id] || 0; },
+  // A perk number added up over the levels you have (away, rested, gold), and a lasting bonus kind (see BONUS).
+  value(key){ return this.C().perks.reduce((s, p) => s + (p[key] || 0) * this.level(p.id), 0) + (this.twist()?.[key] || 0); },
+  bonus(kind){ return this.C().perks.reduce((s, p) => s + (p.bonus?.[kind] || 0) * this.level(p.id), 0) + (this.twist()?.bonus?.[kind] || 0); },
+  has(id){ return this.level(id) > 0; },   // (a one-time unlock)
+  cost(p){ return Math.round(p.cost * p.growth ** this.level(p.id)); },
+  // The perk tree: what a perk needs first (another perk at a level), and whether that's met.
+  open_(p){ return !p.needs || this.level(p.needs[0]) >= p.needs[1]; },
+  // This run's twist (from ascension twistFrom on: taking turns down the list), or null.
+  twistFor(n){ const C = this.C(); return n >= C.twistFrom ? C.twists[(n - C.twistFrom) % C.twists.length] : null; },
+  twist(){ return this.twistFor(S.asc?.count || 0); },
+  // Points for ascending now: the depth (0 above depth "from"), plus this run's Dungeon floors, forest bosses
+  // and mine bosses.
+  parts(){
+    const C = this.C(), P = C.points;
+    return [['Depth', S.depth >= C.from ? C.base + Math.floor((S.depth - C.from) / C.per) : 0],
+            ['Dungeon floors', Math.floor((S.dungeon?.runBest || 0) / P.dungeonFloors)],
+            ['Forest bosses', FWORLD.bossesThisRun() * P.forestBoss],
+            ['Mine bosses', Math.floor((S.bossesBeaten || 0) / P.mineBosses)]];
+  },
+  earn(){ return this.can() ? this.parts().reduce((n, [, v]) => n + v, 0) : 0; },
+  can(){ return S.depth >= this.C().from; },
+  perkText(p){
+    return p.unlock ? p.unlock : p.dgAtk ? `+${p.dgAtk}% Dungeon attack` : p.bonus ? BONUS.text(p.bonus) : p.away ? `+${p.away}h time away` : p.rested ? `+${p.rested}m Rested` : p.gold ? `Start with ${fmt(p.gold)} gold`
+      : p.friends ? `Bring ${p.friends} Worker into the next run` : '';
+  },
+  open(){ SCREEN.panel('Ascension', ''); SCREEN.current = 'asc'; $('screen').classList.add('compact'); this.armed = false; this.fill(); },
+  // Old friends: how many Workers may come along, and which are picked (ids; at first the ones with the most buffs).
+  friendsMax(){ return this.value('friends'); },
+  friends(){
+    const n = this.friendsMax(), all = ROSTER.all();
+    this.picked = new Set([...(this.picked || [])].filter(id => all.some(w => w.id === id)));
+    if(!this.pickedOnce && n){ this.pickedOnce = true;
+      [...all].sort((a, b) => (b.perks?.mods ? Object.values(b.perks.mods).reduce((s, v) => s + v, 0) : 0) - (a.perks?.mods ? Object.values(a.perks.mods).reduce((s, v) => s + v, 0) : 0))
+        .slice(0, n).forEach(w => this.picked.add(w.id)); }
+    return this.picked;
+  },
+  pickFriend(id){
+    const P = this.friends();
+    if(P.has(id)) P.delete(id); else if(P.size < this.friendsMax()) P.add(id); else return BOSS.note(`Only ${this.friendsMax()} can come`, 'Tap one to swap');
+    this.armed = false; this.fill();
+  },
+  // A new run: the Workers who came along join (in the mine, or on the bench if it's full).
+  arrive(){
+    const carry = S.asc?.carry; if(!carry?.length) return;
+    for(const rec of carry) ROSTER.make(roomFor(minerOf('worker')) > 0 ? 'mine' : 'bench', rec);
+    delete S.asc.carry; ROSTER.touch?.();
+  },
+  fill(){
+    if(SCREEN.current !== 'asc') return;
+    const A = this.data(), C = this.C();
+    const top = this.can()
+      ? `<p class="sockinfo">Start over from the top for <b>+${this.earn()} points</b>: ${this.parts().filter(([, v]) => v).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}.</p>
+         <p class="sockinfo"><small><b>Starts over:</b> depth, gold, items, upgrades, equipment, Workers${this.friendsMax() ? ' (but the ones you bring along)' : ''}, levels, Expeditions and the Base.</small></p>
+         <p class="sockinfo"><small><b>Kept:</b> the collection book (with relics and trophies), your perks, the Workshop, Surface and the places bought there, the Dungeon's progress (best floor, charms, milestones, hall of fame) and the forest's camp and animal friends.</small></p>
+         <button class="buy wide asclaunch" data-ascend><span>${this.armed ? 'Tap again to ascend' : 'Ascend'}</span></button>`
+      : `<p class="sockinfo">Reach depth ${C.from} to ascend (now ${S.depth}).</p>`;
+    const n = this.friendsMax(), P = n && this.can() ? this.friends() : null;
+    const friends = P ? `<p class="sockinfo wcap"><b>Bring along</b> ${P.size}/${n} <small>(tap to pick)</small></p>
+      <div class="wscroll wgrid">${ROSTER.all().map(w => { const i = CREW.index(w);
+        return `<button class="wcard${P.has(w.id) ? ' picked' : ' away'}${EXPED.rarityClass(i, w.job)}" data-ascfriend="${w.id}">${EXPED.icon(i, w.job)}<span>${esc(w.name)}</span></button>`; }).join('')}</div>` : '';
+    // The perk tree: a column per branch; each perk under the one it needs (greyed until that's met).
+    const perk = p => { const lv = this.level(p.id), max = lv >= p.max, cost = this.cost(p), open = this.open_(p), need = p.needs && C.perks.find(x => x.id === p.needs[0]);
+      return `<div class="brow aperk${open ? '' : ' locked'}${p.unlock ? ' unlock' : ''}${p.needs ? ' deep' : ''}"><span class="rtext"><b>${esc(p.name)}${p.unlock ? '' : ` ${lv}/${p.max}`}</b>
+        <small>${esc(this.perkText(p))}${p.unlock ? '' : ' per level'}</small>${open ? '' : `<small>Needs ${esc(need.name)} ${p.needs[1]}</small>`}</span>
+        <button class="buy" data-ascperk="${p.id}"${max || !open || A.points < cost ? ' disabled' : ''}><span>${max ? (p.unlock ? 'Yours' : 'Max') : cost + ' pts'}</span></button></div>`; };
+    const tree = C.branches.map(b => `<p class="sockinfo wcap abranch"><b>${esc(b.name)}</b></p>${C.perks.filter(p => p.branch === b.id).map(perk).join('')}`).join('');
+    const tw = this.twist(), next = this.twistFor(A.count + 1);
+    const twist = tw || next ? `<p class="sockinfo"><small>${tw ? `<b>This run's twist:</b> ${esc(tw.name)} (${esc(tw.desc)})` : ''}${tw && next ? '<br>' : ''}${next ? `<b>Next run's twist:</b> ${esc(next.name)} (${esc(next.desc)})` : ''}</small></p>`
+      : `<p class="sockinfo"><small>From ascension ${C.twistFrom}, every run has a twist.</small></p>`;
+    const H = A.history || [], hours = ms => ms >= 3600000 ? `${Math.floor(ms / 3600000)}h ${Math.floor(ms / 60000) % 60}m` : `${Math.max(1, Math.floor(ms / 60000))}m`;
+    const memorial = H.length ? `<p class="sockinfo wcap"><b>Past runs</b></p>${H.map(h => `<div class="brow"><span class="rtext"><b>Run ${h.n}: depth ${fmt(h.depth)}</b>
+        <small>+${h.points} points · ${hours(h.ms)}${h.dungeon ? ` · Dungeon floor ${h.dungeon}` : ''}${h.forest ? ` · ${h.forest} forest boss${h.forest > 1 ? 'es' : ''}` : ''}${h.twist ? ` · ${esc(h.twist)}` : ''}</small></span></div>`).join('')}` : '';
+    screenBody().innerHTML = `<div class="furnace inboxwin ascwin"><p class="sockinfo wcap"><b>Ascended ${A.count}×</b> · ${A.points} points</p>${top}${twist}${friends}
+      <p class="sockinfo wcap"><b>Perks</b></p>${tree}${memorial}</div>`;
+  },
+  buy(id){
+    const p = this.C().perks.find(x => x.id === id), A = this.data(); if(!p) return;
+    const cost = this.cost(p);
+    if(this.level(id) >= p.max || A.points < cost || !this.open_(p)) return;
+    A.points -= cost; A.perks[id] = this.level(id) + 1;
+    EQUIP.memo.clear(); save(); this.fill(); render();
+  },
+  // Start over: a fresh game, keeping what ascension keeps, then the page loads again (everything starts clean).
+  ascend(){
+    if(!this.can()) return;
+    if(!this.armed){ this.armed = true; this.fill(); return; }
+    const A = this.data(), earned = this.earn();
+    const carry = this.friendsMax() ? ROSTER.all().filter(w => this.friends().has(w.id)).slice(0, this.friendsMax())
+      .map(w => ({name: w.name, look: w.look, perks: w.perks, role: w.role, medals: w.medals, scars: w.scars})) : [];   // (Old friends: who comes along, medals and scars too)
+    // (The Workshop and Surface tabs, and the places bought on them, stay bought: no need to buy them again.)
+    const kept = ['furnace', 'surface', ...(this.has('keepShop') ? ['expeditions', 'base'] : []), ...CFG.stations.filter(st => st.cost && ['work', 'out'].includes(st.tab)).map(st => st.id)];
+    const shop = Object.fromEntries(kept.filter(id => S.shop?.[id]).map(id => [id, S.shop[id]]));
+    // (The Dungeon's progress stays: best floor, charms, milestones, the hall of fame, curse picks. A run in
+    // progress doesn't. The forest keeps its camp and animal friends.)
+    const dungeon = S.dungeon ? {...S.dungeon, runBest: 0} : undefined;
+    const forestWorld = S.forestWorld ? {camp: S.forestWorld.camp || 0, friends: [...(S.forestWorld.friends || [])], tools: {...(S.forestWorld.tools || {})}} : undefined;
+    // The memorial: this run, remembered.
+    const history = [{n: A.count + 1, depth: S.depth, points: earned, ms: Date.now() - (S.ascendedAt || S.started || Date.now()), at: Date.now(),
+                      dungeon: S.dungeon?.runBest || 0, forest: FWORLD.bossesThisRun(), twist: this.twist()?.name || null}, ...(A.history || [])].slice(0, this.C().memorial);
+    // (Raids: the horn, tier, tokens, shop and trophies stay; a raid going on doesn't.)
+    const raid = S.raid ? {...S.raid, boss: null} : undefined;
+    const keep = {found: S.found, shop, dungeon, forestWorld, raid, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
+                  inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
+                  started: S.started, ascendedAt: Date.now()};
+    S = Object.assign(freshState(), keep);
+    S.gold = this.value('gold');
+    if(this.has('maps')) S.inv.treasureMap = 3;   // (Treasure hunter)
+    S.inbox = [{t: Date.now(), title: `Ascension ${A.count + 1}`, text: `+${earned} points to spend on perks`, icon: null, w: 9, h: 9}, ...(S.inbox || [])].slice(0, INBOX.max);
+    save(); location.reload();
+  },
+  // The side menu button: shown once you can ascend (or have before); glows when you can, or a perk is affordable.
+  render(){
+    const btn = $('ascBtn'); if(!btn) return;
+    const A = this.data(), show = this.can() || A.count > 0;
+    btn.hidden = !show;
+    if(!show) return;
+    if(!btn.dataset.ready){ btn.dataset.ready = 1; btn.style.backgroundImage = `url(${SPRITES.equipButton})`; $('ascIcon').src = SPRITES.arrowUp;
+      Object.assign($('ascIcon').style, {width: 'calc(9*var(--sp))', height: 'calc(13*var(--sp))', left: 'calc(8*var(--sp))', top: 'calc(6*var(--sp))'}); }
+    btn.classList.toggle('ready', this.can() || this.C().perks.some(p => this.level(p.id) < p.max && A.points >= this.cost(p)));
+  },
+};
+
+// ---- Crew shortcuts (in the Crew window) ----
+const CREWTOOLS = {
+  // Heal every hurt mine Worker with cooked food (the most hurt first), as far as the food goes.
+  healAll(){
+    const hurt = [...Array(CREW.count('mine')).keys()].filter(i => HEALTH.now(i) < HEALTH.full(i)).sort((a, b) => HEALTH.now(a) / HEALTH.full(a) - HEALTH.now(b) / HEALTH.full(b));
+    if(!hurt.length) return BOSS.note('Nobody is hurt', '');
+    if(!HEALTH.hasFood()) return BOSS.note('No cooked food', 'Cook fish or meat to heal');
+    const was = BOSS.note; let healed = 0;
+    BOSS.note = () => {};                                    // (one note at the end, not one per Worker)
+    try{ for(const i of hurt){ if(!HEALTH.hasFood()) break; HEALTH.feed(i); healed++; } } finally { BOSS.note = was; }
+    BOSS.note(`Healed ${healed} Worker${healed > 1 ? 's' : ''}`, HEALTH.hasFood() ? '' : 'Out of cooked food');
+    CREWWIN.refresh();
+  },
+  // Every mine Worker: the best gear you have free for each slot (most stats in all, gear the miner wears left
+  // alone), Workers with the most buffs first.
+  bestGear(){
+    const n = CREW.count('mine'); if(!n) return;
+    const score = it => Object.values(EQUIP.stats(it)).reduce((s, v) => s + v, 0);
+    const order = EXPED.byBuffs('mine', n), used = {};
+    for(const sl of CFG.equipment.slots){ const m = EQUIP.set('miner')[sl.id]; if(m) used[m] = 1; }
+    for(const i of order) CREW.at('mine', i).equip = {};
+    let changed = 0;
+    for(const i of order){
+      const w = CREW.at('mine', i);
+      for(const sl of CFG.equipment.slots){
+        const best = EQUIP.fits(sl.id).filter(it => (S.inv[it.id] || 0) - (used[it.id] || 0) > 0 && EQUIP.canWear('workers', it))
+          .sort((a, b) => score(b) - score(a))[0];
+        if(best){ w.equip[sl.id] = best.id; used[best.id] = (used[best.id] || 0) + 1; changed++; }
+      }
+    }
+    EQUIP.memo.clear(); save(); render(); CREWWIN.refresh();
+    BOSS.note(changed ? 'Best gear on' : 'No gear to hand out', changed ? `${changed} piece${changed > 1 ? 's' : ''} worn` : 'Make some at the Anvil');
+  },
+};

@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Knoflook Idle - fishing map maker</title>
+<style>
+  * { box-sizing: border-box; scrollbar-width: none; }
+  ::-webkit-scrollbar { display: none; }
+  html, body { margin: 0; background: #1c140e; color: #f4e8c4; font: 14px/1.35 system-ui, sans-serif; overscroll-behavior: none; }
+  /* Phone: the tools, the map, then the rest, one under the other. Wide screen: the tools in a side panel, the map
+     filling the rest of the window. */
+  body { display: grid; grid-template-areas: "map" "top" "bottom"; min-height: 100vh; min-height: 100dvh; }
+  #side { display: contents; } #sideTop { grid-area: top; } #sideBottom { grid-area: bottom; } #wrap { grid-area: map; }
+  header { padding: 10px 12px 4px; }
+  h1 { margin: 0; font-size: 17px; color: #ffd84a; letter-spacing: .5px; }
+  header small { color: #b9a77e; display: block; }
+  h3 { margin: 8px 12px 0; font-size: 12px; color: #b9a77e; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 12px; align-items: center; }
+  button { font: inherit; color: #f4e8c4; background: #3a2a1a; border: 2px solid #6b4a2a; border-radius: 0; padding: 6px 9px;
+    box-shadow: inset 0 -3px 0 #24180e; cursor: pointer; touch-action: manipulation; display: inline-flex; align-items: center; gap: 6px; }
+  button:hover { background: #46331f; }
+  button:active { transform: translateY(1px); box-shadow: inset 0 -1px 0 #24180e; }
+  button.on { border-color: #ffd84a; background: #5a4022; }
+  button.sm { padding: 4px 8px; min-width: 32px; justify-content: center; }
+  .sw { width: 16px; height: 16px; image-rendering: pixelated; border: 2px solid #1a1410; flex: none; }
+  canvas.ic { width: 20px; height: 20px; image-rendering: pixelated; flex: none; }
+  .swx { width: 14px; height: 14px; border: 2px solid #1a1410; display: inline-block; flex: none; }
+  .mk { width: 16px; height: 16px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; border: 2px solid #1a1410; flex: none; }
+  .lbl { color: #b9a77e; font-size: 12px; }
+  .size b { min-width: 26px; text-align: center; display: inline-block; }
+  input[type=range] { accent-color: #ffd84a; width: 130px; }
+  input[type=checkbox] { accent-color: #ffd84a; width: 16px; height: 16px; }
+  label.chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  #wrap { position: relative; display: flex; align-items: stretch; justify-content: stretch; min-height: 260px; height: 52vh; height: 52dvh; background: #14100b; overflow: hidden; }
+  @media (max-width: 899px){ #wrap { position: sticky; top: 0; z-index: 3; border-bottom: 2px solid #3a2a1a; } }   /* (phones: the map stays at the top while the tools scroll under it) */
+  canvas { touch-action: none; display: block; width: 100%; height: 100%; }
+  #hud { position: absolute; left: 8px; bottom: 8px; right: 8px; pointer-events: none; font-size: 12px; color: #f4e8c4; text-shadow: 0 1px 0 #000, 0 0 3px #000; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  #hud .keys { color: #d8c89e; }
+  #camBar { position: absolute; right: 8px; top: 8px; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
+  #camBar button { padding: 4px 8px; background: #3a2a1ae6; }
+  #checks { list-style: none; margin: 0; padding: 4px 14px 2px; font-size: 13px; }
+  #checks li { padding: 2px 0; } #checks .ok { color: #9be07a; } #checks .bad { color: #ffb05a; }
+  dialog { background: #2a1e14; color: #f4e8c4; border: 3px solid #6b4a2a; max-width: 560px; width: calc(100vw - 24px); padding: 12px; }
+  dialog::backdrop { background: #000a; }
+  dialog h2 { margin: 0 0 6px; font-size: 16px; color: #ffd84a; }
+  dialog p { margin: 4px 0 8px; color: #d8c89e; font-size: 13px; }
+  textarea { width: 100%; height: 240px; background: #120c08; color: #e8f4ff; border: 2px solid #6b4a2a; font: 11px/1.3 ui-monospace, Menlo, Consolas, monospace; padding: 6px; resize: vertical; }
+  input#mapName { font: inherit; color: #f4e8c4; background: #120c08; border: 2px solid #6b4a2a; padding: 6px 8px; width: 9em; border-radius: 0; }
+  code { background: #120c08; padding: 0 3px; }
+  .row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #000d; padding: 8px 12px; border: 2px solid #ffd84a; display: none; z-index: 9; }
+  #mineBar { background: #2a4a22; border-bottom: 2px solid #9be07a; padding: 6px 12px; font-size: 13px; display: none; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #testing { background: #5a4022; border-bottom: 2px solid #ffd84a; padding: 6px 12px; font-size: 13px; display: none; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hidden { display: none !important; }
+  @media (min-width: 900px){
+    html, body { height: 100%; overflow: hidden; }
+    body { grid-template-columns: 350px 1fr; grid-template-rows: minmax(0, 1fr); grid-template-areas: "side map"; }
+    #side { display: block; grid-area: side; overflow-y: auto; min-height: 0; border-right: 2px solid #3a2a1a; background: #20170f; }
+    #wrap { height: auto; min-height: 0; position: relative; }
+  }
+</style>
+</head>
+<body>
+<div id="side">
+<div id="sideTop">
+  <div id="testing">Your test map is on in the game (in this tab, until you close it). <button id="stopTest">Stop testing</button></div>
+  <div id="mineBar">The game in this browser uses your applied map. <button id="useGameMap">Use the game's own map</button></div>
+  <header><h1>Fishing map maker</h1><small>Paint the ground, plant trees, shape hills, test it in the game, then save it as a map file.</small></header>
+  <h3>Ground</h3><div class="bar" id="paintTools"></div>
+  <h3>Trees &amp; things</h3><div class="bar" id="thingTools"></div>
+  <div class="bar"><span class="lbl">Density</span><input type="range" id="density" min="5" max="100" step="5" value="100"><b id="densityV">100%</b><span class="lbl">(how many of the brush's squares get one)</span></div>
+  <h3>Places</h3><div class="bar" id="markTools"></div>
+  <h3>Shape the ground</h3><div class="bar" id="shapeTools"></div>
+  <h3>Brush</h3>
+  <div class="bar"><span class="lbl">Size</span><span id="sizes" style="display:flex;gap:4px;flex-wrap:wrap"></span></div>
+  <div class="bar"><span class="lbl">Strength</span><input type="range" id="strength" min="1" max="8" value="1"><b id="strengthV">1</b>
+    <label class="chk"><input type="checkbox" id="soft" checked>Soft edge</label></div>
+  <div class="bar"><button id="viewBtn">⛰ 3D view</button><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button></div>
+</div>
+
+<div id="sideBottom">
+  <h3>Map</h3>
+  <ul id="checks"></ul>
+  <div class="bar">
+    <div style="display:flex;gap:6px;align-items:center" class="size"><span class="lbl">Width</span><button class="sm" data-size="c-1">−</button><b id="wv"></b><button class="sm" data-size="c+1">+</button></div>
+    <div style="display:flex;gap:6px;align-items:center" class="size"><span class="lbl">Height</span><button class="sm" data-size="r-1">−</button><b id="hv"></b><button class="sm" data-size="r+1">+</button></div>
+  </div>
+  <div class="bar lbl" style="padding-top:0">Or drag any side or corner of the map (the forest round it) in the top view.</div>
+  <div class="bar"><button id="clear">Clear</button><button id="gameMap">Start from the game's map</button><button id="load">Paste a map…</button></div>
+  <h3>Files</h3>
+  <div class="bar">
+    <span class="lbl">Name</span><input id="mapName" value="fishmap" maxlength="40" spellcheck="false">
+    <button id="saveFile">💾 Save map file</button><button id="openFile">📂 Open map file</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  </div>
+  <div class="bar" style="padding-bottom:16px"><button id="apply" class="on">✅ Apply to the game…</button><button id="test">▶ Test in the game</button><button id="copy">Copy for the settings…</button></div>
+</div>
+</div>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="camBar">
+    <span class="only3d hidden" style="display:contents"><button data-tool="turn" class="touchonly">⟳ Turn</button><button data-tool="move" class="touchonly">✥ Move</button>
+    <button data-rot="-1" title="Turn left (Q)">⟲</button><button data-rot="1" title="Turn right (E)">⟳</button><button data-tilt="1" title="Look down (R)">⤒</button><button data-tilt="-1" title="Look along (F)">⤓</button></span>
+    <button data-zoom="-1" title="Zoom out (-)">−</button><button data-zoom="1" title="Zoom in (+)">+</button><button id="fitBtn" title="Fit the map (Home)">⌂</button>
+  </div>
+  <div id="hud"><span id="hudAt"></span><span class="keys" id="hudKeys"></span></div>
+</div>
+
+<dialog id="outDlg">
+  <h2>Put this map in the game</h2>
+  <p>Easiest: <b>Save map file</b> and put it in the project as <code>src/fishmap.json</code>. Or open <code>src/js/00-settings.js</code>,
+     find <code>map: {cell: 20, …</code> in the fishing settings and replace everything from <code>map: {</code> up to and including the
+     <code>]},</code> at its end with this. Then build (<code>python3 build.py</code>).</p>
+  <textarea id="outTxt" readonly></textarea>
+  <div class="row"><button id="outCopy" class="on">Copy</button><button data-close>Close</button></div>
+</dialog>
+<dialog id="applyDlg">
+  <h2>Apply this map to the game</h2>
+  <div id="applyProject">
+    <p><b>Into the project</b> (Chrome or Edge on a computer): writes <code>src/fishmap.json</code> and updates the built game
+      (<code>knoflook-idle.html</code>, <code>app/index.html</code>) and the map maker in your Knoflook Idle folder. No build needed.
+      <span id="applyFolder"></span></p>
+    <div class="row" style="justify-content:flex-start"><button id="applyWrite" class="on">📁 Write it into the project</button><button id="applyPick">Choose another folder…</button></div>
+  </div>
+  <p style="margin-top:12px"><b>In this browser</b>: the game, opened in this browser, uses this map from now on, until you switch back.</p>
+  <div class="row" style="justify-content:flex-start"><button id="applyHere">🌐 Use it in this browser</button></div>
+  <p id="applyMsg" style="color:#9be07a"></p>
+  <div class="row"><button data-close>Close</button></div>
+</dialog>
+<dialog id="inDlg">
+  <h2>Paste a map</h2>
+  <p>Paste a <code>map: {…}</code> block (or just its rows, like <code>'..~~~..'</code>).</p>
+  <textarea id="inTxt"></textarea>
+  <div class="row"><button id="inLoad" class="on">Load</button><button data-close>Close</button></div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+'use strict';
+// The game's own fishing map (put in by build.py), and where the game is.
+const GAME_MAP = /*@GAME_MAP*/{"cell": 20, "hstep": 4, "start": [7, 17], "mooring": [21, 14], "porch": [6, 6], "rows": ["..........................................................................................", "..........................................................................................", "..........................................................................................", ".....SSS..................................................................................", ".....SSS..................................................................................", ".....SSS..................................................................................", "...........................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.............................", "..........................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.............................", "...................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.............................", ".................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.............................", "................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.............................", "................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.............................", "................BBBBBBBB~~~~~~~~~~~~~~~~~~~~~~~~~~~~BBBBBBBBB.............................", "................BBBBBBBB~~~~~~~~~~~~~~~~~~~~~~~~~~~~BBBBBBBB..............................", "................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...............................", "...............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...............................", "...............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~................................", "..............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~................................", "............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.................................", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.................................", ".........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..................................", "........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..................................", "........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..................................", "........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...................................", "........~~~~~~~~~~~~~~~~~~~.......~~~~~~~~~~~~~~~~~~~~~...................................", ".......~~~~~~~~~~~~~~~~~~...........~~~~~~~~~~~~~~~~~~....................................", ".......~~~~~~~~~~~~~~~~~.............~~~~~~~~~~~~~~~~~....................................", "......~~~~~~~~~~~~~~~~~~.............~~~~~~~~~~~~~~~~~....................................", "......~~~~~~~~~~~~~~~~~~..............~~~~~~~~~~~~~~~~....................................", ".....~~~~~~~~~~~~~~~~~~~..............~~~~~~~~~~~~~~~.....................................", "...~~~~~~~~~~~~~~~~~~~~~..............~~~~~~~~~~~~~~~.....................................", "~~~~~~~~~~~~~~~~~~~~~~~~..............~~~~~~~~~~~~~~~.....................................", "~~~~~~~~~~~~~~~~~~~~~~~~~............~~~~~~~~~~~~~~~~~....................................", "~~~~~~~~~~~~~~~~~~~~~~~~~............~~~~~~~~~~~~~~~~~....................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~........~~~~~~~~~~~~~~~~~~....................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~BB~~~~~~~~~~~~~~~~~~~~~~....................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~BB~~~~~~~~~~~~~~~~~~~~~~~...................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~BB~~~~~~~~~~~~~~~~~~~~~~~...................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~BB~~~~~~~~~~~~~~~~~~~~~~~...................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~................................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...............................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...............................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.....~~~~~~~~~~~~~~~~~~~.............................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........~~~~~~~~~~~~~~~~~~~............................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.............~~~~~~~~~~~~~~~~~~~~..........................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...............~~~~~~~~~~~~~~~~~~~~~~~~~.....................", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~...............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...............", "~~~~~~~~~~~~~~~~~~~~~~~~~~.................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~............", "~~~~~~~~~~~~~~~~~~~~~~~~...................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........~~", "~~~~~~~~~~~~~~~~~~~~~~~...................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.....~~~", "~~~~~~~~~~~~~~~~~~~~~~...................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~...................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~...................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", ".........~~~~~~~~~~~~...................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "..........~~~~~~~~~~....................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "...........~~~~~~~~~....................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..", "...........~~~~~~~~~....................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...", "...........~~~~~~~~~....................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....", "...........~~~~~~~~~.....................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.....", "...........~~~~~~~~~.....................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~......", "...........~~~~~~~~~......................~~~~~~~~~~~~~~~~~BB~~~~~~~~~~~~~~~~~~~~~~.......", "...........~~~~~~~~~.......................~~~~~~~~~~~~~~~~BB~~~~~~~~~~~~~~~~~~~~~........", "...........~~~~~~~~~.........................~~~~~~~~~~~~~~BB~~~~~~~~~~~~~~~~~~~..........", "...........~~~~~~~~~..........................~~~~~~~~~~~~~BB~~~~~~~~~~~~~~~~.............", "...........~~~~~~~~~.............................~~~~~~~~~~BB~~~~~~~~~~~~~................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~~~~~~~......................................................................", "...........~~~BB~~~~......................................................................", "...........~~~BB~~~~......................................................................", "...........~~~BB~~~~......................................................................", "...........~~~BB~~~~......................................................................", "...........~~~BB~~~~......................................................................", "...........~~~BB~~~~......................................................................"], "heights": ["2222222222222248ilmkjkqzvqlf622222222222222222222222222222222222222222222222222222222222222", "2222222222222248ilmkjkqzvqlf622222222222222222222222222222222222222222222222222222222222222", "2222222222222248ilmkjkqzvqlf622222222222222222222222222222222222222222222222222222222222222", "2222222222222248ilmkjkqzvqlf622222222222222222222222222222222222222222222222222222222222222", "2222222222222248ilmkjkqzvqlf622222222222222222222222222222222222222222222222222222222222222", "2222222222222248ilmkjkqzvqlf622222222222222222222222222222222222222222222222222222222222222", "2222222222222248ilmkjkqzvqlf622222222222222222222222222222222222222222222222222222222222222", "2222222222222236ikjhggjzolhc622222222222222222222222222222222222222222222222222222222222222", "22222222222222222edba97bfdb8422222222222222222222222222222222222222222222222222222222222222", "2222222222222222225542236764222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222233222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222256523222222222222222222222222222222222222222222222222222222222222222222222222222222", "222345538bba6222222222222222222222222222222222222222222222222222222222222222222222222222222", "22257abbbkqne622222222222222222222222222222222222222222222222222222222222222222222222222222", "2238cgjnqqpll832222222222222222222222222222222222222222222222222222222222222222222222222222", "233bioswzvqlf922222222222222222222222222222222222222222222222222222222222222222222222222222", "244fqwzzzzpic622222222222222222222222222222222222222222222222222222222222222222222222222222", "25ckzzyzzoea6222222222222222222222222222222222222222222222222222222222222222222222222222222", "8chquvutsc222222222222222222222222222222222222222222222222222222222222222222222222222222222", "zzzvusple2222222222222222222222222222222222222222222222222222222222222222222222222222222222", "zzzxtojd72222222222222222222222222222222222222222222222222222222222222222222222222222222222", "zzzyrjd722222222222222222222222222222222222222222222222222222222222222222222222222222222222", "wvuzod7222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "ponkf62222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "hhfc722222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "9986222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2432222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222", "2222222222222222222222222222222222222542224222222222222222222222222222222222222222222222222", "2222222222222222222222222222247874542224447442222222222222222222222222222222222222222222222", "222222222222222222222222222269hlib43448b862522222222222222222222222222222222222222222222222", "22222222222222222222222222445hstsiba57cefc7522222222222222222222222222222222222222222222222", "22222222222222222222222246a9cozzzwmjdefggg9532222222222222222222222222222222222222222222222", "2222222245222222222222244acfoxzzzzyzojhgfea532222222222222222222222222222222222222222222222", "2222222424554222222222255fgrzzzzzzzztnifdb6432222222222222222222222222222222222222222222222", "2222222547aa74222222226bllwzzzzzzzzzvngc962322222222222222222222222222222222222222222222222", "222222225aaaa522222226fkuwzzzzzzzzzzxjd8322222222222222222222222222222222222222222222222222", "222222225aa2252222226bomzzzzzzzzzzzvoed5422222222222222222222222222222222222222222222222222", "22233322424554222224aoszzzzzzzzzzzzvph85322222222222222222222222222222222222222222222222222", "22365562247a22422225dmmzzzzzzzzzzzzywm83222222222222222222222222222222222222222222222222222", "2249cb9424245542226eklvzzzzzzzzzzzzyvub4222222222222222222222222222222222222222222222222222", "227eggc83547227426enntzzzzzzzzzzzzzzzvg7432222222222222222222222222222222222222222222222222", "579figga7a9455422apkpzzzzzzzzzzzzzzzzrg9522222222222222222222222222222222222222222222222222", "beiliffa9db74a742bsimszzzzzzzzzzzzzzzpf9632222222222222222222222222222222222222222222222222", "vzzwmhb8bca7662529mttiyzzzzzzzzzzzzzztfa742222222222222222222222222222222222222222222222222", "zzzzrga32997876526gqtoyzzzzzzzzzzzzzzuga853222222222222222222222222222222222222222222222222", "zzzzudd76776aa8225ekquzzzzzzzzzzzzzzzneb974222222222222222222222222222222222222222222222222", "zzzzzmkfd977ci8227ilszzzzzzzzzzzzzzzvkfcba7422222222222222222222222222222222222222222222222", "zzzzzzzumed7ac6224cowzzzzzzzzzzzzzzzsjdca99522222222222222222222222222222222222222222222222", "zzzzzzzzsig7242222afozzzzzzzzzzzzzzzoebba97522222222222222222222222222222222222222222222222", "zzzzzzzztlia442226cchzzzzzzzzzzzzzzuoca9875422222222222222222222222222222222222222222222222", "zzzzzzzzticc525425cfdowzzzzzzzzzzzztib97654222222222222222222222222222222222222222222222222", "zzzzzzzykacaa4a745cacvzzzzzzzzzzzzxle976544222222222222222222222222222222222222222222222222", "zzzzzzzsfc84c52a54aivzzzzzzzzzzzztohba86432222222222222222222222222222222222222222222222222", "zzzzzzzvgf872524227dszzzzzzzzzzzxrjgffd8422222222222222222222222222222222222222222222222222", "zzzzzzznjk9224242247ozzzzzzzzzzzvnheiida522222222222222222222222222222222222222222222222222", "zzzzzzzkkjd762542224hyyzzzzzzzzzyngejida522222222222222222222222222222222222222222222222222", "zzzzzzwskhka86a7425c9lzzzzzzzzzzxofgjhc7422222222222222222222222222222222222222222222222222", "zzzzzzzujdaa982a524cnyzzzzzzzzzzukcffc74222222222222222222222222222222222222222222222222222", "zzzzzzzvd799982a522cpzzzzzzzzzzzuknfca52222222222222222222222222222222222222222222222222222", "zzzzzzzw94a876a7424clzzzzzzzzzzzworkge72222222222222222222222222222222222222222222222222222", "zzzzzzzzf77662542426mwxzzzzzzzzzzvojnf94222222222222222222222222222222222222222222222222222", "zzzzzzzzd6765225222bowzzzzzzzzzzzztnkea5455422222222222222222222222222222222222222222222222", "zzzzzzzzj6776274222gzxzzzzzzzzzzzzsoida79dd942222222222222222222222222222222222222222222222", "zzzzzzzzh9897442224lzzzzzzzzzzzzzzupngabfiif72222222222222222222222222222222222222222222222", "zzzzzzzzd29bb522225tzzzzzzzzzzzzzzxrmfcdkiii82222222222222222222222222222222222222222222222", "zzzzzzzze9dcc522227mvzzzzzzzzzzzzzxspmehmpoj72245775422222222222222222222222222222222222222", "zzzzzzzzwh9c7422224eqzzzzzzzzzzzzzvzzzxrruuma4fpwvjb744222222222222222222222222222222222222", "zzzzzzzzzwgb4222235cmuzzzzzzzzzzzzzzzzzzxqlmbjzzzzzia52222222222222222222222222222222222222", "zzzzzzzzzzl57422234bkuzzzzzzzzzzzzzzzzzzzyuzuzzzzzzz252222222222222222222222222222222222222", "zzzzzzzzzzla4332235alszzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz44222222222222222222222222222222222222", "zzzzzzzzzvf67422224douzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz42222222222222222222222222222222222222", "nrrlhrxrhbc742222229mzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz32222222222222222222222222222222222222"]}/*@end*/;
+const GAME_URL = 'index.html';
+const DRAFT = 'knoflook-mapmaker-draft', TEST = 'knoflook-fishmap';
+const $ = id => document.getElementById(id);
+
+// ==== The map ====
+// Tiles: the letters the game reads. Markers: where you start, where the boat waits, the shop's door.
+// Heights: one at every corner of the grid, in steps (0: the normal ground; -2 to 33). A tile's corners are shared with
+// the tiles round it, so raising it tilts them to meet it. Saved as letters: 0-9 a-z, '2' = 0.
+// The forest's pictures (put in by build.py) and its tree kinds' colours.
+const ART = {"thick": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAHUlEQVR42mM0akn5z0ABYGKgEIwaMGrAqAGDxQAAxLYCOeLcbRQAAAAASUVORK5CYII=", "path": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAAC0ElEQVR42u1arXKrUBBezqCDYMDxAEwdrjG1tbc+7r5B7ZXX9g3q8NRiMeBwHR4gLpkIeAEqwjLLYQ+0+WmXTFeFQzi739l/Fiv6/7eFM6j892pJ2EPBjdBFgTRlBfV2N1oDgME6rokBgsJRIdePD/11U1Zwv3mCpqz6dbpm2uPiQOrtjmWEJ79+fOiFRwEpGLxuPbdfxzUKkD5DtUV5zwG1p246gX8UGgCs/QGgu0ZhKOlrKKD++zPPFHECqygEa3/oea+i8OtA8FRazwUnCuHu7rhJnmawZkBcmu43TwNe7+9HC7D2BwAAFpTNgcCTKuIEagCADojpZK9BlBeCoHLpYGzdJ6wJ1f8UcQdYb3fgBL7Z2VdRCHmaic0XeZqxpqV056bRSCJhdKPaYDWCDiWZOBlZ0yriRCwIztGNCVGqn5j8gwWCWVSin6B/cFl+FH4lOzoNxXmajRz+JmjQ0JyikfjPs7V5ezmrKTplD10jozwiOWLRyGXMI01ZGStbaYQtAC35eyCt5y4CBAWDfc4AiBP4omusL/vIEsBwoVfpvYj0PEJba6OzL81HKBhbLxZbzxWvlTzNRn28PUiGC9EIV6bcZtRaQlNlkvVmnF0tpTOc6xTVktrcqXZX6Y3VUorGc196/zZW126sbFPRKDW7o3yzL+icwBebHFEL3EsHZRorSH0dZBrbqamxwhISoREIbR+lEiej4mYO0scKODWYNS3pY4VZ09KjQREnIrSTp9modNJltafGCq3nDh7I0+zbtEV5OYEPdXewnx6G6n9sygrybhjpdCCvHdWKOOl5tZ7b84aJl9azHwygVjBSoMZ0k9NVT++bzJN7hla2lPdckajmPhhA06ImtorCQXTDAQwKhpEFr7Gbo7aOAtM9nMAfWAPlPTdCsM8xAQ4kLeYQHArsBD5ABxAF5vY4hexL2jbnhLrApv+BpM+cfpI+ANOJ6iOrUn9BAAAAAElFTkSuQmCC", "corners": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEMAAAAhCAYAAACC9hYiAAABmklEQVR4Xu2YIUwDQRBFdy8kGNITBFwVCnuOGhQBC74OAZrgkDiCBlFXDxaCwoCrRaFwEAQNBlXyL5lmem2P29ns9ZbMM9dcmt2Zn7/t/rHZ+eHIGGOGgxez1T3ARyf6+ye2e3uZr1GV5/6NaWWb468PznrOaxSR1FEkoRco7unusWo/XkD0r7d3rzVCkIuBwuCMzt52iD2mgOj24zN/j32bQkIijNZWa6sJopM7JEczFAkVU5crOIvYs4zxb4ZiVAyOOoOhYqgYs1FnqDP+oTMoPiDrED6RIupjgis9mqfQB1HS9nr+lIiyNMcxjQfNpiz5AhIF0UJyu43WGWh2XsgjdygeWD7cudpYcV5q5+LePpzuOg13jl+/p4Y7rmsUkdRRZGK4czRcdhZDAkRv/HDnuvUj6c0ZiN7Y4Q5EqHO4g/3IHZKjGYqEiqnLFZxF7FlGtH+tIVAxGCqGijEbdYY6Q53xJ1EfE4oPyDqET6SIWgxc6dE8zTEgCuI7nhJRoh3uoNk0a09Ynw93JLfbaJ2BZsuGO/zoVOUXeDOgw4jZJpMAAAAASUVORK5CYII=", "decor": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAAEiElEQVR42u1ZTWgbRxT+JBTSHmIHHCy7wsLyGhWxIrgBX0KKEJQequrckEsocQ69tO69Cab0XkgvgaaEHCISCr5ICqUEhIjRJeDooMW2iLRlgyptcCHxJfVFm0M8k9HuzP7LdY3fRdqd2bfzve+9N+/NRi78tGIggGz+cCdyFHREcUwkBgCvX7zE5Nz0yED6wyvITqTR2mvTe+03JaEino4g89wIqysKAJNz03j94qVl4vJiHNmJNL6+8CmyE2lbpSIdfud5NUjMbvLT5zqeaPcAXB1h5si6FhFZzgAAFGUL2Yk0lhfjAK5ieTGO1mbblbXduJAX15ppDkeuB0tRro4Yq1xRtiDLGchyBjt4iNbmJ+8Gn3u3EHEh8kI/sTHTHOKb69+N3FtbW4VRkJyzlqJs0f+nFp6h/aaEdX0NpxaeUcaC+rNfEABw+cq3iFQ79q4lEtblvLLiFTAFgnPB9xGvCw5LJuemKfidqV2srt+gY9vtLrbbXWhaF6/On7FkvqjZ8mbr+2UjCDPs/NX1G9hudwEAt1t38WivztUZ5TFhXjx7n4yJ9gK3e4TTPHahD0q3cLt113365VmevSb/nVKrU3DbjbNj5NeYmwYY4LxnYzhiIjKEk3tGx+HzQcePTfU7DqD/G4mcNFZjkCDlvTBr/XinATm5D0U7Te/dXLk41sbJTer2xUgi24ec3MfnX/wFObnvynJhNk6hAem1ZvHR9X/Ra81SZvxajK0KxsGKsNaSk/tIZPv4+9cPkMj2A6VPWc5AUbbQ+KPuuxVwYmzk8IFtrG7KGXz1/W8H02Z953gCgn2Hk8XNY2yXuDO1Kw52lk4CBgAe/nxttGB0qILJokUg/Fj843/O0QZru92FXrqFV+fPiFvdMBor1gjsfLe9PC9WdqZ28efjx0gmF6BpXef0yyo3L8iLEAZ4APyWH4/26jhbqgAAlw3bUxQ2Xrw2VuyBQ5D6iU3l5MBh0k3WCqOx4rWuPBBu9wnR82YdoTdW4zpVcdJxbA6xo/9FvxBGv2F7+HAiJ43Vex0I8zRedAIOAHpP5R4e4yh+ViAgpJTMn90cugLEGoJ8BjhUIAREMrlg+5Be7QjBzDSHyOeK9LpWLx8KIAokUu0AiZQQhPm+HRhWCKhavTxWMFRzPJESu5QJkJSSEU+kIHJLXpWazxUx0xxy4y80IOyHE7tS2QzG/MFF76m2evK5IgUUOpBItWOxrhswhEU70bSuLTuhAoknUtRSHVVxDcYpIfAAsTpZ9kJzLdGiRRYViVGQ0Nio2M6p1cuo1cuObHrOWqxl8rkiavWyJehZMIQJEUCjIKFRreDipS8tYx1VoVlM07pAUwktk8WMggSd85XUzk2cNsLBARgAFkAW91qSwnMtoyBB76nULdhYEUljozJiTZJ687kiIgd7DHG1xkYF93//xfJ8mCVPjHUJABgIai12AfFEyrIIvafSPUTtq5iHNKJ3HhIGAPQDpsKu27hF42ApSl9IgpLEklF4tyBRbKh9FfMrn9kmhEMpGnkMAXDly0ZBokwctrwF2GaKEABmGKoAAAAASUVORK5CYII=", "water": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAADYUlEQVR42t1aoXLbQBB90nhGRCMBjcxEqhIZCuUHCvMJBp0p0DGzkMKSsDAZdKYgn+CfMBKMSFVi5oyBbkyMVGDt5SSdFCdxnFMWWWf7bt/t7u3bWxnxrx8V3iDZz9+GDnOY+CRyViA8y1Futp0xAI1xGtMGCCknK7l0DuKZZznS0AbPcjEuj/XNcXYg5WarXIh2fukchPKkoAyGnivfE+M0JgOU/yNbS177OaDPBhnPclS+B+NxByeOjgtd34vv/37/Ynz98+9NgdqZYzUXa8lrD8mkT3naSTeOcFtuAMdGstnCkEC8m1zfo1wvsAxtAAfcBBHKzRbG4w4AlKAmKhBkflbsUAJgV+nRfBc8hYyrO7D6c7VewHjcPemV5R0wk3ZMkLJslgKzyyo/BAoAGID0gQld3WDaH+xOHCHhlrb5IuGW0rUaQNxgerRKvQM6inF117GG0iIUUDqLSkela2E11xdFfTSflBCdOEK1XmiHoVovevOJ2ZfNdYwTig9VljfbIJbOQftgl/ncp5MG1yKLsFn6ep50Dq51gqQPDAm3xDHcySOs2I/CAqzYN3LJpFPsXIIUnkHS0AardXbi6Mkile8JUjYWSUNb1DoT2a0SiTTqLhQfrtvDtXRMhKrEOMi1eJZrnUPkXNK+wDBVBdVY4kMGY8r8ihX70bgWK/YN3mXKyTAN7dG4VhraDZpiNk4tjSvDvlNLGexjKKr6dB1tsPfSeAr2UYiiSjRHVeaeWuqWm63+pPH6/vMWVaMtrNpFlZI0JtzSOrtX60UHhPIWxQ2m2rJgYr1tEL33WrqyYBXr7QXSbuToeGqpwHSAUOmoNftV6NjJI7pXiRQn7VyidC1qUOoo1HjFUOvNDabgNatMH9ix0PK9Dw/8duuNdB3sITpxJO6LKt+DG0xxW7e7Em5dDFS1XgjPuAmCYy+zeEEztP1DnuVI6haxGwfgq/n7n2qrOdx6Qyvfg1HkcOMIUOSPQSANEllbpZRA8tUcle9h6RzwTXJD2fQJt8SOyp/RuvZMQ1vMkXCr0VOvpLVV7baT33yQs6g8iRNHjdKYGpRUzxCFoGeq5hJuiTG6PJDncINpwxvktYdAvPldFBVImQcROFKYFJVvQFRzvEYm53RtVRC2Fe77nVavOX2k/AeJW/rbe6QElAAAAABJRU5ErkJggg==", "tree": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAArCAYAAAAZvYo3AAAB3ElEQVR42tVYsU7DMBB95xaJBVoUpRVD1YEuLCDRsROdEUN/AqkbX8KGxE9kQKyFKSNZs6QDihhIVaHkB8wAqdrUSW3XScRNUZ367t49+96FoGmDyYhz2wIA0GKJwHFJZx/SddzqdTZ+j8NIKxBSdX58dV74ThxGmD89S+/LTDoHgFavg8FkxI0icHZ3y7OQ7zJZJKQQoMVSnVyS/6EysldBoSmTSfKXjYj9+6JARZnTYgkZ4oks8fzVM7etXCTINOyJ5yPvnhAFQaadFyEmCoJMOdclJtv3uO17PKnK7EUosCqzF/miqrPPosBQs7Gq4c+WgWTbbBmWeD5YKqvqMG5bqJ8DddR/nQcscFxa71xV1j9w3N9jWAcPVpJeVXSazH7jKt5VijiMjDvf6oaB41IcRhAFokJWUbCJ5yMOo63BZUsTpl3qzLa4bqNKdeQ6t+Y5E5PSZCTTtFQnI+XZME+splpQxbmULM9af/aJm4s+HjM8maKLl9kH5or7NXXZPEXXXDuuXQ/8qwBOjw601owEMB4MeafdyF3vtBsYD4a8VAR6J12tNSMByECsWgZmCn7dMjBT8OuWofZjKH0TvgbvdNk75EVZht9fq3dLa0YAcH8t/gz38Kb+tfQHj7XwVpcKxyMAAAAASUVORK5CYII=", "stump": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAKCAYAAACALL/6AAAA3UlEQVR42pWRu4rCUBRF1/UBFopjM4OQoEVqg8RCsJpgJf7BNP6CX5HSr7BOY62VYBMkUwdMSBCUgJbTyLUQw40Mirs6j704G45A0fR7II/nizri86PIbLUW9750L366fTnqVWmbWg4I/YTjuS/n240AKADYhiUnw3pmDv2E0E8AaJsak2Ed27BkBjRrZRw3zZlU2HFTmrVyPtK408JxI3BTxp0WAIvfKNt5uz0AwjYsaeoV9MYXzxSfDvjx3y3SK7PqKfCmSsvAE6Zekc8uxacDAMvAE+Lxcf8B6uOuxBJGnneUWVgAAAAASUVORK5CYII=", "rock": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAQCAYAAADwMZRfAAAA4klEQVR4XmNgoAJgxGaGV0jSf3Txl0/vM5w9vh+regxBkAHKitoYZt+9fxUshs0wFmTVMAPk5JTwetLYkuE/sqvghhhbOoK9gMsAdHFkg+CGiEsrMmDzBjpANWw/WJoJRMBcAQKPHt0jGF8gg0AWwvQxgRggVyADYgwCAZg+JhDD0d4XjGExQIyLkL0F9g4um0HixLiKBRTvMAByzf6DmzECGNkgmAuQxVhA8Q2KLoKhCQXYXAZPsbCQhgUWoeg+dmQLPBvgzDu4DAFpBlm0bc08uF6shiCnHZjLYGGHKxNSDADblmHxgTkJIwAAAABJRU5ErkJggg==", "rockCracked": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAQCAYAAADJViUEAAAA7klEQVR4XmNgGCjAiGyxV0jSfxh/25p5KHLYAAtMEKTR0d4XWQ3YIHyGwDWjAySD/uMyAOw0kK3Kitpg/XJyShgG7T+4GSyGbggTSPDl0/twDY8e3cPqCpBLkMMEBMCa0QHIAFyGIBuA088ggGwAzDvIrgRrPnt8P8jv/61sfLA5BAxg/haXVgTxwGIocWls6YjVgLv3r8JDH+QaEB8UeGCbYf6AhiY4ftFdgewFmNNZYNEE8tPLp/f/Q70AAmBD7j+/z2Bh4gT3zrEjW2DeZGBEdurS1ZMZ3j14gDVZgtQhhQ8CgCSEFBTg6ZouAAAadWp2eA/ZcAAAAABJRU5ErkJggg==", "bits": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAANCAYAAAAZr2hsAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAGMSURBVEhL5ZXBaoNAFEXv+BMigmCEbLLMKiAGdyGQrvIF2fSb/A1X2RVCoKsuuwloQCjSr5gu6ps+Xx1jaIViD4iTmReTe+fOU8GCFyeaxvX5pNqr0+GbMBLubeZmrj5ePu8TNKIlyIsTzYVL6uNlciY4cuK/YXbz1u4TY6Vguz+YnkO8v13x8vz067/F+RMGbPcHHYULOY3i+gqMbETLADO2GEHNEAMaohcn+lYNmPggmMklVFUJNEaMZYJCR+cnoTYjcCMJlKa+GgBYrlLt+iHS9U4utaiqcjQTHPqzXCx95jsu8TbzL+PiRLfGzbNsNYTrh+iKviQIZojCBVw/lEs/pvct0JcACRcr6eovy1VqainqfZAJ/Huc6PFB050uWcOhml4D7oUnhy6ZLrDoc4aYgCY1YIJpXGS5AoAiyxWNu4zgc0WWK6c+n1Rf1G3w8y2fwY9AVz2d+3S9M50eA0zgjbLIciXFccgEiHS0iugIkIAhRpjdFc1NmsDpqreJrarSunYv3AQJrX0AWtP/KHExZlEAAAAASUVORK5CYII="};
+const TREE_KINDS = [{"id": "oak", "name": "Oak", "leaves": null, "bark": 1.0}, {"id": "willow", "name": "Willow", "leaves": [78, 0.9, 1.15], "bark": 1.15}, {"id": "maple", "name": "Maple", "leaves": [14, 1.2, 1], "bark": 0.95}, {"id": "yew", "name": "Yew", "leaves": [150, 0.8, 0.7], "bark": 0.7}, {"id": "elder", "name": "Elder", "leaves": [275, 1, 1.05], "bark": 0.85}];
+// Ground: the forest's floor tiles (thick grass, short grass that joins up like the forest's paths, water with its
+// shore, six decorated grass tiles), the bridge and the shop. col: its colour in the 3D view (worked out from the picture).
+const TILES = {'.': {name: 'Thick grass', col: '#4f9a3a'}, ',': {name: 'Short grass', col: '#62b088'}, '~': {name: 'Water', col: '#3a8ad8'},
+  '1': {name: 'Blue flowers', col: '#4f9a3a', decor: 0}, '4': {name: 'Red flowers', col: '#4f9a3a', decor: 3}, '2': {name: 'Grass tuft', col: '#4f9a3a', decor: 1},
+  '5': {name: 'Vine', col: '#4f9a3a', decor: 4}, '3': {name: 'Pebble', col: '#4f9a3a', decor: 2}, '6': {name: 'Small pebble', col: '#4f9a3a', decor: 5},
+  'B': {name: 'Bridge', col: '#6b4423'}, 'S': {name: 'Shop', col: '#c89a5a'}};
+const LAND = ch => ch !== '~' && ch !== 'S';   // (where trees and things can stand: not water, not the shop)
+// Things standing on the ground (one a square): the five trees, a stump, rocks, bushes and bits of grass. Trees and the
+// big rocks are in the way in the game.
+const THINGS = {o: {name: 'Oak', tree: 'oak'}, w: {name: 'Willow', tree: 'willow'}, m: {name: 'Maple', tree: 'maple'}, y: {name: 'Yew', tree: 'yew'}, e: {name: 'Elder', tree: 'elder'},
+  t: {name: 'Stump', pic: 'stump'}, r: {name: 'Rock', pic: 'rock'}, c: {name: 'Cracked rock', pic: 'rockCracked'},
+  u: {name: 'Bush', bit: 'bush'}, g: {name: 'Grass', bit: 'grass'}, p: {name: 'Small rock', bit: 'rock'}, a: {name: 'Grass bits', bit: 'bitA'}, b: {name: 'Grass bit', bit: 'bitB'}};
+const BLOCKS = 'owmyerc';
+const BITS = {bush: [0, 0, 16, 13], grass: [17, 6, 11, 7], rock: [29, 4, 16, 9], bitA: [46, 9, 12, 4], bitB: [59, 9, 5, 4]};
+const MARKS = {start: {name: 'You start', ch: 'P', col: '#e8463a'}, mooring: {name: 'Boat', ch: 'b', col: '#2a5a9a'}, porch: {name: 'Shop door', ch: 'D', col: '#8a5a2a'}};
+const SHAPE = {raise: {name: 'Raise', ic: '▲', key: 'Raise the ground'}, lower: {name: 'Lower', ic: '▼', key: 'Lower the ground'},
+  smooth: {name: 'Smooth', ic: '≈', key: 'Even out bumps'}, level: {name: 'Level', ic: '▬', key: 'Flatten to where you start the stroke'}};
+const HSTEP = 4, HMIN = -2, HMAX = 33, CELL = 20, WATER = -8, MINC = 8, MINR = 6, MAXC = 120, MAXR = 90;
+const SIZES = [1, 2, 3, 5, 7, 9, 13];
+
+const session = {
+  get(k){ try { return sessionStorage.getItem(k); } catch { return null; } },
+  set(k, v){ try { sessionStorage.setItem(k, v); return true; } catch { return false; } },
+  del(k){ try { sessionStorage.removeItem(k); localStorage.removeItem(k); } catch {} },
+};
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v){ try { localStorage.setItem(k, v); return true; } catch { return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch {} },
+};
+function copyMap(m){
+  const rows = m.rows.map(r => r.split('')), C = rows[0].length, R = rows.length;
+  const h = Array.from({length: R + 1}, (_, r) => Array.from({length: C + 1}, (_, c) => { const ch = m.heights?.[r]?.[c]; return ch ? Math.max(HMIN, Math.min(HMAX, parseInt(ch, 36) - 2)) : 0; }));
+  const th = Array.from({length: R}, (_, r) => Array.from({length: C}, (_, c) => { const ch = m.things?.[r]?.[c]; return ch && THINGS[ch] ? ch : '.'; }));
+  return {rows, h, th, start: [...m.start], mooring: [...m.mooring], porch: [...m.porch]};
+}
+const hilly = m => m.h.some(r => r.some(v => v));
+const hText = m => m.h.map(r => r.map(v => (v + 2).toString(36)).join(''));
+const hasThings = m => m.th.some(r => r.some(v => v !== '.'));
+function plain(m){ return {rows: m.rows.map(r => r.join('')), heights: hilly(m) ? hText(m) : null, things: hasThings(m) ? m.th.map(r => r.join('')) : null, start: m.start, mooring: m.mooring, porch: m.porch}; }
+const fallback = {rows: Array.from({length: 14}, (_, r) => r < 3 || r > 10 ? '.'.repeat(24) : '...' + '~'.repeat(13) + '........'), start: [20, 7], mooring: [15, 7], porch: [20, 5]};
+function loadDraft(){ try { const d = JSON.parse(store.get(DRAFT) || 'null'); return d && d.rows?.length ? copyMap(d) : null; } catch { return null; } }
+let map = loadDraft() || copyMap(GAME_MAP || fallback);
+const cols = () => map.rows[0].length, rows = () => map.rows.length;
+const tileAt = (c, r) => r >= 0 && c >= 0 && r < rows() && c < cols() ? map.rows[r][c] : null;
+function save(){ store.set(DRAFT, JSON.stringify(plain(map))); }
+
+// Undo / redo: whole-map snapshots (small).
+const undoS = [], redoS = [];
+function snap(){ undoS.push(JSON.stringify(plain(map))); if(undoS.length > 80) undoS.shift(); redoS.length = 0; }
+function undo(){ const u = undoS.pop(); if(!u) return toast('Nothing to undo'); redoS.push(JSON.stringify(plain(map))); map = copyMap(JSON.parse(u)); groundDirty = 'all'; save(); draw(); }
+function redo(){ const u = redoS.pop(); if(!u) return toast('Nothing to redo'); undoS.push(JSON.stringify(plain(map))); map = copyMap(JSON.parse(u)); groundDirty = 'all'; save(); draw(); }
+
+// ==== The forest's pictures, cut and coloured once ====
+const PIC = {}; let picsReady = false;
+function loadArt(){
+  const names = Object.keys(ART); let left = names.length; if(!left) return;
+  for(const k of names){ const im = new Image(); im.onload = im.onerror = () => { if(--left === 0) makePics(); }; im.src = ART[k]; PIC[k] = im; }
+}
+const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
+function avgColour(cv){ const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let r = 0, g2 = 0, b = 0, n = 0; for(let i = 0; i < d.length; i += 4) if(d[i + 3] > 100){ r += d[i]; g2 += d[i + 1]; b += d[i + 2]; n++; } return n ? '#' + [r, g2, b].map(v => Math.round(v / n).toString(16).padStart(2, '0')).join('') : '#4f9a3a'; }
+// Every tree kind recoloured from the oak, the same way the game does it (the leaves (green) and the bark).
+function recolour(img, kind){
+  const c = canvasOf(img.naturalWidth, img.naturalHeight), g2 = c.getContext('2d'); g2.drawImage(img, 0, 0);
+  if(!kind.leaves && kind.bark === 1) return c;
+  const hsl = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = !d ? 0 : mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4); return [(h + 360) % 360, s, l]; };
+  const rgbOf = (h, s, l) => { const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return [f(0), f(8), f(4)].map(v => Math.round(Math.max(0, Math.min(1, v)) * 255)); };
+  const d = g2.getImageData(0, 0, c.width, c.height), p = d.data;
+  for(let i = 0; i < p.length; i += 4){ if(!p[i + 3]) continue; let [h, s, l] = hsl(p[i] / 255, p[i + 1] / 255, p[i + 2] / 255); if(s < 0.12) continue;
+    if(h > 60 && h < 170){ if(!kind.leaves) continue; h = kind.leaves[0]; s = Math.min(1, s * kind.leaves[1]); l = Math.min(0.95, l * kind.leaves[2]); } else l = Math.min(0.95, l * kind.bark);
+    [p[i], p[i + 1], p[i + 2]] = rgbOf(h, s, l); }
+  g2.putImageData(d, 0, 0); return c;
+}
+function makePics(){
+  if(!PIC.thick?.naturalWidth) return;
+  const tile = (draw) => { const c = canvasOf(16, 16), g2 = c.getContext('2d'); draw(g2); return c; };
+  PIC.tile = {'.': tile(g2 => g2.drawImage(PIC.thick, 0, 0)), ',': tile(g2 => g2.drawImage(PIC.path, 17, 17, 16, 16, 0, 0, 16, 16)), '~': tile(g2 => g2.drawImage(PIC.water, 17, 17, 16, 16, 0, 0, 16, 16)),
+    'B': tile(g2 => { g2.fillStyle = '#6b4423'; g2.fillRect(0, 0, 16, 16); g2.fillStyle = '#4a2e16'; for(let y = 0; y < 16; y += 4) g2.fillRect(0, y, 16, 1); g2.fillRect(0, 0, 1, 16); g2.fillRect(15, 0, 1, 16); }),
+    'S': tile(g2 => { g2.fillStyle = '#c89a5a'; g2.fillRect(0, 0, 16, 16); g2.fillStyle = '#a8784a'; for(let y = 2; y < 16; y += 5) g2.fillRect(0, y, 16, 1); })};
+  for(const [k, t2] of Object.entries(TILES)) if(t2.decor != null) PIC.tile[k] = tile(g2 => { g2.drawImage(PIC.thick, 0, 0); g2.drawImage(PIC.decor, (t2.decor % 3) * 17, Math.floor(t2.decor / 3) * 17, 16, 16, 0, 0, 16, 16); });
+  for(const [k, t2] of Object.entries(TILES)) if(k !== 'B' && k !== 'S') t2.col = avgColour(PIC.tile[k]);
+  PIC.thing = {};
+  for(const kind of TREE_KINDS) for(const [k, th] of Object.entries(THINGS)) if(th.tree === kind.id) PIC.thing[k] = recolour(PIC.tree, kind);
+  for(const [k, th] of Object.entries(THINGS)){
+    if(th.pic){ const im = PIC[th.pic], c = canvasOf(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); PIC.thing[k] = c; }
+    if(th.bit){ const [x, y, w, h] = BITS[th.bit], c = canvasOf(w, h); c.getContext('2d').drawImage(PIC.bits, x, y, w, h, 0, 0, w, h); PIC.thing[k] = c; }
+    if(!PIC.thing[k]){ const c = canvasOf(8, 8), g2 = c.getContext('2d'); g2.fillStyle = '#2a6a2a'; g2.fillRect(1, 1, 6, 6); PIC.thing[k] = c; }   // (no picture: a block)
+  }
+  picsReady = true; groundDirty = 'all'; toolIcons(); draw();
+}
+// The button pictures.
+function toolIcons(){
+  document.querySelectorAll('[data-tool]').forEach(b => {
+    const k = b.dataset.tool, src = TILES[k] && PIC.tile?.[k] || THINGS[k] && PIC.thing?.[k]; if(!src) return;
+    let ic = b.querySelector('canvas.ic'); if(!ic){ b.querySelector('.sw')?.remove(); ic = canvasOf(20, 20); ic.className = 'ic'; b.prepend(ic); }
+    const g2 = ic.getContext('2d'); g2.imageSmoothingEnabled = false; g2.clearRect(0, 0, 20, 20);
+    const k2 = Math.min(20 / src.width, 20 / src.height); g2.drawImage(src, Math.round((20 - src.width * k2) / 2), Math.round(20 - src.height * k2), Math.round(src.width * k2), Math.round(src.height * k2));
+  });
+}
+
+// ==== Tools and brush ====
+let tool = '~', fillWith = '~';
+const brush = {size: 1, strength: 1, soft: true, density: 100};
+try { Object.assign(brush, JSON.parse(store.get('knoflook-mapmaker-brush') || '{}')); } catch {}
+const saveBrush = () => store.set('knoflook-mapmaker-brush', JSON.stringify(brush));
+{
+  const pt = $('paintTools'), st = $('shapeTools'), tt = $('thingTools'), mt = $('markTools');
+  for(const [k, t] of ['.', ',', '~', '1', '4', '2', '5', '3', '6', 'B', 'S'].map(k => [k, TILES[k]])) pt.insertAdjacentHTML('beforeend', `<button data-tool="${k}" title="${t.name}"><span class="sw" style="background:${t.col}"></span>${t.name}</button>`);
+  pt.insertAdjacentHTML('beforeend', `<button data-tool="fill" title="Fill an area with the last ground you picked">▧ Fill</button>`);
+  for(const [k, t] of Object.entries(THINGS)) tt.insertAdjacentHTML('beforeend', `<button data-tool="${k}" title="${t.name}${BLOCKS.includes(k) ? ' (in the way)' : ''}"><span class="sw" style="background:#2a6a2a"></span>${t.name}</button>`);
+  tt.insertAdjacentHTML('beforeend', `<button data-tool="erase" title="Take away trees and things">⌫ Eraser</button>`);
+  for(const [k, t] of Object.entries(MARKS)) mt.insertAdjacentHTML('beforeend', `<button data-tool="${k}" title="Place: ${t.name}"><span class="mk" style="background:${t.col}">${t.ch}</span>${t.name}</button>`);
+  for(const [k, t] of Object.entries(SHAPE)) st.insertAdjacentHTML('beforeend', `<button data-tool="${k}" title="${t.key}"><b>${t.ic}</b>${t.name}</button>`);
+  $('sizes').innerHTML = SIZES.map(n => `<button class="sm" data-bsize="${n}" title="Brush ${n} wide ([ and ])">${n}</button>`).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tool]'); if(b){ setTool(b.dataset.tool); return; }
+  const s = e.target.closest('[data-bsize]'); if(s){ brush.size = +s.dataset.bsize; saveBrush(); drawTools(); draw(); }
+});
+function setTool(t){ tool = t; if(TILES[t]) fillWith = t; drawTools(); draw(); }
+$('strength').addEventListener('input', e => { brush.strength = +e.target.value; saveBrush(); drawTools(); });
+$('soft').addEventListener('change', e => { brush.soft = e.target.checked; saveBrush(); draw(); });
+$('density').addEventListener('input', e => { brush.density = +e.target.value; saveBrush(); drawTools(); });
+function drawTools(){
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
+  const f = document.querySelector('[data-tool="fill"]'); f.innerHTML = `<span class="sw" style="background:${TILES[fillWith].col}"></span>Fill`; toolIcons();
+  const fi = f.querySelector('canvas.ic'), src = PIC.tile?.[fillWith]; if(fi && src){ const g2 = fi.getContext('2d'); g2.imageSmoothingEnabled = false; g2.drawImage(src, 0, 0, 20, 20); }
+  $('density').value = brush.density; $('densityV').textContent = brush.density + '%';
+  document.querySelectorAll('[data-bsize]').forEach(b => b.classList.toggle('on', +b.dataset.bsize === brush.size));
+  $('strength').value = brush.strength; $('strengthV').textContent = brush.strength; $('soft').checked = brush.soft;
+}
+const usesBrush = () => !!(TILES[tool] || SHAPE[tool] || THINGS[tool] || tool === 'erase');
+
+// The tiles a brush covers, centred on tile (c, r) (even sizes: on the tile's top-left corner); and the corners, each
+// with a weight (1 in the middle, less toward the edge with Soft edge on).
+function brushCentre(c, r){ return brush.size % 2 ? [c + 0.5, r + 0.5] : [c, r]; }
+function tilesIn(c, r){
+  const [x0, y0] = brushCentre(c, r), R = brush.size / 2, out = [];
+  if(brush.size === 1) return tileAt(c, r) != null ? [[c, r]] : [];
+  for(let y = Math.floor(y0 - R); y <= Math.ceil(y0 + R); y++) for(let x = Math.floor(x0 - R); x <= Math.ceil(x0 + R); x++)
+    if(tileAt(x, y) != null && Math.hypot(x + 0.5 - x0, y + 0.5 - y0) <= R) out.push([x, y]);
+  return out;
+}
+function cornersIn(c, r){
+  const [x0, y0] = brushCentre(c, r), R = brush.size / 2 + 0.25, out = [];
+  for(let y = Math.floor(y0 - R); y <= Math.ceil(y0 + R); y++) for(let x = Math.floor(x0 - R); x <= Math.ceil(x0 + R); x++){
+    if(x < 0 || y < 0 || x > cols() || y > rows()) continue;
+    const d = Math.hypot(x - x0, y - y0); if(d > R) continue;
+    const u = 1 - d / R, w = brush.soft && brush.size > 2 ? Math.min(1, u * u * (3 - 2 * u) * 1.6) : 1;
+    out.push([x, y, w]);
+  }
+  return out;
+}
+
+// ==== Painting and shaping ====
+let stroke = new Set(), levelTo = 0;
+function apply(c, r){
+  if(tileAt(c, r) == null) return false;
+  if(MARKS[tool]){ map[tool] = [c, r]; return true; }
+  if(tool === 'fill'){ flood(c, r, fillWith); return true; }
+  if(TILES[tool]){ for(const [x, y] of tilesIn(c, r)){ map.rows[y][x] = tool; if(!LAND(tool)) map.th[y][x] = '.'; dirty(x, y); } return true; }
+  if(THINGS[tool] || tool === 'erase'){
+    // (each square once a stroke; with Density below 100% only some get one: scattered, for a forest)
+    for(const [x, y] of tilesIn(c, r)){ const key = 't' + x + ',' + y; if(stroke.has(key)) continue; stroke.add(key);
+      if(tool === 'erase') map.th[y][x] = '.';
+      else if(LAND(map.rows[y][x]) && (brush.size === 1 || Math.random() * 100 < brush.density)) map.th[y][x] = tool; }
+    return true;
+  }
+  if(!SHAPE[tool]) return false;
+  const H = map.h, at = (x, y) => H[Math.max(0, Math.min(rows(), y))][Math.max(0, Math.min(cols(), x))], S = brush.strength;
+  const list = cornersIn(c, r).filter(([x, y]) => !stroke.has(x + ',' + y));
+  if(tool === 'smooth'){
+    for(let pass = 0; pass < Math.min(4, S); pass++){
+      const next = list.map(([x, y, w]) => { let s = 0, n = 0; for(let j = -1; j <= 1; j++) for(let i = -1; i <= 1; i++){ s += at(x + i, y + j); n++; } return Math.round(H[y][x] + (s / n - H[y][x]) * w); });
+      list.forEach(([x, y], i) => H[y][x] = next[i]);
+    }
+  } else for(const [x, y, w] of list){
+    if(tool === 'level') H[y][x] = Math.round(H[y][x] + (levelTo - H[y][x]) * w);
+    else { const amt = Math.round(S * w) || (w > 0.5 ? 1 : 0); H[y][x] = Math.max(HMIN, Math.min(HMAX, H[y][x] + (tool === 'raise' ? amt : -amt))); }
+  }
+  list.forEach(([x, y]) => stroke.add(x + ',' + y));
+  return true;
+}
+function flood(c, r, to){
+  const from = map.rows[r][c]; if(from === to) return;
+  const todo = [[c, r]];
+  while(todo.length){ const [x, y] = todo.pop(); if(tileAt(x, y) !== from) continue; map.rows[y][x] = to; if(!LAND(to)) map.th[y][x] = '.'; dirty(x, y); todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+}
+const tileHeight = (c, r) => (map.h[r][c] + map.h[r][c + 1] + map.h[r + 1][c] + map.h[r + 1][c + 1]) / 4;
+
+// ==== Changing the size: add or take away on any side ====
+function resize(side, d){
+  const C = cols(), R = rows();
+  if(side === 'l' || side === 'r'){ if(C + d < MINC || C + d > MAXC) return false; }
+  else if(R + d < MINR || R + d > MAXR) return false;
+  const shift = (k, dx, dy) => { map[k] = [Math.max(0, Math.min(cols() - 1, map[k][0] + dx)), Math.max(0, Math.min(rows() - 1, map[k][1] + dy))]; };
+  if(side === 'r'){ for(const r of map.th) d > 0 ? r.push(...Array(d).fill('.')) : r.splice(d); for(const r of map.rows) d > 0 ? r.push(...Array(d).fill('.')) : r.splice(d); for(const h of map.h) d > 0 ? h.push(...Array(d).fill(h[h.length - 1])) : h.splice(d); }
+  if(side === 'l'){ for(const r of map.th) d > 0 ? r.unshift(...Array(d).fill('.')) : r.splice(0, -d); for(const r of map.rows) d > 0 ? r.unshift(...Array(d).fill('.')) : r.splice(0, -d); for(const h of map.h) d > 0 ? h.unshift(...Array(d).fill(h[0])) : h.splice(0, -d); }
+  if(side === 'b'){ if(d > 0) for(let i = 0; i < d; i++){ map.rows.push(Array(C).fill('.')); map.th.push(Array(C).fill('.')); map.h.push([...map.h[map.h.length - 1]]); } else { map.rows.splice(d); map.th.splice(d); map.h.splice(d); } }
+  if(side === 't'){ if(d > 0) for(let i = 0; i < d; i++){ map.rows.unshift(Array(C).fill('.')); map.th.unshift(Array(C).fill('.')); map.h.unshift([...map.h[0]]); } else { map.rows.splice(0, -d); map.th.splice(0, -d); map.h.splice(0, -d); } }
+  groundDirty = 'all';
+  for(const k of Object.keys(MARKS)) shift(k, side === 'l' ? d : 0, side === 't' ? d : 0);
+  return true;
+}
+document.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.size[0], d = +b.dataset.size.slice(1); snap();
+  if(!resize(k === 'c' ? 'r' : 'b', d)) undoS.pop(); save(); draw();
+}));
+
+// ==== The views ====
+const cv = $('cv'), g = cv.getContext('2d'), wrap = $('wrap');
+let view3d = false, W = 300, H = 300;
+const top2 = {s: 12, ox: 0, oy: 0};                                 // the top view: screen = o + tile * s
+const cam = {yaw: 0.55, tilt: 0.9, zoom: 1, cx: 0, cz: 0}, v3 = {s: 10};   // the 3D view
+let hover = null, resizing = null, edgeHover = null;
+function sizeCanvas(){
+  const r = wrap.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  W = Math.max(200, Math.round(r.width)); H = Math.max(200, Math.round(r.height));
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function fitView(){
+  const C = cols() + 4, R = rows() + 4;   // (room round the map for its forest and for dragging its sides)
+  top2.s = Math.max(3, Math.min(W / C, (H - 30) / R)); top2.ox = (W - cols() * top2.s) / 2; top2.oy = (H - 24 - rows() * top2.s) / 2;
+  cam.zoom = 1; cam.cx = cam.cz = 0;
+}
+function draw(){
+  if(view3d) draw3d(); else drawTop();
+  $('wv').textContent = cols(); $('hv').textContent = rows(); checks(); drawHud();
+}
+function drawHud(){
+  let s = '';
+  if(resizing) s = `${cols()} × ${rows()}`;
+  else if(hover && tileAt(...hover) != null){ const [c, r] = hover; s = `${TILES[map.rows[r][c]].name} · column ${c}, row ${r} · height ${(tileHeight(c, r)).toFixed(1).replace('.0', '')}`; }
+  $('hudAt').textContent = s;
+  $('hudKeys').textContent = matchMedia('(pointer: fine)').matches
+    ? (view3d ? 'Wheel: zoom · Middle-drag: move · Right-drag: turn & tilt · WASD/arrows · Q E R F · [ ]: brush · Ctrl+Z' : 'Wheel: zoom · Middle- or right-drag: move · drag the forest edge: resize · WASD/arrows · [ ]: brush · Ctrl+Z')
+    : '';
+}
+
+// ---- The ground picture: the whole map at 16 art pixels a square, from the forest's tiles; short grass and water
+// join up with their neighbours like in the forest (edge, corner and inside-corner pieces). Redrawn where it changes. ----
+let groundCv = null, groundDirty = 'all'; const dirtySet = new Set();
+function dirty(c, r){ for(let y = -1; y <= 1; y++) for(let x = -1; x <= 1; x++) dirtySet.add((c + x) + ',' + (r + y)); }
+function quarters(g2, sheet, row, same, c, r, corners){
+  for(const dy of [0, 1]) for(const dx of [0, 1]){
+    const sx = dx ? 1 : -1, sy = dy ? 1 : -1, side = same(c + sx, r), updown = same(c, r + sy);
+    if(corners && side && updown && !same(c + sx, r + sy)){ const k = [[0, 3], [1, 2]][dx][dy]; g2.drawImage(corners, k * 17 + dx * 8, row * 17 + dy * 8, 8, 8, c * 16 + dx * 8, r * 16 + dy * 8, 8, 8); continue; }
+    const tx = side ? 1 : dx * 2, ty = updown ? 1 : dy * 2; g2.drawImage(sheet, tx * 17 + dx * 8, ty * 17 + dy * 8, 8, 8, c * 16 + dx * 8, r * 16 + dy * 8, 8, 8);
+  }
+}
+function drawGroundTile(g2, c, r){
+  const ch = map.rows[r][c], same = k => (x, y) => tileAt(x, y) === k || (k === '~' && tileAt(x, y) == null && false);
+  g2.clearRect(c * 16, r * 16, 16, 16); g2.drawImage(PIC.thick, c * 16, r * 16);
+  if(ch === ',') quarters(g2, PIC.path, 0, same(','), c, r, PIC.corners);
+  else if(ch === '~') quarters(g2, PIC.water, 0, (x, y) => tileAt(x, y) === '~' || tileAt(x, y) == null && false, c, r, null);
+  else if(ch !== '.') g2.drawImage(PIC.tile[ch], c * 16, r * 16);
+}
+function groundPic(){
+  if(!picsReady) return null;
+  const C = cols(), R = rows();
+  if(!groundCv || groundCv.width !== C * 16 || groundCv.height !== R * 16){ groundCv = canvasOf(C * 16, R * 16); groundDirty = 'all'; }
+  const g2 = groundCv.getContext('2d');
+  if(groundDirty === 'all'){ for(let r = 0; r < R; r++) for(let c = 0; c < C; c++) drawGroundTile(g2, c, r); dirtySet.clear(); groundDirty = false; }
+  else if(dirtySet.size){ for(const k of dirtySet){ const [c, r] = k.split(',').map(Number); if(tileAt(c, r) != null) drawGroundTile(g2, c, r); } dirtySet.clear(); }
+  return groundCv;
+}
+
+// ---- The top view ----
+function drawTop(){
+  const {s, ox, oy} = top2, C = cols(), R = rows();
+  g.fillStyle = '#14100b'; g.fillRect(0, 0, W, H);
+  // (the forest round the map: one tile wide; it's what you drag to resize)
+  g.fillStyle = '#244a22'; g.fillRect(ox - s, oy - s, (C + 2) * s, (R + 2) * s);
+  g.fillStyle = '#1a3a1a';
+  for(let y = -1; y <= R; y++) for(let x = -1; x <= C; x++){ if(x >= 0 && y >= 0 && x < C && y < R) continue; if(((x * 7 + y * 13) % 3 + 3) % 3 === 0) g.fillRect(ox + x * s + s * .25, oy + y * s + s * .15, s * .5, s * .6); }
+  const c0 = Math.max(0, Math.floor(-ox / s)), c1 = Math.min(C, Math.ceil((W - ox) / s)), r0 = Math.max(0, Math.floor(-oy / s)), r1 = Math.min(R, Math.ceil((H - oy) / s));
+  const gp = groundPic(); g.imageSmoothingEnabled = false;
+  if(gp) g.drawImage(gp, ox, oy, C * s, R * s);
+  for(let r = r0; r < r1; r++) for(let c = c0; c < c1; c++){
+    const ch = map.rows[r][c], x = ox + c * s, y = oy + r * s;
+    if(!gp){ g.fillStyle = TILES[ch].col; g.fillRect(x, y, s + 0.5, s + 0.5); }
+    const hv = tileHeight(c, r);
+    if(hv && ch !== '~'){ g.fillStyle = hv > 0 ? `rgba(255,250,220,${Math.min(0.3, hv * 0.015)})` : `rgba(0,0,0,${Math.min(0.35, -hv * 0.12)})`; g.fillRect(x, y, s + 0.5, s + 0.5); }
+    if(!gp && ch === 'B' && s > 5){ g.fillStyle = '#4a2e16'; for(let k = 1; k < 3; k++) g.fillRect(x, y + k * s / 3, s, Math.max(1, s / 10)); }
+  }
+  if(s >= 6){ g.strokeStyle = 'rgba(0,0,0,.14)'; g.lineWidth = 1; g.beginPath();
+    for(let c = c0; c <= c1; c++){ g.moveTo(Math.round(ox + c * s) + .5, oy); g.lineTo(Math.round(ox + c * s) + .5, oy + R * s); }
+    for(let r = r0; r <= r1; r++){ g.moveTo(ox, Math.round(oy + r * s) + .5); g.lineTo(ox + C * s, Math.round(oy + r * s) + .5); }
+    g.stroke(); }
+  // (heights: contour-ish dots at raised corners)
+  // (only close up, and small: a hint of the slope's steps)
+  if(s >= 14 && SHAPE[tool]) for(let r = r0; r <= r1; r++) for(let c = c0; c <= c1; c++){ const v = map.h[r][c]; if(!v) continue;
+    const d = Math.min(s * .25, 1.5 + Math.abs(v) * .15); g.fillStyle = v > 0 ? '#fff6c8' : '#1a1410'; g.fillRect(ox + c * s - d / 2, oy + r * s - d / 2, d, d); }
+  // (trees and things, standing on their squares, row by row so nearer ones overlap)
+  if(picsReady) for(let r = Math.max(0, r0 - 1); r < Math.min(R, r1 + 3); r++) for(let c = c0; c < c1; c++){ const k = map.th[r][c]; if(k === '.') continue;
+    const pic = PIC.thing[k], k2 = s / 16, w = pic.width * k2, h = pic.height * k2; g.drawImage(pic, ox + (c + .5) * s - w / 2, oy + (r + .85) * s - h, w, h); }
+  for(const [k, m] of Object.entries(MARKS)) drawMark(m, ox + (map[k][0] + .5) * s, oy + (map[k][1] + .5) * s, Math.max(10, s * .8));
+  // (the sides you can drag: lit up when the mouse is on one)
+  const e = resizing?.side || edgeHover;
+  if(e){ g.fillStyle = 'rgba(255,216,74,.35)';
+    if(e.includes('l')) g.fillRect(ox - s, oy - s, s, (R + 2) * s); if(e.includes('r')) g.fillRect(ox + C * s, oy - s, s, (R + 2) * s);
+    if(e.includes('t')) g.fillRect(ox - s, oy - s, (C + 2) * s, s); if(e.includes('b')) g.fillRect(ox - s, oy + R * s, (C + 2) * s, s); }
+  g.fillStyle = 'rgba(255,216,74,.8)';
+  const grip = (x, y, w, h) => g.fillRect(x, y, w, h), gs = Math.max(3, s * .25);
+  grip(ox - s / 2 - gs / 2, oy + R * s / 2 - s, gs, 2 * s); grip(ox + C * s + s / 2 - gs / 2, oy + R * s / 2 - s, gs, 2 * s);
+  grip(ox + C * s / 2 - s, oy - s / 2 - gs / 2, 2 * s, gs); grip(ox + C * s / 2 - s, oy + R * s + s / 2 - gs / 2, 2 * s, gs);
+  // (the brush, where the mouse is)
+  if(hover && !resizing && usesBrush()) outlineBrushTop(...hover);
+}
+function drawMark(m, x, y, sz){
+  g.fillStyle = '#1a1410'; g.fillRect(x - sz / 2 - 1, y - sz / 2 - 1, sz + 2, sz + 2);
+  g.fillStyle = m.col; g.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+  g.fillStyle = '#fff'; g.font = `bold ${Math.round(sz * .72)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.ch, x, y + 1);
+}
+function outlineBrushTop(c, r){
+  const {s, ox, oy} = top2; g.strokeStyle = '#fff'; g.lineWidth = 2;
+  if(SHAPE[tool]){ const [x0, y0] = brushCentre(c, r), R = brush.size / 2 + 0.25; g.beginPath(); g.arc(ox + x0 * s, oy + y0 * s, R * s, 0, Math.PI * 2); g.stroke();
+    g.setLineDash([3, 3]); g.strokeStyle = '#ffd84a'; g.beginPath(); g.arc(ox + x0 * s, oy + y0 * s, R * s * 0.5, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); return; }
+  for(const [x, y] of tilesIn(c, r)) g.strokeRect(ox + x * s + 1, oy + y * s + 1, s - 2, s - 2);
+}
+const topCell = (sx, sy) => [Math.floor((sx - top2.ox) / top2.s), Math.floor((sy - top2.oy) / top2.s)];
+// Which side(s) of the map the mouse is on: the forest ring round it.
+function edgeAt(sx, sy){
+  const fx = (sx - top2.ox) / top2.s, fy = (sy - top2.oy) / top2.s, C = cols(), R = rows();
+  if(fx < -1.2 || fy < -1.2 || fx > C + 1.2 || fy > R + 1.2) return null;
+  let e = ''; if(fx < 0) e += 'l'; else if(fx > C) e += 'r'; if(fy < 0) e += 't'; else if(fy > R) e += 'b';
+  return e || null;
+}
+
+// ---- The 3D view: the map as the low-poly ground it becomes ----
+const LIGHT = (() => { const v = [-0.45, 0.8, -0.4], n = Math.hypot(...v); return v.map(x => x / n); })();
+function rgb(hex, k){ const n = parseInt(hex.slice(1), 16), f = x => Math.max(0, Math.min(255, Math.round(x * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+let tops3d = [];
+function proj3(){ const C = cols(), R = rows(), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), ct = Math.cos(cam.tilt), st = Math.sin(cam.tilt);
+  const s = v3.s = Math.min(W, (H - 24) / Math.max(0.45, st)) / (Math.hypot(C, R) * 1.02) * cam.zoom, ox = W / 2, oy = (H - 24) / 2;
+  return {C, R, cy, sy, ct, st, s, ox, oy, P: (x, z, y) => { const X = x - C / 2 - cam.cx, Z = z - R / 2 - cam.cz, rx = X * cy - Z * sy, dz = X * sy + Z * cy; return [ox + rx * s, oy + dz * st * s - y * ct * s, dz]; }}; }
+// (a screen point down to the ground at height 0: for zooming toward the mouse and moving with it)
+function unproj3(sx, sy){ const {C, R, cy, sy: sn, st, s, ox, oy} = proj3(), rx = (sx - ox) / s, dz = (sy - oy) / (st * s); return [rx * cy + dz * sn + C / 2 + cam.cx, -rx * sn + dz * cy + R / 2 + cam.cz]; }
+function draw3d(){
+  const {C, R, s, P} = proj3(), HS = HSTEP / CELL, WL = WATER / CELL, BASE = WL - 0.5;
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#8ccfee'); sky.addColorStop(1, '#d8eef6'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const polys = [], add = (pts, fill, o = {}) => polys.push({pts, fill, depth: pts.reduce((a, p) => a + p[2], 0) / pts.length + (o.bias || 0), ...o});
+  const lam = (a, b, c) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; if(n[1] < 0) n = n.map(x => -x);
+    return 0.5 + 0.65 * Math.max(0, (n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) / l); };
+  add([P(-1.5, -1.5, BASE), P(C + 1.5, -1.5, BASE), P(C + 1.5, R + 1.5, BASE), P(-1.5, R + 1.5, BASE)], '#244a22', {bias: -1e4});
+  const hAt = (c, r) => map.h[r][c] * HS, isW = (c, r) => tileAt(c, r) === '~';
+  for(let r = 0; r < R; r++) for(let c = 0; c < C; c++){
+    const ch = map.rows[r][c];
+    if(ch === '~') add([P(c, r, WL), P(c + 1, r, WL), P(c + 1, r + 1, WL), P(c, r + 1, WL)], (c + r) % 2 ? '#3a8ad8' : '#3784d0', {tile: [c, r]});
+    else {
+      const w = [[c, hAt(c, r), r], [c + 1, hAt(c + 1, r), r], [c + 1, hAt(c + 1, r + 1), r + 1], [c, hAt(c, r + 1), r + 1]], col = TILES[ch].col, sp = q => P(q[0], q[2], q[1]);
+      add([sp(w[0]), sp(w[1]), sp(w[2])], rgb(col, lam(w[0], w[2], w[1])), {tile: [c, r]});
+      add([sp(w[0]), sp(w[2]), sp(w[3])], rgb(col, lam(w[0], w[3], w[2])), {tile: [c, r]});
+    }
+    const edges = [[c, r, c + 1, r, c, r - 1], [c + 1, r, c + 1, r + 1, c + 1, r], [c + 1, r + 1, c, r + 1, c, r + 1], [c, r + 1, c, r, c - 1, r]];
+    for(const [x1, z1, x2, z2, nc, nr] of edges){
+      const out = tileAt(nc, nr) == null, w1 = ch === '~' ? WL : hAt(x1, z1), w2 = ch === '~' ? WL : hAt(x2, z2);
+      let bottom = null, col = '#7a5a3a';
+      if(out){ bottom = BASE; col = '#3a2a1a'; } else if(ch !== '~' && isW(nc, nr)) bottom = WL;
+      if(bottom == null || (w1 <= bottom && w2 <= bottom)) continue;
+      const k = 0.55 + 0.45 * Math.max(0, ((z2 - z1) * LIGHT[0] - (x2 - x1) * LIGHT[2]));
+      add([P(x1, z1, w1), P(x2, z2, w2), P(x2, z2, bottom), P(x1, z1, bottom)], rgb(col, k), {bias: 0.001});
+    }
+  }
+  for(const [k, m] of Object.entries(MARKS)){ const [c, r] = map[k], cc = Math.floor(c), rr = Math.floor(r), y = tileAt(cc, rr) === '~' ? WL : tileHeight(cc, rr) * HS;
+    const p = P(c + 0.5, r + 0.5, y); polys.push({mark: m, at: p, top: P(c + 0.5, r + 0.5, y + 1.1), depth: p[2] + 0.02}); }
+  if(picsReady) for(let r = 0; r < R; r++) for(let c = 0; c < C; c++){ const k = map.th[r][c]; if(k === '.') continue;
+    const p = P(c + 0.5, r + 0.5, tileHeight(c, r) * HS); polys.push({thing: PIC.thing[k], at: p, depth: p[2] + 0.03}); }
+  polys.sort((a, b) => a.depth - b.depth);
+  g.lineJoin = 'round';
+  const thin = s < 7;
+  for(const o of polys){
+    if(o.thing){ const k2 = s / 16, w = o.thing.width * k2, h = o.thing.height * k2 * Math.max(0.55, Math.cos(cam.tilt) * 1.25); g.imageSmoothingEnabled = false; g.drawImage(o.thing, o.at[0] - w / 2, o.at[1] - h + s * 0.15, w, h); continue; }
+    if(o.mark){ const sz = Math.max(10, Math.min(22, s * 0.7)); g.strokeStyle = '#1a1410'; g.lineWidth = 2; g.beginPath(); g.moveTo(o.at[0], o.at[1]); g.lineTo(o.top[0], o.top[1]); g.stroke(); drawMark(o.mark, o.top[0], o.top[1] - sz / 2, sz); continue; }
+    g.beginPath(); o.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
+    g.fillStyle = o.fill; g.fill(); if(!thin || !o.tile){ g.strokeStyle = 'rgba(20,14,10,.32)'; g.lineWidth = 1; g.stroke(); } else { g.strokeStyle = o.fill; g.lineWidth = 0.6; g.stroke(); }
+  }
+  tops3d = polys.filter(o => o.tile);
+  // (the brush: the tiles it covers, outlined; corners it shapes, dotted)
+  if(hover && usesBrush()){
+    const set = new Set(tilesIn(...hover).map(([x, y]) => x + ',' + y));
+    if(SHAPE[tool]) for(const [x, y] of cornersIn(...hover)){ const t2 = Math.min(x, cols() - 1), r2 = Math.min(y, rows() - 1); set.add(t2 + ',' + r2); }
+    g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+    for(const o of tops3d) if(set.has(o.tile[0] + ',' + o.tile[1])){ g.beginPath(); o.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); }
+  }
+}
+function pick3d(sx, sy){
+  for(let i = tops3d.length - 1; i >= 0; i--){ const pts = tops3d[i].pts; let inside = false;
+    for(let a = 0, z = pts.length - 1; a < pts.length; z = a++){ const [xa, ya] = pts[a], [xz, yz] = pts[z]; if((ya > sy) !== (yz > sy) && sx < (xz - xa) * (sy - ya) / (yz - ya) + xa) inside = !inside; }
+    if(inside) return tops3d[i].tile; }
+  return null;
+}
+
+// ==== Camera ====
+function zoomAt(sx, sy, f){
+  if(view3d){ const a = unproj3(sx, sy); cam.zoom = Math.max(0.4, Math.min(12, cam.zoom * f)); const b = unproj3(sx, sy); cam.cx += a[0] - b[0]; cam.cz += a[1] - b[1]; }
+  else { const s2 = Math.max(2, Math.min(80, top2.s * f)), k = s2 / top2.s; top2.ox = sx - (sx - top2.ox) * k; top2.oy = sy - (sy - top2.oy) * k; top2.s = s2; }
+  draw();
+}
+function pan(dx, dy){
+  if(view3d){ const {cy, sy, st, s} = proj3(), rx = dx / s, dz = dy / (st * s); cam.cx -= rx * cy + dz * sy; cam.cz -= -rx * sy + dz * cy;
+    cam.cx = Math.max(-cols(), Math.min(cols(), cam.cx)); cam.cz = Math.max(-rows(), Math.min(rows(), cam.cz)); }
+  else { top2.ox += dx; top2.oy += dy; }
+  draw();
+}
+function turn(dyaw, dtilt){ cam.yaw += dyaw; cam.tilt = Math.max(0.25, Math.min(1.5, cam.tilt + dtilt)); draw(); }
+document.querySelectorAll('[data-rot]').forEach(b => b.addEventListener('click', () => turn(+b.dataset.rot * Math.PI / 4, 0)));
+document.querySelectorAll('[data-tilt]').forEach(b => b.addEventListener('click', () => turn(0, +b.dataset.tilt * 0.15)));
+document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => zoomAt(W / 2, H / 2, +b.dataset.zoom > 0 ? 1.3 : 1 / 1.3)));
+$('fitBtn').addEventListener('click', () => { fitView(); draw(); });
+$('viewBtn').addEventListener('click', () => toggleView());
+function toggleView(){
+  view3d = !view3d; $('viewBtn').textContent = view3d ? '🗺 Top view' : '⛰ 3D view';
+  document.querySelectorAll('.only3d').forEach(el => el.classList.toggle('hidden', !view3d));
+  document.querySelectorAll('.touchonly').forEach(el => el.classList.toggle('hidden', matchMedia('(pointer: fine)').matches));
+  if(!view3d && (tool === 'turn' || tool === 'move')) setTool('raise');
+  hover = null; draw();
+}
+
+// ==== Mouse, touch and keys ====
+// Left button / a finger: paint, shape, place (or drag a side of the map, in the top view; or, with Turn / Move, the
+// view). Middle button (hold the wheel): move the view. Right button: turn and tilt (3D), move (top view). Wheel: zoom.
+let drag = null, repeatT = null, lastMove = 0;
+const local = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+const cellAtPt = (sx, sy) => view3d ? pick3d(sx, sy) : topCell(sx, sy);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {}
+  const [sx, sy] = local(e);
+  if(e.button === 1 || (e.button === 2 && !view3d) || (e.button === 0 && view3d && tool === 'move')){ drag = {kind: 'pan', x: sx, y: sy}; cv.style.cursor = 'grabbing'; return; }
+  if(e.button === 2 || (e.button === 0 && view3d && tool === 'turn')){ drag = {kind: 'turn', x: sx, y: sy}; cv.style.cursor = 'grabbing'; return; }
+  if(e.button !== 0) return;
+  if(!view3d){ const side = edgeAt(sx, sy); if(side){ snap(); resizing = {side, x: sx, y: sy, done: {l: 0, r: 0, t: 0, b: 0}}; draw(); return; } }
+  const p = cellAtPt(sx, sy); if(!p || tileAt(...p) == null) return;
+  snap(); stroke = new Set(); if(tool === 'level') levelTo = Math.round(tileHeight(...p));
+  apply(...p); drag = {kind: 'paint', last: p}; hover = p; lastMove = performance.now(); save(); draw();
+  if(SHAPE[tool]){ clearInterval(repeatT); repeatT = setInterval(() => { if(!drag || drag.kind !== 'paint' || performance.now() - lastMove < 260) return; stroke.clear(); apply(...drag.last); save(); draw(); }, 200); }   // (hold still: keep shaping)
+});
+cv.addEventListener('pointermove', e => {
+  const [sx, sy] = local(e);
+  if(resizing){
+    // (each whole tile dragged past the side: a row or column added there; dragged in: taken away)
+    const s = top2.s, side = resizing.side;
+    for(const k of side){
+      const want = k === 'l' ? Math.round((resizing.x - sx) / s) : k === 'r' ? Math.round((sx - resizing.x) / s) : k === 't' ? Math.round((resizing.y - sy) / s) : Math.round((sy - resizing.y) / s);
+      const d = want - resizing.done[k];
+      if(d && resize(k, d)){ resizing.done[k] = want; if(k === 'l') top2.ox -= d * s; if(k === 't') top2.oy -= d * s; }
+    }
+    draw(); return;
+  }
+  if(drag?.kind === 'pan'){ pan(sx - drag.x, sy - drag.y); drag.x = sx; drag.y = sy; return; }
+  if(drag?.kind === 'turn'){ turn((sx - drag.x) * 0.01, (sy - drag.y) * 0.006); drag.x = sx; drag.y = sy; return; }
+  const p = cellAtPt(sx, sy);
+  if(drag?.kind === 'paint'){
+    lastMove = performance.now();
+    if(p && tileAt(...p) != null && (p[0] !== drag.last[0] || p[1] !== drag.last[1])){
+      if(!view3d && !MARKS[tool] && tool !== 'fill'){ const [a, b] = [drag.last, p], n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for(let i = 1; i <= n; i++) apply(Math.round(a[0] + (b[0] - a[0]) * i / n), Math.round(a[1] + (b[1] - a[1]) * i / n)); }
+      else apply(...p);
+      drag.last = p;
+    }
+    hover = p; draw(); return;
+  }
+  // (just hovering: show the brush; on a side of the map, the resize arrows)
+  const eh = !view3d ? edgeAt(sx, sy) : null;
+  cv.style.cursor = eh ? ({l: 'ew-resize', r: 'ew-resize', t: 'ns-resize', b: 'ns-resize', lt: 'nwse-resize', rb: 'nwse-resize', rt: 'nesw-resize', lb: 'nesw-resize'})[eh] : view3d && (tool === 'turn' || tool === 'move') ? 'grab' : 'crosshair';
+  const changed = eh !== edgeHover || String(p) !== String(hover); edgeHover = eh; hover = p; if(changed) draw();
+});
+for(const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => {
+  clearInterval(repeatT);
+  if(resizing){ const any = Object.values(resizing.done).some(Boolean); if(!any) undoS.pop(); resizing = null; save(); draw(); }
+  if(drag?.kind === 'paint') save();
+  drag = null; cv.style.cursor = 'crosshair';
+});
+cv.addEventListener('pointerleave', () => { if(!drag && !resizing){ hover = null; edgeHover = null; draw(); } });
+cv.addEventListener('wheel', e => { e.preventDefault(); const [sx, sy] = local(e); zoomAt(sx, sy, Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * (e.deltaMode === 1 ? 0.06 : 0.0022))); }, {passive: false});
+window.addEventListener('keydown', e => {
+  if(e.target.closest('input, textarea, dialog')) return;
+  const k = e.key.toLowerCase(), step = 50;
+  if((e.ctrlKey || e.metaKey) && k === 'z'){ e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if((e.ctrlKey || e.metaKey) && k === 'y'){ e.preventDefault(); redo(); return; }
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const map2 = {arrowleft: [step, 0], a: [step, 0], arrowright: [-step, 0], d: [-step, 0], arrowup: [0, step], w: [0, step], arrowdown: [0, -step], s: [0, -step]};
+  if(map2[k]){ e.preventDefault(); pan(...map2[k]); return; }
+  if(k === 'q' && view3d) return turn(-Math.PI / 8, 0);
+  if(k === 'e' && view3d) return turn(Math.PI / 8, 0);
+  if(k === 'r' && view3d) return turn(0, 0.1);
+  if(k === 'f' && view3d) return turn(0, -0.1);
+  if(k === '+' || k === '=') return zoomAt(W / 2, H / 2, 1.25);
+  if(k === '-' || k === '_') return zoomAt(W / 2, H / 2, 1 / 1.25);
+  if(k === 'home' || k === '0'){ fitView(); draw(); return; }
+  if(k === 'v' || k === 'tab'){ e.preventDefault(); toggleView(); return; }
+  if(k === '[' || k === ']'){ const i = SIZES.indexOf(brush.size); brush.size = SIZES[Math.max(0, Math.min(SIZES.length - 1, i + (k === ']' ? 1 : -1)))]; saveBrush(); drawTools(); draw(); return; }
+  const n = parseInt(k, 10); if(n >= 1 && n <= 8){ brush.strength = n; saveBrush(); drawTools(); }
+});
+$('undo').addEventListener('click', undo); $('redo').addEventListener('click', redo);
+
+// ==== Clear, start over, paste ====
+$('clear').addEventListener('click', () => { snap(); map.rows = map.rows.map(r => r.map(() => '.')); map.h = map.h.map(r => r.map(() => 0)); map.th = map.th.map(r => r.map(() => '.')); groundDirty = 'all'; save(); draw(); toast('All flat grass: Undo brings it back'); });
+$('gameMap').addEventListener('click', () => { if(!GAME_MAP) return toast("The game's map isn't in this copy"); snap(); map = copyMap(GAME_MAP); groundDirty = 'all'; save(); fitView(); draw(); toast("The game's map (Undo to go back)"); });
+const inDlg = $('inDlg'), outDlg = $('outDlg');
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+$('load').addEventListener('click', () => { $('inTxt').value = ''; inDlg.showModal(); });
+$('inLoad').addEventListener('click', () => {
+  const txt0 = $('inTxt').value, hi = txt0.search(/heights\s*:/), txt = hi >= 0 ? txt0.slice(0, hi) : txt0, rs = [...txt.matchAll(/'([.~BS,1-6]+)'/g)].map(m => m[1]);
+  const hs = hi >= 0 ? [...txt0.slice(hi).matchAll(/'([0-9a-z]+)'/g)].map(m => m[1]) : null;
+  if(rs.length < 4 || rs.some(s => s.length !== rs[0].length)) return toast('No map found: rows must be the same length');
+  const num = k => { const m = txt.match(new RegExp(k + '\\s*:\\s*\\[\\s*([\\d.]+)\\s*,\\s*([\\d.]+)\\s*\\]')); return m ? [+m[1], +m[2]] : null; };
+  snap();
+  map = copyMap({rows: rs, heights: hs, start: num('start') || [1, 1], mooring: num('mooring') || [2, 2], porch: num('porch') || [3, 1]});
+  for(const m of Object.keys(MARKS)) map[m] = [Math.min(map[m][0], cols() - 1), Math.min(map[m][1], rows() - 1)];
+  groundDirty = 'all'; save(); fitView(); draw(); inDlg.close(); toast('Map loaded');
+});
+
+// ==== Checks: what the game needs to play well on this map ====
+function near(c, r, ch, reach = 1){ for(let y = -reach; y <= reach; y++) for(let x = -reach; x <= reach; x++) if((x || y) && tileAt(Math.floor(c) + x, Math.floor(r) + y) === ch) return true; return false; }
+function checks(){
+  const at0 = k => tileAt(Math.floor(map[k][0]), Math.floor(map[k][1])), free = k => !BLOCKS.includes(map.th[Math.floor(map[k][1])]?.[Math.floor(map[k][0])] || '.');
+  const t = k => { const ch = at0(k); return ch === '~' || ch === 'S' || ch === 'B' ? ch : free(k) ? '.' : 'X'; }, all = map.rows.flat(), n = ch => all.filter(x => x === ch).length;
+  const list = [
+    [n('~') >= 6, 'There is a lake (some water)'],
+    [n('B') > 0 && map.rows.some((row, r) => row.some((ch, c) => ch === 'B' && near(c, r, '~'))), 'A bridge reaches the water (to board your boat)'],
+    [n('S') > 0, 'There is a shop'],
+    [t('start') === '.' || t('start') === 'B', '“You start” is on open ground or the bridge'],
+    [t('mooring') === '~' && near(...map.mooring, 'B', 2), '“Boat” is on the water, next to the bridge'],
+    [(t('porch') === '.' || t('porch') === 'B') && near(...map.porch, 'S'), '“Shop door” is on open ground, next to the shop'],
+  ];
+  $('checks').innerHTML = list.map(([ok, s]) => `<li class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '⚠'} ${s}</li>`).join('');
+  return list.every(x => x[0]);
+}
+
+// ==== Map files: save this map as a .json file, open one again. Put one in the project as src/fishmap.json and the
+// build makes it the game's fishing map. ====
+function fileText(){
+  const m = plain(map), o = {game: 'knoflook-idle', kind: 'fishing-map', version: 1, cell: GAME_MAP?.cell || CELL, hstep: HSTEP, start: m.start, mooring: m.mooring, porch: m.porch, rows: m.rows};
+  if(m.heights) o.heights = m.heights;
+  if(m.things) o.things = m.things;
+  return JSON.stringify(o, null, 1).replace(/\[\s+("[^"]*"|-?[\d.]+),\s+("[^"]*"|-?[\d.]+)\s+\]/g, '[$1, $2]');
+}
+const safeName = () => ($('mapName').value.trim().replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\.json$/i, '') || 'fishmap');
+$('mapName').value = store.get('knoflook-mapmaker-name') || 'fishmap';
+$('mapName').addEventListener('change', () => store.set('knoflook-mapmaker-name', safeName()));
+$('saveFile').addEventListener('click', () => {
+  const name = safeName() + '.json', blob = new Blob([fileText() + '\n'], {type: 'application/json'}), url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), {href: url, download: name}); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000); toast('Saved ' + name);
+});
+$('openFile').addEventListener('click', () => $('fileIn').click());
+$('fileIn').addEventListener('change', async e => {
+  const file = e.target.files?.[0]; e.target.value = ''; if(!file) return;
+  let o; try { o = JSON.parse(await file.text()); } catch { return toast("That file isn't a map"); }
+  const bad = checkFile(o); if(bad) return toast(bad);
+  snap(); map = copyMap(o); groundDirty = 'all'; save(); fitView(); draw();
+  $('mapName').value = file.name.replace(/\.json$/i, ''); store.set('knoflook-mapmaker-name', safeName()); toast('Opened ' + file.name);
+});
+function checkFile(o){
+  if(!o || !Array.isArray(o.rows) || o.rows.length < 4) return "That file isn't a map";
+  const C = o.rows[0].length;
+  if(C < 4 || o.rows.some(r => typeof r !== 'string' || r.length !== C || !/^[.~BS,1-6]+$/.test(r))) return 'The rows must be the same length, of . ~ B S , 1-6';
+  if(o.things != null && (!Array.isArray(o.things) || o.things.length !== o.rows.length || o.things.some(s => typeof s !== 'string' || s.length !== C || !/^[.owmyetrcugpab]+$/.test(s)))) return "The things don't fit the rows";
+  for(const k of ['start', 'mooring', 'porch']){ const p = o[k]; if(!Array.isArray(p) || p.length !== 2 || !(p[0] >= 0 && p[0] < C && p[1] >= 0 && p[1] < o.rows.length)) return `“${k}” is missing or off the map`; }
+  if(o.heights != null && (!Array.isArray(o.heights) || o.heights.length !== o.rows.length + 1 || o.heights.some(s => typeof s !== 'string' || s.length !== C + 1 || !/^[0-9a-z]+$/.test(s)))) return "The heights don't fit the rows";
+  return null;
+}
+
+// ==== Apply to the game: into the project's files (needs folder access: Chrome or Edge), or in this browser ====
+const MINE = 'knoflook-fishmap-mine';
+// (the map as the game takes it: what build.py puts in from src/fishmap.json)
+function gameShape(){ const m = plain(map); return {cell: GAME_MAP?.cell || CELL, hstep: HSTEP, start: m.start, mooring: m.mooring, porch: m.porch, rows: m.rows, heights: m.heights, things: m.things}; }
+// (the project folder you chose, remembered between visits)
+const idb = fn => new Promise((ok, no) => { const r = indexedDB.open('knoflook-mapmaker', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => no(r.error);
+  r.onsuccess = () => { const tx = r.result.transaction('kv', 'readwrite'), req = fn(tx.objectStore('kv')); tx.oncomplete = () => ok(req?.result); tx.onerror = () => no(tx.error); }; });
+const canWrite = () => 'showDirectoryPicker' in window;
+async function projectDir(pick){
+  let h = pick ? null : await idb(s => s.get('project')).catch(() => null);
+  if(!h) h = await window.showDirectoryPicker({id: 'knoflook-project', mode: 'readwrite'});
+  if(await h.queryPermission({mode: 'readwrite'}) !== 'granted' && await h.requestPermission({mode: 'readwrite'}) !== 'granted') throw new Error('No permission to write there');
+  try { await h.getFileHandle('build.py'); await h.getDirectoryHandle('src'); } catch { throw new Error(`“${h.name}” isn't the Knoflook Idle project folder (it needs build.py and src)`); }
+  await idb(s => s.put(h, 'project')).catch(() => {}); drawApplyFolder(h.name);
+  return h;
+}
+async function fileAt(h, path){ const parts = path.split('/'); let dir = h; for(const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p); return {dir, name: parts.at(-1)}; }
+async function writeText(h, path, text){ const {dir, name} = await fileAt(h, path), fh = await dir.getFileHandle(name, {create: true}), w = await fh.createWritable(); await w.write(text); await w.close(); }
+// (swap the map between the markers in one built file; false if that file isn't there or has no markers)
+async function patch(h, path, start, json){
+  try { const {dir, name} = await fileAt(h, path), txt = await (await (await dir.getFileHandle(name)).getFile()).text(), i = txt.indexOf(start), j = i < 0 ? -1 : txt.indexOf('/*@end*/', i);
+    if(j < 0) return false; await writeText(h, path, txt.slice(0, i) + start + json + txt.slice(j)); return true; } catch { return false; }
+}
+async function applyProject(pick){
+  const msg = $('applyMsg'); msg.style.color = '#9be07a'; msg.textContent = '';
+  if(!checks() && !confirm('Some checks are not met yet. Apply anyway?')) return;
+  try {
+    const h = await projectDir(pick), shape = gameShape(), forMaker = Object.fromEntries(Object.entries(shape).filter(([, v]) => v != null));
+    await writeText(h, 'src/fishmap.json', fileText() + '\n');
+    const done = ['src/fishmap.json'];
+    for(const p of ['knoflook-idle.html', 'idle.html', 'app/index.html']) if(await patch(h, p, '/*@fishmap*/', JSON.stringify(shape))) done.push(p);
+    for(const p of ['mapmaker.html', 'app/mapmaker.html']) if(await patch(h, p, '/*@GAME_MAP*/', JSON.stringify(forMaker))) done.push(p);
+    store.del(MINE); drawMine();   // (so this browser shows the game's map, now yours)
+    msg.textContent = done.includes('knoflook-idle.html') ? `Done! Updated ${done.join(', ')}. Reload the game to play it.` : 'Saved src/fishmap.json. The built game in that folder is from before this button: build it once (python3 build.py).';
+    toast('Applied to the game');
+  } catch(e){ if(e?.name === 'AbortError') return; msg.style.color = '#ffb05a'; msg.textContent = e?.message || String(e); }
+}
+function drawApplyFolder(name){ $('applyFolder').textContent = name ? ` Folder: ${name}.` : ''; }
+function drawMine(){ $('mineBar').style.display = store.get(MINE) ? 'flex' : 'none'; }
+$('apply').addEventListener('click', async () => {
+  $('applyMsg').textContent = ''; $('applyProject').style.display = canWrite() ? '' : 'none';
+  if(canWrite()){ const h = await idb(s => s.get('project')).catch(() => null); drawApplyFolder(h?.name); $('applyWrite').textContent = h ? '📁 Write it into the project' : '📁 Choose the folder and write'; $('applyPick').style.display = h ? '' : 'none'; }
+  $('applyDlg').showModal();
+});
+$('applyWrite').addEventListener('click', () => applyProject(false));
+$('applyPick').addEventListener('click', () => applyProject(true));
+$('applyHere').addEventListener('click', () => {
+  if(!checks() && !confirm('Some checks are not met yet. Apply anyway?')) return;
+  if(!store.set(MINE, JSON.stringify(plain(map)))){ $('applyMsg').textContent = "This browser won't keep it: save a map file instead"; return; }
+  drawMine(); $('applyMsg').style.color = '#9be07a'; $('applyMsg').textContent = 'Done! The game in this browser now uses this map (the lake says so).'; toast('Applied in this browser');
+});
+$('useGameMap').addEventListener('click', () => { store.del(MINE); drawMine(); toast('The game is back to its own map'); });
+
+// ==== Testing in the game, and the text for the settings ====
+const testBar = $('testing');
+function drawTesting(){ testBar.style.display = session.get(TEST) ? 'flex' : 'none'; }
+$('test').addEventListener('click', () => {
+  if(!checks() && !confirm('Some checks are not met yet. Test anyway?')) return;
+  if(!session.set(TEST, JSON.stringify(plain(map)))) return toast("This browser won't save it: save a map file instead");
+  drawTesting(); window.location.href = GAME_URL;
+});
+$('stopTest').addEventListener('click', () => { session.del(TEST); drawTesting(); toast('The game is back to its own map'); });
+function settingsText(){
+  const f = p => `[${p.map(v => +(+v).toFixed(1)).join(', ')}]`;
+  return `            map: {cell: ${GAME_MAP?.cell || CELL}, start: ${f(map.start)}, mooring: ${f(map.mooring)}, porch: ${f(map.porch)},\n                  rows: [\n` +
+    map.rows.map(r => `                     '${r.join('')}',`).join('\n') +
+    (hilly(map) ? `\n                  ],\n                  heights: [\n` + hText(map).map(s => `                     '${s}',`).join('\n') + `\n                  ]},` : `\n                  ]},`);
+}
+$('copy').addEventListener('click', () => { $('outTxt').value = settingsText(); outDlg.showModal(); if(hasThings(map)) toast('Trees and things only go in map files: save a map file'); });
+$('outCopy').addEventListener('click', async () => {
+  const ta = $('outTxt');
+  try { await navigator.clipboard.writeText(ta.value); toast('Copied'); } catch { ta.select(); document.execCommand?.('copy'); toast('Copied (or select it and copy)'); }
+});
+let toastT; function toast(s){ const el = $('toast'); el.textContent = s; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 1800); }
+
+new ResizeObserver(() => { const w0 = W, h0 = H; sizeCanvas(); if(!fitted || Math.abs(W - w0) > 40 || Math.abs(H - h0) > 40){ fitView(); fitted = true; } draw(); }).observe(wrap);
+let fitted = false;
+drawTools(); drawTesting(); drawMine(); loadArt(); document.querySelectorAll('.touchonly').forEach(el => el.classList.toggle('hidden', matchMedia('(pointer: fine)').matches));
+</script>
+</body>
+</html>
