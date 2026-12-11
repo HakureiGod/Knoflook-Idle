@@ -457,16 +457,32 @@ $('copy').addEventListener('click', async () => {
   try{ await navigator.clipboard.writeText($('saveTxt').value); $('saveNote').textContent = 'Copied.'; }
   catch(_){ $('saveTxt').select(); $('saveNote').textContent = 'Select the code and copy it by hand.'; }
 });
+// Load a save (from a code or a file): it goes through load(), so an old one gets its upgrades (see SAVE_UPGRADES).
+function loadSave(data){
+  if(typeof data?.depth !== 'number' && typeof data?.gems !== 'number') throw 0;   // not a save from this game
+  localStorage.setItem(CFG.saveKey, JSON.stringify(data));
+  load();
+  save();
+  resetShaft(); renderInventory(); render();
+}
 $('imp').addEventListener('click', () => {
-  try{
-    const data = JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim()))));
-    if(typeof data.depth !== 'number' && typeof data.gems !== 'number') throw 0;   // not a save code from this game
-    localStorage.setItem(CFG.saveKey, JSON.stringify(data));
-    load();
-    save();
-    resetShaft(); renderInventory(); render();
-    $('saveNote').textContent = 'Save loaded.';
-  }catch(_){ $('saveNote').textContent = 'That code did not work.'; }
+  try{ loadSave(JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim()))))); $('saveNote').textContent = 'Save loaded.'; }
+  catch(_){ $('saveNote').textContent = 'That code did not work.'; }
+});
+// A save file: the save as it's kept (JSON), named with the date, downloaded; Open file loads one back.
+$('saveFile').addEventListener('click', () => {
+  save();
+  const a = document.createElement('a'), day = new Date().toISOString().slice(0, 10);
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], {type: 'application/json'}));
+  a.download = `knoflook-save-${day}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $('saveNote').textContent = 'Save file made.';
+});
+$('openFile').addEventListener('click', () => $('saveFileIn').click());
+$('saveFileIn').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if(!file) return;
+  try{ loadSave(JSON.parse(await file.text())); $('saveNote').textContent = 'Save loaded.'; }
+  catch(_){ $('saveNote').textContent = 'That file did not work.'; }
 });
 
 // Wiping: the first tap asks for a second one within 3 seconds.
@@ -538,14 +554,6 @@ function loop(now){
 
 // ===== START =====
 load();
-// Saves from before stations needed a Worker: each station that was busy gets a free mine Worker at once (the
-// least buffed one: the best keep digging), so nothing stops by surprise. Only the first time.
-if(!S.operators){ S.operators = {};
-  for(const [id, c] of Object.entries(CRAFTERS)) if(c.running().length){ const w = CREW.free('mine').at(-1); if(w != null) CREW.setOperator(id, {area: 'mine', i: w}); } }
-// Saves from before a Drill needed its rider to work: Drills without one get a free mine Worker each (the least
-// buffed first), as many as there are, so they don't all stop by surprise. Only the first time.
-if(!S.ridersFilled){ S.ridersFilled = true;
-  DRILLS.riders().forEach((r, k) => { if(r == null){ const w = CREW.free('mine').at(-1); if(w != null){ DRILLS.seat(k, w); CREW.memo.clear(); } } }); }
 OFFLINE.remember();                                          // (before the first refresh finishes any smelting etc.)
 const awaySeconds = (Date.now() - (S.lastSeen || Date.now())) / 1000;   // how long the game was closed
 COLLECTION.init();                                           // (what you already have counts as found)

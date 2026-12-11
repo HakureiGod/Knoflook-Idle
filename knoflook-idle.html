@@ -1415,9 +1415,10 @@ span.rmember{cursor:default;color:#ffd84a}
         <div class="box"><h2>Stats</h2><dl class="stats" id="stats"></dl></div>
         <div class="box">
           <h2>Save</h2>
-          <p>Saves automatically on this device. Copy the code to move your game elsewhere.</p>
+          <p>Saves automatically on this device. Copy the code, or keep a save file, to move your game elsewhere.</p>
           <textarea id="saveTxt" placeholder="Paste a save code here to load it"></textarea>
           <div class="btns"><button class="ghost" id="exp">Show code</button><button class="ghost" id="copy">Copy</button><button class="ghost" id="imp">Load code</button></div>
+          <div class="btns"><button class="ghost" id="saveFile">Save file</button><button class="ghost" id="openFile">Open file</button><input type="file" id="saveFileIn" accept=".json,application/json,text/plain" hidden></div>
           <div class="note" id="saveNote"></div>
         </div>
         <div class="box"><h2>Vibration</h2>
@@ -3798,6 +3799,43 @@ for(const log of CFG.wood){
 // ===== SMALL HELPERS =====
 // The fishing map (from src/fishmap.json, or the settings; put in by build.py).
 Object.assign(CFG.fishing.map, /*@fishmap*/{"cell": 20, "hstep": 4, "start": [23, 29], "mooring": [21, 36], "porch": [26, 27], "rows": ["............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", ".........................................................452.22.............", ".....................................................1......45.22...........", ".......................................2...........5......15..45............", ".............................................................5.4............", ".....2..1..................15.5.1............................5224...........", ".1.1......................1..54.......................~~~~..................", "5..55...........225.1.2..1.5.4................~~~~~~~~~~~~~~~~~~~~...25.....", "....2..4.5.......4...1.1.4.5....1...2.......~~~~~~~~~~~~~~~~~~~~~~~..1......", "14....2......1....44...12.21................~~~~~~~~~~~~~~~~~~~~~~~~..4.....", "..1...2..11....515.44.52..5.................~~~~~~~~~~~~~~~~~~~~~~~~.2......", ".44...2...........2..25...5.55.......1......~~~~~~~~~~~~~~~~~~~~~~~~........", "...........................21.51............~~~~~~~~~~~~~~~~~~~~~~~.........", "4..........................42.....5.1..4.....~~~~~~~~~~~~~~~~~~~~~~.........", "............................4....4...4....4..~~~~~~~~~~~~~~~~~~~~~..........", "..2......................SSS...2...12514..5...~~~~~~~~~~~~~~~~~~~...........", ".4.......................SSS..5...2..11..14...~~~~~~~~~~~~~~~~~.............", "243......................SSS......5..1.4.......~~~~~~~~~~~~~~~..............", ".........................,,,..................~~~~~~~~~~~~~~~~..............", ".........................,,,.......6.........~~~~~~~~~~~~~~~~...............", "......................,,,,,...2.............~~~~~~~~~~~~~~~~~..3............", ".....................,,,,,,,,,,5............~~~~.~~~~~~~~~~~................", "............3......~~.BB......,,,,,,,,......~~~.....~~......................", ".......4........~~~~~~BB~~~~~~~......,,,,,.BBBBB4..,,..4..5.5...............", ".6...........~~~~~~~~~BB~~~~~~~~~~.........BBBBB,,,,25...5...5..............", "....11..2....~~~~~~~~~BB~~~~~~~~~~~~......~~~~~.2.........2.1.1.............", ".42....1.2..~~~~~~~~~~BB~~~~~~~~~~~~~~..~~~~~~....4.4........1..............", "..42.....2..~~~~~~~~~~BB~~~~~~~~~~~~~~~~~~~~~......4..1.2.4...2.............", "..2..5.4...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~......51..2......4.............", ".......4...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....42..5..144...............", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....211.1.1514...2..........", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~......25.11..51............", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..2.4.1.5...21............", ".....2......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..1115442.1..............", "............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...2..2....551...........", "............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..554141..5.24...........", ".....4.31..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....115..512.............", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......4..5..............", "...14......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.1...5.4...1.............", "1..4..4....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........21.41.............", "....1....5.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........2245.4.............", "5...1.4.1..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........1.3.555.............", ".5.4.....2..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........12...5...2.............", "2254.4......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........6..144..1.5.5.4...........", "............~~~~~~~~~~~~~~~~~~~~~~~~~~................4...1..55.............", "...5.........~~~~~~~~~~~~~~~~~~~~~~.....4.1...............44................", "5.1422........~~~~~~~~~~~~~~~~~~~~...1...144.......5.21.4421.12.............", ".15.............~~~~~~~~~~~~~.........2..2.2.......1.4.51245..45............", "2...5...........................................11...4.54...1...............", ".1.............................................1...1.....2411..5............", "..5.2.......3.................2...............4..5...5.5.......2............", "14..5..........................1.......4......5.52...21...4...1.............", "...115...........6..............................1.....4..1..1...............", "...............................................141...15.555.5...............", "141.55...5.............................................4.........1..........", "..5.244.4...................................................................", "2.115.......................................................1..............."], "heights": ["uuwxyyyzzzzzzzzzzzyyyyxwxyyxyyyzzzzzyxywtrqpooprtwyzzzzzzzzzzzzyzzzzzzzzzzzzz", "rsttuvwxyzzzzyyyxwvuuvutuuvvvwwxyyxxvvutqponnnopruwwwyzyyxxyywwwwyzzzzzzzzzzz", "oppppsuuuwwwvuuvuutrrrqpqrsttuvwwwutssrpnmmlllnoprtttvwwvuuuutttuxyyzzzzzzzzz", "lllmnpqqrttsrqqqqrrqponnnopqqrsuuusrrqomlkkjijjlmoqqqrsttsrssqqrstvwzzzzzzzzz", "jjjklmnnoqqponmnnooonlllllmoooqrssqppolkiiihgghijlmnnoprrqpppnnppqruwxzzzzzzz", "jiiijjklmnnmllklllmllkjjjjlmmmnppoonmljihhhgffghijkklmnoonmllkkmmnprtuxzzzzzz", "ihhhhhijjkjjjiijjjjjjjiiiijkkklmlllkkjhgggffeefgghijjklllkjiiiijklmpqruyzzzzz", "hhhgffgghggggffgghhhhhhhhhhiijjiiijjihgffffeddeefghhhijiihhhhhhhhhjlnpruzzzzz", "fffeeeeeeeeeddddefffffgggfgghhgggghhggfeeeedcdddefgfeeeeddddefffffgikmpswzzzz", "eeddcccccccccccbccddeefffeeeeeeeeeeeeeeddccbaaaabcccbaaaaaaaabbbbcdfhknrvzzzz", "dccbbbabbaaaaaaaabbcccddddccddddcccddccbbaa98778899987777777888889acehlptxzzz", "bbbbaaaa999998999aaaaabbbbbbbbbbbbbbbba98877665666666555555566666789bdhnqrvyz", "9999999988888778889999999999aaaaaa99998776554444444443333334444455679bfjnoruy", "8888888878877777777888877888888888888766544433333333322222233333334579cfiloru", "6667777767666666666666666666677777776655443332222222222222222222222357acfimps", "55555555555555555555555555555556666555443322222222222222222222222222357acgknr", "444444444444444444444444444444444444444332222222222222222222222222222458beimq", "333333333333333333333333333333343333333322222222222111111111222222222247adhlp", "3333333333333333333333333333333333333332222222222111111111111122222222469cglo", "2222222222222222222222222222222222222222222222221111111100001112222222468bflo", "2222222222222222222222222222222222222222222222221111111000000112222222468cglp", "2222222222222222222222222222222222222222222222211111100000000111222222469dhmp", "2222333332222222222222222222222222222222222222211111100000000111222223479dimp", "223344444332222222222222222222222222222222222221111110000000111122222358aejnp", "334455555443322222222222222222222222222222222222111111101001111222223469cfkmp", "345566666554322222222222222222223322222222222222111111111111111222234579dhkmo", "45567777765443222222222222222222332222222222222221111111111111222233468aeikmp", "45677888765443222222222222222222222222222222222222211111111122222334579bfjlnq", "5677899976543322222222222222222222222222222222222222222222222222234568adgikmq", "56789aa976443322222222222222222222222222222222222222222222222222334578begikmq", "56789ab875433222222222222222222222222222222222222222222222222222345679cegiknp", "56789a986433222222222222222222222222222222222222222222222222222234578acegiknp", "567788865432222222222222222222222222222222222222222222222222222234679aceghjlo", "456777654332222222222222222222222222222222222222222222222222222335689aceghjlo", "455666544322222222222222222222222222222222222222222222222222222345689aceghkmq", "345555443222222222222222222222222222222222222222222222222222222345689acegilnr", "334444433222222222222222222222222222222222222222222222222222222345789bcfhjmps", "223333332222222222222222222222222222222222222222222222222222222345789bdfiknqs", "22223322222222222222222222222222222222222222222222222222222222234678acegilort", "22222222222222222222222222222222222222222222222222222222222222234678acehjlpst", "22222222222222222222222222222222222222222222222222222222222222334579bdfikmptu", "22222222222222222222222222222222222222222222222222222222222222334579bdgikmptu", "22222222222222222222222222222222222222222222222222222222222222334579begikmpsu", "22222222222222222222222222222222222222222222222222222222222222334579bdgikmpsu", "22222222222222222222222222222222222222222222222222222222222222334578adfiknpru", "22222222222222222222222222222222222222222222222222222222222222334578acfikmpru", "22222222222222222222222222222222222222222222222222222222222222334578acfhknpsv", "22222222222222222222222222222222222222222222222222222222222222335678acfhjmpru", "22222222222222222222222222222222222222222222222222222222222222335679acegjmopt", "22222222222222222222222222222222222222222222222222222222222222335679acegjlnps", "22222222222222222222222222222222222222222222222222222222222222335679acegilnpr", "22222222222222222222222222222222222222222222222222222222222222345689bcegilmor", "22222222222222222222222222222222222222222222222222222222222222345689bcehjlnor", "2222222222222222222222222222222222222222222222222222222222222234568abcehjlnps", "2222222222222222222222222222222222222222222222222222222222222234568abcehjlnqs", "2332222222222222222222222222222222222222222222222222222222222234578abdfhjmort", "3333222222222222222222222222222222222222222222222222222222222234568abefikmpst", "3333322222222222222222222222222222222222222222222222222222222234568acdgikmort", "3333332222222222222222222222222222222222222222222222222222222234568acegikmoqs", "2333322222222222222222222222222222222222222222222222222222222234568aceghjknqs", "2233222222222222222222222222222222222222222222222222222222222234568aceghikmps", "2233222222222222222222222222222222222222222222222222222222222234568aceghjlnqs", "2222222222222222222222222222222222222222222222222222222222222234568acegijloqt", "2222222222222222222222222222222222222222222222222222222222222234568acegiklort", "2222222222222222222222222222222222222222222222222222222222222234568acegiklort", "2222222222222222222222222333333322222222222222222222222222222234568acegikmoqt", "2222222222222222222222222333333332222222222222222222222222222234568acegikmoqt"], "things": [".ccccyrr.cr..c..rpr...c...r.......py.r...p.ry....c..p........cp..........yp.", "...y.pr.p....rcy..pr..pc............y..cr....r.r...r...r.....y.....p.r...y..", "....yy..y.....y......ryyy......cr...y........yr.......cr..c....yppp.p.c.....", "....r...r.......crp.................p...r.p..ypr...pry.....y...yp.c....p.r.r", "p.y..........p.y.pr.rr....pc...py...y..p..r..y..c.............rc.pyr..ppp.rr", "...p.p.rr.y.r.crp.c.c.....p.c....c...c....yr....r...r....c...y.y...cpc.r....", "rr.r.p...cy..rc..py.y.cp...pry..r......rr.r..p......prcp.pp.y.........c..r..", ".y.pp...y..cyy..y...rpy.p..yr..yp........r...g..r....r......ycc...rry..pr...", "r...py..c...ry..yy..r..yr...r..y.p.yy.p.yc.y..yy...y..gyyyy...g....rp..r..p.", "y.y..g...y.....yyy..g.y...p....yc......y.y.g.yc.....y....y.yy.c...c..y....pp", "c.yrc..g...y...y....yry..r...p.y..cgy.y......t.o..y..p...........y...ryyr...", "yy...y.....y.y...yy...yp.p...g.....gc...y....g...g.m......gg......g..p.r....", ".p...c....y.y.y....gyyy....ypyy.g...gy...g..u...o...........a.....bu..yry...", ".......ymy.moom.oo..y......y.....ry....g.................gt.p.......ggy...y.", "..u...om.o..m..e..............................w.w.....g..gg............y.r.c", "..t...bm......o...t.e.............g...........ug...............g...p......pp", "......etoo.meeom...............t.....u..................................c.r.", "epo..oe.m.oo..uo....o.u................p...g........................u.......", "..t.oo.ooeeoo....o..u....g....g.u....................................w.....p", "m..ooe.e...uoog............up..om...u...p..............................py...", "...om..opoememo............p.....g..................................u.wyc...", ".pb..o.....o..m..oo.o.ou..o..m...gu...t...w...............................p.", ".ueooogm..g.gooooo...........emeum...g......u...........................g.yc", ".ogmo.....e.e..oo...po....m..o.oo.m........w......................u.....pr..", "g...u..ome.b.e...o..m.........o..oo.....u...................................", "m..m.....o..m.om................po.om............................u..w...ry.p", ".....y.y.....bo.o.............pobo........w..w..............................", "mm..yy..g....o..o..............e.o..........u...............................", "m........ue...om.m.m...........t............w................g.......cy.pp..", "o.....y..ooomp.....m............w.o.o..u.w...................ww.wbb.gy.p....", "oo.y............................a...e.....b.....g...........g..............p", ".o.....mo.g..wu.w............u........eg........ww.g......ug.w...p....yr....", ".mo..yo.eow..u.....................oo.....b...........w.gw..............r.r.", "m....ee.oo.........................gu..u..w...........oto.e...........p.....", "oumu...m.p............................uu.........a.....wo..g......ygy..yp..r", "m...om.................................w........w.......m..u....p...yg.y...p", "me..b.t.w....................................w.b.......u...b.b.........py...", "ge....o.g.g.................................................a......ygy......", "......m...........................................w...............y.y.....y.", "omem.e...o..........................................................y..ry...", "u.oopm................................................p.....t.....yy.......r", "...o...ug.........................................u......b...t....c.y.yy....", ".eo................................................g...........u.by...p.yr..", "m.g....oww..........................................w..gt.........r..c.r....", "oot.o...w...........................................p.............rr.gpyr.ry", "b.....o..p.........................................................yp.......", "om.bemm.w..........................................g.......p.....t.y.p....y.", "oo...eoowp...........................................wg....bg....u..y.y...yc", ".me..o.a..g.......................................w......b......b.........rr", "e..e.mmo..g......................................g..............u.y.......p.", ".gm.............................................g........p.u.........y.cyy..", "..o..tum....................................u.....w.p......u.......c.y..r...", "....o.oa..................................w..wm..................y..y.p...rr", "oau.o.....wu..........................gu..to........b.............r.....p.p.", "u..........u........................g......w......t.a.........a......pr.yr..", "............gg....................g..............................r....c.cyry", "g..ga.......m.g..............wgw.w..p.......a.b.....p.......gt.....pp....yp.", ".op...........g..u.u.....w.g..............g..o.....g.....oa....u.p....r....p", "....b..........o.......w...................b..p.o...gtmg.........c..ppry....", "e........u...em.em....a...w.....p...g.mutm.........e.....o...u...yc.g..cr.p.", "......ta.t.oo.mo.moo.......t......oo.....p........m.e..............g.....yc.", ".p....e.ogopboou......o............go.....oo.o.g...po...o..t.u.a...p.c......", ".o.a.um...o...e.m.om.buou...g....o.e..p..o....e.....o..o.....o.........ppc..", ".......m.....g.m.um..ot...b...o.oo.eu.mob.m.o..a.....o...m..g.............y.", ".......g.e.e..m.m.oeooe..oo......t.o..m...m...t...oo.op....e.p....yy.p...p..", ".u....u.o.m.tup...eg...o....otoo...m..pm..om......o.mao.o..o...g.p...r...c.."]}/*@end*/);
+// ===== SAVE UPGRADES =====
+// A save remembers which upgrades it has had: S.saveVersion. When an old save loads, load() runs the upgrades it
+// hasn't had yet, in order, and then it's up to date (a new game starts up to date). To change what's saved in a
+// way an old save can't just pick up with a default (renaming or moving something, or putting something right
+// once): add an upgrade at the end of the list with the next number. Never change or remove one that's there.
+//   v       its number (one more than the last)
+//   when    the stage of loading it runs at (see load): 'read' straight after the save is read, before Workers and
+//           stats are brought up to date; 'workers' once they are; 'ready' at the very end (everything can be used)
+//   run(S, saved)  does it (S: the state being loaded; saved: the save as it was read, without any defaults)
+// Things that are put right on every load, whatever the save's age (stacks over the cap, a Worker without a trait,
+// settings that changed) stay in load().
+const SAVE_UPGRADES = [
+  {v: 1, when: 'read', what: 'Surface sold on its own: a Workshop owner keeps it',
+   run(S, saved){ if(!saved.hasSurfaceShop && S.shop.furnace) S.shop.surface = 1; }},   // (the Workshop used to unlock the forest and the pond)
+  {v: 2, when: 'read', what: 'Miners used to be called "gens"',
+   run(S){ if(S.gens && !Object.keys(S.miners).length) S.miners = S.gens; delete S.gens; }},
+  {v: 3, when: 'workers', what: 'No woodcutter any more: the old axe goes',
+   run(S){ delete S.axe; delete S.axeWear; }},
+  {v: 4, when: 'workers', what: 'Fishing bought on the Surface tab: saves that already fished keep it',
+   run(S){ if(S.xp?.fishing > 0) S.shop.fishing = true; }},
+  {v: 5, when: 'workers', what: 'Mining Power: 60 levels of +1/3 instead of 20 of +1 (3 levels for each old one)',
+   run(S){ if(!S.power60){ S.power60 = true; if(S.miners.power) S.miners.power *= 3; if(S.bought.power) S.bought.power *= 3; } }},
+  {v: 6, when: 'ready', what: 'Stations need a Worker: each busy station gets a free mine Worker (the least buffed)',
+   run(S){ if(S.operators) return; S.operators = {};
+     for(const [id, c] of Object.entries(CRAFTERS)) if(c.running().length){ const w = CREW.free('mine').at(-1); if(w != null) CREW.setOperator(id, {area: 'mine', i: w}); } }},
+  {v: 7, when: 'ready', what: 'Drills need a rider: each Drill without one gets a free mine Worker (the least buffed first)',
+   run(S){ if(S.ridersFilled) return; S.ridersFilled = true;
+     DRILLS.riders().forEach((r, k) => { if(r == null){ const w = CREW.free('mine').at(-1); if(w != null){ DRILLS.seat(k, w); CREW.memo.clear(); } } }); }},
+];
+const SAVE_VERSION = SAVE_UPGRADES.at(-1).v;   // (what a new game starts at)
+
+// Run the upgrades of one stage of loading that this save hasn't had. After the 'ready' stage it's up to date.
+function upgradeSave(when, saved){
+  const from = S.saveVersion || 0;
+  for(const u of SAVE_UPGRADES) if(u.v > from && u.when === when) u.run(S, saved);
+  if(when === 'ready') S.saveVersion = SAVE_VERSION;
+}
 // $('name') finds the element with id="name" on the page.
 const $ = id => document.getElementById(id);
 
@@ -3958,6 +3996,7 @@ const freshState = () => ({
   cookLast: Date.now(), // when Cooking's clock was last moved on (real time)
   seed: Math.random() * 1e4,   // makes this save's mine different from other saves'
   hasSurfaceShop: true,
+  saveVersion: SAVE_VERSION,   // the save upgrades it has had (see SAVE_UPGRADES): a new game is up to date
   xp: {},              // xp collected in each activity, e.g. {mining: 120} (the level is worked out from it)        // saves without this are from before Surface was sold separately (see load)
 });
 let S = freshState();
@@ -4084,6 +4123,7 @@ $('version').textContent = 'Version ' + CFG.version;
 function load(){
   COINS.clear(); ORE_FLY.clear();                            // (coins and ores still flying belong to the old game)
   tierCache.clear();
+  let saved = {};
   try{
     let text = localStorage.getItem(CFG.saveKey);
     if(!text) for(const oldKey of CFG.oldSaveKeys){                // no save yet? look under the old names
@@ -4091,20 +4131,15 @@ function load(){
       if(text){ localStorage.setItem(CFG.saveKey, text); localStorage.removeItem(oldKey); break; }
     }
     if(text){
-      const saved = JSON.parse(text);
+      saved = JSON.parse(text);
       S = Object.assign(freshState(), saved);                      // missing fields get their default values
-      // Saves from before Surface had its own shop entry: the Workshop used to unlock it, so whoever
-      // already owns the Workshop keeps the forest and the pond.
-      if(!saved.hasSurfaceShop && S.shop.furnace) S.shop.surface = 1;
+      S.saveVersion = saved.saveVersion || 0;                      // (a save from before save versions: none yet)
     }
   }catch(_){}
-  // Older saves used "gens" for miners.
-  if(S.gens && !Object.keys(S.miners).length) S.miners = S.gens;
-  delete S.gens;
+  upgradeSave('read', saved);                                // (see SAVE_UPGRADES)
   // Saves from before the five stats: old buffs and proficiencies become them. Then saves from before the roster:
   // every Worker becomes one record (see ROSTER). (First, so everything after this counts Workers right.)
   STATS.migrate(); ROSTER.migrate(); WTRAITS.migrate(); oldShards(); ASC.arrive();   // (WTRAITS: a trait for Workers from before traits)
-  delete S.axe; delete S.axeWear;                            // (an old save: the woodcutter's axe; there's no woodcutter any more)
   // Saves from before "bought" existed: count what was owned plus what was spent on other miners
   // (Drills used to cost 10 Workers each), so prices carry on from where they would have been.
   for(const m of CFG.miners) if(m.base && S.bought[m.id] == null) S.bought[m.id] = owned(m.id) + (m.id === 'worker' ? owned('drill') * 10 : 0);
@@ -4116,10 +4151,7 @@ function load(){
     if(refundAs) for(let i = 0; i < level; i++) S.gold += Math.ceil(refundAs.base * refundAs.growth ** i - 1e-9);
     delete S.speedUps[id];
   }
-  // Fishing is now bought on the Surface tab: saves that already fished keep it (and the Farm, once bought in the Shop).
-  if(S.xp?.fishing > 0) S.shop.fishing = true;
-  // Mining Power went from 20 levels of +1 to 60 levels of +⅓: old saves get 3 levels for each one (same damage).
-  if(!S.power60){ S.power60 = true; if(S.miners.power) S.miners.power *= 3; if(S.bought.power) S.bought.power *= 3; }
+  upgradeSave('workers', saved);                             // (see SAVE_UPGRADES)
   // Keep old saves valid if settings changed since they were made.
   for(const m of ALL_UPGRADES()) if(m.max && owned(m.id) > m.max) S.miners[m.id] = m.max;   // (e.g. forest Workers: 5 at most)
   S.gold = Math.floor(S.gold || 0);
@@ -4128,6 +4160,7 @@ function load(){
   if(Array.isArray(S.below)) S.below = S.below.map((h, c) => Math.min(h, maxHp(S.depth + 1, c)));
   TROPHIES.init();                                           // (bosses beaten before trophies: theirs)
   ROSTER.touch();
+  upgradeSave('ready', saved);                               // (see SAVE_UPGRADES)
 }
 
 // ===== THE MINE: BLOCKS =====
@@ -19465,16 +19498,32 @@ $('copy').addEventListener('click', async () => {
   try{ await navigator.clipboard.writeText($('saveTxt').value); $('saveNote').textContent = 'Copied.'; }
   catch(_){ $('saveTxt').select(); $('saveNote').textContent = 'Select the code and copy it by hand.'; }
 });
+// Load a save (from a code or a file): it goes through load(), so an old one gets its upgrades (see SAVE_UPGRADES).
+function loadSave(data){
+  if(typeof data?.depth !== 'number' && typeof data?.gems !== 'number') throw 0;   // not a save from this game
+  localStorage.setItem(CFG.saveKey, JSON.stringify(data));
+  load();
+  save();
+  resetShaft(); renderInventory(); render();
+}
 $('imp').addEventListener('click', () => {
-  try{
-    const data = JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim()))));
-    if(typeof data.depth !== 'number' && typeof data.gems !== 'number') throw 0;   // not a save code from this game
-    localStorage.setItem(CFG.saveKey, JSON.stringify(data));
-    load();
-    save();
-    resetShaft(); renderInventory(); render();
-    $('saveNote').textContent = 'Save loaded.';
-  }catch(_){ $('saveNote').textContent = 'That code did not work.'; }
+  try{ loadSave(JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim()))))); $('saveNote').textContent = 'Save loaded.'; }
+  catch(_){ $('saveNote').textContent = 'That code did not work.'; }
+});
+// A save file: the save as it's kept (JSON), named with the date, downloaded; Open file loads one back.
+$('saveFile').addEventListener('click', () => {
+  save();
+  const a = document.createElement('a'), day = new Date().toISOString().slice(0, 10);
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], {type: 'application/json'}));
+  a.download = `knoflook-save-${day}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $('saveNote').textContent = 'Save file made.';
+});
+$('openFile').addEventListener('click', () => $('saveFileIn').click());
+$('saveFileIn').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if(!file) return;
+  try{ loadSave(JSON.parse(await file.text())); $('saveNote').textContent = 'Save loaded.'; }
+  catch(_){ $('saveNote').textContent = 'That file did not work.'; }
 });
 
 // Wiping: the first tap asks for a second one within 3 seconds.
@@ -19546,14 +19595,6 @@ function loop(now){
 
 // ===== START =====
 load();
-// Saves from before stations needed a Worker: each station that was busy gets a free mine Worker at once (the
-// least buffed one: the best keep digging), so nothing stops by surprise. Only the first time.
-if(!S.operators){ S.operators = {};
-  for(const [id, c] of Object.entries(CRAFTERS)) if(c.running().length){ const w = CREW.free('mine').at(-1); if(w != null) CREW.setOperator(id, {area: 'mine', i: w}); } }
-// Saves from before a Drill needed its rider to work: Drills without one get a free mine Worker each (the least
-// buffed first), as many as there are, so they don't all stop by surprise. Only the first time.
-if(!S.ridersFilled){ S.ridersFilled = true;
-  DRILLS.riders().forEach((r, k) => { if(r == null){ const w = CREW.free('mine').at(-1); if(w != null){ DRILLS.seat(k, w); CREW.memo.clear(); } } }); }
 OFFLINE.remember();                                          // (before the first refresh finishes any smelting etc.)
 const awaySeconds = (Date.now() - (S.lastSeen || Date.now())) / 1000;   // how long the game was closed
 COLLECTION.init();                                           // (what you already have counts as found)

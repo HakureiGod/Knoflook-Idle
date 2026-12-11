@@ -31,6 +31,10 @@ APK builder exists in `android/`.
 - **Settings:** all tunable numbers and lists sit in `CFG`, in `00-settings.js`. The game state is `S`, saved to
   `localStorage` (key `knoflook-idle-v1`). Old saves must keep loading: new fields are added with `||=` / `??=`
   defaults.
+  A change an old save can't pick up with a default (renaming or moving something, putting something right once) is
+  a numbered save upgrade at the end of `SAVE_UPGRADES` (`00b-save-upgrades.js`): a save remembers the upgrades it has
+  had (`S.saveVersion`) and `load()` runs the rest in order. Settings has a save code and a save file (Save file /
+  Open file); both load through `load()`.
 - **Input:** one click dispatcher (`14-ui-loop.js`) maps `data-*` attributes on buttons to actions.
 - **Hold for details:** holding a button with `data-info="kind:id"` shows details (`12k-info.js`).
 - **Pixel art rules:**

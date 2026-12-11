@@ -1,4 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
+import {SAVE_VERSION, upgradeSave} from './00b-save-upgrades.js';
 import {COINS, ORE_FLY, maxHp, tierCache} from './02-mine.js';
 import {WORKERS} from './05-mine-helpers.js';
 import {ALL_UPGRADES, minerOf} from './06-upgrades-inventory-shop.js';
@@ -167,6 +168,7 @@ export const freshState = () => ({
   cookLast: Date.now(), // when Cooking's clock was last moved on (real time)
   seed: Math.random() * 1e4,   // makes this save's mine different from other saves'
   hasSurfaceShop: true,
+  saveVersion: SAVE_VERSION,   // the save upgrades it has had (see SAVE_UPGRADES): a new game is up to date
   xp: {},              // xp collected in each activity, e.g. {mining: 120} (the level is worked out from it)        // saves without this are from before Surface was sold separately (see load)
 });
 export let S = freshState();
@@ -293,6 +295,7 @@ $('version').textContent = 'Version ' + CFG.version;
 export function load(){
   COINS.clear(); ORE_FLY.clear();                            // (coins and ores still flying belong to the old game)
   tierCache.clear();
+  let saved = {};
   try{
     let text = localStorage.getItem(CFG.saveKey);
     if(!text) for(const oldKey of CFG.oldSaveKeys){                // no save yet? look under the old names
@@ -300,20 +303,15 @@ export function load(){
       if(text){ localStorage.setItem(CFG.saveKey, text); localStorage.removeItem(oldKey); break; }
     }
     if(text){
-      const saved = JSON.parse(text);
+      saved = JSON.parse(text);
       S = Object.assign(freshState(), saved);                      // missing fields get their default values
-      // Saves from before Surface had its own shop entry: the Workshop used to unlock it, so whoever
-      // already owns the Workshop keeps the forest and the pond.
-      if(!saved.hasSurfaceShop && S.shop.furnace) S.shop.surface = 1;
+      S.saveVersion = saved.saveVersion || 0;                      // (a save from before save versions: none yet)
     }
   }catch(_){}
-  // Older saves used "gens" for miners.
-  if(S.gens && !Object.keys(S.miners).length) S.miners = S.gens;
-  delete S.gens;
+  upgradeSave('read', saved);                                // (see SAVE_UPGRADES)
   // Saves from before the five stats: old buffs and proficiencies become them. Then saves from before the roster:
   // every Worker becomes one record (see ROSTER). (First, so everything after this counts Workers right.)
   STATS.migrate(); ROSTER.migrate(); WTRAITS.migrate(); oldShards(); ASC.arrive();   // (WTRAITS: a trait for Workers from before traits)
-  delete S.axe; delete S.axeWear;                            // (an old save: the woodcutter's axe; there's no woodcutter any more)
   // Saves from before "bought" existed: count what was owned plus what was spent on other miners
   // (Drills used to cost 10 Workers each), so prices carry on from where they would have been.
   for(const m of CFG.miners) if(m.base && S.bought[m.id] == null) S.bought[m.id] = owned(m.id) + (m.id === 'worker' ? owned('drill') * 10 : 0);
@@ -325,10 +323,7 @@ export function load(){
     if(refundAs) for(let i = 0; i < level; i++) S.gold += Math.ceil(refundAs.base * refundAs.growth ** i - 1e-9);
     delete S.speedUps[id];
   }
-  // Fishing is now bought on the Surface tab: saves that already fished keep it (and the Farm, once bought in the Shop).
-  if(S.xp?.fishing > 0) S.shop.fishing = true;
-  // Mining Power went from 20 levels of +1 to 60 levels of +⅓: old saves get 3 levels for each one (same damage).
-  if(!S.power60){ S.power60 = true; if(S.miners.power) S.miners.power *= 3; if(S.bought.power) S.bought.power *= 3; }
+  upgradeSave('workers', saved);                             // (see SAVE_UPGRADES)
   // Keep old saves valid if settings changed since they were made.
   for(const m of ALL_UPGRADES()) if(m.max && owned(m.id) > m.max) S.miners[m.id] = m.max;   // (e.g. forest Workers: 5 at most)
   S.gold = Math.floor(S.gold || 0);
@@ -337,6 +332,7 @@ export function load(){
   if(Array.isArray(S.below)) S.below = S.below.map((h, c) => Math.min(h, maxHp(S.depth + 1, c)));
   TROPHIES.init();                                           // (bosses beaten before trophies: theirs)
   ROSTER.touch();
+  upgradeSave('ready', saved);                               // (see SAVE_UPGRADES)
 }
 
 // ===== THE MINE: BLOCKS =====
