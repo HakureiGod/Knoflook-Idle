@@ -5,7 +5,7 @@
 //   node tests/slime-pen.js [--no-build]
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
-const ROOT = path.join(__dirname, '..'), GAME = path.join(ROOT, 'knoflook-idle.html'), URL = 'http://knoflook.test/', OUT = path.join(__dirname, 'out');
+const ROOT = path.join(__dirname, '..'), GAME = path.join(ROOT, 'index.html'), URL = 'http://knoflook.test/', OUT = path.join(__dirname, 'out');
 let failures = 0;
 const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); if(!ok) failures++; };
 
