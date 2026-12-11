@@ -5,11 +5,11 @@
 // it all survives a reload. Screenshots go to tests/out/ (shore-lake.png, shore-window.png).
 //
 //   node tests/shore.js            build, then check
-//   node tests/shore.js --no-build check the knoflook-idle.html that is already there
+//   node tests/shore.js --no-build check the index.html that is already there
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 
-const ROOT = path.join(__dirname, '..'), GAME = path.join(ROOT, 'knoflook-idle.html'), URL = 'http://knoflook.test/';
+const ROOT = path.join(__dirname, '..'), GAME = path.join(ROOT, 'index.html'), URL = 'http://knoflook.test/';
 const OUT = path.join(__dirname, 'out');
 let failures = 0;
 function expect(ok, why){ if(!ok){ failures++; console.log('  FAIL: ' + why); } else console.log('  ok: ' + why); }
