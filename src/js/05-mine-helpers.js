@@ -8,7 +8,7 @@ import {WIN} from './07-windows.js';
 import {BIT, EQUIP} from './09-pond-tools-equipment.js';
 import {ITEMS, iconSize, itemOf, make} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
-import {CHEST} from './12-chests.js';
+import {CHEST, DROPS} from './12-chests.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
 import {BOOSTS} from './12c-boosts.js';
@@ -425,8 +425,7 @@ export const SLIMES = {
     }
     if(Math.random() < D.chest) got.push(itemOf('chest'));   // (maybe a treasure chest)
     if(Math.random() < CFG.workerTicket.slimeChance) got.push(itemOf('workerTicket'));   // (maybe a worker ticket)
-    if(Math.random() < CFG.bombItem.slimeChance) for(let i = 0, n = this.rangeInt(CFG.bombItem.slimeN); i < n; i++) got.push(itemOf('bomb'));   // (maybe a bomb or two)
-    if(Math.random() < CFG.fishTicketItem.slimeChance) for(let i = 0, n = this.rangeInt(CFG.fishTicketItem.slimeN); i < n; i++) got.push(itemOf('fishTicket'));   // (maybe a fish ticket)
+    for(const [id, n] of DROPS.roll('slime')) for(let i = 0; i < n; i++) got.push(itemOf(id));   // (maybe a bomb or a fish ticket: CFG.drops)
     if(Math.random() < D.food.chance){
       const foods = D.food.items.map(id => itemOf(id)).filter(Boolean);
       for(let i = 0, n = this.rangeInt(D.food.n); i < n && foods.length; i++) got.push(foods[randomInt(foods.length)]);

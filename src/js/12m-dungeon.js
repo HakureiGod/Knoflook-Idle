@@ -10,7 +10,7 @@ import {FWORLD, fwArt} from './08d-forest-world.js';
 import {EQUIP} from './09-pond-tools-equipment.js';
 import {iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
-import {SPARKLE} from './12-chests.js';
+import {DROPS, SPARKLE} from './12-chests.js';
 import {workerPicture} from './12-gacha.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
@@ -394,8 +394,7 @@ export const DUNGEON = {
       if(roll(C.geodeChance)) add('geode');
       if(roll(C.ticketChance)) add('workerTicket');
       if(roll(C.chestChance)) add('chest');
-      if(roll(CFG.bombItem.dungeonChance)){ const [lo, hi] = CFG.bombItem.dungeonN; add('bomb', lo + randomInt(hi - lo + 1)); }
-      if(roll(CFG.fishTicketItem.dungeonChance)){ const [lo, hi] = CFG.fishTicketItem.dungeonN; add('fishTicket', lo + randomInt(hi - lo + 1)); }
+      for(const [id, n] of DROPS.roll('dungeon', roll)) add(id, n);   // (bombs, fish tickets: CFG.drops)
       if(f >= C.meteoriteFloor && roll(0.3)) add('meteorite');
       if(f >= C.relicFloor && roll(C.relicChance)) this.relic();
     }

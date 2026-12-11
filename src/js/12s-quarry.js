@@ -14,6 +14,7 @@ import {EQUIP, PLACES} from './09-pond-tools-equipment.js';
 import {BENCH} from './09c-bench.js';
 import {iconSize, itemOf, make} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
+import {DROPS} from './12-chests.js';
 import {workerPicture} from './12-gacha.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
@@ -265,7 +266,7 @@ export const QUARRY = {
       const n = Math.round((a + randomInt(b - a + 1)) * L.drops); if(n <= 0) continue;
       for(let k = 0; k < Math.min(n, 4); k++) this.drops.push({id, n: k === 0 ? n - Math.min(n, 4) + 1 : 1, x: r.x + (Math.random() - 0.5) * 14, y: r.y + (Math.random() - 0.5) * 8, t: -k * 0.08, vz: 40 + Math.random() * 20, z: 4});
     }
-    if(Math.random() < CFG.bombItem.trapChance) this.drops.push({id: 'bomb', n: 1, x: r.x, y: r.y, t: 0, vz: 50, z: 4});   // (now and then a bomb in the rubble)
+    for(const [id, n] of DROPS.roll('rubble')) this.drops.push({id, n, x: r.x, y: r.y, t: 0, vz: 50, z: 4});   // (now and then a bomb in the rubble: CFG.drops)
     const before = D.bar[L.id] || 0; D.bar[L.id] = Math.min(1, before + this.C().barPer);
     if(before < 1 && D.bar[L.id] >= 1) BOSS.note(`The ${L.boss.name} stirs`, 'Tap BOSS to fight it');
     save(); this.hud();

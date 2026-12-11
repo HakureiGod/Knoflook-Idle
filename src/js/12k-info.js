@@ -20,7 +20,7 @@ const INFO = {
     if(kind === 'stat'){
       const what = {atk: 'More damage in fights.', def: `Less damage taken (at most ${CFG.equipment.defMax}%).`, hp: 'More health in fights.',
                     speed: 'Faster digging and fighting.', power: 'More mining damage with every hit.'}[id] || '';
-      const src = BONUS.sources(id).map(([name, n]) => `${name} +${n}${id === 'hp' ? '' : '%'}`).join(', ');
+      const src = BONUS.from(id).map(([name, n]) => `${name} +${n}${id === 'hp' ? '' : '%'}`).join(', ');
       return [STAT_NAMES[id][0].toUpperCase() + STAT_NAMES[id].slice(1), what + (src ? ` Everyone gets: ${src}.` : '')];
     }
     if(kind === 'wtrait'){ const t = WTRAITS.get(id); return t ? [t.name, `${t.desc}: ${WTRAITS.effects(t)}.`] : null; }

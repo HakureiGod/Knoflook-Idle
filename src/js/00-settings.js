@@ -409,7 +409,7 @@ export const CFG = {
             // drawn up close (more pixels, never bigger ones). A tap skips it.
             showcase: {seconds: 2.8, zoomIn: 0.5, zoomOut: 0.45, back: 40, eye: 30, turn: 0.4, size: 2.25},
             landWalk: 56, landDrag: 10, shoreReach: 60, shorePerRod: 8,
-            // The fishing shop takes fish tickets (an item, see CFG.fishTicketItem), not gold: boat (your own boat),
+            // The fishing shop takes fish tickets (an item, see CFG.drops), not gold: boat (your own boat),
             // and everything else at its gold value ÷ ticketGold (at least 1 ticket). Bait comes in packs of baitPack,
             // chum in packs of chumPack.
             shop: {boat: 25, ticketGold: 250, baitPack: 10, chumPack: 5},
@@ -1573,19 +1573,21 @@ export const CFG = {
     {id:'treasureMap', name:'Treasure map', value:400, iconW:11, iconH:11},   // (from trees: open it in the Inventory; a drawn placeholder picture)
     // A bomb to keep (your bomb picture): use it in the mine (it blasts the two lines under the miner, or hurts a
     // boss block), or put it in the raid's supply chest (see CFG.raid.supplies). Found in the loot pools: see
-    // CFG.bombItem.
+    // CFG.drops.
     {id:'bomb', name:'Bomb', value:150, icon:SPRITES.bombFrames[0], iconW:12, iconH:12},
-    // Fish tickets: what the fishing shop takes (see CFG.fishing.shop). Found in the loot pools: CFG.fishTicketItem.
+    // Fish tickets: what the fishing shop takes (see CFG.fishing.shop). Found in the loot pools: CFG.drops.
     // (A drawn placeholder picture.)
     {id:'fishTicket', name:'Fish ticket', value:100, iconW:11, iconH:9},
   ],
-  // Where fish tickets turn up (like bombs, see CFG.bombItem): treasure chests and night crates, slimes, Dungeon
-  // floors, bird's nests, traps; and order rewards (CFG.orders weights).
-  fishTicketItem: {chestWeight: 0.9, chest: [1, 3], slimeChance: 0.05, slimeN: [1, 1], dungeonChance: 0.25, dungeonN: [1, 2], nest: 8, trapChance: 0.06},
-  // Where bomb items turn up: treasure chests and night crates (chestWeight, like a boost's weight; chest: how many
-  // at a time), slimes (slimeChance, slimeN at a time), Dungeon floors (dungeonChance per loot roll, dungeonN),
-  // felled trees' bird's nests (nest: their weight among a nest's contents) and Hunting grounds traps (trapChance).
-  bombItem: {chestWeight: 0.7, chest: [2, 5], slimeChance: 0.06, slimeN: [1, 2], dungeonChance: 0.3, dungeonN: [1, 3], nest: 8, trapChance: 0.05},
+  // Drops: where extra items turn up, one table for all of them (see DROPS). Each item: the places it turns up and
+  // how: chest = in treasure chests and night crates (weight: like a boost's weight in the chest's pool; n: how many
+  // at a time); slime = from slimes, dungeon = per Dungeon loot roll, trap = in a Hunting grounds trap, rubble = from
+  // a quarry rock (chance each time; n: how many, [from, to]). To make an item turn up somewhere: add it here.
+  // (Bird's nests have their own table, CFG.nest.weights; order rewards: CFG.orders.)
+  drops: {
+    bomb:       {chest: {weight: 0.7, n: [2, 5]}, slime: {chance: 0.06, n: [1, 2]}, dungeon: {chance: 0.3, n: [1, 3]}, trap: {chance: 0.05}, rubble: {chance: 0.05}},
+    fishTicket: {chest: {weight: 0.9, n: [1, 3]}, slime: {chance: 0.05, n: [1, 1]}, dungeon: {chance: 0.25, n: [1, 2]}, trap: {chance: 0.06}},
+  },
 
   // ---- Slimes ----
   // A broken block (in the mine, not during a boss fight) sometimes lets a slime out: chance per block, at most

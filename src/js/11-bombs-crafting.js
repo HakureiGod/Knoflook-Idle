@@ -24,7 +24,7 @@ export const BOMBS = {
     if(OFFLINE.quiet) return this.explode(r, c, true);       // catching up offline: it just goes off
     this.spawn(r, c, M.rows.get(r)?.[c]);
   },
-  // A bomb from the Inventory (see CFG.bombItem): it drops in by the miner and goes off like one from a block,
+  // A bomb from the Inventory (see CFG.drops): it drops in by the miner and goes off like one from a block,
   // blasting the line being dug and the one under it (or hurting a boss block). Not while going through a door
   // or in an encounter. Phones: the menu slides down so you see it.
   useItem(){

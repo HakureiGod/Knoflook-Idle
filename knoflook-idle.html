@@ -1896,7 +1896,7 @@ const CFG = {
             // drawn up close (more pixels, never bigger ones). A tap skips it.
             showcase: {seconds: 2.8, zoomIn: 0.5, zoomOut: 0.45, back: 40, eye: 30, turn: 0.4, size: 2.25},
             landWalk: 56, landDrag: 10, shoreReach: 60, shorePerRod: 8,
-            // The fishing shop takes fish tickets (an item, see CFG.fishTicketItem), not gold: boat (your own boat),
+            // The fishing shop takes fish tickets (an item, see CFG.drops), not gold: boat (your own boat),
             // and everything else at its gold value ÷ ticketGold (at least 1 ticket). Bait comes in packs of baitPack,
             // chum in packs of chumPack.
             shop: {boat: 25, ticketGold: 250, baitPack: 10, chumPack: 5},
@@ -3060,19 +3060,21 @@ const CFG = {
     {id:'treasureMap', name:'Treasure map', value:400, iconW:11, iconH:11},   // (from trees: open it in the Inventory; a drawn placeholder picture)
     // A bomb to keep (your bomb picture): use it in the mine (it blasts the two lines under the miner, or hurts a
     // boss block), or put it in the raid's supply chest (see CFG.raid.supplies). Found in the loot pools: see
-    // CFG.bombItem.
+    // CFG.drops.
     {id:'bomb', name:'Bomb', value:150, icon:SPRITES.bombFrames[0], iconW:12, iconH:12},
-    // Fish tickets: what the fishing shop takes (see CFG.fishing.shop). Found in the loot pools: CFG.fishTicketItem.
+    // Fish tickets: what the fishing shop takes (see CFG.fishing.shop). Found in the loot pools: CFG.drops.
     // (A drawn placeholder picture.)
     {id:'fishTicket', name:'Fish ticket', value:100, iconW:11, iconH:9},
   ],
-  // Where fish tickets turn up (like bombs, see CFG.bombItem): treasure chests and night crates, slimes, Dungeon
-  // floors, bird's nests, traps; and order rewards (CFG.orders weights).
-  fishTicketItem: {chestWeight: 0.9, chest: [1, 3], slimeChance: 0.05, slimeN: [1, 1], dungeonChance: 0.25, dungeonN: [1, 2], nest: 8, trapChance: 0.06},
-  // Where bomb items turn up: treasure chests and night crates (chestWeight, like a boost's weight; chest: how many
-  // at a time), slimes (slimeChance, slimeN at a time), Dungeon floors (dungeonChance per loot roll, dungeonN),
-  // felled trees' bird's nests (nest: their weight among a nest's contents) and Hunting grounds traps (trapChance).
-  bombItem: {chestWeight: 0.7, chest: [2, 5], slimeChance: 0.06, slimeN: [1, 2], dungeonChance: 0.3, dungeonN: [1, 3], nest: 8, trapChance: 0.05},
+  // Drops: where extra items turn up, one table for all of them (see DROPS). Each item: the places it turns up and
+  // how: chest = in treasure chests and night crates (weight: like a boost's weight in the chest's pool; n: how many
+  // at a time); slime = from slimes, dungeon = per Dungeon loot roll, trap = in a Hunting grounds trap, rubble = from
+  // a quarry rock (chance each time; n: how many, [from, to]). To make an item turn up somewhere: add it here.
+  // (Bird's nests have their own table, CFG.nest.weights; order rewards: CFG.orders.)
+  drops: {
+    bomb:       {chest: {weight: 0.7, n: [2, 5]}, slime: {chance: 0.06, n: [1, 2]}, dungeon: {chance: 0.3, n: [1, 3]}, trap: {chance: 0.05}, rubble: {chance: 0.05}},
+    fishTicket: {chest: {weight: 0.9, n: [1, 3]}, slime: {chance: 0.05, n: [1, 1]}, dungeon: {chance: 0.25, n: [1, 2]}, trap: {chance: 0.06}},
+  },
 
   // ---- Slimes ----
   // A broken block (in the mine, not during a boss fight) sometimes lets a slime out: chance per block, at most
@@ -6300,8 +6302,7 @@ const SLIMES = {
     }
     if(Math.random() < D.chest) got.push(itemOf('chest'));   // (maybe a treasure chest)
     if(Math.random() < CFG.workerTicket.slimeChance) got.push(itemOf('workerTicket'));   // (maybe a worker ticket)
-    if(Math.random() < CFG.bombItem.slimeChance) for(let i = 0, n = this.rangeInt(CFG.bombItem.slimeN); i < n; i++) got.push(itemOf('bomb'));   // (maybe a bomb or two)
-    if(Math.random() < CFG.fishTicketItem.slimeChance) for(let i = 0, n = this.rangeInt(CFG.fishTicketItem.slimeN); i < n; i++) got.push(itemOf('fishTicket'));   // (maybe a fish ticket)
+    for(const [id, n] of DROPS.roll('slime')) for(let i = 0; i < n; i++) got.push(itemOf(id));   // (maybe a bomb or a fish ticket: CFG.drops)
     if(Math.random() < D.food.chance){
       const foods = D.food.items.map(id => itemOf(id)).filter(Boolean);
       for(let i = 0, n = this.rangeInt(D.food.n); i < n && foods.length; i++) got.push(foods[randomInt(foods.length)]);
@@ -12773,7 +12774,7 @@ const BOMBS = {
     if(OFFLINE.quiet) return this.explode(r, c, true);       // catching up offline: it just goes off
     this.spawn(r, c, M.rows.get(r)?.[c]);
   },
-  // A bomb from the Inventory (see CFG.bombItem): it drops in by the miner and goes off like one from a block,
+  // A bomb from the Inventory (see CFG.drops): it drops in by the miner and goes off like one from a block,
   // blasting the line being dug and the one under it (or hurting a boss block). Not while going through a door
   // or in an encounter. Phones: the menu slides down so you see it.
   useItem(){
@@ -13211,6 +13212,22 @@ document.addEventListener('keydown', e => { if(e.target.id === 'popmore' && e.ke
 // Opening a treasure chest: the open chest on top, three reels under it. Each reel spins through pictures of
 // valuable items, slowing down, then stops (one after another) with a pop on its item and how many. What
 // they land on goes to the inventory.
+// ===== DROPS (CFG.drops) =====
+// One table says where extra items (bombs, fish tickets) turn up. A place asks DROPS what it gives this time.
+const DROPS = {
+  // How an item turns up in chests ({weight, n}), or null.
+  chest(id){ return CFG.drops[id]?.chest || null; },
+  // A number from [from, to] (both included; none: 1).
+  count(n = [1, 1]){ const [lo, hi] = n; return lo + randomInt(hi - lo + 1); },
+  // What a place gives this time ('slime', 'dungeon', 'trap', 'rubble'): [[item id, how many], ...]. roll(p) says
+  // whether a chance comes up (the Dungeon's makes everything more likely with curses).
+  roll(place, roll = p => Math.random() < p){
+    const out = [];
+    for(const [id, d] of Object.entries(CFG.drops)) if(d[place] && roll(d[place].chance)) out.push([id, this.count(d[place].n)]);
+    return out;
+  },
+};
+
 const CHEST = {
   // Is item it from a tier you've reached? An ore: your Mining level (and depth) can find it. Anything made:
   // everything it's made from (its ore, bar, ...) is. (Things not made from ores, like logs: yes.)
@@ -13234,8 +13251,7 @@ const CHEST = {
       else if(it.id === 'workerTicket') w = 1;
       else if(T.tiers[it.id]) w = T.tiers[it.id].chestWeight;
       else if(CFG.boosts.includes(it)) w = C.boostWeight;
-      else if(it.id === 'bomb') w = CFG.bombItem.chestWeight;
-      else if(it.id === 'fishTicket') w = CFG.fishTicketItem.chestWeight;
+      else if(DROPS.chest(it.id)) w = DROPS.chest(it.id).weight;   // (bombs, fish tickets: see CFG.drops)
       else if(CFG.seeds.includes(it)) w = C.seedWeight;
       else if(it.value >= C.minValue && !CFG.specials.includes(it) && this.tierOpen(it)) w = this.isTool(it) ? (this.toolOpen(it) ? C.toolWeight : 0) : 1;
       if(w > 0) out.push([it, base(it) * w]);
@@ -13255,8 +13271,7 @@ const CHEST = {
     }
     const single = this.isTool(it) || CFG.workerTicket.tiers[it.id];
     if(CFG.seeds.includes(it)) return {item: it, n: C.seeds[0] + randomInt(C.seeds[1] - C.seeds[0] + 1)};   // (seeds: a handful)
-    if(it.id === 'bomb'){ const [lo, hi] = CFG.bombItem.chest; return {item: it, n: lo + randomInt(hi - lo + 1)}; }   // (bombs: a few)
-    if(it.id === 'fishTicket'){ const [lo, hi] = CFG.fishTicketItem.chest; return {item: it, n: lo + randomInt(hi - lo + 1)}; }   // (fish tickets: a few)
+    if(DROPS.chest(it.id)) return {item: it, n: DROPS.count(DROPS.chest(it.id).n)};   // (bombs, fish tickets: a few)
     return {item: it, n: single ? 1 : C.multiples[randomInt(C.multiples.length)]};
   },
   // Open a treasure chest (or id 'nightCrate': a night haul crate, with more prizes, each bigger: see CFG.away).
@@ -15090,21 +15105,25 @@ const CREWCHIP = {
 // bonus: {kind: amount} (see CFG.bonusKinds). BONUS.of(kind) adds up all of them you have, and BONUS.text(bonus)
 // writes one out ("+10% coins from blocks"). Timed boosts are different (they multiply, for a while): BOOSTS.
 const BONUS = {
+  // Where lasting bonuses come from: each source has a name (shown when you hold a bonus) and of(kind), what it gives
+  // of that kind now. A new system that gives lasting bonuses: BONUS.add(name, kind => ...).
+  sources: [
+    {name: 'Trophies',        of: kind => TROPHIES.bonus(kind)},
+    {name: 'Collection',      of: kind => BONUS.sum(CFG.collection.sets, kind, st => COLLECTION.complete(st.id))},
+    {name: 'Relics',          of: kind => BONUS.sum(CFG.relics, kind, r => RELICS.found(r.id))},
+    {name: 'Base',            of: kind => BONUS.sum(CFG.base.parts, kind, p => BASE.built(p.id))},
+    {name: 'Ascension',       of: kind => ASC.bonus(kind)},
+    {name: 'Fish medals',     of: kind => POND.medalBonus(kind)},
+    {name: 'Aquarium',        of: kind => POND.tankBonus(kind)},
+    {name: 'Fishing journal', of: kind => POND.journalBonus(kind)},
+  ],
+  add(name, of){ this.sources.push({name, of}); },
+  // The bonuses of a list of things that each say bonus: {kind: amount}, counting those you have.
+  sum(list, kind, has){ return list.reduce((s, x) => s + (x.bonus?.[kind] && has(x) ? x.bonus[kind] : 0), 0); },
   // Everything you have of one kind, added up (a percentage for % kinds, else a plain number).
-  of(kind){
-    let v = TROPHIES.bonus(kind) + ASC.bonus(kind);        // (trophies, ascension perks)
-    for(const st of CFG.collection.sets) if(st.bonus[kind] && COLLECTION.complete(st.id)) v += st.bonus[kind];
-    for(const r of CFG.relics) if(r.bonus[kind] && RELICS.found(r.id)) v += r.bonus[kind];
-    for(const p of CFG.base.parts) if(p.bonus[kind] && BASE.built(p.id)) v += p.bonus[kind];
-    v += POND.medalBonus(kind) + POND.tankBonus(kind) + POND.journalBonus(kind);   // (the fish log's medals, the aquarium, journal pages)
-    return v;
-  },
+  of(kind){ return this.sources.reduce((v, src) => v + src.of(kind), 0); },
   // Where a kind comes from: [[source, amount], ...] (only those that give some), for "hold for details" (INFO).
-  sources(kind){
-    const add = (name, list, has) => [name, list.reduce((s, x) => s + (x.bonus?.[kind] && has(x) ? x.bonus[kind] : 0), 0)];
-    return [['Trophies', TROPHIES.bonus(kind)], add('Collection', CFG.collection.sets, st => COLLECTION.complete(st.id)), add('Relics', CFG.relics, r => RELICS.found(r.id)),
-            add('Base', CFG.base.parts, p => BASE.built(p.id)), ['Ascension', ASC.bonus(kind)], ['Fish medals', POND.medalBonus(kind)], ['Aquarium', POND.tankBonus(kind)], ['Fishing journal', POND.journalBonus(kind)]].filter(([, n]) => n);
-  },
+  from(kind){ return this.sources.map(src => [src.name, src.of(kind)]).filter(([, n]) => n); },
   // As a multiplier: 1 + the % (for "10% more" kinds).
   mult(kind){ return 1 + this.of(kind) / 100; },
   // A bonus written out: "+10% coins from blocks" (several kinds: one after another).
@@ -15509,7 +15528,7 @@ const INFO = {
     if(kind === 'stat'){
       const what = {atk: 'More damage in fights.', def: `Less damage taken (at most ${CFG.equipment.defMax}%).`, hp: 'More health in fights.',
                     speed: 'Faster digging and fighting.', power: 'More mining damage with every hit.'}[id] || '';
-      const src = BONUS.sources(id).map(([name, n]) => `${name} +${n}${id === 'hp' ? '' : '%'}`).join(', ');
+      const src = BONUS.from(id).map(([name, n]) => `${name} +${n}${id === 'hp' ? '' : '%'}`).join(', ');
       return [STAT_NAMES[id][0].toUpperCase() + STAT_NAMES[id].slice(1), what + (src ? ` Everyone gets: ${src}.` : '')];
     }
     if(kind === 'wtrait'){ const t = WTRAITS.get(id); return t ? [t.name, `${t.desc}: ${WTRAITS.effects(t)}.`] : null; }
@@ -16465,8 +16484,7 @@ const DUNGEON = {
       if(roll(C.geodeChance)) add('geode');
       if(roll(C.ticketChance)) add('workerTicket');
       if(roll(C.chestChance)) add('chest');
-      if(roll(CFG.bombItem.dungeonChance)){ const [lo, hi] = CFG.bombItem.dungeonN; add('bomb', lo + randomInt(hi - lo + 1)); }
-      if(roll(CFG.fishTicketItem.dungeonChance)){ const [lo, hi] = CFG.fishTicketItem.dungeonN; add('fishTicket', lo + randomInt(hi - lo + 1)); }
+      for(const [id, n] of DROPS.roll('dungeon', roll)) add(id, n);   // (bombs, fish tickets: CFG.drops)
       if(f >= C.meteoriteFloor && roll(0.3)) add('meteorite');
       if(f >= C.relicFloor && roll(C.relicChance)) this.relic();
     }
@@ -17241,8 +17259,7 @@ const HUNT = {
   // A creature's drops: into the Inventory (from a trap), or (where: on the field) hopping out to fly to the miner.
   loot(kind, where){
     const mult = this.ground().drops;
-    if(!where && Math.random() < CFG.bombItem.trapChance) gain('bomb');   // (a trap now and then holds a bomb)
-    if(!where && Math.random() < CFG.fishTicketItem.trapChance) gain('fishTicket');   // (or a fish ticket)
+    if(!where) for(const [id, n] of DROPS.roll('trap')) gain(id, n);   // (a trap now and then holds a bomb or a fish ticket: CFG.drops)
     for(const [id, a, b] of kind.drops){
       const n = Math.round((a + randomInt(b - a + 1)) * mult); if(n <= 0) continue;
       if(!where){ gain(id, n); continue; }
@@ -18499,7 +18516,7 @@ const QUARRY = {
       const n = Math.round((a + randomInt(b - a + 1)) * L.drops); if(n <= 0) continue;
       for(let k = 0; k < Math.min(n, 4); k++) this.drops.push({id, n: k === 0 ? n - Math.min(n, 4) + 1 : 1, x: r.x + (Math.random() - 0.5) * 14, y: r.y + (Math.random() - 0.5) * 8, t: -k * 0.08, vz: 40 + Math.random() * 20, z: 4});
     }
-    if(Math.random() < CFG.bombItem.trapChance) this.drops.push({id: 'bomb', n: 1, x: r.x, y: r.y, t: 0, vz: 50, z: 4});   // (now and then a bomb in the rubble)
+    for(const [id, n] of DROPS.roll('rubble')) this.drops.push({id, n, x: r.x, y: r.y, t: 0, vz: 50, z: 4});   // (now and then a bomb in the rubble: CFG.drops)
     const before = D.bar[L.id] || 0; D.bar[L.id] = Math.min(1, before + this.C().barPer);
     if(before < 1 && D.bar[L.id] >= 1) BOSS.note(`The ${L.boss.name} stirs`, 'Tap BOSS to fight it');
     save(); this.hud();

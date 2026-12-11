@@ -36,6 +36,9 @@ APK builder exists in `android/`.
   had (`S.saveVersion`) and `load()` runs the rest in order. Settings has a save code and a save file (Save file /
   Open file); both load through `load()`.
 - **Input:** one click dispatcher (`14-ui-loop.js`) maps `data-*` attributes on buttons to actions.
+- **Drops and bonuses:** where extra items (bombs, fish tickets) turn up is one table, `CFG.drops` (chests, slimes,
+  Dungeon floors, traps, quarry rubble; read through `DROPS`). Lasting bonuses add up in `BONUS` from its `sources`
+  list; a new system that gives them joins with `BONUS.add(name, kind => …)`.
 - **Hold for details:** holding a button with `data-info="kind:id"` shows details (`12k-info.js`).
 - **Pixel art rules:**
   - Every art pixel is the same size: `--sp` / `M.px`.
@@ -64,7 +67,7 @@ APK builder exists in `android/`.
   - Slimes and encounters (enemy fights).
   - Finds and relics.
   - Geodes, chests (with sparkles flying to the miner) and a gacha.
-  - Bombs and drills. Bombs are also an item (`bomb`, in `CFG.specials`; where it drops: `CFG.bombItem`): found in
+  - Bombs and drills. Bombs are also an item (`bomb`, in `CFG.specials`; where it drops: `CFG.drops`): found in
     chests, slimes, Dungeon floors, bird's nests, traps and order rewards, and used from the Inventory in the mine
     (`BOMBS.useItem`) or stocked in the raid's supply chest.
 - **Workers:**
@@ -150,7 +153,7 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **The fishing shop:** tap it (you walk there): your boat, rods, bait, chum and lures (`CFG.fishing.shop`).
   Everything costs **fish tickets** (item `fishTicket`), never gold: the boat is `shop.boat` tickets, other things
   are their gold value (rods and lures 1×, bait and chum packs the value of the pack) ÷ `shop.ticketGold`, at least 1.
-- **Fish tickets** (`CFG.fishTicketItem`): found in chests, slimes, Dungeon floors, nests, hunting traps and orders,
+- **Fish tickets** (where they drop: `CFG.drops`): found in chests, slimes, Dungeon floors, nests, hunting traps and orders,
   like bombs. The placeholder picture is drawn in `10-items-pictures.js`.
 - **Map maker** (`src/mapmaker.html`; the build writes `mapmaker.html` next to the game and `app/mapmaker.html`, with
   the game's current map in it). Paint grass, water, bridge and shop on a grid (drag; Fill; Undo; width and height),

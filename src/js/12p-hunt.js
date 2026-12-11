@@ -12,6 +12,7 @@ import {FWORLD, FW_PICS, fwArt} from './08d-forest-world.js';
 import {EQUIP, PLACES} from './09-pond-tools-equipment.js';
 import {clock, make} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
+import {DROPS} from './12-chests.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {CREATURE_PICS} from './12e-finds-places.js';
 import {DGROOM} from './12l-dungeon-room.js';
@@ -160,8 +161,7 @@ export const HUNT = {
   // A creature's drops: into the Inventory (from a trap), or (where: on the field) hopping out to fly to the miner.
   loot(kind, where){
     const mult = this.ground().drops;
-    if(!where && Math.random() < CFG.bombItem.trapChance) gain('bomb');   // (a trap now and then holds a bomb)
-    if(!where && Math.random() < CFG.fishTicketItem.trapChance) gain('fishTicket');   // (or a fish ticket)
+    if(!where) for(const [id, n] of DROPS.roll('trap')) gain(id, n);   // (a trap now and then holds a bomb or a fish ticket: CFG.drops)
     for(const [id, a, b] of kind.drops){
       const n = Math.round((a + randomInt(b - a + 1)) * mult); if(n <= 0) continue;
       if(!where){ gain(id, n); continue; }
