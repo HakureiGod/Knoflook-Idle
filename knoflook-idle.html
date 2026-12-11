@@ -1285,6 +1285,16 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 span.rmember{cursor:default;color:#ffd84a}
 .rlegend{display:flex;align-items:center;gap:calc(2*var(--sp));margin:calc(1*var(--sp)) 0;font-size:calc(5*var(--sp));text-align:left}
 #pondCanvas{touch-action:none}
+/* The Mountain quarry (QUARRY): the boss bar or button under the health, the cart (bottom left), the pick (bottom right). */
+.qview .qboss{position:absolute;top:calc(12*var(--sp));right:calc(2*var(--sp));z-index:3;display:flex;gap:calc(2*var(--sp));align-items:center;font-size:calc(7*var(--sp));color:#fff;text-shadow:0 1px 0 #000}
+.qview .qboss .cbar{display:block;width:calc(30*var(--sp));height:calc(4*var(--sp))}
+.qview .qboss .qbosshp{width:calc(50*var(--sp))}
+.qview .qboss .qbosshp i{background:#ff5a5a}
+.qview .qbossbtn{font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(5*var(--sp));animation:qpulse 1s ease-in-out infinite}
+@keyframes qpulse{50%{filter:brightness(1.35)}}
+.qview .qcartbtn img{width:calc(16*var(--sp));height:calc(10*var(--sp));left:calc(5*var(--sp));top:calc(7*var(--sp))}
+.qview .qpick{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));z-index:3;font-size:calc(7*var(--sp));color:#fff;text-shadow:0 1px 0 #000}
+.qview .qpick img{display:block}
 </style>
 </head>
 
@@ -1790,6 +1800,7 @@ const CFG = {
     {id:'ranch',   name:'Ranch', desc:'Animals that give eggs, milk and wool.', tab:'out', cost:12000, req:{depth:650, shop:['farm']}},
     {id:'dungeon', name:'Dungeon', desc:'Fight down its floors for loot and relics.', tab:'out', cost:25000, req:{depth:300, bosses:3}},
     {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{depth:400, shop:['dungeon']}},
+    {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, bosses:2}},   // (see QUARRY)
   ],
   // (skill = which level it counts towards; see Levels below.)
   // Each tab's list is padded with greyed-out entries up to "slots", as placeholders for stations
@@ -2671,6 +2682,16 @@ const CFG = {
   stone: [
     {id:'rock', name:'Rock', value:4, colors:['#4a5462', '#6d758d', '#8b93af']},
     {id:'obsidian', name:'Obsidian', value:300, colors:['#120a1e', '#2c1a46', '#6a4c9c']},   // (from obsidian blocks in the mine)
+    // From the Mountain quarry (CFG.quarry): cut stone, then minerals (mineral: drawn as a crystal, not a stone).
+    {id:'granite',   name:'Granite',   value:12,   colors:['#5a4a4a', '#9a8682', '#c8b4ae']},
+    {id:'slate',     name:'Slate',     value:20,   colors:['#22283a', '#3e4a62', '#6a7a96']},
+    {id:'marble',    name:'Marble',    value:35,   colors:['#9a9aa6', '#e2e2ea', '#ffffff']},
+    {id:'basalt',    name:'Basalt',    value:55,   colors:['#141416', '#2e2e34', '#55555e']},
+    {id:'quartz',    name:'Quartz',    value:90,   colors:['#8ab0c4', '#d8f0fa', '#ffffff'], mineral:true},
+    {id:'amber',     name:'Amber',     value:160,  colors:['#8a4a0a', '#e89a2a', '#ffd88a'], mineral:true},
+    {id:'jade',      name:'Jade',      value:260,  colors:['#1a5a3a', '#3aa86a', '#9ae8b8'], mineral:true},
+    {id:'moonstone', name:'Moonstone', value:450,  colors:['#5a6aa0', '#b4c4f0', '#f4f8ff'], mineral:true},
+    {id:'starstone', name:'Starstone', value:900,  colors:['#5a2a8a', '#c06ae8', '#ffe0ff'], mineral:true},
   ],
 
   // ---- Smelting (the Furnace) ----
@@ -2744,6 +2765,13 @@ const CFG = {
     {id:'silverBit',        name:'Silver drill bit',  input:'silverBar', cost:3, seconds:120, value:6000,  xp:75,  shape:'bit', metal:'silverBar', drill:3,   lasts:2000,  img:SPRITES.bitSilver, drillImg:SPRITES.drillSilver},
     {id:'goldBit',          name:'Gold drill bit',    input:'goldBar',   cost:3, seconds:180, value:10000, xp:110, shape:'bit', metal:'goldBar',   drill:4,   lasts:4000,  img:SPRITES.bitGold,   drillImg:SPRITES.drillGold},
     {id:'goldAxe',          name:'Gold axe',          input:'goldBar',   cost:2, seconds:120, value:7500, xp:90, shape:'axe', metal:'goldBar',   wcLevel:45, chop:2},
+    // Quarry picks: the best one you have (and may use: qLevel = the Quarrying level it needs) is used at the
+    // Mountain quarry by itself. cut = how much harder it hits rocks (and the ledge's boss).
+    {id:'copperPick',  name:'Copper quarry pick',  inputs:{copperBar:1, granite:20},  seconds:40,  value:1600,  xp:25,  shape:'pick', metal:'copperBar',  qLevel:1,  cut:1.3},
+    {id:'ironPick',    name:'Iron quarry pick',    inputs:{ironBar:2, slate:30},      seconds:70,  value:3400,  xp:45,  shape:'pick', metal:'ironBar',    qLevel:10, cut:1.7},
+    {id:'silverPick',  name:'Silver quarry pick',  inputs:{silverBar:2, marble:30},   seconds:100, value:5200,  xp:65,  shape:'pick', metal:'silverBar',  qLevel:20, cut:2.2},
+    {id:'goldPick',    name:'Gold quarry pick',    inputs:{goldBar:2, basalt:30},     seconds:140, value:8200,  xp:95,  shape:'pick', metal:'goldBar',    qLevel:30, cut:2.9},
+    {id:'mithrilPick', name:'Mithril quarry pick', inputs:{mithrilBar:2, jade:10},    seconds:260, value:16000, xp:180, shape:'pick', metal:'mithrilBar', qLevel:45, cut:4},
   ],
   // ---- Layers (going through doors) ----
   // Each boss line has a door on it (on top of one of its blocks, in the background), barred until the boss is
@@ -2919,6 +2947,7 @@ const CFG = {
       {id: 'trainingHall', name: 'Training hall', levels: {mining: 50, crafting: 30},  needs: {goldBar: 60, yewBeam: 60, ironSword: 10},         hours: 8, bonus: {upgradeCost: 25}},
       // The aquarium: fish you put in it live there, each kind adding a bonus (CFG.fishing.tank; in the fish log).
       {id: 'aquarium',     name: 'Aquarium',      levels: {fishing: 30, crafting: 20}, needs: {pike: 30, carp: 20, glowfin: 10, mapleBeam: 40},     hours: 4, bonus: {fish: 5}},
+      {id: 'stoneKeep',    name: 'Stone keep',    levels: {quarrying: 25, crafting: 25}, needs: {granite: 300, slate: 150, marble: 120, yewBeam: 40}, hours: 6, bonus: {def: 5, hp: 10}},
     ],
   },
 
@@ -3325,6 +3354,56 @@ const CFG = {
     {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', every: 900, price: 1800, growth: 1.6, max: 4, cap: 4},
   ]},
 
+  // ---- Mountain quarry (see QUARRY) ----
+  // A 3D ledge of the mountain, like the Hunting grounds: rocks stand about; tap one to walk over and break it (you
+  // strike by yourself every strikeEvery seconds once within reach; each tap, at most every tapGap seconds, is one
+  // more strike). Up to "max" rocks, a new one every spawnEvery seconds. A strike does (1 + Quarrying level ×
+  // perLevel) × your quarry pick's cut. Broken rocks give their drops ([item, from, to], × the ledge's drops) and
+  // Quarrying xp, and fill the ledge's boss bar by barPer. A full bar: summon the ledge's boss; beat it to open the
+  // next ledge (which also needs its Quarrying level). Losing (the miner's health runs out): the boss leaves, the
+  // bar stays full. hp: the rocks' and boss's health ×; tint/snow: the ground's look.
+  quarry: {max: 6, spawnEvery: 3, reach: 20, strikeEvery: 1, tapGap: 0.22, walk: 38, perLevel: 0.1, barPer: 0.05,
+    rocks: [
+      {id: 'boulder',   name: 'Boulder',        hp: 5,   xp: 3,  stone: 'rock',      drops: [['rock', 2, 4]]},
+      {id: 'granite',   name: 'Granite block',  hp: 8,   xp: 5,  stone: 'granite',   drops: [['granite', 2, 3], ['rock', 0, 2]]},
+      {id: 'slate',     name: 'Slate shelf',    hp: 14,  xp: 9,  stone: 'slate',     drops: [['slate', 2, 3], ['rock', 0, 1]]},
+      {id: 'marble',    name: 'Marble block',   hp: 22,  xp: 14, stone: 'marble',    drops: [['marble', 2, 3]]},
+      {id: 'basalt',    name: 'Basalt column',  hp: 34,  xp: 20, stone: 'basalt',    drops: [['basalt', 2, 3]]},
+      // Veins: a rock with a mineral showing (vein: the mineral's colours sparkle on it).
+      {id: 'quartzV',   name: 'Quartz vein',    hp: 12,  xp: 10, stone: 'granite',   vein: 'quartz',    drops: [['quartz', 1, 2], ['granite', 0, 2]]},
+      {id: 'amberV',    name: 'Amber vein',     hp: 20,  xp: 16, stone: 'slate',     vein: 'amber',     drops: [['amber', 1, 2], ['slate', 0, 2]]},
+      {id: 'jadeV',     name: 'Jade vein',      hp: 30,  xp: 24, stone: 'marble',    vein: 'jade',      drops: [['jade', 1, 1], ['marble', 0, 2]]},
+      {id: 'moonV',     name: 'Moonstone vein', hp: 44,  xp: 34, stone: 'basalt',    vein: 'moonstone', drops: [['moonstone', 1, 1], ['basalt', 0, 2]]},
+      {id: 'starV',     name: 'Starstone vein', hp: 60,  xp: 50, stone: 'basalt',    vein: 'starstone', drops: [['starstone', 1, 1], ['moonstone', 0, 1]]},
+    ],
+    // Ledges, from the bottom up: rocks = [rock id, how often] each; boss = its name, health (× hp) and how hard it
+    // slams (damage before your defence, every slamEvery seconds); reward = what beating it the first time gives.
+    ledges: [
+      {id: 'foothills', name: 'Foothills',     level: 1,  tint: '#b8a070', tree: 'oak',  hp: 1,   drops: 1,
+        rocks: [['boulder', 6], ['granite', 3], ['quartzV', 1]],
+        boss: {name: 'Rubble golem',   hp: 120,  damage: 2,  slamEvery: 2.6, colors: ['#3a3430', '#7a6e64', '#a89a8a', '#ffcc4a']}, reward: {gold: 5000, quartz: 3}},
+      {id: 'ridge',     name: 'Granite ridge', level: 10, tint: '#a08a84', tree: 'yew',  hp: 1.6, drops: 1.2,
+        rocks: [['granite', 5], ['slate', 3], ['quartzV', 2], ['amberV', 1]],
+        boss: {name: 'Granite golem',  hp: 300,  damage: 4,  slamEvery: 2.4, colors: ['#4a3a3a', '#9a8682', '#c8b4ae', '#ff8a4a']}, reward: {gold: 15000, amber: 3}},
+      {id: 'cliffs',    name: 'Marble cliffs', level: 20, tint: '#d0ccd4', tree: null,   hp: 2.5, drops: 1.4,
+        rocks: [['slate', 3], ['marble', 4], ['amberV', 2], ['jadeV', 1]],
+        boss: {name: 'Marble warden',  hp: 700,  damage: 7,  slamEvery: 2.2, colors: ['#6a6a76', '#e2e2ea', '#ffffff', '#4ae0ff']}, reward: {gold: 40000, jade: 3}},
+      {id: 'peaks',     name: 'Slate peaks',   level: 30, tint: '#6a7488', tree: null,   hp: 4,   drops: 1.7,
+        rocks: [['marble', 3], ['basalt', 3], ['jadeV', 2], ['moonV', 1]],
+        boss: {name: 'Basalt brute',   hp: 1500, damage: 11, slamEvery: 2,   colors: ['#101012', '#2e2e34', '#55555e', '#ff4a2a']}, reward: {gold: 90000, moonstone: 2}},
+      {id: 'snowline',  name: 'Snowline',      level: 45, tint: '#dde8f2', snow: true, tree: 'yew', hp: 6, drops: 2,
+        rocks: [['basalt', 4], ['jadeV', 2], ['moonV', 2], ['starV', 1]],
+        boss: {name: 'Frost colossus', hp: 3200, damage: 16, slamEvery: 1.9, colors: ['#4a6a8a', '#a8c8e8', '#f0f8ff', '#4affff']}, reward: {gold: 200000, starstone: 2}},
+      {id: 'summit',    name: 'Summit',        level: 60, tint: '#e8eef6', snow: true, tree: null, hp: 9, drops: 2.5,
+        rocks: [['basalt', 3], ['moonV', 3], ['starV', 2]],
+        boss: {name: 'Storm titan',    hp: 7000, damage: 24, slamEvery: 1.8, colors: ['#2a1a4a', '#6a4aa8', '#c0a0ff', '#ffff6a']}, reward: {gold: 500000, starstone: 5}},
+    ],
+    // The quarry crew: Workers (from the mine or forest) sent here. Each cuts a stone from the ledge you're on every
+    // "every" seconds (faster with their power: × 1 + power / 100), into the stone cart (at most cap each), also while
+    // you're away. Tap the cart (or Collect) to empty it. They also help hit the boss (crewHit × your strike each).
+    crew: {max: 4, every: 300, cap: 12, xp: 0.5, crewHit: 0.25},
+  },
+
   // ---- Dungeon (see DUNGEON) ----
   // Floors of enemies (1 to 3 a room). The miner and up to "party" - 1 of your best mine Workers (not injured or
   // busy) fight by themselves, one attack every tick seconds: each of them in turn hits a random enemy (miner: taps ×
@@ -3570,6 +3649,7 @@ const CFG = {
     crafting:    {name: 'Crafting'},
     farming:     {name: 'Farming'},
     herblore:    {name: 'Herblore'},   // (brewing potions at the Herbalist)
+    quarrying:   {name: 'Quarrying'},  // (breaking rocks at the Mountain quarry)
     combat:      {name: 'Miner combat', extraXp: 80},    // from hitting bosses: unlocks better equipment (CFG.equipment.levels)
     workerCombat:{name: 'Worker combat', extraXp: 80},   // the same for the Workers (all of them share one level)
   },
@@ -7337,7 +7417,7 @@ const WIN = {
 // areas, its picture growing with it (more of it shown; the pixels stay the same size). The button left of
 // the title turns it on; the X then turns it off again (a second X closes the window).
 const FULL = {
-  on: false, kinds: ['forest', 'dungeon', 'hunting', 'raid'],
+  on: false, kinds: ['forest', 'dungeon', 'hunting', 'raid', 'quarry'],
   can(){ return this.kinds.includes(SCREEN.current); },
   // The title bar's button: shown for the forest and the Dungeon, not while full screen.
   button(){
@@ -7352,7 +7432,7 @@ const FULL = {
     now ? this.fitNow() : this.fit();
   },
   fit(){ requestAnimationFrame(() => this.fitNow()); },
-  fitNow(){ ({forest: FOREST, dungeon: DUNGEON, hunting: HUNT, raid: RAID})[SCREEN.current]?.fit?.(this.on); },
+  fitNow(){ ({forest: FOREST, dungeon: DUNGEON, hunting: HUNT, raid: RAID, quarry: QUARRY})[SCREEN.current]?.fit?.(this.on); },
 };
 addEventListener('resize', () => { if(FULL.on) FULL.fit(); });
 
@@ -7379,7 +7459,7 @@ const SCREEN = {
     if(id === 'woodcutting') return FOREST.show();         // its own window (see FOREST)
     if(id === 'fishing') return POND.show();
     if(id === 'farm') return FARM.show();
-    const place = {hunting: HUNT, ranch: RANCH, dungeon: DUNGEON, raid: RAID}[id];
+    const place = {hunting: HUNT, ranch: RANCH, dungeon: DUNGEON, raid: RAID, quarry: QUARRY}[id];
     if(place) return place.show();
     const C = CRAFTERS[id];
     this.present(st.name, C ? C.html() : `<div class="stub">Nothing here yet.</div>`, {current: id, compact: !!C});
@@ -12282,7 +12362,9 @@ for(const gem of CFG.gems){
 // Rock: a small grey stone (the colours of the forest rocks).
 for(const stone of CFG.stone){
   const [dark, main, light] = stone.colors;
-  stone.icon = pixelIcon(['...OOOO....', '..OLLMMO...', '.OLMMMMDO..', 'OLMMMMMDDO.', 'OMMMMMDDDO.', 'ODMMDDDDDO.', '.ODDDDDDO..', '..OOOOOO...'],
+  stone.icon = stone.mineral   // (a mineral from the quarry: a little cluster of crystals)
+    ? pixelIcon(['....O......', '...OLO..O..', '...OLMO.OLO', '.O.OLMOOLMO', 'OLOOLMDOMDO', 'OLMOMMDOMDO', 'OMDOMDDOODO', '.OOODDOOOO.', '..OOOOOO...'], {O: '#000', L: light, M: main, D: dark})
+    : pixelIcon(['...OOOO....', '..OLLMMO...', '.OLMMMMDO..', 'OLMMMMMDDO.', 'OMMMMMDDDO.', 'ODMMDDDDDO.', '.ODDDDDDO..', '..OOOOOO...'],
                          {O: '#000', L: light, M: main, D: dark});
 }
 // Fish: a little fish facing left.
@@ -12384,6 +12466,8 @@ const SMITH_SHAPES = {
   // A lure (a hook under a shiny body) and chum (a bucket of fish bits): drawn placeholders.
   lure:       ['....OOO....', '...OLFFO...', '..OLFFFDO..', '..OFFFFDO..', '...OFFDO...', '....OOO....', '.....O.....', '...O.O.....', '...OOO.....'],
   chum:       ['...........', '.OOOOOOOOO.', 'OHRHHRHHRHO', 'OOOOOOOOOOO', '.OFFFFFFFO.', '.OFLFFFFDO.', '.OFFFFFFDO.', '..OFFFFDO..', '..OOOOOOO..'],
+  // A quarry pick: a heavy two-sided head on a long handle.
+  pick:       ['..OOOOOOO..', '.OLLLFFFDO.', 'OLFOOHOOFDO', 'OFO.OHO.ODO', 'OO..OHO..OO', '....OHO....', '....OHO....', '....OHO....', '....OHO....', '....OOO....'],
   rod:        ['.........OO', '........OHO', '.......OHO.', '......OHOL.', '.....OHO.L.', '....OHO..L.', '...OHO...L.', '..OFO....L.', '.OFDO...OFO', 'OFDO....ODO', 'OOO......O.'],
 };
 // Drawn sprites (yours) for some shapes, one letter per pixel. The metal parts are recoloured with the bar's
@@ -13621,7 +13705,7 @@ const CREW = {
   busy(area){
     if(!this.memo.has(area)){
       const here = id => { const w = ROSTER.byId(id); return w && w.job === area ? this.index(w) : -1; };
-      const ids = [...Object.values(this.ops()), ...(S.base?.builders || []), ...EXPED.jobs(area).flatMap(j => j ? j.workers : []), ...DUNGEON.ids()];   // (and a Dungeon run's party)
+      const ids = [...Object.values(this.ops()), ...(S.base?.builders || []), ...EXPED.jobs(area).flatMap(j => j ? j.workers : []), ...DUNGEON.ids(), ...QUARRY.ids()];   // (and a Dungeon run's party, and the quarry crew)
       const set = new Set(ids.map(here).filter(i => i >= 0));
       if(area === 'mine') for(const i of DRILLS.riding()) set.add(i);
       for(const i of HEALTH.injuredList(area)) set.add(i);
@@ -13642,6 +13726,7 @@ const CREW = {
     if(area === 'mine' && DRILLS.riding(true).includes(i)) return DRILLS.battle() ? 'Off their drill, fighting' : DRILLS.riding().includes(i) ? 'Riding a drill' : 'Walking to their drill';
     if((S.base?.builders || []).includes(w.id)) return 'Building the Base';
     if(DUNGEON.ids().includes(w.id)) return 'In the Dungeon';
+    if(QUARRY.ids().includes(w.id)) return 'At the quarry';
     const st = this.stationOf(area, i);
     return st ? 'Running the ' + (CFG.stations.find(s => s.id === st)?.name || st) : '';
   },
@@ -13654,6 +13739,7 @@ const CREW = {
     if(S.base?.builders) S.base.builders = S.base.builders.filter(id => id !== w.id);
     for(const a of Object.keys(S.expeds || {})) for(const j of EXPED.jobs(a)) if(j) j.workers = j.workers.filter(id => id !== w.id);
     if(S.riders) S.riders = S.riders.map(id => id === w.id ? null : id);
+    QUARRY.forget(w.id);
     const all = ROSTER.all(); all.splice(all.indexOf(w), 1);
     ROSTER.touch();
     if(EQUIP.wi >= this.count('mine')) EQUIP.wi = Math.max(0, this.count('mine') - 1);
@@ -14272,9 +14358,9 @@ const RANCH = {
 
 // Every frame / every refresh: the fights, and time passing at the traps and the Ranch (also while you're not there).
 const PLACES2 = {
-  step(dt){ HUNT.step(dt); DUNGEON.step(dt); RAID.step(dt); },
+  step(dt){ HUNT.step(dt); DUNGEON.step(dt); RAID.step(dt); QUARRY.step(dt); },
   update(){
-    HUNT.traps(); RANCH.update(); RAID.update();
+    HUNT.traps(); RANCH.update(); RAID.update(); QUARRY.cartUpdate();
     if(RANCH.open()) RANCH.fill();
   },
 };
@@ -15238,7 +15324,9 @@ const ASC = {
                       dungeon: S.dungeon?.runBest || 0, forest: FWORLD.bossesThisRun(), twist: this.twist()?.name || null}, ...(A.history || [])].slice(0, this.C().memorial);
     // (Raids: the horn, tier, tokens, shop and trophies stay; a raid going on doesn't.)
     const raid = S.raid ? {...S.raid, boss: null} : undefined;
-    const keep = {found: S.found, shop, dungeon, forestWorld, raid, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
+    // (The quarry remembers its beaten bosses; the crew and cart don't come along.)
+    const quarry = S.quarry ? {ledge: S.quarry.ledge, beaten: [...(S.quarry.beaten || [])]} : undefined;
+    const keep = {found: S.found, shop, dungeon, forestWorld, raid, quarry, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
                   inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
                   started: S.started, ascendedAt: Date.now()};
     S = Object.assign(freshState(), keep);
@@ -15315,6 +15403,8 @@ const INFO = {
     if(kind === 'charm'){ const c = DUNGEON.charm(id); return c ? [c.name, `${c.desc} (Dungeon only)`] : null; }
     if(kind === 'fsky') return FWORLD.skyInfo();
     if(kind === 'htrap') return ['Traps', `They catch something every ${Math.round(CFG.hunt.trap.trapEvery / 60)} minutes, also while you're away. Tap a trap in the field to walk over and empty them.`];
+    if(kind === 'qcrew') return ['Quarry crew', `Workers you send here cut a stone every ${Math.round(CFG.quarry.crew.every / 60)} minutes (faster with more power) into the cart, also while you're away, and help against the boss. Tap the cart to empty it.`];
+    if(kind === 'qpick'){ const p = QUARRY.pick(); return ['Quarry pick', p ? `${p.name}: hits rocks ${p.cut}× as hard. The best pick you have is used by itself.` : 'No quarry pick yet: make one at the Anvil. Better picks break rocks faster.']; }
     if(kind === 'hsneak') return ['Sneak', 'Walk slower, but creatures notice you from half as far. Standing still helps too.'];
     if(kind === 'fboss') return FWORLD.bossInfo();
     if(kind === 'fcamp'){ const L = CFG.forestWorld.camp.levels, lv = FWORLD.level(); return ['Camp', lv ? `${L.slice(0, lv).map(l => l.name).join(', ')} built. Tap to build more.` : 'Tap to build a camp for your forest Workers.']; }
@@ -18044,6 +18134,465 @@ const BOAT3D = (() => {
     },
   };
 })();
+// ===== THE MOUNTAIN QUARRY (CFG.quarry): A 3D LEDGE IN A WINDOW =====
+// Like the Hunting grounds: the miner (the low-poly blob) on a ledge of the mountain, seen from behind and above,
+// with the peaks on the skyline. Rocks stand about: tap one to walk over and break it (strikes by themselves once
+// close; every tap is one more strike). Broken rocks drop stone (and, from veins, minerals) that hops out and flies
+// to the miner, give Quarrying xp and fill the ledge's boss bar. A full bar: summon the ledge's boss; beat it to
+// open the next ledge up. The quarry crew (Workers sent here from the mine or forest) cut stone into the cart by
+// themselves, also while you're away; tap the cart to empty it.
+// Saved: S.quarry = {ledge, beaten: [ledge ids], bar: {ledge id: 0-1}, crew: [Worker ids], cart, cartClock, cartPart}.
+// Rocks, the cart, the bosses and the card are placeholder pixel art drawn here (QUARRY_PICS), until you draw them.
+
+const QUARRY_PICS = (() => {
+  const O = '#1a1410';
+  // Rows padded to the widest one (so a shape can be typed loosely).
+  const art = (rows, pal) => { const w = Math.max(...rows.map(r => r.length)); return fwArt(rows.map(r => r.padEnd(w, '.')), pal); };
+  const boulder = ['.....OOOOO......', '...OOLLLMMOO....', '..OLLLMMMMMDO...', '.OLLMMMMMMMDDO..', '.OLMMMMMMMMDDOO.', 'OLMMMMMMMMDDDDDO',
+    'OMMMMMMMMDDDDDDO', 'OMMMMMMMDDDDDDDO', 'ODMMMMDDDDDDDDDO', '.ODDDDDDDDDDDDO.', '..OOOOOOOOOOOO..'];
+  const block = ['...OOOOOOOOOOO..', '..OLLLLLLLLLLLO.', '.OLLLLLLLLLLLOMO', 'OOOOOOOOOOOOOMMO', 'OMMMMMMMMMMMODMO', 'OMMMMDMMMMMMODDO',
+    'OMMMMMMMMMDMODDO', 'OMMDMMMMMMMMODDO', 'OMMMMMMMMMMMODDO', 'OMMMMMMMDMMMODO.', 'OMMMMMMMMMMMOO..', 'OOOOOOOOOOOOO...'];
+  // A vein: the boulder with the mineral's crystals poking out (A, B, C: its light, main and dark).
+  const vein = ['.....OOOOO......', '...OOLLLMMOO....', '..OLLAOMMMMDO...', '.OLLABOMMOMDDO..', '.OLMOCOMMOAODOO.', 'OLMMMMMMOABODDDO',
+    'OMMOOMMMOBCODDDO', 'OMOAOMMMMOODDDDO', 'ODOBCODDDDDDDDDO', '.ODOODDDDDDDDDO.', '..OOOOOOOOOOOO..'];
+  const rocks = {};
+  for(const k of CFG.quarry.rocks){
+    const st = CFG.stone.find(x => x.id === k.stone), [dark, main, light] = st.colors;
+    const pal = {O, L: light, M: main, D: dark};
+    let pic;
+    if(k.vein){ const [md, mm, ml] = CFG.stone.find(x => x.id === k.vein).colors; pic = art(vein, {...pal, A: ml, B: mm, C: md}); }
+    else pic = art(k.id === 'boulder' ? boulder : block, pal);
+    // The same rock cracked (once it's down to half its health): dark zigzags from the top.
+    const cracked = document.createElement('canvas'); cracked.width = pic.width; cracked.height = pic.height;
+    const g = cracked.getContext('2d'); g.drawImage(pic, 0, 0); g.fillStyle = O;
+    for(const [x, y] of [[6, 1], [7, 2], [7, 3], [6, 4], [6, 5], [7, 6], [8, 7], [11, 3], [12, 4], [11, 5], [12, 6]]) g.fillRect(x, y, 1, 1);
+    rocks[k.id] = [pic, cracked];
+  }
+  // The stone cart (empty, and with stones in it).
+  const cartRows = ['OOOOOOOOOOOOOOOO', 'OWWWWWWWWWWWWWWO', 'OWBWWWWWWWWWWBWO', 'OWWWWWWWWWWWWWWO', '.OOOOOOOOOOOOOO.', '..OKO......OKO..', '...O........O...'];
+  const cartPal = {O, W: '#8a5a2a', B: '#c8ccd4', K: '#5a5f69', S: '#9a8682', L: '#c8b4ae'};
+  const cart = art(['................', '................', '................', ...cartRows], cartPal);
+  const cartFull = art(['.....OOO.OO.....', '...OOSLSOSLOO...', '..OSSSSSSSSSSO..', ...cartRows], cartPal);
+  // A boss: a big stone golem, in the boss's colours ([dark, main, light, eyes]).
+  const golemRows = ['......OOOOOOOOO', '.....OLLLLMMMMDO', '....OLLMMMMMMMDDO', '....OLMEEMMEEMMDO', '....OLMEEMMEEMDDO', '....OMMMMMMMMMDDO',
+    '.....OMMOOOOMMDO', '..OOOOOMMMMMMDOOOOO', '.OLLLOOMMMMMMDOOMMDO', 'OLLMMDOMMMMMMMDOMMDDO', 'OLMMMDOLMMMMMMDOMMDDO', 'OLMMMDOLMMMMMMDOMMDDO',
+    'OMMMDDOLMMMMMMDOMDDDO', '.OMMDO.OLMMMMMDO.OMDO', '.OMMDO.OMMMMMMDO.OMDO', '.ODDDO.OMMMMMDDO.ODDO', '..OOO..OMMMDDDDO..OO', '.......OMMOOMMDO',
+    '......OLMDO.OMMDO', '......OMMDO.OMMDO', '.....OOMDDO.OMDDOO', '.....OOOOOO.OOOOOO'];
+  const golem = ([D, M, L, E]) => art(golemRows, {O, D, M, L, E});
+  // A small quarry pick for the crew to swing.
+  const pick = art(['.OOOOO.', 'OLMMMDO', 'OO.H.OO', '...H...', '...H...', '...H...'], {O, L: '#d3d9df', M: '#9aa3ad', D: '#4d545c', H: '#8a5a2a'});
+  // The card on the Surface tab (15 × 24): a snowy peak with a pick in front.
+  const card = art(['...............', '...............', '...............', '.......O.......', '......OWO......', '.....OWWWO.....', '....OWWSWWO....',
+    '....OSWSSSO..O.', '...OSMSMMSMOOWO', '...OMMMMMMMOWWO', '..OMMMDMMMMOSMO', '..OMMDDDMMMMOMO', '.OMMDDDDDMMMMOO', '.OMDDDDDDDMMMMO', 'OMMDDDDDDDDMMMO',
+    'OMDDDDDDDDDDMMO', 'ODDDDDDDDDDDDDO', 'OOOOOOOOOOOOOOO', ...Array(6).fill('')], {O: '#000', W: '#ffffff', S: '#c8d4e4', M: '#8a8a96', D: '#5a5a66'});
+  return {rocks, cart, cartFull, golem, pick, card};
+})();
+// The Quarry's card on the Surface tab.
+{ const st = CFG.stations.find(x => x.id === 'quarry'); if(st) st.icon = QUARRY_PICS.card.toDataURL(); }
+
+const QUARRY = {
+  W: 184, H: 150, size0: {W: 184, H: 150}, T: 16,
+  camBack: 100, camEye: 58, camPitch: 0.36, camF: 150, fog: 20 * 16,
+  canvas: null, g: null, img: null, cam: null,
+  me: {x: 0, y: 40, walk: 0, z: 0, face: Math.PI, faceTo: Math.PI, lunge: 0},
+  goal: null, target: null, rocks: [], drops: [], pops: [], hits: [], spawnT: 0, strikeT: 0, crewT: 0, tapAt: 0, boss: null,
+  pics: {}, workerImgs: new Map(),
+  cartAt: {x: -52, y: 30},
+
+  C: () => CFG.quarry,
+  owns: () => !!S.shop.quarry,
+  data(){
+    const D = S.quarry ||= {};
+    D.ledge ||= 'foothills'; D.beaten ||= []; D.bar ||= {}; D.crew ||= []; D.cart ??= 0; D.cartClock ??= Date.now(); D.cartPart ??= 0;
+    return D;
+  },
+  ledges: () => CFG.quarry.ledges,
+  // A ledge is open at its Quarrying level, once the boss of the ledge below is beaten.
+  ledgeOpen(L){ const k = this.ledges().indexOf(L); return SKILLS.level('quarrying') >= L.level && (k <= 0 || this.data().beaten.includes(this.ledges()[k - 1].id)); },
+  ledge(){ const L = this.ledges().find(x => x.id === this.data().ledge); return L && this.ledgeOpen(L) ? L : this.ledges()[0]; },
+  rockKind(id){ return this.C().rocks.find(k => k.id === id); },
+  hurt(){ return HEALTH.now('miner') <= 0; },
+  open(){ return SCREEN.current === 'quarry'; },
+  // The best quarry pick you have and may use (or none).
+  pick(){ const lv = SKILLS.level('quarrying'); return CFG.smithing.filter(t => t.shape === 'pick' && S.inv[t.id] > 0 && (t.qLevel || 1) <= lv).sort((a, b) => b.cut - a.cut)[0] || null; },
+  // One strike: (1 + Quarrying level × perLevel) × the pick's cut.
+  strikeDmg(){ return (1 + SKILLS.level('quarrying') * this.C().perLevel) * (this.pick()?.cut || 1); },
+
+  // ----- The crew (Workers sent here: busy everywhere else, see CREW.busy) -----
+  ids(){ return S.quarry?.crew || []; },
+  crew(){ return this.ids().map(id => ({id, ...CREW.where(id)})).filter(c => c.area && c.i >= 0); },
+  forget(id){ if(S.quarry?.crew) S.quarry.crew = S.quarry.crew.filter(x => x !== id); },
+  cartCap(){ return this.crew().length * this.C().crew.cap; },
+  // Time passing (also while away): each crew Worker cuts a stone every "every" seconds (faster with power).
+  cartUpdate(){
+    if(!this.owns() || !S.quarry) return;
+    const D = this.data(), now = Date.now(), team = this.crew(), C = this.C().crew;
+    const secs = Math.max(0, (now - D.cartClock) / 1000); D.cartClock = now;
+    if(!team.length || D.cart >= this.cartCap()){ D.cartPart = 0; return; }   // (nobody cutting, or the cart is full)
+    const rate = team.reduce((n, c) => n + (1 + Math.max(-50, STATS.of(c.area, c.i, 'power')) / 100) / C.every, 0);
+    D.cartPart += secs * rate;
+    const whole = Math.floor(D.cartPart);
+    if(whole > 0){ D.cart = Math.min(this.cartCap(), D.cart + whole); D.cartPart -= whole; }
+    if(D.cart >= this.cartCap()) D.cartPart = 0;
+  },
+  // Empty the cart: each stone is cut from one of the ledge's rocks (a vein's mineral half the time), with xp.
+  collect(){
+    this.cartUpdate();
+    const D = this.data(), n = D.cart; if(!n) return;
+    const L = this.ledge(), got = {};
+    let xp = 0;
+    for(let k = 0; k < n; k++){
+      const R = this.rockKind(this.roll(L));
+      const id = R.vein && Math.random() < 0.5 ? R.vein : R.stone;
+      got[id] = (got[id] || 0) + 1; xp += R.xp * this.C().crew.xp;
+    }
+    for(const [id, m] of Object.entries(got)) gain(id, m);
+    D.cart = 0; SKILLS.add('quarrying', xp); tally('quarry', n);
+    renderInventory(); save(); buzz(25, 'drop');
+    BOSS.note('Cart emptied', Object.entries(got).map(([id, m]) => `${m} ${itemOf(id).name}`).join(', '));
+    this.hud(); SLOTPOP.close();
+  },
+  roll(L){ const total = L.rocks.reduce((n, [, w]) => n + w, 0); let r = Math.random() * total; for(const [id, w] of L.rocks){ if((r -= w) < 0) return id; } return L.rocks[0][0]; },
+  openCrew(anchor){
+    if(!anchor) return;
+    this.crewAnchor = anchor; this.cartUpdate();
+    const C = this.C().crew, D = this.data(), team = this.crew(), ids = this.ids();
+    const rows = ['mine', 'forest'].map(a => { const n = CREW.count(a); if(!n) return '';
+      return `<p class="sockinfo">${esc(BENCH.areaName(a))}</p>` + EXPED.byBuffs(a, n).map(i => {
+        const on = ids.includes(CREW.at(a, i).id), doing = !on && CREW.doing(a, i), full = !on && team.length >= C.max;
+        return `<button class="poprow${on ? ' on' : ''}${EXPED.rarityClass(i, a)}" data-qcrewpick="${a}:${i}"${doing || full ? ' disabled' : ''}>${EXPED.icon(i, a)}<span class="rtext"><b>${esc(EXPED.name(a, i))}</b><small>${on ? 'At the quarry' : doing || `Power ${fmt(Math.round(STATS.of(a, i, 'power')))}%`}</small></span></button>`;
+      }).join(''); }).join('');
+    const note = team.length ? `${team.length}/${C.max} Workers cutting stone. The cart holds ${fmt(D.cart)}/${fmt(this.cartCap())}.` : `Send up to ${C.max} Workers here: they cut stone into the cart by themselves, even while you're away (and help against the boss).`;
+    SLOTPOP.custom(anchor, 'Quarry crew', `<div class="popin fwinfo"><p class="placenote">${note}</p>
+      <button class="buy wide" data-qcollect${D.cart ? '' : ' disabled'}><span>Collect ${fmt(D.cart)}</span></button></div><div class="poplist popin">${rows || '<div class="stub">No Workers yet.</div>'}</div>`);
+  },
+  toggleCrew(area, i){
+    const w = CREW.at(area, i); if(!w) return;
+    this.cartUpdate();                                       // (what was cut so far counts with the crew it had)
+    const D = this.data(), k = D.crew.indexOf(w.id);
+    if(k >= 0) D.crew.splice(k, 1);
+    else if(this.crew().length < this.C().crew.max && !CREW.busy(area).has(i)) D.crew.push(w.id);
+    CREW.memo.clear(); WORKERS.colorKey = null;
+    save(); render(); this.openCrew(this.crewAnchor); this.hud();
+  },
+
+  // ----- The window -----
+  show(){
+    if(!this.owns()) return;
+    if(SHEET.phone.matches) SHEET.setOpen(false);
+    FOREST.hide(); POND.hide(); for(const p of PLACES) p.hide();
+    SCREEN.panel('Mountain quarry', ''); SCREEN.current = 'quarry'; $('screen').classList.add('compact');
+    this.reset(); this.cartUpdate();
+    this.fill(); FULL.button(); this.fit(false);
+  },
+  hide(){ if(this.open()) SCREEN.close(); },
+  reset(){ this.me = {x: 0, y: 40, walk: 0, z: 0, face: Math.PI, faceTo: Math.PI, lunge: 0}; this.cam = null; this.goal = null; this.target = null; this.rocks = []; this.drops = []; this.pops = []; this.boss = null; this.spawnT = 0;
+    for(let k = 0; k < 3; k++) this.spawn(); },
+  fill(){
+    if(!this.open()) return;
+    screenBody().innerHTML = `<div class="furnace forestwin huntwin quarrywin"><div class="fview hview qview">
+      <button class="buy regionbtn" data-qledge="1"><span>${esc(this.ledge().name)}</span></button>
+      <div class="hhp" id="qHp"></div>
+      <div class="qboss" id="qBoss"></div>
+      <button class="equipbtn htrapbtn qcartbtn" data-qcrew="1" data-info="qcrew" aria-label="Quarry crew" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${QUARRY_PICS.cartFull.toDataURL()}"><b id="qCart"></b></button>
+      <span class="qpick" id="qPick" data-info="qpick"></span>
+    </div></div>`;
+    screenBody().querySelector('.fview').prepend(this.view());
+    this.hud();
+  },
+  // The health (top right), the boss bar or button, the cart's count and your pick: updated as they change.
+  hud(){
+    const el = $('qHp'); if(!el) return;
+    const hp = HEALTH.now('miner'), full = HEALTH.full('miner'), D = this.data(), L = this.ledge(), bar = D.bar[L.id] || 0, B = this.boss;
+    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `<button class="buy" data-heal="miner"${HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span></button>` : ''}`;
+    if(el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
+    const bh = B ? `<small>${esc(L.boss.name)}</small><span class="cbar qbosshp"><i style="width:${Math.max(0, B.hp / B.max * 100)}%"></i></span>`
+      : bar >= 1 ? `<button class="buy qbossbtn" data-qboss="1"${this.hurt() ? ' disabled' : ''}><span>BOSS</span></button>`
+      : `<small>${D.beaten.includes(L.id) ? 'Rematch' : 'Boss'}</small><span class="cbar"><i style="width:${bar * 100}%"></i></span>`;
+    const be = $('qBoss'); if(be && be.dataset.h !== bh){ be.dataset.h = bh; be.innerHTML = bh; }
+    this.cartUpdate();
+    const t = $('qCart'), tx = this.crew().length ? `${D.cart}` : '';
+    if(t && t.textContent !== tx) t.textContent = tx;
+    const p = this.pick(), ph = p ? `<img alt="" src="${p.icon}"${iconSize(p, true)}>` : '<small>No pick</small>', pe = $('qPick');
+    if(pe && pe.dataset.h !== ph){ pe.dataset.h = ph; pe.innerHTML = ph; }
+  },
+  fit(full){
+    let {W, H} = this.size0;
+    if(full){ const r = screenBody().getBoundingClientRect(); W = Math.max(W, Math.floor(r.width / M.px)); H = Math.max(100, Math.floor(r.height / M.px)); }
+    if(W === this.W && H === this.H) return;
+    this.W = W; this.H = H;
+    const c = this.canvas; if(!c) return;
+    c.width = W; c.height = H; c.style.width = `calc(${W}*var(--sp))`; c.style.height = `calc(${H}*var(--sp))`;
+    this.img = this.g.createImageData(W, H);
+  },
+  view(){
+    if(this.canvas) return this.canvas;
+    const c = this.canvas = make('canvas', 'fcanvas', {width: this.W, height: this.H});
+    c.style.width = `calc(${this.W}*var(--sp))`; c.style.height = `calc(${this.H}*var(--sp))`;
+    this.g = c.getContext('2d'); this.img = this.g.createImageData(this.W, this.H);
+    c.addEventListener('pointerdown', e => { e.preventDefault(); this.tap(e.clientX, e.clientY); });
+    return c;
+  },
+
+  // ----- Ledges -----
+  openLedges(anchor){
+    const cur = this.ledge().id, D = this.data();
+    SLOTPOP.custom(anchor, 'Ledges', `<div class="poplist popin">${this.ledges().map((L, k) => { const ok = this.ledgeOpen(L), below = this.ledges()[k - 1];
+      const why = SKILLS.level('quarrying') < L.level ? `Quarrying ${L.level}` : `Beat the ${below?.boss.name}`;
+      return `<button class="poprow${L.id === cur ? ' on' : ''}" data-qledgepick="${L.id}"${ok ? '' : ' disabled'}><span class="rtext"><b>${esc(L.name)}${D.beaten.includes(L.id) ? ' ✓' : ''}</b>
+      <small>${ok ? [...new Set(L.rocks.map(([id]) => this.rockKind(id)).flatMap(R => [R.stone, R.vein].filter(Boolean)))].map(id => itemOf(id).name).join(', ') : why}</small></span></button>`; }).join('')}</div>`);
+  },
+  pickLedge(id){
+    const L = this.ledges().find(x => x.id === id); if(!L || !this.ledgeOpen(L) || this.boss) return;
+    this.data().ledge = id; save(); SLOTPOP.close(); this.reset(); this.fill();
+  },
+
+  // ----- Rocks -----
+  spawn(){
+    const L = this.ledge(), R = this.rockKind(this.roll(L)), m = this.me;
+    for(let tries = 0; tries < 8; tries++){
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, d = (3 + Math.random() * 8) * this.T;
+      const x = m.x + Math.cos(a) * d * 1.3, y = m.y + Math.sin(a) * d;
+      if(this.rocks.some(r => Math.hypot(r.x - x, r.y - y) < 22) || Math.hypot(x - this.cartAt.x, y - this.cartAt.y) < 40) continue;
+      const hp = Math.round(R.hp * L.hp);
+      this.rocks.push({k: R, x, y, hp, max: hp, flash: 0, shake: 0});
+      return;
+    }
+  },
+  strike(r){
+    if(!r || r.dead || this.hurt()) return;
+    const dmg = this.strikeDmg() * EQUIP.crit('miner'), crit = EQUIP.critNow;
+    r.hp -= dmg; r.flash = 0.12; r.shake = 0.15; this.me.z = 2; this.me.lunge = 0.2;
+    this.pops.push({x: r.x + (Math.random() - 0.5) * 8, y: r.y, h: r === this.boss ? 40 : 16, text: fmt(Math.max(1, Math.round(dmg))) + (crit ? '!' : ''), color: crit ? '#ffd84a' : '#fff', t: 0});
+    buzz?.(10);
+    if(r.hp > 0) return;
+    if(r === this.boss) return this.win();
+    r.dead = true; this.rocks = this.rocks.filter(x => x !== r); if(this.target === r) this.target = null;
+    const L = this.ledge(), D = this.data();
+    SKILLS.add('quarrying', r.k.xp); tally('quarry');
+    for(const [id, a, b] of r.k.drops){
+      const n = Math.round((a + randomInt(b - a + 1)) * L.drops); if(n <= 0) continue;
+      for(let k = 0; k < Math.min(n, 4); k++) this.drops.push({id, n: k === 0 ? n - Math.min(n, 4) + 1 : 1, x: r.x + (Math.random() - 0.5) * 14, y: r.y + (Math.random() - 0.5) * 8, t: -k * 0.08, vz: 40 + Math.random() * 20, z: 4});
+    }
+    if(Math.random() < CFG.bombItem.trapChance) this.drops.push({id: 'bomb', n: 1, x: r.x, y: r.y, t: 0, vz: 50, z: 4});   // (now and then a bomb in the rubble)
+    const before = D.bar[L.id] || 0; D.bar[L.id] = Math.min(1, before + this.C().barPer);
+    if(before < 1 && D.bar[L.id] >= 1) BOSS.note(`The ${L.boss.name} stirs`, 'Tap BOSS to fight it');
+    save(); this.hud();
+  },
+
+  // ----- The ledge's boss -----
+  summon(){
+    const L = this.ledge(), D = this.data();
+    if(this.boss || (D.bar[L.id] || 0) < 1 || this.hurt()) return;
+    const hp = Math.round(L.boss.hp * L.hp + this.strikeDmg() * 6);
+    this.boss = {boss: true, x: this.me.x, y: this.me.y - 4 * this.T, hp, max: hp, slamT: L.boss.slamEvery * 1.5, flash: 0, shake: 0, h: 0, rise: 0};
+    this.target = this.boss; this.goal = null; SLOTPOP.close();
+    buzz(40); this.hud();
+  },
+  // The boss beaten: the next ledge opens (the first time, with its reward); the bar starts over for a rematch.
+  win(){
+    const L = this.ledge(), D = this.data(), first = !D.beaten.includes(L.id), B = this.boss;
+    this.boss = null; this.target = null; D.bar[L.id] = 0;
+    SKILLS.add('quarrying', Math.round(L.boss.hp / 8)); tally('quarryBoss');
+    const share = first ? 1 : 0.2, got = [];
+    for(const [id, n] of Object.entries(L.reward)){
+      const m = Math.max(1, Math.round(n * share));
+      if(id === 'gold'){ S.gold += m; got.push(money(m) + ' gold'); } else { gain(id, m); got.push(`${m} ${itemOf(id).name}`); }
+    }
+    if(first) D.beaten.push(L.id);
+    for(let k = 0; k < 4; k++) this.drops.push({id: L.rocks.map(([id]) => this.rockKind(id)).find(R => R.vein)?.vein || 'rock', n: 1, x: B.x + (Math.random() - 0.5) * 20, y: B.y + (Math.random() - 0.5) * 10, t: -k * 0.1, vz: 50, z: 8});
+    const next = this.ledges()[this.ledges().indexOf(L) + 1];
+    const sub = first && next ? (this.ledgeOpen(next) ? `${next.name} is open!` : `${next.name} opens at Quarrying ${next.level}`) : got.join(', ');
+    BOSS.note(`${L.boss.name} beaten!`, sub);
+    INBOX.add(`${L.boss.name} beaten`, got.join(', '));
+    buzz(60, 'drop'); drawCounters(); renderInventory(); save(); this.hud();
+    if(first && next && this.ledgeOpen(next)) setTimeout(() => this.open() && !this.boss && this.fill(), 50);
+  },
+  stepBoss(dt){
+    const B = this.boss; if(!B) return;
+    const L = this.ledge(), m = this.me, d = Math.hypot(B.x - m.x, B.y - m.y);
+    B.rise = Math.min(1, B.rise + dt * 1.5); if(B.flash > 0) B.flash -= dt; B.shake = Math.max(0, B.shake - dt);
+    if(this.hurt()){ this.boss = null; this.target = null; BOSS.note(`The ${L.boss.name} wins`, 'Heal up and try again'); this.hud(); return; }
+    if(d > this.C().reach * 1.1){ const sp = 18 * dt; B.x += (m.x - B.x) / d * sp; B.y += (m.y - B.y) / d * sp; B.h = Math.abs(Math.sin(performance.now() / 160)) * 2; return; }
+    B.h = Math.max(0, B.h - dt * 10);
+    if((B.slamT -= dt) <= 0){                               // a slam: the ground shakes, the miner is hurt
+      B.slamT = L.boss.slamEvery; B.h = 6; this.shakeT = 0.25;
+      const n = Math.max(1, Math.round(L.boss.damage * L.hp * (1 - EQUIP.defence('miner'))));
+      BOSS.hpMiner = Math.max(0, HEALTH.now('miner') - n); BOSS.eat('miner', minerHp());
+      this.pops.push({x: m.x, y: m.y, h: 26, text: '-' + fmt(n), color: '#ff5a5a', t: 0}); m.z = 3; buzz(30);
+    }
+    // The crew joins in: each hits for a share of your strike now and then.
+    if((this.crewT -= dt) <= 0){
+      this.crewT = this.C().strikeEvery;
+      const team = this.crew().length;
+      if(team){ const dmg = this.strikeDmg() * this.C().crew.crewHit * team; B.hp -= dmg; B.flash = 0.08;
+        this.pops.push({x: B.x + (Math.random() - 0.5) * 16, y: B.y, h: 30, text: fmt(Math.max(1, Math.round(dmg))), color: '#9fe0ff', t: 0});
+        if(B.hp <= 0) this.win(); }
+    }
+  },
+
+  // ----- Tapping -----
+  tap(cx, cy){
+    const box = this.canvas.getBoundingClientRect(), sx = (cx - box.left) / box.width * this.W, sy = (cy - box.top) / box.height * this.H;
+    const hit = this.hits.filter(h => sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1).sort((a, b) => a.d - b.d)[0];
+    if(hit?.r){
+      if(this.hurt()) return BOSS.note('Too hurt to work', 'Heal up first');
+      const r = hit.r; this.target = r; this.goal = null;
+      if(Math.hypot(r.x - this.me.x, r.y - this.me.y) <= this.C().reach && performance.now() - this.tapAt > this.C().tapGap * 1000){ this.tapAt = performance.now(); this.strike(r); this.strikeT = this.C().strikeEvery; }
+      return;
+    }
+    if(hit?.cart){ if(this.boss) return; this.target = null; this.goal = {x: this.cartAt.x + 14, y: this.cartAt.y + 8, cart: true}; return; }
+    const g = this.unproject(sx, sy); if(g && !this.boss){ this.target = null; this.goal = g; }
+  },
+  unproject(sx, sy){
+    const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), C = this.cam; if(!C) return null;
+    const dyc = (this.H / 2 - sy) / this.camF, vy = dyc * cp - sp; if(vy >= -1e-4) return null;
+    const t = this.camEye / -vy, fwd = (dyc * sp + cp) * t, dx = (sx - this.W / 2) / this.camF * t;
+    return {x: C.x + dx, y: C.y - fwd};
+  },
+
+  // ----- Every frame -----
+  step(dt){
+    if(!this.open()) return;
+    const Q = this.C(), m = this.me;
+    if(!this.boss && (this.spawnT -= dt) <= 0 && this.rocks.length < Q.max){ this.spawnT = Q.spawnEvery * (0.7 + Math.random() * 0.6); this.spawn(); }
+    let to = null;
+    if(this.target && this.target !== this.boss && !this.rocks.includes(this.target)) this.target = null;
+    if(this.target){
+      const r = this.target, d = Math.hypot(r.x - m.x, r.y - m.y), reach = r === this.boss ? Q.reach * 1.2 : Q.reach;
+      if(d > reach * 0.85) to = r; else { m.faceTo = Math.atan2(r.x - m.x, m.y - r.y); if((this.strikeT -= dt) <= 0){ this.strikeT = Q.strikeEvery; this.strike(r); } }
+    } else if(this.goal) to = this.goal;
+    if(to){
+      const dx = to.x - m.x, dy = to.y - m.y, d = Math.hypot(dx, dy), s = Math.min(d, Q.walk * dt);
+      if(d > 1){ m.x += dx / d * s; m.y += dy / d * s; m.walk += dt; m.faceTo = Math.atan2(dx, -dy); }
+      if(this.goal && d <= 2){ if(this.goal.cart) this.collect(); this.goal = null; }
+    }
+    m.z = Math.max(0, m.z - dt * 10); m.lunge = Math.max(0, m.lunge - dt);
+    m.face += Math.atan2(Math.sin(m.faceTo - m.face), Math.cos(m.faceTo - m.face)) * Math.min(1, dt * 10);
+    this.stepBoss(dt);
+    for(const r of this.rocks){ if(r.flash > 0) r.flash -= dt; r.shake = Math.max(0, r.shake - dt); }
+    this.rocks = this.rocks.filter(r => Math.hypot(r.x - m.x, r.y - m.y) < 26 * this.T);
+    for(const p of this.pops) p.t += dt; this.pops = this.pops.filter(p => p.t < 0.8);
+    for(const d of [...this.drops]){
+      d.t += dt; if(d.t < 0) continue;
+      if(d.t < 0.6){ d.vz -= 160 * dt; d.z = Math.max(0, d.z + d.vz * dt); }
+      else { const k = Math.min(1, (d.t - 0.6) / 0.35); d.x += (m.x - d.x) * k; d.y += (m.y - d.y) * k; d.z += (12 - d.z) * k;
+        if(d.t >= 0.95){ gain(d.id, d.n); this.drops = this.drops.filter(x => x !== d); renderInventory(); } }
+    }
+    this.shakeT = Math.max(0, (this.shakeT || 0) - dt);
+    const C = this.cam ||= {x: m.x, y: m.y + this.camBack}, k = Math.min(1, dt * 5);
+    C.x += (m.x - C.x) * k; C.y += (m.y + this.camBack - C.y) * k;
+    if((this.hudT = (this.hudT || 0) - dt) <= 0){ this.hudT = 0.25; this.hud(); }
+    this.draw();
+  },
+
+  // ----- Drawing -----
+  proj(x, y, h = 0){
+    const C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch);
+    const rx = x - C.x, ry = h - this.camEye, rz = C.y - y, yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
+    if(zc <= 1) return null;
+    const k = this.camF / zc; return {x: this.W / 2 + rx * k, y: this.H / 2 - yc * k, d: zc, k};
+  },
+  // The ground: gravel (made here, the same every time), in the ledge's colour; snowy up high.
+  tile(){
+    const L = this.ledge(), key = 'tile_' + L.id; if(this.pics[key]) return this.pics[key];
+    const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d');
+    const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), [r0, g0, b0] = hex(L.tint);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for(let j = 0; j < 16; j++) for(let i = 0; i < 16; i++){
+      const v = 0.84 + rnd() * 0.18 + (rnd() < 0.08 ? -0.22 : 0) + (rnd() < 0.05 ? 0.15 : 0);
+      x.fillStyle = `rgb(${Math.min(255, r0 * v)},${Math.min(255, g0 * v)},${Math.min(255, b0 * v)})`; x.fillRect(i, j, 1, 1);
+    }
+    // a few pebbles
+    for(const [i, j] of [[3, 4], [11, 9], [6, 13], [13, 2]]){ x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(i, j + 1, 2, 1); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(i, j, 2, 1); }
+    return this.pics[key] = new Uint32Array(x.getImageData(0, 0, 16, 16).data.buffer);
+  },
+  hash(a, b){ let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + this.ledges().indexOf(this.ledge()) * 7919; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; },
+  standing(tx, ty){ const r = this.hash(tx, ty), L = this.ledge(); return r < 0.02 && L.tree ? 'tree' : r < 0.08 && !L.snow ? 'grass' : null; },   // (no loose rocks: every rock here can be broken)
+  // The skyline: two ridges of peaks (the far one snow-capped), drifting a little as you walk.
+  sky(px, W, horizon){
+    const L = this.ledge(), snow = L.snow, top = snow ? [150, 176, 214] : [120, 170, 226], low = snow ? [222, 230, 238] : [196, 218, 236];
+    const col = (r, g, b) => (0xff000000 | b << 16 | g << 8 | r) >>> 0;
+    const far = snow ? [176, 186, 206] : [128, 140, 170], near = snow ? [146, 156, 176] : [96, 106, 128];
+    const off = (this.cam?.x || 0) * 0.04, ridge = (x, s, a) => Math.sin(x * 0.045 * s + 1.3) * 0.5 + Math.sin(x * 0.11 * s + 4) * 0.3 + Math.abs(Math.sin(x * 0.023 * s)) * a;
+    for(let x = 0; x < W; x++){
+      const hf = Math.round(horizon - 8 - ridge(x + off * 0.5, 1, 1.2) * 14), hn = Math.round(horizon - 2 - ridge(x + off + 200, 1.6, 0.6) * 8);
+      for(let y = 0; y < horizon && y < this.H; y++){
+        const k = y / Math.max(1, horizon);
+        let c = col(top[0] + (low[0] - top[0]) * k, top[1] + (low[1] - top[1]) * k, top[2] + (low[2] - top[2]) * k);
+        if(y >= hf) c = y < hf + 3 ? col(240, 244, 250) : col(...far);
+        if(y >= hn) c = col(...near);
+        px[y * W + x] = c;
+      }
+    }
+  },
+  img_(key, src){ const i = this.pics[key] ||= Object.assign(new Image(), {src}); return i.complete && i.naturalWidth ? i : null; },
+  workerImg(look){ if(!this.workerImgs.has(look)){ const i = new Image(); this.workerImgs.set(look, i); workerPicture(look).then(src => { i.src = src; }); } const i = this.workerImgs.get(look); return i.complete && i.naturalWidth ? i : null; },
+  bossPic(){ const L = this.ledge(), key = 'boss_' + L.id; return this.pics[key] ||= QUARRY_PICS.golem(L.boss.colors); },
+  draw(){
+    if(!this.canvas?.isConnected || !this.cam || OFFLINE.quiet) return;
+    const W = this.W, H = this.H, C = this.cam, px = new Uint32Array(this.img.data.buffer), tile = this.tile();
+    const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF, eye = this.camEye, fog = this.fog;
+    const horizon = Math.max(0, Math.round(H / 2 - Math.tan(this.camPitch) * f));
+    const haze = this.ledge().snow ? [222, 230, 238] : [196, 218, 236];
+    this.sky(px, W, horizon);
+    for(let y = horizon; y < H; y++){
+      const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
+      if(vy >= -1e-4){ for(let x = 0; x < W; x++) px[row + x] = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0; continue; }
+      const t = eye / -vy, fwd = (dyc * sp + cp) * t, gy = C.y - fwd, mix = Math.min(1, Math.max(0, (t - fog * 0.5) / (fog * 0.5)));
+      const ty = ((Math.floor(gy) % 16) + 16) % 16;
+      for(let x = 0; x < W; x++){
+        const gx = C.x + (x - W / 2) / f * t, p = tile[ty * 16 + (((Math.floor(gx) % 16) + 16) % 16)];
+        if(mix <= 0){ px[row + x] = p; continue; }
+        const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255;
+        px[row + x] = (0xff000000 | (b + (haze[2] - b) * mix) << 16 | (g + (haze[1] - g) * mix) << 8 | (r + (haze[0] - r) * mix)) >>> 0;
+      }
+    }
+    const g = this.g, shake = this.shakeT > 0 ? Math.round(Math.sin(performance.now() / 20) * 2) : 0;
+    g.putImageData(this.img, shake, 0); g.imageSmoothingEnabled = false;
+    const list = [], T = this.T, L = this.ledge();
+    const add = (x, y, h, pic, o = {}) => { if(!pic) return; const p = this.proj(x, y, h); if(!p || p.d > fog || Math.abs(p.x - W / 2) > W) return; list.push({p, pic, ...o}); };
+    const tx0 = Math.floor(C.x / T), ty0 = Math.floor(C.y / T);
+    for(let ty = ty0 - 24; ty <= ty0; ty++) for(let tx = tx0 - 14; tx <= tx0 + 14; tx++){
+      const s = this.standing(tx, ty); if(!s) continue;
+      const x = tx * T + 8 + (this.hash(ty, tx) - 0.5) * 8, y = ty * T + 10;
+      const pic = s === 'tree' ? FWORLD.seasonPic(FOREST.pics['tree_' + L.tree] || FOREST.pics.tree, true, L.snow ? 'winter' : undefined) : FOREST.bit(s);
+      if(y < this.me.y - 4) add(x, y, 0, pic);   // (nothing in front of the miner: it would hide them)
+    }
+    // The cart, with the crew swinging their picks beside it.
+    const D = this.data();
+    add(this.cartAt.x, this.cartAt.y, 0, D.cart ? QUARRY_PICS.cartFull : QUARRY_PICS.cart, {cart: true, scale: 1.4});
+    this.crew().forEach((c, k) => { const w = CREW.at(c.area, c.i), pic = this.workerImg(w?.look ?? 0), now = performance.now() / 1000 + k * 0.37;
+      const sx = this.cartAt.x - 6 + (k % 2) * 18, sy = this.cartAt.y - 22 - Math.floor(k / 2) * 14;   // (behind the cart)
+      add(sx, sy, Math.abs(Math.sin(now * 3)) * 2, pic, {keep: true, worker: true});
+      add(sx + 9, sy + 1, 6 + Math.round(Math.sin(now * 6) * 3), QUARRY_PICS.pick, {keep: true, worker: true, flip: Math.sin(now * 6) < 0}); });
+    for(const r of this.rocks){ const [whole, cracked] = QUARRY_PICS.rocks[r.k.id]; add(r.x + (r.shake > 0 ? Math.round(Math.sin(r.shake * 90)) : 0), r.y, 0, r.hp < r.max / 2 ? cracked : whole, {r, scale: 1.4, flash: r.flash > 0}); }
+    if(this.boss){ const B = this.boss; add(B.x + (B.shake > 0 ? Math.round(Math.sin(B.shake * 90)) : 0), B.y, B.h - (1 - B.rise) * 30, this.bossPic(), {r: B, scale: 1.8, flash: B.flash > 0}); }
+    for(const d of this.drops){ if(d.t < 0) continue; add(d.x, d.y, d.z, FOREST.itemPic(d.id), {scale: 1, keep: true}); }
+    const m = this.me, walking = !!(this.goal || this.target) && Math.hypot((this.target || this.goal).x - m.x, (this.target || this.goal).y - m.y) > 3;
+    const hop = walking ? Math.abs(Math.sin(m.walk * 7)) : 0, lunge = m.lunge / 0.2;
+    add(m.x, m.y, m.z, BLOB3D.pic(Math.PI - m.face, {hop, squash: walking ? 1 - 0.1 * (1 - hop) : 1 + 0.03 * Math.sin(performance.now() / 500), lean: lunge * 0.4, crown: RAID.owns('crown')}), {miner: true});
+    list.sort((a, b) => b.p.d - a.p.d);
+    this.hits = [];
+    for(const o of list){
+      const {p, pic} = o, w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = o.miner || o.worker ? 1 : p.k * (o.scale || 1);
+      const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2) + shake, y0 = Math.round(p.y - sh);
+      g.globalAlpha = Math.min(1, Math.max(0, (fog - p.d) / (fog * 0.3)));
+      if('filter' in g) g.filter = o.flash ? 'brightness(2.4)' : 'none';
+      if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
+      if('filter' in g) g.filter = 'none';
+      g.globalAlpha = 1;
+      if(o.r){
+        this.hits.push({r: o.r, x0: x0 - 4, y0: y0 - 4, x1: x0 + sw + 4, y1: y0 + sh + 4, d: p.d});
+        if(o.r.hp < o.r.max && !o.r.boss){ const bw = Math.max(10, Math.round(sw * 0.8)), bx = Math.round(p.x - bw / 2), by = y0 - 4;
+          g.fillStyle = '#000'; g.fillRect(bx - 1, by - 1, bw + 2, 4); g.fillStyle = '#3a3020'; g.fillRect(bx, by, bw, 2); g.fillStyle = '#ffd84a'; g.fillRect(bx, by, Math.max(0, Math.round(bw * o.r.hp / o.r.max)), 2); }
+      }
+      if(o.cart) this.hits.push({cart: true, x0: x0 - 6, y0: y0 - 10, x1: x0 + sw + 30, y1: y0 + sh + 4, d: p.d});
+    }
+    if(this.goal){ const p = this.proj(this.goal.x, this.goal.y); if(p){ g.fillStyle = '#fff'; g.fillRect(Math.round(p.x) - 2, Math.round(p.y), 5, 1); g.fillRect(Math.round(p.x), Math.round(p.y) - 2, 1, 5); } }
+    for(const q of this.pops){ const at = this.proj(q.x, q.y, q.h + q.t * 14), pic = at && DGROOM.popPic(q.text, q.color); if(!pic) continue; g.globalAlpha = q.t > 0.5 ? 1 - (q.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
+  },
+};
 const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
                         title: 'Smelting', verb: 'Smelt', activeWord: 'smelting', skill: 'smelting'}),
@@ -18649,6 +19198,10 @@ const TAPS = [
   ['hgroundpick', v => HUNT.pickGround(v)],
   ['htrap', (v, el) => HUNT.openTraps(el)],                               //   the traps (buy one)
   ['hsneak', () => HUNT.toggleSneak()],
+  ['qledge', (v, el) => QUARRY.openLedges(el)], ['qledgepick', v => QUARRY.pickLedge(v)],   // the Mountain quarry: pick a ledge
+  ['qcrew', (v, el) => QUARRY.openCrew(el)], ['qcollect', () => QUARRY.collect()],          //   the crew and their cart
+  ['qcrewpick', v => { const [a, i] = v.split(':'); QUARRY.toggleCrew(a, +i); }],
+  ['qboss', () => QUARRY.summon()],                                         //   summon the ledge's boss
   ['raid', (v, el) => v === 'summon' ? RAID.summon() : RAID.openShop(el)],   // the Raid window: summon, the shop
   ['raidbuy', v => RAID.buy(v)],
   ['raidheal', v => RAID.heal(v)],

@@ -1229,3 +1229,13 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 span.rmember{cursor:default;color:#ffd84a}
 .rlegend{display:flex;align-items:center;gap:calc(2*var(--sp));margin:calc(1*var(--sp)) 0;font-size:calc(5*var(--sp));text-align:left}
 #pondCanvas{touch-action:none}
+/* The Mountain quarry (QUARRY): the boss bar or button under the health, the cart (bottom left), the pick (bottom right). */
+.qview .qboss{position:absolute;top:calc(12*var(--sp));right:calc(2*var(--sp));z-index:3;display:flex;gap:calc(2*var(--sp));align-items:center;font-size:calc(7*var(--sp));color:#fff;text-shadow:0 1px 0 #000}
+.qview .qboss .cbar{display:block;width:calc(30*var(--sp));height:calc(4*var(--sp))}
+.qview .qboss .qbosshp{width:calc(50*var(--sp))}
+.qview .qboss .qbosshp i{background:#ff5a5a}
+.qview .qbossbtn{font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(5*var(--sp));animation:qpulse 1s ease-in-out infinite}
+@keyframes qpulse{50%{filter:brightness(1.35)}}
+.qview .qcartbtn img{width:calc(16*var(--sp));height:calc(10*var(--sp));left:calc(5*var(--sp));top:calc(7*var(--sp))}
+.qview .qpick{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));z-index:3;font-size:calc(7*var(--sp));color:#fff;text-shadow:0 1px 0 #000}
+.qview .qpick img{display:block}

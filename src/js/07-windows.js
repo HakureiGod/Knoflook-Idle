@@ -88,7 +88,7 @@ const WIN = {
 // areas, its picture growing with it (more of it shown; the pixels stay the same size). The button left of
 // the title turns it on; the X then turns it off again (a second X closes the window).
 const FULL = {
-  on: false, kinds: ['forest', 'dungeon', 'hunting', 'raid'],
+  on: false, kinds: ['forest', 'dungeon', 'hunting', 'raid', 'quarry'],
   can(){ return this.kinds.includes(SCREEN.current); },
   // The title bar's button: shown for the forest and the Dungeon, not while full screen.
   button(){
@@ -103,7 +103,7 @@ const FULL = {
     now ? this.fitNow() : this.fit();
   },
   fit(){ requestAnimationFrame(() => this.fitNow()); },
-  fitNow(){ ({forest: FOREST, dungeon: DUNGEON, hunting: HUNT, raid: RAID})[SCREEN.current]?.fit?.(this.on); },
+  fitNow(){ ({forest: FOREST, dungeon: DUNGEON, hunting: HUNT, raid: RAID, quarry: QUARRY})[SCREEN.current]?.fit?.(this.on); },
 };
 addEventListener('resize', () => { if(FULL.on) FULL.fit(); });
 
@@ -130,7 +130,7 @@ const SCREEN = {
     if(id === 'woodcutting') return FOREST.show();         // its own window (see FOREST)
     if(id === 'fishing') return POND.show();
     if(id === 'farm') return FARM.show();
-    const place = {hunting: HUNT, ranch: RANCH, dungeon: DUNGEON, raid: RAID}[id];
+    const place = {hunting: HUNT, ranch: RANCH, dungeon: DUNGEON, raid: RAID, quarry: QUARRY}[id];
     if(place) return place.show();
     const C = CRAFTERS[id];
     this.present(st.name, C ? C.html() : `<div class="stub">Nothing here yet.</div>`, {current: id, compact: !!C});

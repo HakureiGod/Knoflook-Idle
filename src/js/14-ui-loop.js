@@ -223,6 +223,10 @@ const TAPS = [
   ['hgroundpick', v => HUNT.pickGround(v)],
   ['htrap', (v, el) => HUNT.openTraps(el)],                               //   the traps (buy one)
   ['hsneak', () => HUNT.toggleSneak()],
+  ['qledge', (v, el) => QUARRY.openLedges(el)], ['qledgepick', v => QUARRY.pickLedge(v)],   // the Mountain quarry: pick a ledge
+  ['qcrew', (v, el) => QUARRY.openCrew(el)], ['qcollect', () => QUARRY.collect()],          //   the crew and their cart
+  ['qcrewpick', v => { const [a, i] = v.split(':'); QUARRY.toggleCrew(a, +i); }],
+  ['qboss', () => QUARRY.summon()],                                         //   summon the ledge's boss
   ['raid', (v, el) => v === 'summon' ? RAID.summon() : RAID.openShop(el)],   // the Raid window: summon, the shop
   ['raidbuy', v => RAID.buy(v)],
   ['raidheal', v => RAID.heal(v)],
