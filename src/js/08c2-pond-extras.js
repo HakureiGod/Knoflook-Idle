@@ -1,10 +1,10 @@
 import {CFG} from './00-settings.js';
 import {S, dayNumber, esc, fmt, gain, randomInt, save, seededRng} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
+import {WORLD} from './01d-world.js';
 import {buzz} from './02-mine.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {POND} from './08c-pond.js';
-import {FWORLD} from './08d-forest-world.js';
 import {BASE} from './09-pond-tools-equipment.js';
 import {iconSize, itemOf} from './10-items-pictures.js';
 import {BONUS} from './12h-bonus.js';
@@ -33,7 +33,7 @@ Object.assign(POND, {
 
   // ---- Fish moods: who bites better in which time and weather ----
   conditions(){
-    const n = this.night(), wx = FWORLD.wx, dark = !!this.water_().dark, rain = this.rain() > 0.3, wind = !dark && wx.wind > 0.45, fog = !dark && wx.fog > 0.35;
+    const n = this.night(), wx = WORLD.wx, dark = !!this.water_().dark, rain = this.rain() > 0.3, wind = !dark && wx.wind > 0.45, fog = !dark && wx.fog > 0.35;
     return {night: n > 0.5, day: n < 0.2, dawn: this.dusk(), rain, wind, fog, storm: rain && wind, calm: !dark && n < 0.2 && this.rain() < 0.1 && wx.wind < 0.25 && wx.fog < 0.15};
   },
   clueWhen: {night: 'at night', day: 'by day', dawn: 'at dawn and dusk', rain: 'in the rain', wind: 'when the wind blows', fog: 'in the fog', storm: 'in storms', calm: 'on calm, clear days'},

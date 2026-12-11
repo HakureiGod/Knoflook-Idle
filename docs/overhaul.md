@@ -19,8 +19,9 @@ numbers in the settings, the plain-language comments.
    `step(dt)` every frame, `away(seconds)` for time away, and its name. The game loop and the away catch-up run
    through the list instead of naming each area, so a new area is one `AREAS.add({...})`.
 3. **One world clock.** `WORLD` (`01d-world.js`) owns the time of day, the weather and the season for the whole game.
-   The forest, the lake, the hunting grounds and the quarry all read it (the forest used to own it and the lake
-   borrowed it).
+   It runs every frame from the game loop. The forest and the lake read it (the forest used to own it and the lake
+   borrowed it, which also made the clock run twice as fast while fishing). The hunting grounds and the quarry get
+   its light and weather with the shared 3D view (step 6).
 4. **Saves with a version number.** `S.saveVersion` and a numbered list of upgrades (`SAVES.upgrades` in
    `01e-saves.js`). Loading runs only the upgrades a save hasn't had yet, in order. The fixes that used to sit
    loose in `load()` and at start-up become the first entries. Settings get Export save and Import save.

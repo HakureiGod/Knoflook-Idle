@@ -1,6 +1,7 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, GOLD, MOTION, S, fmt, freshState, load, money, onNextFrame, save, setHTML, setState, setText} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
+import {WORLD} from './01d-world.js';
 import {BARS, COINS, M, ORE_FLY, buzz, dig, resetShaft, stepBars, tierCache} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {AUTO, CAM, MOVE, drawCounters, layout} from './04-movement.js';
@@ -526,6 +527,7 @@ function loop(now){
   if(!BOSS.lost && !frozen){ WORKERS.step(dt); DRILLS.step(dt); }   // (after losing a boss fight they've fallen away: on hold)
   stepBars(dt);
   MOVE.step(dt);
+  WORLD.step(dt);                                            // (the time of day and the weather: see WORLD)
   AREAS.step(dt);                                            // (every play area: see AREAS)
   BENCH.step(dt); AWAY.tick(dt);
   COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)

@@ -1,5 +1,6 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, ROSTER, S, esc, gain, money, owned, randomInt, save, seededRng} from './01-basics.js';
+import {WORLD} from './01d-world.js';
 import {M} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {renderInventory, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
@@ -364,7 +365,7 @@ export const FOREST = {
   // Behind (camBack pixels towards you) and above (camEye pixels) what it follows, looking down a little
   // (camPitch). Always the same way: it never turns.
   camBack: 118, camEye: 70, camPitch: 0.52, camF: 150, fogFar: 26 * 16,
-  get fog(){ return this.fogFar * (1 - 0.45 * FWORLD.wx.fog); },   // (how far you can see: less in fog)
+  get fog(){ return this.fogFar * (1 - 0.45 * WORLD.wx.fog); },   // (how far you can see: less in fog)
   // Looking around: dragging moves the view over the ground (as far as the screen moved there), but never
   // further than panMax from the nearest Worker (with none, from where the camera's roaming).
   // After letting go, the view stays put for panWait seconds, then glides back to the Worker.
@@ -422,7 +423,7 @@ export const FOREST = {
   // (the grass tufts), paths with their borders (from the path tile sheet, so every edge gets the right
   // piece) and water with its shore, in the region's colour.
   groundOf(ch){
-    if(ch.px && ch.season === FWORLD.season().id) return ch.px;
+    if(ch.px && ch.season === WORLD.season().id) return ch.px;
     const P = this.pics;
     if(![P.path, P.thick, P.decor, P.water, P.corners].every(i => i.complete && i.naturalWidth)) return null;
     const N = this.CH, T = this.T, c = document.createElement('canvas'); c.width = c.height = N * T;
@@ -451,7 +452,7 @@ export const FOREST = {
     const tint = REGION.current().tint;
     if(tint){ g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.45; g.fillStyle = tint; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     FWORLD.seasonGround(g, c.width, c.height);   // (autumn: warmer; winter: snow)
-    ch.season = FWORLD.season().id;
+    ch.season = WORLD.season().id;
     return ch.px = new Uint32Array(g.getImageData(0, 0, c.width, c.height).data.buffer);
   },
   waterColour(){
@@ -497,7 +498,7 @@ export const FOREST = {
     const W = this.W, H = this.H, T = this.T, N = this.CH, C = this.cam, px = new Uint32Array(this.img.data.buffer);
     const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF, eye = this.camEye, fog = this.fog;
     // The sky (above the far haze) and the haze everything fades into far away.
-    const haze = FWORLD.haze(), sky = y => { const k = y / H; return [110 + 80 * k, 160 + 54 * k, 220 + 2 * k]; };
+    const haze = WORLD.haze(), sky = y => { const k = y / H; return [110 + 80 * k, 160 + 54 * k, 220 + 2 * k]; };
     const pack = (r, g, b) => (0xff000000 | (b & 255) << 16 | (g & 255) << 8 | (r & 255)) >>> 0;
     let last = null, lastKey = -1;
     const pit = this.pitPx();
