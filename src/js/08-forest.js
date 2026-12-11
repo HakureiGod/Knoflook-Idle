@@ -1,3 +1,23 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, ROSTER, S, esc, gain, money, owned, randomInt, save, seededRng} from './01-basics.js';
+import {M} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {renderInventory, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
+import {FULL, SCREEN} from './07-windows.js';
+import {AXEWEAR, FORAGE, REGION, STAMINA, YARD, forestHud} from './08b-forest-life.js';
+import {POND} from './08c-pond.js';
+import {FWORLD, FW_PICS} from './08d-forest-world.js';
+import {PLACES, upgradeList} from './09-pond-tools-equipment.js';
+import {chatBubble} from './09c-bench.js';
+import {iconSize, itemOf, make, popUp} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {BOOSTS} from './12c-boosts.js';
+import {STATS} from './12f-combat.js';
+import {CREWWIN} from './12g-crew-window.js';
+import {OFFLINE, SKILLS} from './13-skills-offline.js';
+import {SHEET} from './14-ui-loop.js';
 // ===== THE FOREST (Woodcutting) =====
 // A window (like the Dungeon) looking at an endless field from behind and above, in the same style as the
 // Dungeon's hallway: the ground is drawn pixel by pixel from your grass, path and water tiles, and the trees,
@@ -11,7 +31,7 @@
 // The camera: with no Workers, it drifts slowly over the field; with Workers, it stays behind one of them
 // (the one you picked with View, or the first), always looking the same way.
 // It keeps going whether or not the window is open (and while you're away: see OFFLINE).
-const FOREST = {
+export const FOREST = {
   T: 16, CH: 16,       // a tile (art pixels); a chunk (tiles each way)
   W: 184, H: 150,      // the view (art pixels)
   pics: {},            // the pictures, loaded below
@@ -914,7 +934,7 @@ FOREST.pics.faces = CFG.workerSprite.faces.map(src => { const img = new Image();
 // picks the edge, corner or middle tile by its neighbours (is(r, c): the same ground there?). Where both
 // neighbours are the same but the one between them (diagonally) isn't, that quarter is an inside corner,
 // from the corner tiles (corners: row 0 short grass, row 1 farm dirt; one tile per corner TL, TR, BR, BL).
-function groundTile(g, sheet, row, is, r, c, corners){
+export function groundTile(g, sheet, row, is, r, c, corners){
   const T = 16, Q = 8;
   for(const dy of [0, 1]) for(const dx of [0, 1]){
     const sx = dx ? 1 : -1, sy = dy ? 1 : -1, side = is(r, c + sx), updown = is(r + sy, c);

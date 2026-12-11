@@ -1,3 +1,23 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, GOLD, S, esc, fmt, gain, money, randomInt, save, tally} from './01-basics.js';
+import {M, buzz, tapDamage} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {drawCounters} from './04-movement.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {FULL, SCREEN} from './07-windows.js';
+import {FOREST} from './08-forest.js';
+import {POND} from './08c-pond.js';
+import {FWORLD, FW_PICS, fwArt} from './08d-forest-world.js';
+import {EQUIP, PLACES} from './09-pond-tools-equipment.js';
+import {clock, make} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {HEALTH} from './12d-health-layers-goals-collection.js';
+import {CREATURE_PICS} from './12e-finds-places.js';
+import {DGROOM} from './12l-dungeon-room.js';
+import {RAID} from './12q-raid.js';
+import {BLOB3D} from './12r-lowpoly-blob.js';
+import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {SHEET} from './14-ui-loop.js';
 // ===== THE HUNTING GROUNDS (CFG.hunt): A 3D FIELD IN A WINDOW =====
 // Like the forest: an endless field (grass tiles on the ground; bushes, rocks, trees and grass as flat pictures
 // standing up), seen from behind and above the miner. Tap the ground to walk there, a creature (or its tracks)
@@ -8,7 +28,7 @@
 // The hunter is the low-poly blob (BLOB3D: a 3D take on the blue Worker sprite), turning to face where it goes;
 // the traps and the tracks are placeholder pictures (see HUNT_PICS), until you draw them.
 
-const HUNT_PICS = (() => {
+export const HUNT_PICS = (() => {
   const O = '#1a1410', pal = {O, H: '#6a4a2a', S: '#f0c8a0', K: '#000', T: '#4f8a3a', B: '#8a5a2a', L: '#3a2a1a'};
   const miner = legs => fwArt(['...OOOOO...', '..OHHHHHO..', '.OOOOOOOOO.', '...OSSSO...', '...OSKSO...', '...OSSSO...', '..OOTTTOO..', '.OTTTTTTTO.',
     'OSOTTTTTOSO', 'OSOTTTTTOSO', '.O.OBBBO.O.', '...OTTTO...', ...legs], pal);
@@ -24,7 +44,7 @@ const HUNT_PICS = (() => {
 HUNT_PICS.crowned = HUNT_PICS.miner.map(p => { const c = document.createElement('canvas'); c.width = p.width; c.height = p.height + 3; const g = c.getContext('2d');
   g.drawImage(p, 0, 3); const C = fwArt(['O.O.O', 'YOYOY', 'YYYYY'], {O: '#1a1410', Y: '#ffd84a'}); g.drawImage(C, Math.round((p.width - 5) / 2), 0); return c; });
 
-const HUNT = {
+export const HUNT = {
   W: 184, H: 150, size0: {W: 184, H: 150}, T: 16,
   camBack: 104, camEye: 64, camPitch: 0.54, camF: 150, fog: 22 * 16,
   canvas: null, g: null, img: null, cam: null,

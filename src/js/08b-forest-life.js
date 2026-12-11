@@ -1,9 +1,21 @@
+import {CFG} from './00-settings.js';
+import {$, S, esc, gain, money, owned, randomInt, save, setText} from './01-basics.js';
+import {BOSS} from './03-boss.js';
+import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {FOREST} from './08-forest.js';
+import {FWORLD} from './08d-forest-world.js';
+import {itemOf} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {CREWWIN} from './12g-crew-window.js';
+import {OFFLINE, SKILLS} from './13-skills-offline.js';
 // ===== THE FOREST: FOOD, LOG CAPS, AXES WEARING OUT, FINDS AND REGIONS (CFG.forestLife) =====
 // What keeps the forest from running by itself forever: each kind of log piles up to its cap (then those trees
 // are left standing), axes wear out, and forest Workers need food. The Region picker is top left.
 
 // ---- Log caps ----
-const YARD = {
+export const YARD = {
   logs: () => CFG.wood.filter(l => l.id !== 'rock'),
   // How many of a kind of log you can have: the base cap, plus the Log piles upgrade, times the camp's Storage.
   cap(id){ const up = CFG.woodUpgrades.find(m => m.logCap); return Math.round((CFG.forestLife.logs.cap + (up ? owned(up.id) * up.logCap.perLevel : 0)) * FWORLD.storeMult()); },
@@ -15,7 +27,7 @@ const YARD = {
 };
 
 // ---- Regions ----
-const REGION = {
+export const REGION = {
   list: () => CFG.forestLife.regions,
   current(){ return this.list().find(r => r.id === S.forestRegion && SKILLS.level('woodcutting') >= r.level && FWORLD.regionOpen(r)) || this.list()[0]; },
   open(r){ return SKILLS.level('woodcutting') >= r.level && FWORLD.regionOpen(r); },   // (its level reached, and the boss before it beaten)
@@ -48,7 +60,7 @@ const REGION = {
 };
 
 // ---- Condition (forest Workers): one bar for tiredness and axe wear ----
-const STAMINA = {
+export const STAMINA = {
   C: () => CFG.forestLife.stamina,
   of(i){ const r = EXPED.rec(i, 'forest'); return r.stamina ?? this.C().max; },
   foods: () => [...CFG.cooking, ...CFG.crops].filter(f => S.inv[f.id] > 0).sort((a, b) => a.value - b.value),
@@ -76,7 +88,7 @@ const STAMINA = {
 };
 
 // ---- Axes wearing out ----
-const AXEWEAR = {
+export const AXEWEAR = {
   // One tree's wear on forest Worker i's axe (it comes from their condition: see STAMINA). Worn out: that axe is
   // gone from the Inventory (another of the same kind, if you have one spare, takes its place).
   wear(who){
@@ -88,7 +100,7 @@ const AXEWEAR = {
 };
 
 // ---- Finds on the forest floor ----
-const FORAGE = {
+export const FORAGE = {
   next: 5,
   step(dt){
     const F = CFG.forestLife.forage, list = FOREST.forage ||= [];
@@ -108,7 +120,7 @@ const FORAGE = {
 };
 
 // The food count (bottom left: cooked food and crops, what forest Workers eat), and the region's name.
-function forestHud(){
+export function forestHud(){
   if(!FOREST.open() || !$('forestFood')) return;
   setText($('forestFood').lastChild, money(STAMINA.meals()));
   $('forestFood').classList.toggle('none', !STAMINA.meals() && owned('woodWorker') > 0);

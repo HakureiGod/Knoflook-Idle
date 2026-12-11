@@ -7,3 +7,5 @@ android/key.pem
 idle.html
 __pycache__/
 .DS_Store
+node_modules/
+tests/out/

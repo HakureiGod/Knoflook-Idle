@@ -1,3 +1,24 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, ROSTER, S, esc, fmt, gain, money, randomInt, save, seededRng, tally} from './01-basics.js';
+import {M, buzz, tapDamage} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {drawCounters} from './04-movement.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {FULL, SCREEN} from './07-windows.js';
+import {FWORLD, fwArt} from './08d-forest-world.js';
+import {EQUIP} from './09-pond-tools-equipment.js';
+import {iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {SPARKLE} from './12-chests.js';
+import {workerPicture} from './12-gacha.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {HEALTH} from './12d-health-layers-goals-collection.js';
+import {FINDS, RELICS, itemPic} from './12e-finds-places.js';
+import {ASC} from './12j-away-daily-ascension.js';
+import {DGROOM} from './12l-dungeon-room.js';
+import {DGMAP} from './12n-dungeon-map.js';
+import {DGHALL} from './12o-dungeon-hall.js';
 // ----- DUNGEON (see CFG.dungeon; the room itself is drawn by DGROOM) -----
 // A window (not a place of its own). A run is saved (S.dungeonRun): closing the window only pauses it, and it waits
 // there, even when the game is closed, until everyone is down (the bag is lost) or you leave with the loot.
@@ -22,7 +43,7 @@
   for(const c of CFG.dungeon.charms){ const p = pic[c.id]; if(p){ c.icon = pixelIcon(p[0], {O: '#000', ...p[1]}, true); c.iconW = p[0][0].length; c.iconH = p[0].length; } }
 })();
 
-const DUNGEON = {
+export const DUNGEON = {
   get run(){
     const R = S.dungeonRun; if(!R) return null;
     // (A run saved before floor choices, charms and blessings: fill in what it's missing.)

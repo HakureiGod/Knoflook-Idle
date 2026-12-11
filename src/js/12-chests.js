@@ -1,7 +1,16 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, S, esc, gain, money, owned, randomInt, save} from './01-basics.js';
+import {M, buzz} from './02-mine.js';
+import {drawCounters} from './04-movement.js';
+import {renderInventory, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {ITEMS, iconSize, itemOf} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {SKILLS} from './13-skills-offline.js';
 // Opening a treasure chest: the open chest on top, three reels under it. Each reel spins through pictures of
 // valuable items, slowing down, then stops (one after another) with a pop on its item and how many. What
 // they land on goes to the inventory.
-const CHEST = {
+export const CHEST = {
   // Is item it from a tier you've reached? An ore: your Mining level (and depth) can find it. Anything made:
   // everything it's made from (its ore, bar, ...) is. (Things not made from ores, like logs: yes.)
   tierOpen(it, depth = 0){
@@ -110,7 +119,7 @@ const CHEST = {
 // Little sparkles on a picture: each one starts on a random pixel of it (one that isn't see-through), plays your 3
 // frames once while falling a few art pixels, and is gone. Used on what a treasure chest gave you; they keep coming
 // for as long as the picture is on screen.
-const SPARKLE = {
+export const SPARKLE = {
   shown: [],           // pictures with sparkles: {img, box, pixels (art-pixel spots to start on), next}
   live: [],            // sparkles now: {el, born, x, y}
   // Start sparkling on picture img (inside box, where the sparkles are put).
@@ -158,7 +167,7 @@ const SPARKLE = {
 
 // Bird's nests opened (CFG.nest): each gives seeds (1 to 3 of one kind), a gem, or a worker ticket. One (Open)
 // or all of them (Open all); what came out is added up and shown in a little window by the buttons.
-function openNest(anchor, all = false){
+export function openNest(anchor, all = false){
   const count = all ? S.inv.birdNest || 0 : Math.min(1, S.inv.birdNest || 0);
   if(!count) return;
   const rect = anchor.getBoundingClientRect();               // (where the button was, before the Inventory changes)

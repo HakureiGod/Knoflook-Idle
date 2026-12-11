@@ -11,7 +11,15 @@ APK builder exists in `android/`.
   - `data.html`: every picture as a base64 data URL in `window.SPRITES`
   - `js/*.js`: the game code
 - **`build.py`** joins them into `knoflook-idle.html`. The JS files are concatenated in file-name order into one
-  `<script type="module">`, so every top-level name is shared across files.
+  `<script type="module">`.
+- **Modules:** each JS file imports what it uses from other files (`import {CFG} from './00-settings.js';` at the
+  top) and exports what they use (`export const FOREST = …`). `build.py` drops the import lines and the `export`
+  words when it joins them, so the game runs as one script in file-name order. After using something from another
+  file, adding a file or merging a branch, run `node tools/modules.js --fix` (needs `npm install` once); `--check`
+  says what's wrong. Another file can't overwrite a name (`S = …`): give its file a setter (`setState`).
+- **Checks** (Node and Playwright): `node tests/save-loading.js` (old saves load) and `node tests/areas.js` (every
+  area opens and runs without errors; screenshots in `tests/out/`). `npm run check` runs all three. The plan for the
+  restructuring is `docs/overhaul.md`.
 - **Code style:**
   - Plain JavaScript with no framework and no imports.
   - Big singleton objects (`FOREST`, `DUNGEON`, `HUNT`, `RAID`, …) each own one feature.

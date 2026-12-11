@@ -1,5 +1,13 @@
+import {CFG} from './00-settings.js';
+import {$, S, esc, fmt, owned, randomInt, setTransform} from './01-basics.js';
+import {COINS, M, dig, freshLine, makeLine, rand, removeBlock, sizeBar, standingBlocks} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {DRILLS, ENCOUNTER, SLIMES, WORKERS} from './05-mine-helpers.js';
+import {minerOf} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {EQUIP} from './09-pond-tools-equipment.js';
 // AUTO MINE: the miner digs by itself, once every interval seconds.
-const AUTO = {
+export const AUTO = {
   timer: 0,
   wait: 0,             // seconds left before Auto mine may dig again (set by each of your taps)
   // Seconds between digs at a level: auto.first at level 1, evenly down to auto.last at the max level.
@@ -62,7 +70,7 @@ for(const layer of CFG.layers) layer.sprites.forEach(loadMask);
 for(const frames of Object.values(CFG.mineTiles)) frames.forEach(loadMask);
 
 // The height (in the world) of the first solid pixel in the screen column x.
-function surfaceAt(x){
+export function surfaceAt(x){
   const c  = Math.min(CFG.cols - 1, Math.max(0, Math.floor((x - 6) / M.cell)));   // which block column
   const fx = Math.min(31, Math.max(0, Math.floor((x - 6 - c * M.cell) * 32 / M.cell)));   // which pixel inside it
   for(let r = S.depth; r <= S.depth + 3; r++){               // look down a few lines
@@ -78,11 +86,11 @@ function surfaceAt(x){
 }
 
 // Keep something width wide inside the shaft, between the walls (x in the mine's own coordinates).
-const inShaft = (x, width) => Math.min(6 + M.cell * CFG.cols - width, Math.max(6, x));
+export const inShaft = (x, width) => Math.min(6 + M.cell * CFG.cols - width, Math.max(6, x));
 // Where things sit on screen, kept instead of measured every frame (measuring makes the phone lay the page out
 // again): the mine's own coordinates (they move with the camera) and the gold counter. Measured again after a
 // resize (see layout).
-const ONSCREEN = {
+export const ONSCREEN = {
   base: null, gold: null,
   world(){
     if(!this.base){ const r = $('world').getBoundingClientRect(); this.base = {left: r.left, top: r.top - snapPx(MOVE.world.y)}; }
@@ -92,13 +100,13 @@ const ONSCREEN = {
   forget(){ this.base = this.gold = null; },
 };
 // The same for a drop on screen (coins and ores fly in screen coordinates).
-function inShaftOnScreen(x, width){
+export function inShaftOnScreen(x, width){
   const left = ONSCREEN.world().left;
   return left + inShaft(x - left, width);
 }
 
 // The highest ground under something spanning from x to x + width: that's where it stands.
-function groundUnder(x, width){
+export function groundUnder(x, width){
   let y = Infinity;
   for(let px = Math.round(x), end = Math.round(x) + width; px < end; px++) y = Math.min(y, surfaceAt(px));
   return y;
@@ -112,18 +120,18 @@ function minerGround(x){
 }
 
 // Move y towards the ground: fall smoothly, but never sink in (step straight up if the ground rises).
-function settle(y, ground, dt){
+export function settle(y, ground, dt){
   if(ground <= y) return ground;
   const next = y + (ground - y) * Math.min(1, dt * MOVE.speed.fall);
   return ground - next < 0.5 ? ground : next;
 }
 
 // Round a position to whole art pixels, so things move in whole art-pixel steps.
-const snapPx = v => Math.round(v / M.px) * M.px;
+export const snapPx = v => Math.round(v / M.px) * M.px;
 
 // ===== MOVEMENT OF THE MINER AND THE VIEW =====
 // Both glide towards a target position each frame.
-const MOVE = {
+export const MOVE = {
   miner: {x: 0, y: 0, tx: 0, ty: 0},     // where it is (x, y) and where it's heading (tx, ty)
   world: {y: 0, ty: 0},                  // how far the shaft has scrolled
   hop: {air: false, y: 0, vy: 0, t: 0, time: 0, x0: 0, x1: 0, shake: 0, then: null},
@@ -252,7 +260,7 @@ const BG = {
 // Works out sizes from the screen size and places everything. Runs at the start, after every dug-out
 // line, and whenever the screen size changes.
 // The view just after coming back to the game: moved up the shaft (see CFG.returnView), then panned down.
-const CAM = {
+export const CAM = {
   extra: 0,            // lines further down than usual (losing a boss fight pans down), and what it was before a pan
   wasExtra: 0,
   dur: 0,              // how long the pan going on takes (0 = returnView.panTime)
@@ -284,7 +292,7 @@ const CAM = {
 
 // snap = the size may have changed (a resize, the start): measure the play area again. Otherwise (after every
 // dug block) the size measured last time is used, so digging never makes the page lay itself out again.
-function layout(snap){
+export function layout(snap){
   if(snap || !M.viewW){ const stage = $('tap'); M.viewW = stage.clientWidth; M.viewH = stage.clientHeight; BOSS.hudTop = null; ONSCREEN.forget(); }
   const W = M.viewW, H = M.viewH;                           // (kept, so nothing measures the play area every frame)
   const dpr = window.devicePixelRatio || 1;                  // real screen pixels per screen unit
@@ -347,7 +355,7 @@ function layout(snap){
 
 // The depth and gold numbers. Placed in their bars on whole art pixels: the depth number centred and
 // then moved left by depthShift; the gold number starting in the same column, kept inside its bar.
-function drawCounters(){
+export function drawCounters(){
   BOSS.drawFood();
   // Shows text in el (rolling in like a slot machine when it changes) at the art-pixel column left(width).
   const put = (el, text, left) => {

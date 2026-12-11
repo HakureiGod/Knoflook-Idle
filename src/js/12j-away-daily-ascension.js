@@ -1,3 +1,21 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, ROSTER, S, esc, fmt, freshState, gain, hslToRgb, randomInt, rgbToHsl, save, setHTML, setState, tally} from './01-basics.js';
+import {BOSS} from './03-boss.js';
+import {drawCounters} from './04-movement.js';
+import {ENCOUNTER, LAYER} from './05-mine-helpers.js';
+import {minerOf, renderInventory, roomFor, screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {FWORLD} from './08d-forest-world.js';
+import {EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
+import {itemOf, pixelIcon} from './10-items-pictures.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {HEALTH} from './12d-health-layers-goals-collection.js';
+import {CREWWIN} from './12g-crew-window.js';
+import {BONUS} from './12h-bonus.js';
+import {INBOX} from './12i-inbox.js';
+import {OFFLINE, SKILLS} from './13-skills-offline.js';
+import {SHEET, render} from './14-ui-loop.js';
 // ===== COMING BACK, DAILY REWARD, TREASURE MAPS, ASCENSION =====
 //   DAILY  the daily reward (a 7-day cycle; a new day at 00:00 GMT+1), claimed from the Inbox
 //   AWAY   what time away gives on top of what was mined: Rested, night haul crates, treasure maps, a rumor
@@ -32,7 +50,7 @@
 })();
 
 // ---- The daily reward ----
-const DAILY = {
+export const DAILY = {
   C: () => CFG.daily,
   // Today's number (days since 1970, with the new day at 00:00 GMT+1).
   today(){ return Math.floor((Date.now() + this.C().utcOffset * 3600e3) / 86400e3); },
@@ -55,7 +73,7 @@ const DAILY = {
 };
 
 // ---- Coming back ----
-const AWAY = {
+export const AWAY = {
   C: () => CFG.away,
   // How many hours of time away count (more with the Long nights perk: see ASC).
   maxHours(){ return CFG.offline.maxHours + ASC.value('away'); },
@@ -132,7 +150,7 @@ const AWAY = {
 };
 
 // ---- Treasure maps ----
-const MAPS = {
+export const MAPS = {
   C: () => CFG.maps,
   veinOn(){ return S.mapEvent?.kind === 'vein' && S.mapEvent.until > Date.now(); },
   diveOn(){ return S.mapEvent?.kind === 'dive' && S.depth < S.mapEvent.toDepth; },
@@ -166,7 +184,7 @@ const MAPS = {
 };
 
 // ---- Ascension ----
-const ASC = {
+export const ASC = {
   C: () => CFG.ascension,
   data(){ return S.asc ||= {count: 0, points: 0, perks: {}}; },
   level(id){ return this.data().perks[id] || 0; },
@@ -276,7 +294,7 @@ const ASC = {
     const keep = {found: S.found, shop, dungeon, forestWorld, raid, quarry, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
                   inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
                   started: S.started, ascendedAt: Date.now()};
-    S = Object.assign(freshState(), keep);
+    setState(Object.assign(freshState(), keep));
     S.gold = this.value('gold');
     if(this.has('maps')) S.inv.treasureMap = 3;   // (Treasure hunter)
     S.inbox = [{t: Date.now(), title: `Ascension ${A.count + 1}`, text: `+${earned} points to spend on perks`, icon: null, w: 9, h: 9}, ...(S.inbox || [])].slice(0, INBOX.max);
@@ -295,7 +313,7 @@ const ASC = {
 };
 
 // ---- Crew shortcuts (in the Crew window) ----
-const CREWTOOLS = {
+export const CREWTOOLS = {
   // Heal every hurt mine Worker with cooked food (the most hurt first), as far as the food goes.
   healAll(){
     const hurt = [...Array(CREW.count('mine')).keys()].filter(i => HEALTH.now(i) < HEALTH.full(i)).sort((a, b) => HEALTH.now(a) / HEALTH.full(a) - HEALTH.now(b) / HEALTH.full(b));

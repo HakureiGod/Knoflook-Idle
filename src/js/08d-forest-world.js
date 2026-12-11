@@ -1,3 +1,21 @@
+import {CFG, spriteCut} from './00-settings.js';
+import {$, S, esc, fmt, gain, money, randomInt, save} from './01-basics.js';
+import {buzz} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {drawCounters} from './04-movement.js';
+import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {FOREST} from './08-forest.js';
+import {REGION, STAMINA} from './08b-forest-life.js';
+import {itemOf} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {BOOSTS} from './12c-boosts.js';
+import {FINDS, RELICS} from './12e-finds-places.js';
+import {STATS} from './12f-combat.js';
+import {ASC} from './12j-away-daily-ascension.js';
+import {DGROOM} from './12l-dungeon-room.js';
+import {RAID} from './12q-raid.js';
+import {OFFLINE, SKILLS} from './13-skills-offline.js';
 // ===== THE FOREST'S WORLD: DAY AND NIGHT, WEATHER, ANIMALS, LANDMARKS, THE CAMP, FISHING AND RARE FINDS =====
 // (See CFG.forestWorld.) Everything here lives on top of FOREST: it adds things to its picture (see things and
 // over), gives forest Workers a few more things to do (see pick and act), and keeps a little in the save
@@ -5,13 +23,13 @@
 // The pictures of the animals, landmarks, camp and sparkles are placeholders, until you draw them.
 
 // A picture from rows of letters (each letter a colour; '.' = see-through), as a canvas.
-const fwArt = (rows, colours) => {
+export const fwArt = (rows, colours) => {
   const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length;
   const g = c.getContext('2d');
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if(colours[ch]){ g.fillStyle = colours[ch]; g.fillRect(x, y, 1, 1); } }));
   return c;
 };
-const FW_PICS = (() => {
+export const FW_PICS = (() => {
   const O = '#1a1410';
   const rabbit = c => fwArt(['..O.O....', '.OWOWO...', '.OWOWO...', '.OWWWO...', 'OWKWWWOO.', 'OWWWWWWWO', '.OWWWWWWO', '..OWOOWO.'], {O, W: c, K: '#000'});
   const deer = c => fwArt(['.O...O.......', 'OAO.OAO......', '.OAOAO.......', '..OBBO.......', '.OBKBBO......', 'OBBBBBOOOOOO.', '.OOBBBBBBBBBO', '..OBBBLBBBBBO', '..OBBBBBBBBO.', '..OBO.OO.OBO.', '..OBO....OBO.', '..OBO....OBO.', '..OO.....OO..'], {O, B: c[0], L: c[1], A: c[2], K: '#000'});
@@ -70,7 +88,7 @@ const FW_PICS = (() => {
   };
 })();
 
-const FWORLD = {
+export const FWORLD = {
   C: () => CFG.forestWorld,
   data(){ const D = S.forestWorld ||= {}; D.time ??= 60; D.camp ||= 0; D.friends ||= []; D.bosses ||= {}; D.bossBar ||= {}; D.tools ||= {};
     if(!D.bossInit){   // (a save from before region bosses: the regions you've already reached stay open)

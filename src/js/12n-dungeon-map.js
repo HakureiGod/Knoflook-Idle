@@ -1,3 +1,7 @@
+import {CFG, spriteCut} from './00-settings.js';
+import {make} from './10-items-pictures.js';
+import {DGROOM} from './12l-dungeon-room.js';
+import {DUNGEON} from './12m-dungeon.js';
 // ----- THE DUNGEON MAP (the Map button in a run opens it) -----
 // A row for each set of 5 floors (ending in a boss) so far: floors behind you show what room they were, the one
 // you're on has your party marker, the ones ahead a "?", and the boss floor (bigger, red frame) its crown. "2 to
@@ -5,7 +9,7 @@
 // branches lead from where you are to the two doorways' icons and join again at the next floor. Picking a
 // doorway: the marker hops along to the next square (while the party walks out).
 // It's a canvas like the room (one art pixel = one canvas pixel), timed by the room's clock (DGROOM.clock).
-const DGMAP = {
+export const DGMAP = {
   W: 140, H: 49,
   gap: 29,                  // squares: this far apart, their middles this far down
   hopTime: 1.1,                     // seconds for the marker to hop to the next floor

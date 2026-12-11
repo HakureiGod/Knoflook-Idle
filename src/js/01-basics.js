@@ -1,9 +1,18 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {COINS, ORE_FLY, maxHp, tierCache} from './02-mine.js';
+import {WORKERS} from './05-mine-helpers.js';
+import {ALL_UPGRADES, minerOf} from './06-upgrades-inventory-shop.js';
+import {EQUIP} from './09-pond-tools-equipment.js';
+import {CREW} from './12a-crew.js';
+import {WTRAITS} from './12a2-traits.js';
+import {STATS, TROPHIES} from './12f-combat.js';
+import {ASC} from './12j-away-daily-ascension.js';
 // $('name') finds the element with id="name" on the page.
-const $ = id => document.getElementById(id);
+export const $ = id => document.getElementById(id);
 
 // Format a number for display: 1234 -> "1.23K", 2500000 -> "2.50M".
 const SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
-function fmt(n){
+export function fmt(n){
   if(!isFinite(n)) return '∞';
   if(n < 1000) return n < 10 && n % 1 ? n.toFixed(1) : Math.floor(n).toString();
   const e = Math.min(Math.floor(Math.log10(n) / 3), SUFFIXES.length - 1);
@@ -13,26 +22,26 @@ function fmt(n){
 
 // Change an element's text or html only when it's different: writing the same again still makes the browser
 // throw away and rebuild what's inside (render() runs 10 times a second, so that adds up on phones).
-const setText = (el, t) => { t = String(t); if(el && el.textContent !== t) el.textContent = t; };
-const setHTML = (el, h) => { if(el && el.innerHTML !== h) el.innerHTML = h; };
+export const setText = (el, t) => { t = String(t); if(el && el.textContent !== t) el.textContent = t; };
+export const setHTML = (el, h) => { if(el && el.innerHTML !== h) el.innerHTML = h; };
 // The same for things moved every frame: a new position or size is only written when it really changed (an
 // unchanged write still makes the browser work its styles out again). Everything that moves a Worker, Drill,
 // slime, coin or the miner goes through these, so what they remember stays right.
-const setTransform = (el, t) => { if(el._t !== t){ el._t = t; el.style.transform = t; } };
-const setSize = (el, w, h) => { if(el._w !== w || el._h !== h){ el._w = w; el._h = h; el.style.width = w + 'px'; el.style.height = h + 'px'; } };
+export const setTransform = (el, t) => { if(el._t !== t){ el._t = t; el.style.transform = t; } };
+export const setSize = (el, w, h) => { if(el._w !== w || el._h !== h){ el._w = w; el._h = h; el.style.width = w + 'px'; el.style.height = h + 'px'; } };
 
 // Format a whole amount of gold with commas: 2500 -> "2,500".
 // (by hand: the built-in toLocaleString is slow on phones, and this runs many times a second)
-const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+export const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 // The spinning gold coin that goes after every gold amount (instead of a "g").
-const GOLD = () => `<img class="gcoin" alt="g" src="${SPRITES.coin}">`;
+export const GOLD = () => `<img class="gcoin" alt="g" src="${SPRITES.coin}">`;
 // The Worker picture, used instead of the word "worker(s)" (e.g. the Drill's price: "5" and this).
 // The small worker picture; with a colour number: in that Worker's colour (see workerIcons).
-const WORKER = color => `<img class="wicon" alt="workers" src="${color > 0 && WICONS[color] || SPRITES.workerIcon}">`;
+export const WORKER = color => `<img class="wicon" alt="workers" src="${color > 0 && WICONS[color] || SPRITES.workerIcon}">`;
 // The small worker picture in every worker colour: each colour of the body that differs from the blue one is
 // swapped in the icon too (made once, at the start).
 const WICONS = [];
-function workerIcons(){
+export function workerIcons(){
   const load = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.src = src; });
   const pixels = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return {c, x, d: x.getImageData(0, 0, im.width, im.height)}; };
   const colors = CFG.workerSprite.colors;
@@ -60,20 +69,20 @@ function workerIcons(){
 }
 
 // Make text safe to put inside HTML (so a name can never break the page).
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+export const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 
 // A random whole number from 0 up to (but not including) n.
-const randomInt = n => Math.floor(Math.random() * n);
+export const randomInt = n => Math.floor(Math.random() * n);
 // The day number (the same all day), and random numbers from a seed (the same seed, the same numbers):
 // for the bounty board, the daily Dungeon floor and the forest's layout.
-const dayNumber = () => Math.floor(Date.now() / 86400000);
-const seededRng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const dayNumber = () => Math.floor(Date.now() / 86400000);
+export const seededRng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 // onNextFrame(fn) gives back a function that runs fn once on the next screen frame,
 // however often it is called before then. The size watchers (ResizeObserver) use it:
 // if a watcher changes sizes straight away, the browser complains with
 // "ResizeObserver loop completed with undelivered notifications".
-function onNextFrame(fn){
+export function onNextFrame(fn){
   let waiting = false;
   return () => {
     if(waiting) return;
@@ -120,7 +129,7 @@ for(const [name, src] of [['tab-upgrades-red', SPRITES.tabUpgrades], ['side-tab-
 // While the bottom menu or the side panel slides, or a window grows open or shrinks, the page changes every frame.
 // Work that measures the whole page (the pixel snap, see PIXSNAP) waits until it's done instead of running mid-way,
 // which made the slide stutter. hold(ms): something is moving for that long from now.
-const MOTION = {
+export const MOTION = {
   until: 0,
   hold(ms){ this.until = Math.max(this.until, performance.now() + ms); },
   busy(){ return performance.now() < this.until; },
@@ -130,7 +139,7 @@ const MOTION = {
 // Everything that changes while you play, and everything that gets saved.
 
 // A brand-new game.
-const freshState = () => ({
+export const freshState = () => ({
   depth: 0,            // the line being dug
   col: 2,              // the column the miner is working on
   line: null,          // hits left on each block of the line being dug (null = untouched)
@@ -160,11 +169,13 @@ const freshState = () => ({
   hasSurfaceShop: true,
   xp: {},              // xp collected in each activity, e.g. {mining: 120} (the level is worked out from it)        // saves without this are from before Surface was sold separately (see load)
 });
-let S = freshState();
+export let S = freshState();
+// A whole new state (a new game, an ascension): other files can't overwrite S themselves.
+export function setState(state){ S = state; }
 
 // How many of a miner you own. (Workers: how many have that job in the roster, see ROSTER.)
-const ROSTER_JOBS = {worker: 'mine', woodWorker: 'forest', bench: 'bench'};
-const owned = id => ROSTER_JOBS[id] ? ROSTER.list(ROSTER_JOBS[id]).length : S.miners[id] || 0;
+export const ROSTER_JOBS = {worker: 'mine', woodWorker: 'forest', bench: 'bench'};
+export const owned = id => ROSTER_JOBS[id] ? ROSTER.list(ROSTER_JOBS[id]).length : S.miners[id] || 0;
 
 // ===== THE ROSTER: every Worker =====
 // Each Worker is one record in S.workers, in the order they joined:
@@ -177,7 +188,7 @@ const owned = id => ROSTER_JOBS[id] ? ROSTER.list(ROSTER_JOBS[id]).length : S.mi
 //   injured), axe (a forest Worker's axe)
 // Most of the game asks for "mine Worker number 3": that's the 3rd Worker whose job is 'mine' (CREW.at), worked out
 // fresh each time from the roster.
-const ROSTER = {
+export const ROSTER = {
   src: null, lists: new Map(), ids: new Map(),
   all(){ return S.workers || []; },
   // (the lists by job and the records by id are kept until something changes, or another save is loaded)
@@ -249,14 +260,14 @@ const ROSTER = {
 // ===== SAVING AND LOADING =====
 // The game is saved in the browser's storage on this device.
 
-function save(){
+export function save(){
   S.lastSeen = Date.now();
   try{ localStorage.setItem(CFG.saveKey, JSON.stringify(S)); }catch(_){}   // storage can be unavailable: then just skip
 }
 
 // Put n of an item in the inventory. A stack holds at most CFG.invCap; anything over that is lost.
 // (It's counted for the goals, and goes in the collection book: see GOALS and COLLECTION.)
-function gain(id, n = 1){
+export function gain(id, n = 1){
   if(n > 0 && !(S.inv[id] > 0)) (S.invNew ||= {})[id] = 1;   // (something you didn't have: new, a dot in the Inventory)
   S.inv[id] = Math.min(CFG.invCap, (S.inv[id] || 0) + n);
   if(n > 0){ tally('item:' + id, n); (S.found ||= {})[id] = 1; }
@@ -274,12 +285,12 @@ function oldShards(){
   for(const g of S.goals || []) if(g.reward?.shards){ g.reward.tickets = 1; delete g.reward.shards; }
 }
 // Count something done, for the goals: S.tally = {what: how many, ever}.
-const TALLY_HOOKS = [];   // (also told about everything counted: e.g. the raid horn, see RAID)
-function tally(what, n = 1){ const T = S.tally ||= {}; T[what] = (T[what] || 0) + n; for(const f of TALLY_HOOKS) f(what, n); }
+export const TALLY_HOOKS = [];   // (also told about everything counted: e.g. the raid horn, see RAID)
+export function tally(what, n = 1){ const T = S.tally ||= {}; T[what] = (T[what] || 0) + n; for(const f of TALLY_HOOKS) f(what, n); }
 
 $('version').textContent = 'Version ' + CFG.version;
 
-function load(){
+export function load(){
   COINS.clear(); ORE_FLY.clear();                            // (coins and ores still flying belong to the old game)
   tierCache.clear();
   try{
@@ -333,7 +344,7 @@ function load(){
 // endless, random, and exactly the same every time you load the same save.
 
 // Colours: red, green, blue (0-255) to hue, saturation, lightness (0-1) and back (for recoloured pictures).
-function rgbToHsl(r, g, b){
+export function rgbToHsl(r, g, b){
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
   if(max === min) return [0, 0, l];
@@ -341,7 +352,7 @@ function rgbToHsl(r, g, b){
   const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return [h / 6, s, l];
 }
-function hslToRgb(h, s, l){
+export function hslToRgb(h, s, l){
   const f = (p, q, t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
   const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
   return [f(p, q, h + 1 / 3), f(p, q, h), f(p, q, h - 1 / 3)].map(v => Math.round(v * 255));

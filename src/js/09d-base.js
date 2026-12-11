@@ -1,3 +1,19 @@
+import {CFG} from './00-settings.js';
+import {$, GOLD, S, esc, fmt, money, save, setText} from './01-basics.js';
+import {buzz} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {WORKERS} from './05-mine-helpers.js';
+import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {BASE} from './09-pond-tools-equipment.js';
+import {BENCH} from './09c-bench.js';
+import {clock, iconSize, itemOf} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {BONUS} from './12h-bonus.js';
+import {INBOX} from './12i-inbox.js';
+import {SKILLS} from './13-skills-offline.js';
+import {render} from './14-ui-loop.js';
 // ===== BUILDING THE BASE (CFG.base) =====
 // The Base screen: the Base's parts, one after another. The part being worked on: its levels, then what it
 // needs (Deliver puts in what you have), then its builders (Workers, paid wages by rarity) and how far along

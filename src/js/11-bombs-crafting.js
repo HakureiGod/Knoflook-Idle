@@ -1,4 +1,20 @@
-const BOMBS = {
+import {CFG, SPRITES} from './00-settings.js';
+import {$, S, esc, fmt, gain, save} from './01-basics.js';
+import {M, blockDrops, buzz, freshLine, goDown, paintLine} from './02-mine.js';
+import {BOSS} from './03-boss.js';
+import {groundUnder, layout, snapPx} from './04-movement.js';
+import {ENCOUNTER, LAYER} from './05-mine-helpers.js';
+import {INVUI, renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN, WIN} from './07-windows.js';
+import {clock, iconSize, itemOf, make, needsHtml} from './10-items-pictures.js';
+import {SOCKET} from './12-sockets.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {CREW} from './12a-crew.js';
+import {HEALTH} from './12d-health-layers-goals-collection.js';
+import {BONUS} from './12h-bonus.js';
+import {CRAFTERS, OFFLINE, SKILLS} from './13-skills-offline.js';
+import {SHEET, render} from './14-ui-loop.js';
+export const BOMBS = {
   list: [],            // live bombs: {r, c, el, y, vy, ground, t, phase, frame}
   blasts: [],          // blocks waiting for the blast wave to reach them: {r, c, at}
   blasting: false,     // true while a blast breaks blocks (so they don't drop more bombs)
@@ -133,7 +149,7 @@ const BOMBS = {
 // Something finished at a station (Furnace, Anvil, Cooking, Crafting, Sawmill): a little window in the bottom
 // left corner with just the item's picture and "+1", for a moment. More of the same while it shows: its
 // number goes up; other things stack above it.
-const MADE = {
+export const MADE = {
   shown: new Map(),    // item id -> {el, n, timer}
   add(item, station){
     if(OFFLINE.quiet) return;                                // (made while away: the Welcome back window lists it)
@@ -158,7 +174,7 @@ const MADE = {
   },
 };
 
-function makeCrafter(o){
+export function makeCrafter(o){
   return {
     ...o,
     recipe(id){ return o.recipes().find(b => b.id === id); },
@@ -311,7 +327,7 @@ function makeCrafter(o){
     // A recipe picked in the Recipes list: it shows in the station's screen, ready to start.
     pick(id){
       this.selected = id;
-      invFor = null; invPick = null; renderInventory();
+      INVUI.for = null; INVUI.pick = null; renderInventory();
       if(SHEET.phone.matches) SHEET.setOpen(false);          // (slide the menu down so the screen shows)
       if(SCREEN.current !== o.station) SCREEN.open(o.station);
       screenBody().innerHTML = this.html(); this.render();
@@ -361,7 +377,7 @@ function makeCrafter(o){
 // A station slot's little window: it opens just under the slot that was tapped (over the station's window).
 // An empty slot: everything the station makes (what you can make now first, the rest greyed out); tap one to
 // start it in that slot. A busy slot: what it's making, its progress and time left, and Repeat on/off.
-const SLOTPOP = {
+export const SLOTPOP = {
   el: null, station: null, slot: -1, anchor: null,
   toggle(station, slot, anchor){
     if(this.el && this.station === station && this.slot === slot) return this.close();

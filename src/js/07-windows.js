@@ -1,3 +1,25 @@
+import {CFG} from './00-settings.js';
+import {$, MOTION, gain, save} from './01-basics.js';
+import {M} from './02-mine.js';
+import {CAM} from './04-movement.js';
+import {DRILLPOP} from './05-mine-helpers.js';
+import {INVUI, buyStation, renderInventory, screenBody, shopHome, stationForSale, stationReady} from './06-upgrades-inventory-shop.js';
+import {FOREST} from './08-forest.js';
+import {POND} from './08c-pond.js';
+import {fwArt} from './08d-forest-world.js';
+import {FARM, upgradeList} from './09-pond-tools-equipment.js';
+import {make, welcomeEnd, welcomeSkip} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {CHEST} from './12-chests.js';
+import {GACHA} from './12-gacha.js';
+import {EXPED} from './12-workers-expeditions.js';
+import {RANCH} from './12e-finds-places.js';
+import {DUNGEON} from './12m-dungeon.js';
+import {HUNT} from './12p-hunt.js';
+import {RAID} from './12q-raid.js';
+import {QUARRY} from './12s-quarry.js';
+import {CRAFTERS} from './13-skills-offline.js';
+import {SHEET} from './14-ui-loop.js';
 // The station screens: the Furnace, Cooking and the Anvil open in this window; the forest and the pond have
 // their own screens.
 // ===== WINDOWS (WIN) =====
@@ -8,7 +30,7 @@
 //   Little windows (SLOTPOP, the Drill's): next to what was tapped, over everything.
 // A tap outside a window closes it (see WIN.outside). Message windows (Welcome back) grow more slowly and close
 // with a tap anywhere.
-const WIN = {
+export const WIN = {
   growMs: 520,        // a message window (Welcome back)
   quickMs: 280,       // every big window
   popMs: 180,         // little windows
@@ -79,7 +101,7 @@ const WIN = {
     // Big windows: a tap anywhere outside them (not while a treasure or ticket roll is going, nor on the
     // Inventory while picking something from it for the window, nor on the button that toggles it).
     const out = id => !$(id).hidden && !$(id).querySelector('.mwin').contains(t) && !t.closest('.slotpop');
-    if(out('screen') && !FULL.on && !CHEST.spinning && !GACHA.spinning && !EXPED.revealing && !(invFor && t.closest('.side'))) return SCREEN.shut();
+    if(out('screen') && !FULL.on && !CHEST.spinning && !GACHA.spinning && !EXPED.revealing && !(INVUI.for && t.closest('.side'))) return SCREEN.shut();
     if(out('settingsScreen') && !t.closest('#settingsBtn')) return this.closeBig($('settingsScreen'));
   },
 };
@@ -87,7 +109,7 @@ const WIN = {
 // Full screen (the forest and the Dungeon): the window grows to fill the whole play area, like the other play
 // areas, its picture growing with it (more of it shown; the pixels stay the same size). The button left of
 // the title turns it on; the X then turns it off again (a second X closes the window).
-const FULL = {
+export const FULL = {
   on: false, kinds: ['forest', 'dungeon', 'hunting', 'raid', 'quarry'],
   can(){ return this.kinds.includes(SCREEN.current); },
   // The title bar's button: shown for the forest and the Dungeon, not while full screen.
@@ -109,7 +131,7 @@ addEventListener('resize', () => { if(FULL.on) FULL.fit(); });
 
 // The main window: stations (the Furnace, Cooking, the Anvil ...) and everything else (the Shop, Workers,
 // rewards ...). The forest, the pond, the Base and the Farm are screens of their own.
-const SCREEN = {
+export const SCREEN = {
   // Show it: its title, what's inside, and how it behaves. current: what's in it (a station's id, 'panel', or
   // null for a message); message: closes with any tap (no X); compact: only as big as its contents.
   present(title, html, {current = 'panel', message = false, compact = false} = {}){
@@ -148,7 +170,7 @@ const SCREEN = {
     SLOTPOP.close();
     shopHome();
     CAM.raise();                                             // (back from being away: the view glides back now)
-    if(invFor){ invFor = null; invPick = null; renderInventory(); }   // was choosing a recipe: back to the normal inventory
+    if(INVUI.for){ INVUI.for = null; INVUI.pick = null; renderInventory(); }   // was choosing a recipe: back to the normal inventory
   },
   // A message (like "Welcome back") going away: shrinks back, then closes.
   dismiss(){
@@ -170,7 +192,7 @@ const SCREEN = {
 // The tab in the top right slides the menu with the buttons (Settings, Shop, Equipment, Workers, Orders, Total
 // Levels, Base) in from the right; it covers half the screen. Tap the tab, or drag it (or the open menu) left or
 // right: the menu follows your finger. Tapping a button, the tab again, or anywhere else slides it away.
-const SIDEMENU = {
+export const SIDEMENU = {
   el: $('sideMenu'),
   drag: null,          // a drag going on: where it started, how far the menu is pulled out, how fast
   ignoreClick: false,  // a drag shouldn't also count as a tap (on the tab or a button)

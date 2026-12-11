@@ -1,3 +1,24 @@
+import {CFG, SPRITES} from './00-settings.js';
+import {$, S, dayNumber, esc, fmt, gain, onNextFrame, owned, randomInt, save, seededRng, tally} from './01-basics.js';
+import {M, buzz} from './02-mine.js';
+import {drawCounters} from './04-movement.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN, WIN} from './07-windows.js';
+import {FOREST, groundTile} from './08-forest.js';
+import {FWORLD, fwArt} from './08d-forest-world.js';
+import {PLACES, ROD, upgradeList} from './09-pond-tools-equipment.js';
+import {clock, iconSize, itemOf, pixelIcon, popUp} from './10-items-pictures.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
+import {BOOSTS} from './12c-boosts.js';
+import {FINDS} from './12e-finds-places.js';
+import {BONUS} from './12h-bonus.js';
+import {INBOX} from './12i-inbox.js';
+import {DGROOM} from './12l-dungeon-room.js';
+import {RAID} from './12q-raid.js';
+import {BLOB3D} from './12r-lowpoly-blob.js';
+import {BOAT3D} from './12r2-lowpoly-boat.js';
+import {OFFLINE, SKILLS} from './13-skills-offline.js';
+import {SHEET} from './14-ui-loop.js';
 // ===== THE POND (Fishing): A 3D LAKE =====
 // You fish from your own boat, seen in first person (the bow and your hands and rod at the bottom of the screen),
 // or from behind it (the camera button). The lake lies sunk into the ground (your water tiles, with your pit wall
@@ -13,7 +34,7 @@
 // Saved: S.fishLog {kind: {n, kg}, odd: {item: n}}, S.bait, S.lure, S.fishTrophies {name: kg}, S.fishContest,
 // S.boatJobs [job per boat]. The trophies' shadows, the net, the bobber and the medals are drawn placeholders.
 
-const POND = {
+export const POND = {
   canvas: $('pondCanvas'),
   fish: [],            // {x, d (how far out), vx, vd, kind, band: [near, far], target, shake, trophy}
   respawn: [],         // seconds until each caught fish is replaced

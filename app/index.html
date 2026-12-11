@@ -3961,6 +3961,8 @@ const freshState = () => ({
   xp: {},              // xp collected in each activity, e.g. {mining: 120} (the level is worked out from it)        // saves without this are from before Surface was sold separately (see load)
 });
 let S = freshState();
+// A whole new state (a new game, an ascension): other files can't overwrite S themselves.
+function setState(state){ S = state; }
 
 // How many of a miner you own. (Workers: how many have that job in the roster, see ROSTER.)
 const ROSTER_JOBS = {worker: 'mine', woodWorker: 'forest', bench: 'bench'};
@@ -6721,6 +6723,7 @@ const DRILLS = {
 
 SLIMES.makePics();
 let buyAmount = 1;   // the "Buy amount" switch: 1, 10 or 'max'
+function setBuyAmount(n){ buyAmount = n; }
 
 // One miner (Upgrades entry) by its id, or the one with that setting (e.g. minerOf('auto')).
 function minerOf(key){ return [...CFG.miners, ...CFG.woodUpgrades, ...CFG.fishUpgrades].find(m => m.id === key || m[key]); }
@@ -6921,16 +6924,19 @@ function buyMiner(id, anchor){
 // ===== INVENTORY TAB (your ores, selling) =====
 
 // Rebuild the inventory windows (whenever ores change).
-let invPick = null;   // the item tapped in the inventory (its window opens up with the Sell buttons), or null
-let invFor = null;    // 'equip' while choosing for an equipment slot (the inventory lists what fits), otherwise null
-let invTab = 'materials';   // the Inventory's tab (see INVTABS)
-let invShownNew = [];       // new items (a dot) on show in the tab now: no longer new once you look elsewhere
+// What the Inventory shows (other files change these too, so they live in one object):
+const INVUI = {
+  pick: null,         // the item tapped in the inventory (its window opens up with the Sell buttons), or null
+  for: null,          // 'equip' while choosing for an equipment slot (the inventory lists what fits), otherwise null
+  tab: 'materials',   // the Inventory's tab (see INVTABS)
+  shownNew: [],       // new items (a dot) on show in the tab now: no longer new once you look elsewhere
+};
 // The Inventory's tabs: [id, name, the groups in it (by name, see invGroups)]. A group in none of them: Special.
 const INVTABS = [['materials', 'Materials', ['Ores', 'Bars', 'Gems', 'Logs', 'Forest finds', 'Animal goods', 'Materials']],
                  ['gear', 'Gear', ['Equipment', 'Tools']], ['food', 'Food', ['Food', 'Seeds']], ['special', 'Special', []]];
 const invTabOf = group => (INVTABS.find(([, , groups]) => groups.includes(group)) || INVTABS.at(-1))[0];
 // New items: the dot goes once you've looked (another tab, or away from the Inventory) or tapped the item.
-function invSeen(){ for(const id of invShownNew) delete S.invNew?.[id]; invShownNew = []; }
+function invSeen(){ for(const id of INVUI.shownNew) delete S.invNew?.[id]; INVUI.shownNew = []; }
 
 // animate = true when a window is opened or closed: the windows glide to their new places and sizes.
 function renderInventory(animate){
@@ -6945,18 +6951,18 @@ function renderInventory(animate){
   }
   const before = animate ? invRects() : null;
   document.querySelector('[role=tab][data-t="inv"]')?.classList.toggle('hasnew', Object.keys(S.invNew || {}).length > 0);   // (the Inventory tab: a dot)
-  if(invFor === 'equip') return EQUIP.renderPick(list, before);   // choosing for an equipment slot
+  if(INVUI.for === 'equip') return EQUIP.renderPick(list, before);   // choosing for an equipment slot
   const have = ITEMS().filter(o => S.inv[o.id] > 0).sort((a, b) => a.value - b.value);   // cheapest first
-  if(!have.length){ invPick = null; list.innerHTML = '<div class="empty">Your inventory is empty.</div>'; return; }
-  if(invPick && !have.some(o => o.id === invPick)) invPick = null;   // sold out: nothing picked any more
+  if(!have.length){ INVUI.pick = null; list.innerHTML = '<div class="empty">Your inventory is empty.</div>'; return; }
+  if(INVUI.pick && !have.some(o => o.id === INVUI.pick)) INVUI.pick = null;   // sold out: nothing picked any more
 
   // The tabs (a dot: something new in it), then this tab's groups (Ores, Gems,
   // Bars ...), each under its own heading.
   const cats = invCategories(have), isNew = id => !!S.invNew?.[id];
   const tabs = INVTABS.map(([id, name]) => { const mine = cats.filter(([g]) => invTabOf(g) === id).flatMap(([, items]) => items);
-    return `<button data-invtab="${id}" class="${invTab === id ? 'on' : ''}">${name}${mine.some(it => isNew(it.id)) ? '<i class="newdot"></i>' : ''}</button>`; }).join('');
-  const shown = cats.filter(([g]) => invTabOf(g) === invTab);
-  invShownNew = shown.flatMap(([, items]) => items.filter(it => isNew(it.id)).map(it => it.id));
+    return `<button data-invtab="${id}" class="${INVUI.tab === id ? 'on' : ''}">${name}${mine.some(it => isNew(it.id)) ? '<i class="newdot"></i>' : ''}</button>`; }).join('');
+  const shown = cats.filter(([g]) => invTabOf(g) === INVUI.tab);
+  INVUI.shownNew = shown.flatMap(([, items]) => items.filter(it => isNew(it.id)).map(it => it.id));
   list.innerHTML = `<div class="seg anviltabs invtabs">${tabs}</div>` + (shown.map(([name, items]) =>
     `<h3 class="invcat">${esc(name)}</h3><div class="invgrid">${items.map(invTile).join('')}</div>`).join('') || '<div class="empty">Nothing here yet.</div>');
   fitInvNames();
@@ -6966,7 +6972,7 @@ function renderInventory(animate){
 // A small window per item: its name, picture and amount (a dot: new). Tap one and it opens up across the whole
 // row, adding its value and the Sell buttons (tap it again to close it).
 function invTile(ore){
-  const open = ore.id === invPick;
+  const open = ore.id === INVUI.pick;
   return `
   <div class="slot${open ? ' open' : ''}${open && ore.socket ? ' wide' : ''}${tintOf(ore)}" data-invpick="${ore.id}">${S.invNew?.[ore.id] ? '<i class="newdot"></i>' : ''}
     <div class="mwin-title"><span>${esc(ore.name.replace(/ ore$/i, ''))}</span></div>   <!-- "Copper ore" shows as "Copper" -->
@@ -6993,11 +6999,11 @@ function invTile(ore){
 // A window tapped open or closed: only that window (and the one that was open) is made again, not the whole list,
 // then the windows glide to their new places. (Choosing gear, or holding Sell: the whole list, as before.)
 function invToggle(id){
-  const list = $('invList'), was = invPick;
-  invPick = invPick === id ? null : id;
+  const list = $('invList'), was = INVUI.pick;
+  INVUI.pick = INVUI.pick === id ? null : id;
   if(S.invNew?.[id]){ delete S.invNew[id]; return renderInventory(true); }   // (a new one, tapped: not new any more; its tab's dot too)
-  if(invFor === 'equip' || SELL_HOLD.id) return renderInventory(true);
-  const ids = [...new Set([was, invPick].filter(Boolean))], have = ITEMS();
+  if(INVUI.for === 'equip' || SELL_HOLD.id) return renderInventory(true);
+  const ids = [...new Set([was, INVUI.pick].filter(Boolean))], have = ITEMS();
   const els = ids.map(x => list.querySelector(`.slot[data-invpick="${CSS.escape(x)}"]`)), ores = ids.map(x => have.find(o => o.id === x));
   if(els.some(e => !e) || ores.some(o => !o || !(S.inv[o.id] > 0))) return renderInventory(true);
   const before = invRects();
@@ -7408,7 +7414,7 @@ const WIN = {
     // Big windows: a tap anywhere outside them (not while a treasure or ticket roll is going, nor on the
     // Inventory while picking something from it for the window, nor on the button that toggles it).
     const out = id => !$(id).hidden && !$(id).querySelector('.mwin').contains(t) && !t.closest('.slotpop');
-    if(out('screen') && !FULL.on && !CHEST.spinning && !GACHA.spinning && !EXPED.revealing && !(invFor && t.closest('.side'))) return SCREEN.shut();
+    if(out('screen') && !FULL.on && !CHEST.spinning && !GACHA.spinning && !EXPED.revealing && !(INVUI.for && t.closest('.side'))) return SCREEN.shut();
     if(out('settingsScreen') && !t.closest('#settingsBtn')) return this.closeBig($('settingsScreen'));
   },
 };
@@ -7477,7 +7483,7 @@ const SCREEN = {
     SLOTPOP.close();
     shopHome();
     CAM.raise();                                             // (back from being away: the view glides back now)
-    if(invFor){ invFor = null; invPick = null; renderInventory(); }   // was choosing a recipe: back to the normal inventory
+    if(INVUI.for){ INVUI.for = null; INVUI.pick = null; renderInventory(); }   // was choosing a recipe: back to the normal inventory
   },
   // A message (like "Welcome back") going away: shrinks back, then closes.
   dismiss(){
@@ -11560,7 +11566,7 @@ const EQUIP = {
 
   // A slot tapped: the Inventory opens (the menu slides up on phones) showing only what fits it.
   choose(slot){
-    this.choosing = slot; invFor = 'equip'; invPick = this.picked(this.tab, slot)?.id || null;
+    this.choosing = slot; INVUI.for = 'equip'; INVUI.pick = this.picked(this.tab, slot)?.id || null;
     for(const t of document.querySelectorAll('[role=tab]')) t.setAttribute('aria-selected', t.dataset.t === 'inv');
     for(const panel of document.querySelectorAll('.panel')) panel.hidden = panel.id !== 'p-inv';
     if(SHEET.phone.matches) SHEET.setOpen(true);
@@ -11571,34 +11577,34 @@ const EQUIP = {
     const item = GEAR().find(it => it.id === id);
     if(item && !this.canWear(this.tab, item)) return;        // (too low a Combat level)
     if(this.choosing) this.set(this.tab)[this.choosing] = id === 'none' ? null : id;   // (the miner's, or the shown Worker's)
-    this.choosing = null; invFor = null; invPick = null; renderInventory();
+    this.choosing = null; INVUI.for = null; INVUI.pick = null; renderInventory();
     save();
     if(SHEET.phone.matches) SHEET.setOpen(false);            // (slide the menu down so the window shows)
     if(SCREEN.current !== 'equip') this.open(); else this.fill();
   },
   // Cancel while choosing: nothing changes, back to the Equipment window.
   cancel(){
-    this.choosing = null; invFor = null; invPick = null; renderInventory();
+    this.choosing = null; INVUI.for = null; INVUI.pick = null; renderInventory();
     if(SHEET.phone.matches) SHEET.setOpen(false);
     if(SCREEN.current !== 'equip') this.open();
   },
   // The Inventory while choosing: only what fits the slot. Opening one shows its numbers and an Equip button.
   renderPick(list, before){
     const slot = this.slot(this.choosing), page = this.tab;
-    if(!slot){ invFor = null; return renderInventory(); }
+    if(!slot){ INVUI.for = null; return renderInventory(); }
     const now = this.picked(page, slot.id), fits = this.fits(slot.id);
     const have = fits.filter(it => S.inv[it.id] > 0)
       .sort((a, b) => (this.canWear(page, b) - this.canWear(page, a)) || a.value - b.value);   // (what they can wear first)
     const header = `<div class="invfor"><span>${esc(slot.name)}: ${page === 'miner' ? 'Miner' : esc(EXPED.name('mine', this.wi))}</span>
       ${now ? '<button class="buy" data-equip="none"><span>Remove</span></button>' : ''}<button class="buy" data-invcancel><span>Cancel</span></button></div>`;
     if(!have.length){
-      invPick = null;
+      INVUI.pick = null;
       list.innerHTML = header + `<div class="empty">${fits.length ? 'You have nothing for this slot. Make it at the Anvil.' : 'Nothing fits this slot yet.'}</div>`;
       return;
     }
-    if(invPick && !have.some(it => it.id === invPick)) invPick = null;
+    if(INVUI.pick && !have.some(it => it.id === INVUI.pick)) INVUI.pick = null;
     list.innerHTML = header + `<div class="invgrid">${have.map(it => {
-      const open = it.id === invPick, on = now?.id === it.id, locked = !this.canWear(page, it);
+      const open = it.id === INVUI.pick, on = now?.id === it.id, locked = !this.canWear(page, it);
       const reach = '';
       return `
       <div class="slot${open ? ' open wide' : ''}${locked ? ' eqlocked' : ''}${tintOf(it)}" data-invpick="${it.id}">
@@ -12954,7 +12960,7 @@ function makeCrafter(o){
     // A recipe picked in the Recipes list: it shows in the station's screen, ready to start.
     pick(id){
       this.selected = id;
-      invFor = null; invPick = null; renderInventory();
+      INVUI.for = null; INVUI.pick = null; renderInventory();
       if(SHEET.phone.matches) SHEET.setOpen(false);          // (slide the menu down so the screen shows)
       if(SCREEN.current !== o.station) SCREEN.open(o.station);
       screenBody().innerHTML = this.html(); this.render();
@@ -15329,7 +15335,7 @@ const ASC = {
     const keep = {found: S.found, shop, dungeon, forestWorld, raid, quarry, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
                   inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
                   started: S.started, ascendedAt: Date.now()};
-    S = Object.assign(freshState(), keep);
+    setState(Object.assign(freshState(), keep));
     S.gold = this.value('gold');
     if(this.has('maps')) S.inv.treasureMap = 3;   // (Treasure hunter)
     S.inbox = [{t: Date.now(), title: `Ascension ${A.count + 1}`, text: `+${earned} points to spend on perks`, icon: null, w: 9, h: 9}, ...(S.inbox || [])].slice(0, INBOX.max);
@@ -19188,7 +19194,7 @@ const TAPS = [
   ['#lvupBtn', () => LEVELUP.open()],
   ['#colBtn', () => COLLECTION.open()],
   ['#inboxBtn', () => INBOX.open()],
-  ['invtab', v => { invSeen(); invTab = v; invPick = null; renderInventory(); $('invList').scrollTop = 0; }],   // an Inventory tab
+  ['invtab', v => { invSeen(); INVUI.tab = v; INVUI.pick = null; renderInventory(); $('invList').scrollTop = 0; }],   // an Inventory tab
   ['#crewChip', () => CREWCHIP.open()],
   ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : (EXPED.view = 'exped', EXPED.open())],   // (the Inbox: go there)
   ['#goalChip', () => GOALS.open()],
@@ -19354,7 +19360,7 @@ $('useg').addEventListener('click', e => {
 $('seg').addEventListener('click', e => {
   const button = e.target.closest('button');
   if(!button) return;
-  buyAmount = button.dataset.n === 'max' ? 'max' : +button.dataset.n;
+  setBuyAmount(button.dataset.n === 'max' ? 'max' : +button.dataset.n);
   for(const b of $('seg').children) b.classList.toggle('on', b === button);
   render();
 });
@@ -19367,7 +19373,7 @@ for(const tab of document.querySelectorAll('[role=tab]')) tab.addEventListener('
     if(SHEET.isOpen && alreadyOpen){ SHEET.setOpen(false); return; }
     SHEET.setOpen(true);
   }
-  if(tab.dataset.t !== 'inv' && invShownNew.length){ invSeen(); renderInventory(); }   // (leaving the Inventory: what you saw isn't new any more)
+  if(tab.dataset.t !== 'inv' && INVUI.shownNew.length){ invSeen(); renderInventory(); }   // (leaving the Inventory: what you saw isn't new any more)
   for(const t of document.querySelectorAll('[role=tab]')) t.setAttribute('aria-selected', t === tab);
   for(const panel of document.querySelectorAll('.panel')) panel.hidden = panel.id !== 'p-' + tab.dataset.t;
   if(tab.dataset.t === 'inv') fitInvNames();
@@ -19412,7 +19418,7 @@ $('imp').addEventListener('click', () => {
 let wipeAskedAt = 0;
 $('wipe').addEventListener('click', () => {
   if(Date.now() - wipeAskedAt > 3000){ wipeAskedAt = Date.now(); $('wipe').textContent = 'Tap again to wipe'; return; }
-  S = freshState(); COINS.clear(); ORE_FLY.clear(); tierCache.clear();
+  setState(freshState()); COINS.clear(); ORE_FLY.clear(); tierCache.clear();
   save();
   resetShaft(); renderInventory(); render();
   SCREEN.close();

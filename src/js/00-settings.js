@@ -1,10 +1,10 @@
-const SPRITES = window.SPRITES;   // all pictures, by name (defined in the DATA part at the bottom)
+export const SPRITES = window.SPRITES;   // all pictures, by name (defined in the DATA part at the bottom)
 // A piece of one of your sprite sheets (SPRITES[name]: from x, y, w × h) as a canvas. It has its size at once;
 // the picture is drawn in as soon as the sheet has loaded (spriteReady says whether it has).
 const SHEETS = new Map();
 function sheetImg(name){ let i = SHEETS.get(name); if(!i){ i = new Image(); i.src = SPRITES[name]; SHEETS.set(name, i); } return i; }
-function spriteReady(name){ const i = sheetImg(name); return i.complete && i.naturalWidth > 0; }
-function spriteCut(name, x, y, w, h){
+export function spriteReady(name){ const i = sheetImg(name); return i.complete && i.naturalWidth > 0; }
+export function spriteCut(name, x, y, w, h){
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const img = sheetImg(name), draw = () => c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   if(spriteReady(name)) draw(); else img.addEventListener('load', draw);
@@ -12,14 +12,14 @@ function spriteCut(name, x, y, w, h){
 }
 // A sprite's size in art pixels, read straight from its PNG header (so it's known at once, before it has loaded):
 // {iconW, iconH}, for an item that uses one of your sprites as its picture.
-function spriteSize(name){
+export function spriteSize(name){
   const b = atob(SPRITES[name].split(',')[1].slice(0, 32)), n = i => (b.charCodeAt(i) << 24 | b.charCodeAt(i + 1) << 16 | b.charCodeAt(i + 2) << 8 | b.charCodeAt(i + 3)) >>> 0;
   return {iconW: n(16), iconH: n(20)};
 }
 
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
-const CFG = {
+export const CFG = {
   version: '0.5',    // the game's version, shown at the bottom of Settings (raise it with each build you hand out)
   // ---- Boss blocks ----
   // Every "every" lines (from startDepth down) the whole line is one boss. Everything that digs (your taps,

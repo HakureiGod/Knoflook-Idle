@@ -1,8 +1,15 @@
+import {CFG} from './00-settings.js';
+import {POND} from './08c-pond.js';
+import {BASE} from './09-pond-tools-equipment.js';
+import {COLLECTION} from './12d-health-layers-goals-collection.js';
+import {RELICS} from './12e-finds-places.js';
+import {TROPHIES} from './12f-combat.js';
+import {ASC} from './12j-away-daily-ascension.js';
 // ===== LASTING BONUSES =====
 // Everything that gives a lasting bonus (collection sets, relics, boss trophies, Base parts) says so the same way:
 // bonus: {kind: amount} (see CFG.bonusKinds). BONUS.of(kind) adds up all of them you have, and BONUS.text(bonus)
 // writes one out ("+10% coins from blocks"). Timed boosts are different (they multiply, for a while): BOOSTS.
-const BONUS = {
+export const BONUS = {
   // Everything you have of one kind, added up (a percentage for % kinds, else a plain number).
   of(kind){
     let v = TROPHIES.bonus(kind) + ASC.bonus(kind);        // (trophies, ascension perks)

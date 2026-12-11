@@ -1,3 +1,14 @@
+import {CFG} from './00-settings.js';
+import {S, dayNumber, esc, fmt, gain, randomInt, save, seededRng} from './01-basics.js';
+import {buzz} from './02-mine.js';
+import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {POND} from './08c-pond.js';
+import {FWORLD} from './08d-forest-world.js';
+import {BASE} from './09-pond-tools-equipment.js';
+import {iconSize, itemOf} from './10-items-pictures.js';
+import {BONUS} from './12h-bonus.js';
+import {INBOX} from './12i-inbox.js';
+import {SKILLS} from './13-skills-offline.js';
 // ===== MORE FISHING (added to POND): the fish market, fish moods and the forecast, the aquarium, legendary fish
 // quests, the bait bench, water events, and the fishing journal with its achievements =====
 // Numbers are in CFG.fishing: market, moods, tank, quest, baitBench, events, journal, achievements.
