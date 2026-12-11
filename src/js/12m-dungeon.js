@@ -509,6 +509,7 @@ const DUNGEON = {
   decide(R){
     if(!R.enemies.some(e => e.hp > 0)){
       R.phase = 'cleared'; DGROOM.chestT = DGROOM.clock; DGROOM.sparks = []; this.loot();
+      for(const id of this.ids()) WTRAITS.count(ROSTER.byId(id), 'floors');   // (see Dungeon diver)
       const h = this.mod('heal'); if(h) R.party.forEach(m => this.heal(m, Math.ceil(this.full(m) * h)));   // (the bandage charm)
       R.doors = this.doorsFor(R.floor + 1, R);
       R.log = R.room === 'boss' ? `The ${this.C().boss.name} is beaten!` : 'Cleared!';

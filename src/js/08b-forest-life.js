@@ -81,10 +81,10 @@ const AXEWEAR = {
   // gone from the Inventory (another of the same kind, if you have one spare, takes its place).
   wear(who){
     const ax = EXPED.forestAxe(who), r = EXPED.rec(who, 'forest'); if(!ax) return;
-    if((r.axeWear = (r.axeWear || 0) + 1) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${EXPED.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
+    if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${EXPED.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
   },
   broke(what){ if(!OFFLINE.quiet) BOSS.note(`${what} broke!`, 'Make or equip another axe'); },
-  left(who){ const ax = EXPED.forestAxe(who); return ax ? ax.lasts - (EXPED.rec(who, 'forest').axeWear || 0) : 0; },
+  left(who){ const ax = EXPED.forestAxe(who); return ax ? Math.ceil(ax.lasts - (EXPED.rec(who, 'forest').axeWear || 0)) : 0; },   // (traits wear in parts: Clumsy, Lumberjack)
 };
 
 // ---- Finds on the forest floor ----

@@ -840,6 +840,7 @@ const FOREST = {
         // There: chop (or hit the rock): faster with a better axe, their mining power and speed, and a
         // chop boost; slower when they're tired (chopping uses up their condition, and wears their axe: see STAMINA).
         if(this.follow(dt, w) && this.work(w, t, dt, (axe?.chop || 1) * Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') + STATS.of('forest', w.wi, 'speed')) / 100) * BOOSTS.mult('chop') * FWORLD.chopMult() * (t.rock ? 1 : STAMINA.use(w.wi, dt)))){
+          if(!t.rock) WTRAITS.count(EXPED.rec(w.wi, 'forest'), 'trees');   // (see Lumberjack)
           w.target = null; w.mode = 'roam'; w.t = 0; w.route = null;
         }
       } else { w.mode = 'roam'; w.t = 0; }

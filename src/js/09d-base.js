@@ -22,7 +22,7 @@ Object.assign(BASE, {
   // Builders: who (by id; as {area, i}: where they are now), their wage an hour (by rarity), and all the wages an
   // hour together.
   builders(){ return this.st().builders.map(id => ({...CREW.where(id), key: id})).filter(b => b.area && b.i >= 0); },
-  wage: (area, i) => CFG.base.wages[EXPED.rec(i, area).perks?.rarity] ?? CFG.base.wages.plain,
+  wage: (area, i) => { const r = EXPED.rec(i, area); return Math.round((CFG.base.wages[r.perks?.rarity] ?? CFG.base.wages.plain) * WTRAITS.mult(r, 'wage')); },   // (Greedy: more)
   wagesPerHour(){ return this.builders().reduce((n, b) => n + this.wage(b.area, b.i), 0); },
   toggleBuilder(area, i){
     const st = this.st(), key = CREW.at(area, i)?.id, k = st.builders.indexOf(key);

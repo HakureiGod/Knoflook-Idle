@@ -128,7 +128,7 @@ const EXPED = {
   place: (area, id) => CFG.expeditions.areas[area].places.find(p => p.id === id),
   // A Worker's combat (attack + defence, %) and their chance of being lost at a dangerous place.
   combat(area, i){ if(area === 'mine') return EQUIP.total(i, 'atk') + EQUIP.total(i, 'def'); return STATS.of(area, i, 'atk') + STATS.of(area, i, 'def'); },
-  risk(area, i, p){ return p.danger ? p.danger / (1 + this.combat(area, i) / CFG.expeditions.dangerSafety) : 0; },
+  risk(area, i, p){ return p.danger ? p.danger / (1 + this.combat(area, i) / CFG.expeditions.dangerSafety) * WTRAITS.mult(this.rec(i, area), 'danger') : 0; },   // (Careful, Survivor: less)
   pct: x => Math.round(x * 100) + '%',
   rewardIcons(p){ return p.rewards.map(([id, a, b]) => { return needIcon(itemOf(id) || {name: id}, a === b ? a : a + '-' + b); }).join(''); },
   // A slot tapped: busy = who's away and when they're back; empty = the places to go.
@@ -152,7 +152,7 @@ const EXPED = {
     const p = this.place(area, P.place);
     SLOTPOP.custom($('exp-slot-' + P.k), p.name, `<div class="poplist popin">${free.map(i => {
       const weapon = area === 'mine' ? EQUIP.worn(i, 'hand') : null;
-      return `<button class="poprow exprow${P.picked.includes(i) ? ' on' : ''}" data-expworker="${i}">${this.icon(i, area)}<span class="rtext"><b>${esc(area === 'mine' ? this.label(i) : this.name(area, i))}</b>${p.danger ? `<small class="danger">${this.pct(this.risk(area, i, p))} risk</small>` : ''}</span>
+      return `<button class="poprow exprow${P.picked.includes(i) ? ' on' : ''}" data-expworker="${i}">${this.icon(i, area)}<span class="rtext"><b>${esc(area === 'mine' ? this.label(i) : this.name(area, i))}</b>${p.danger ? `<small class="danger">${this.pct(WTRAITS.as('exped', Math.max(1, P.picked.length + (P.picked.includes(i) ? 0 : 1)), () => this.risk(area, i, p)))} risk</small>` : ''}</span>
         ${weapon ? `<img alt="${esc(weapon.name)}" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
     }).join('') || '<div class="stub">Everyone is away.</div>'}</div>${p.danger ? '<p class="sockinfo danger">Workers lost here never come back. Attack and defence lower the risk.</p>' : ''}
       <button class="buy wide" data-expsend${P.picked.length ? '' : ' disabled'}><span>Send ${P.picked.length}/${CFG.expeditions.maxWorkers}</span></button>`);
@@ -182,7 +182,7 @@ const EXPED = {
       const [id, a, b] = p.rewards[randomInt(p.rewards.length)]; return {i, item: itemOf(id), n: a + randomInt(b - a + 1)};
     }).filter(x => x.lost || x.item);
     const found = party.filter(x => !x.lost);
-    this.revealing = {area, k, found, lost: party.filter(x => x.lost).map(x => x.i)};
+    this.revealing = {area, k, found, lost: party.filter(x => x.lost).map(x => x.i), danger: !!p.danger};
     SCREEN.panel('Expedition', `<div class="chestwin"><p class="sockinfo"><b>${esc(p.name)}</b>: back!</p><div class="expscene" id="expScene"></div>
       <button class="buy wide" id="expCollect" hidden><span>Collect</span></button></div>`);
     $('screen').classList.add('compact');
@@ -241,6 +241,7 @@ const EXPED = {
   collect(){
     const R = this.revealing; if(!R) return;
     for(const f of R.found) gain(f.item.id, f.n);
+    if(R.danger) for(const f of R.found) WTRAITS.count(CREW.at(R.area, f.i), 'expeds');   // (back from a dangerous place: see Survivor)
     this.jobs(R.area)[R.k] = null;
     // The lost leave for good.
     const lost = R.lost.map(i => CREW.at(R.area, i)).filter(Boolean), names = lost.map(w => w.name);

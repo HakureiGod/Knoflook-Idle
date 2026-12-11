@@ -1138,6 +1138,11 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .rolebtn.on{border-color:#ffc94a;background:#2a2a1a}
 .rolepic{image-rendering:pixelated;flex:none}
 .wtrait{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(2*var(--sp)) calc(3*var(--sp));margin:calc(3*var(--sp)) 0 0}
+.wtrait.rare b{color:#ffc94a;animation:wtrare 1.2s ease-in-out infinite alternate}
+.wtrait.earned b{color:#8ad0ff}
+@keyframes wtrare{from{text-shadow:0 0 0 #ffc94a}to{text-shadow:0 0 calc(3*var(--sp)) #ffc94a}}
+.wtnext{margin:calc(2*var(--sp)) 0 0;text-align:center;color:var(--mute);font-size:.8em}
+.wtrare{color:#ffc94a;animation:wtrare 1.2s ease-in-out infinite alternate}
 
 /* The bounty board (Market): each bounty's text and progress, its reward, and Claim. */
 .offer.bounty .btext{flex:1;min-width:0;display:flex;flex-direction:column;white-space:normal}
@@ -2886,12 +2891,30 @@ const CFG = {
       {id: 'legendary', weight: 1,  mods: 3, power: 3.2},
     ],
   },
-  // Worker traits (see WTRAITS; the plan is docs/worker-traits.md): every Worker is born with one, picked at random
-  // when they join (hired or recruited). Each is a trade-off, a fit for some jobs and not others. mods: changes to
-  // the five stats everywhere (in % like ticket buffs; hp in health points); where: changes only in that area
-  // ('mine', 'forest'). Kept small next to ticket buffs, so a good ticket still matters more. (Their pictures are
-  // in WTRAITS.pics.)
+  // Worker traits (see WTRAITS; the plan is docs/worker-traits.md).
+  // Born: every Worker is born with one, picked at random when they join (hired or recruited), and keeps it for
+  // good. Each is a trade-off, a fit for some jobs and not others. A Worker who rolls legendary on a ticket gets one
+  // of the rare traits instead, rareChance of the time (upside only).
+  // Earned: each Worker counts what they do (done in their record); reaching "at" of "count" earns that trait. They
+  // hold at most earnedMax; one more comes as a choice in the Inbox (keep it and give one up, or let it go).
+  // What a trait can have (all optional):
+  //   mods     changes to the stats everywhere: in % like ticket buffs (hp in health points); all = attack,
+  //            defence, speed and mining power together
+  //   where    changes only in one area: {mine: {...}, forest: {...}}
+  //   when     changes only in a situation, a list of {mods, and what must be true}: night (true at night, false by
+  //            day, by the forest's clock), area, place ('station', 'exped', 'dungeon', 'base'), layerTo / layerFrom
+  //            (the mine's layer, 1 = The Mine), alone (the only Worker in their crew), crewAtLeast (crew size),
+  //            rested (in the hour after leaving the bench)
+  //   mates    {each, most}: +each% all stats for every other Worker in their crew, up to most
+  //   leads    +this% all stats to every other Worker in their crew
+  //   effects  what isn't a stat (shares: 0.4 = 40%): danger (expedition danger), axeWear, injury (rest time),
+  //            wage (Base wages), ore (chance of a bonus ore on each block they break), luck (chests and tickets from
+  //            their blocks likelier), heal (a Medic's heals), slam (raid slams on their crew)
+  // A Worker's crew: who they work with right now (their expedition, Dungeon party or Base builders; alone on a
+  // station or a Drill; otherwise everyone on foot in their area). Kept small next to ticket buffs, so a good
+  // ticket still matters more. (Their pictures are in WTRAITS.pics.)
   workerTraits: {
+    earnedMax: 2, rareChance: 0.5, restedHours: 1,
     born: [
       {id: 'stout',      name: 'Stout',       desc: 'Sturdy, but slow',                     mods: {hp: 2, speed: -10}},
       {id: 'quickHands', name: 'Quick hands', desc: 'Fast, but fragile',                    mods: {speed: 15, hp: -1}},
@@ -2899,7 +2922,38 @@ const CFG = {
       {id: 'steady',     name: 'Steady',      desc: 'Hard to hurt, but slow to strike',     mods: {def: 15, atk: -10}},
       {id: 'mineRat',    name: 'Mine rat',    desc: 'At home underground, lost among trees', where: {mine: {power: 15}, forest: {power: -20}}},
       {id: 'treeHugger', name: 'Tree hugger', desc: 'Loves the forest, not the dark mine',  where: {forest: {power: 20}, mine: {power: -15}}},
+      {id: 'nightOwl',   name: 'Night owl',   desc: 'Wide awake at night, sleepy by day',
+       when: [{night: true, mods: {speed: 25, power: 25}}, {night: false, mods: {speed: -10, power: -10}}]},
+      {id: 'earlyBird',  name: 'Early bird',  desc: 'Up with the sun, useless after dark',
+       when: [{night: false, mods: {speed: 20, power: 20}}, {night: true, mods: {speed: -15, power: -15}}]},
+      {id: 'careful',    name: 'Careful',     desc: 'Watches every step, hits softly',      mods: {atk: -10}, effects: {danger: -0.4}},
+      {id: 'loner',      name: 'Loner',       desc: 'Best by themself, grumpy in a crowd',
+       when: [{alone: true, mods: {all: 20}}, {crewAtLeast: 3, mods: {all: -10}}]},
+      {id: 'social',     name: 'Social',      desc: 'Loves company, lost alone',            mates: {each: 3, most: 15}, when: [{alone: true, mods: {all: -10}}]},
+      {id: 'clumsy',     name: 'Clumsy',      desc: 'Swings hard, breaks things',           mods: {power: 12}, effects: {axeWear: 0.3}},
+      {id: 'hardy',      name: 'Hardy',       desc: 'Shrugs off injuries, a bit slow',      mods: {speed: -8}, effects: {injury: -0.5}},
+      {id: 'greedy',     name: 'Greedy',      desc: 'Digs for more, asks for more',         effects: {ore: 0.1, wage: 0.5}},
+      {id: 'afraidDark', name: 'Afraid of the dark', desc: 'Brave near the top, scared deep down',
+       when: [{layerTo: 2, mods: {all: 15}}, {layerFrom: 4, mods: {all: -20}}]},
     ],
+    rare: [
+      {id: 'goldenTouch', name: 'Golden touch', desc: 'Ore seems to find them',               effects: {ore: 0.05}, rare: true},
+      {id: 'lucky',       name: 'Lucky',        desc: 'Good things happen around them',       effects: {luck: 0.5}, rare: true},
+      {id: 'bornLeader',  name: 'Born leader',  desc: 'Everyone works harder next to them',   leads: 5, rare: true},
+    ],
+    earned: [
+      {id: 'oldHand',    name: 'Old hand',      desc: 'Has broken a mountain of rock',  count: 'blocks', at: 20000, where: {mine: {power: 10}}},
+      {id: 'lumberjack', name: 'Lumberjack',    desc: 'Has felled a whole forest',      count: 'trees', at: 2000, where: {forest: {power: 10}}, effects: {axeWear: -0.15}},
+      {id: 'diver',      name: 'Dungeon diver', desc: 'Knows the Dungeon by heart',     count: 'floors', at: 50, when: [{place: 'dungeon', mods: {atk: 6, def: 6}}]},
+      {id: 'survivor',   name: 'Survivor',      desc: 'Came back when others did not',  count: 'expeds', at: 5, effects: {danger: -0.25}},
+      {id: 'shieldWall', name: 'Shield wall',   desc: 'Has stood up to many slams',     count: 'slams', at: 30, effects: {slam: -0.1}},
+      {id: 'regular',    name: 'Regular',       desc: 'Knows the station inside out',   count: 'stationSec', at: 8 * 3600, when: [{place: 'station', mods: {speed: 10}}]},
+      {id: 'wellRested', name: 'Well rested',   desc: 'Comes back from the bench fresh', count: 'benchSec', at: 24 * 3600, when: [{rested: true, mods: {speed: 25}}]},
+      {id: 'fieldMedic', name: 'Field medic',   desc: 'Has patched up a lot of cuts',   count: 'healed', at: 200, effects: {heal: 0.2}},
+    ],
+    // What each count is, in words (for holding a trait you're working towards).
+    counts: {blocks: 'blocks broken', trees: 'trees chopped', floors: 'Dungeon floors cleared', expeds: 'dangerous expeditions survived',
+             slams: 'raid slams taken as a Guard', stationSec: 'hours running a station', benchSec: 'hours on the bench', healed: 'HP healed as a Medic'},
   },
 
   // ---- Building the Base (the Base screen) ----
@@ -3892,7 +3946,7 @@ const owned = id => ROSTER_JOBS[id] ? ROSTER.list(ROSTER_JOBS[id]).length : S.mi
 //   id       their own number, for good: anything that needs to remember a Worker (a station, the Base, an
 //            expedition, a Drill) keeps this, so nothing has to be renumbered when someone leaves
 //   job      where they are: 'mine', 'forest' or 'bench'
-//   name, look (their colour), perks (rarity and buffs from a ticket, or null), traits ({born}: see WTRAITS), up (upgrade level), role (see
+//   name, look (their colour), perks (rarity and buffs from a ticket, or null), traits ({born, earned, offer, passed}: see WTRAITS), done (what they've done, counted: see WTRAITS.count), rested (Well rested until), up (upgrade level), role (see
 //   ROLES), equip (gear worn, by slot), hp (health left, null = full), injured (when their rest is over, 0 = not
 //   injured), axe (a forest Worker's axe)
 // Most of the game asks for "mine Worker number 3": that's the 3rd Worker whose job is 'mine' (CREW.at), worked out
@@ -3919,7 +3973,7 @@ const ROSTER = {
   make(job, rec = {}){
     const w = {up: 0, perks: null, role: 'miner', equip: {}, hp: null, injured: 0, ...rec, id: (S.nextWorker = (S.nextWorker || 0) + 1), job};
     w.look ??= randomInt(CFG.workerSprite.colors.length);
-    w.traits ??= WTRAITS.roll();                       // (their born trait: see WTRAITS)
+    w.traits ??= WTRAITS.roll(w.perks?.rarity);       // (their born trait: see WTRAITS; legendary: maybe a rare one)
     w.name ||= this.freshName();
     (S.workers ||= []).push(w);
     this.touch();
@@ -4434,28 +4488,33 @@ function rollGem(){
   return (open.find(g => (r -= g.odds) < 0) || open[0]).id;
 }
 
+// The Worker whose hit this is (their record), while their hit is being dealt (see WORKERS.step), or null: what
+// their traits do with the blocks they break (see WTRAITS: counted, Golden touch, Greedy, Lucky).
+let HITTER = null;
 function blockDrops(r, c, hitsLeft, el){
-  let gold = 0;
+  let gold = 0, extraOre = null;
   if(hitsLeft === 0){
     BOMBS.roll(r, c);                                        // a very small chance of a bomb
     SLIMES.roll(r, c);                                       // and a small chance of a slime
     THREAT.add();                                            // (the threat meter fills: full = an enemy wave, see THREAT)
     SKILLS.add('mining', CFG.blockXp[tierOf(r, c)] || 1);    // Mining xp for breaking it
     tally('blocks'); LAYERRULE.broke(r, c); FINDS.broke(r, c, el);   // (counted for the goals; the layer's rule; geodes, fossils... see FINDS)
+    if(HITTER){ WTRAITS.count(HITTER, 'blocks'); if(Math.random() < WTRAITS.effect(HITTER, 'ore')) extraOre = oreType().id; }   // (a Worker's: counted; a bonus ore?)
     const drop = CFG.coinDrops[tierOf(r, c)] || CFG.coinDrops[0];   // and maybe some coins
     if(MAPS.coinsAlways() || Math.random() < drop.chance) gold = rollCoins((drop.min + randomInt(drop.max - drop.min + 1)) * BOOSTS.mult('coins') * (LAYERRULE.rule().gold || 1) * BONUS.mult('coins') * AWAY.mult() * MAPS.coinMult());   // (Gold rush, the Core, lasting bonuses, Rested, a golden vein: more)
   }
   const gem = hitsLeft === 0 ? rollGem() : null;             // and, very rarely, a gem
-  const luck = BOOSTS.mult('luck');                          // (a Lucky strike boost: all of these likelier)
+  const luck = BOOSTS.mult('luck') * (HITTER ? WTRAITS.mult(HITTER, 'luck') : 1);   // (a Lucky strike boost, a Lucky Worker: all of these likelier)
   const chest = hitsLeft === 0 && Math.random() < CFG.chest.blockChance * luck;   // and, rarer still, a treasure chest
   const ticket = hitsLeft === 0 && (Math.random() < CFG.workerTicket.blockChance * luck ? 'workerTicket'   // or a worker ticket
     : Object.entries(CFG.workerTicket.tiers).find(([id, t]) => SKILLS.level('mining') >= t.level && Math.random() < t.blockChance * luck)?.[0]);   // (or, far rarer, a rare / epic / legendary one)
   const tier = tierCfg(r, c);
-  if(!tier){ if(hitsLeft === 0) giveOres(el, gem || chest || ticket ? {...(gem ? {[gem]: 1} : {}), ...(chest ? {chest: 1} : {}), ...(ticket ? {[ticket]: 1} : {})} : null, gold); return; }
+  if(!tier){ if(hitsLeft === 0) giveOres(el, gem || chest || ticket || extraOre ? {...(gem ? {[gem]: 1} : {}), ...(chest ? {chest: 1} : {}), ...(ticket ? {[ticket]: 1} : {}), ...(extraOre ? {[extraOre]: 1} : {})} : null, gold); return; }
   const extra = {...tier.perHit};                             // a copy, so the settings aren't changed
   if(gem) extra[gem] = (extra[gem] || 0) + 1;
   if(chest) extra.chest = 1;
   if(ticket) extra[ticket] = 1;
+  if(extraOre) extra[extraOre] = (extra[extraOre] || 0) + 1;
   if(hitsLeft === 0) for(const [id, n] of Object.entries(tier.bonus || {})) extra[id] = (extra[id] || 0) + n;
   giveOres(el, extra, gold);
 }
@@ -5778,6 +5837,8 @@ const WORKERS = {
   },
 
   // Called every frame.
+  // One of the Workers on foot who aren't drawn (beyond the on-screen cap), at random: their number in the mine.
+  unseen(){ const shown = new Set(this.list.map(w => w.wi)), L = CREW.home('mine').filter(i => !shown.has(i)); return L.length ? L[randomInt(L.length)] : -1; },
   step(dt){
     const info = this.info();
     if(!info) return;
@@ -5838,9 +5899,12 @@ const WORKERS = {
           const depthBefore = S.depth, power = BOSS.active() ? EQUIP.attack(w.wi) * EQUIP.crit(w.wi) : this.blockHit(w);   // (a boss: × their attack, maybe a critical hit; a block: their mining power)
           const look = w.goal >= 0 ? chipsOf(S.depth, w.goal) : null, goal = w.goal;
           if(look?.boss) EQUIP.xp('workers', power * (w.bonus ? 2 : 1));   // (Combat xp for hitting the boss)
-          if(w.goal >= 0 && hit(w.goal, power)){
-            // The bonus hit does double damage: a second hit, if that block is still there (same line).
-            if(w.bonus && S.depth === depthBefore && S.line && S.line[w.goal] > 0) hit(w.goal, power);
+          HITTER = BOSS.active() ? null : CREW.at('mine', w.wi);   // (whose blocks: see blockDrops)
+          const landed = w.goal >= 0 && hit(w.goal, power);
+          // The bonus hit does double damage: a second hit, if that block is still there (same line).
+          if(landed && w.bonus && S.depth === depthBefore && S.line && S.line[w.goal] > 0) hit(w.goal, power);
+          HITTER = null;
+          if(landed){
             chipsFly(look, w.x + this.width() / 2, w.y + this.height(), !look.boss && (S.depth !== depthBefore || !(S.line?.[goal] > 0)));
             w.el.classList.add('mine');
             setTimeout(() => w.el.classList.remove('mine'), 150);
@@ -5896,7 +5960,9 @@ const WORKERS = {
           const col = standing[randomInt(standing.length)];
           const power = BOSS.active() ? EQUIP.attack(this.list.length + randomInt(hidden)) : 1;   // (one of the unseen ones' weapon)
           if(BOSS.active()) EQUIP.xp('workers', power);
+          HITTER = BOSS.active() ? null : CREW.at('mine', this.unseen());
           if(hit(col, power) && Math.random() < J.bonusChance && S.line && S.line[col] > 0) hit(col, power);   // (the rare second hit)
+          HITTER = null;
         }
       }
     }
@@ -8315,6 +8381,7 @@ const FOREST = {
         // There: chop (or hit the rock): faster with a better axe, their mining power and speed, and a
         // chop boost; slower when they're tired (chopping uses up their condition, and wears their axe: see STAMINA).
         if(this.follow(dt, w) && this.work(w, t, dt, (axe?.chop || 1) * Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') + STATS.of('forest', w.wi, 'speed')) / 100) * BOOSTS.mult('chop') * FWORLD.chopMult() * (t.rock ? 1 : STAMINA.use(w.wi, dt)))){
+          if(!t.rock) WTRAITS.count(EXPED.rec(w.wi, 'forest'), 'trees');   // (see Lumberjack)
           w.target = null; w.mode = 'roam'; w.t = 0; w.route = null;
         }
       } else { w.mode = 'roam'; w.t = 0; }
@@ -8520,10 +8587,10 @@ const AXEWEAR = {
   // gone from the Inventory (another of the same kind, if you have one spare, takes its place).
   wear(who){
     const ax = EXPED.forestAxe(who), r = EXPED.rec(who, 'forest'); if(!ax) return;
-    if((r.axeWear = (r.axeWear || 0) + 1) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${EXPED.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
+    if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${EXPED.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
   },
   broke(what){ if(!OFFLINE.quiet) BOSS.note(`${what} broke!`, 'Make or equip another axe'); },
-  left(who){ const ax = EXPED.forestAxe(who); return ax ? ax.lasts - (EXPED.rec(who, 'forest').axeWear || 0) : 0; },
+  left(who){ const ax = EXPED.forestAxe(who); return ax ? Math.ceil(ax.lasts - (EXPED.rec(who, 'forest').axeWear || 0)) : 0; },   // (traits wear in parts: Clumsy, Lumberjack)
 };
 
 // ---- Finds on the forest floor ----
@@ -12107,7 +12174,7 @@ Object.assign(BASE, {
   // Builders: who (by id; as {area, i}: where they are now), their wage an hour (by rarity), and all the wages an
   // hour together.
   builders(){ return this.st().builders.map(id => ({...CREW.where(id), key: id})).filter(b => b.area && b.i >= 0); },
-  wage: (area, i) => CFG.base.wages[EXPED.rec(i, area).perks?.rarity] ?? CFG.base.wages.plain,
+  wage: (area, i) => { const r = EXPED.rec(i, area); return Math.round((CFG.base.wages[r.perks?.rarity] ?? CFG.base.wages.plain) * WTRAITS.mult(r, 'wage')); },   // (Greedy: more)
   wagesPerHour(){ return this.builders().reduce((n, b) => n + this.wage(b.area, b.i), 0); },
   toggleBuilder(area, i){
     const st = this.st(), key = CREW.at(area, i)?.id, k = st.builders.indexOf(key);
@@ -13244,7 +13311,7 @@ const GACHA = {
     save(); render(); renderInventory();
     this.show('Worker ticket', `<div class="gres" id="gachaRes"><small>&nbsp;</small></div>
       <button class="buy wide" id="gachaDone" hidden><span>${this.canPay(id) && this.room() ? 'Recruit again' : 'Nice!'}</span></button>`, look, EXPED.name(area, i), perks.rarity, () => {
-      $('gachaRes').innerHTML = `${this.perksHtml(perks, true)}${WTRAITS.html(w)}<p class="sockinfo">${area === 'mine' ? 'Joined the mine' : 'Waiting on the bench'}</p>`;
+      $('gachaRes').innerHTML = `${this.perksHtml(perks, true)}${WTRAITS.html(w, false)}${WTRAITS.of(w)?.rare ? '<p class="sockinfo wtrare">A rare trait!</p>' : ''}<p class="sockinfo">${area === 'mine' ? 'Joined the mine' : 'Waiting on the bench'}</p>`;
       $('gachaDone').hidden = false;
     });
   },
@@ -13470,7 +13537,7 @@ const EXPED = {
   place: (area, id) => CFG.expeditions.areas[area].places.find(p => p.id === id),
   // A Worker's combat (attack + defence, %) and their chance of being lost at a dangerous place.
   combat(area, i){ if(area === 'mine') return EQUIP.total(i, 'atk') + EQUIP.total(i, 'def'); return STATS.of(area, i, 'atk') + STATS.of(area, i, 'def'); },
-  risk(area, i, p){ return p.danger ? p.danger / (1 + this.combat(area, i) / CFG.expeditions.dangerSafety) : 0; },
+  risk(area, i, p){ return p.danger ? p.danger / (1 + this.combat(area, i) / CFG.expeditions.dangerSafety) * WTRAITS.mult(this.rec(i, area), 'danger') : 0; },   // (Careful, Survivor: less)
   pct: x => Math.round(x * 100) + '%',
   rewardIcons(p){ return p.rewards.map(([id, a, b]) => { return needIcon(itemOf(id) || {name: id}, a === b ? a : a + '-' + b); }).join(''); },
   // A slot tapped: busy = who's away and when they're back; empty = the places to go.
@@ -13494,7 +13561,7 @@ const EXPED = {
     const p = this.place(area, P.place);
     SLOTPOP.custom($('exp-slot-' + P.k), p.name, `<div class="poplist popin">${free.map(i => {
       const weapon = area === 'mine' ? EQUIP.worn(i, 'hand') : null;
-      return `<button class="poprow exprow${P.picked.includes(i) ? ' on' : ''}" data-expworker="${i}">${this.icon(i, area)}<span class="rtext"><b>${esc(area === 'mine' ? this.label(i) : this.name(area, i))}</b>${p.danger ? `<small class="danger">${this.pct(this.risk(area, i, p))} risk</small>` : ''}</span>
+      return `<button class="poprow exprow${P.picked.includes(i) ? ' on' : ''}" data-expworker="${i}">${this.icon(i, area)}<span class="rtext"><b>${esc(area === 'mine' ? this.label(i) : this.name(area, i))}</b>${p.danger ? `<small class="danger">${this.pct(WTRAITS.as('exped', Math.max(1, P.picked.length + (P.picked.includes(i) ? 0 : 1)), () => this.risk(area, i, p)))} risk</small>` : ''}</span>
         ${weapon ? `<img alt="${esc(weapon.name)}" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
     }).join('') || '<div class="stub">Everyone is away.</div>'}</div>${p.danger ? '<p class="sockinfo danger">Workers lost here never come back. Attack and defence lower the risk.</p>' : ''}
       <button class="buy wide" data-expsend${P.picked.length ? '' : ' disabled'}><span>Send ${P.picked.length}/${CFG.expeditions.maxWorkers}</span></button>`);
@@ -13524,7 +13591,7 @@ const EXPED = {
       const [id, a, b] = p.rewards[randomInt(p.rewards.length)]; return {i, item: itemOf(id), n: a + randomInt(b - a + 1)};
     }).filter(x => x.lost || x.item);
     const found = party.filter(x => !x.lost);
-    this.revealing = {area, k, found, lost: party.filter(x => x.lost).map(x => x.i)};
+    this.revealing = {area, k, found, lost: party.filter(x => x.lost).map(x => x.i), danger: !!p.danger};
     SCREEN.panel('Expedition', `<div class="chestwin"><p class="sockinfo"><b>${esc(p.name)}</b>: back!</p><div class="expscene" id="expScene"></div>
       <button class="buy wide" id="expCollect" hidden><span>Collect</span></button></div>`);
     $('screen').classList.add('compact');
@@ -13583,6 +13650,7 @@ const EXPED = {
   collect(){
     const R = this.revealing; if(!R) return;
     for(const f of R.found) gain(f.item.id, f.n);
+    if(R.danger) for(const f of R.found) WTRAITS.count(CREW.at(R.area, f.i), 'expeds');   // (back from a dangerous place: see Survivor)
     this.jobs(R.area)[R.k] = null;
     // The lost leave for good.
     const lost = R.lost.map(i => CREW.at(R.area, i)).filter(Boolean), names = lost.map(w => w.name);
@@ -13671,7 +13739,7 @@ const CREW = {
   // A Worker joins an area, last: the same Worker moving (their record from remove()), or a new one (rec: what
   // they come with: look, perks, up...).
   add(area, {rec = {}, name} = {}){
-    if(rec.id){ rec.job = area; if(name) rec.name = name; (S.workers ||= []).push(rec); ROSTER.touch(); return rec; }
+    if(rec.id){ if(rec.job === 'bench' && area !== 'bench') WTRAITS.leftBench(rec); rec.job = area; if(name) rec.name = name; (S.workers ||= []).push(rec); ROSTER.touch(); return rec; }
     return ROSTER.make(area, name ? {...rec, name} : rec);
   },
   // A Worker's speed bonus for running a station (as a share): their speed stat.
@@ -13684,7 +13752,7 @@ const CREW = {
     const cur = this.operator(station), st = CFG.stations.find(s => s.id === station);
     const area = a => { const n = this.count(a); if(!n) return '';
       return `<p class="sockinfo">${esc(CFG.expeditions.areas[a]?.name || a)}</p>` + EXPED.byBuffs(a, n).map(i => {
-        const on = cur && cur.area === a && cur.i === i, doing = this.doing(a, i), sp = Math.round(this.speed({area: a, i}) * 100);
+        const on = cur && cur.area === a && cur.i === i, doing = this.doing(a, i), sp = Math.round(WTRAITS.as('station', 1, () => this.speed({area: a, i})) * 100);
         const note = doing && !on ? doing : sp ? `+${sp}% speed` : 'No buffs';
         return `<button class="poprow${on ? ' on' : ''}${EXPED.rarityClass(i, a)}" data-opset="${station}|${a}:${i}"${doing && !on ? ' disabled' : ''}>${EXPED.icon(i, a)}<span class="rtext"><b>${esc(a === 'mine' ? EXPED.label(i) : EXPED.name(a, i))}</b><small>${note}</small></span></button>`;
       }).join(''); };
@@ -13704,45 +13772,226 @@ const CREW = {
   },
 };
 // ===== WORKER TRAITS (CFG.workerTraits; the plan is docs/worker-traits.md) =====
-// Every Worker is born with one trait, kept in their record as traits.born (see ROSTER) and picked at random when
-// they join. It's a trade-off that changes their five stats: everywhere (mods) or only in one area (where).
-// STATS.own adds it, so it counts wherever their stats do: the mine (with their gear, see EQUIP.sum), the forest,
-// stations, expeditions and fights.
+// Every Worker is born with one trait (traits.born in their record, see ROSTER), picked at random when they join;
+// a Worker who rolls legendary on a ticket may get a rare one instead. On top of that they earn up to earnedMax
+// traits (traits.earned) by doing one job a lot: each Worker counts what they've done (done in their record).
+// A trait changes their five stats (everywhere, in one area, or only in a situation: night, the mine's layer, how
+// big their crew is...) and maybe things that aren't stats (effects: expedition danger, axe wear, injuries, wages,
+// bonus ore...). STATS.own adds the stats, so they count wherever their stats do: the mine (with their gear, see
+// EQUIP.sum), the forest, stations, expeditions and fights. Effects are asked for where they matter (effect()).
 const WTRAITS = {
   C: () => CFG.workerTraits,
-  get(id){ return this.C().born.find(t => t.id === id) || null; },
+  all(){ const C = this.C(); return this._all ||= [...C.born, ...C.rare, ...C.earned]; },
+  get(id){ return this.all().find(t => t.id === id) || null; },
   of(w){ return this.get(w?.traits?.born); },
-  // A new Worker's traits.
-  roll(){ const B = this.C().born; return {born: B[randomInt(B.length)].id}; },
-  // What their trait adds to one stat in an area ('mine', 'forest', 'bench').
-  stat(w, area, stat){ const t = this.of(w); return t ? (t.mods?.[stat] || 0) + (t.where?.[area]?.[stat] || 0) : 0; },
-  // Old saves (and a Worker whose trait is no longer in the settings): a trait each. Run on every load; it only
-  // touches Workers without one.
-  migrate(){ for(const w of S.workers || []) if(!this.of(w)) w.traits = {...(w.traits || {}), ...this.roll()}; },
-
-  // What a trait does, in words (for holding it): "+2 HP, −10% speed, +15% mining power in the mine".
-  effects(t){
-    const one = (m, area) => Object.entries(m || {}).map(([k, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)}${k === 'hp' ? ' ' : '% '}${STAT_NAMES[k]}${area ? ' in the ' + area : ''}`);
-    return [...one(t.mods), ...Object.entries(t.where || {}).flatMap(([area, m]) => one(m, area))].join(', ');
+  // Every trait they have: born first, then earned.
+  list(w){ const t = w?.traits; if(!t) return []; return [this.get(t.born), ...(t.earned || []).map(id => this.get(id))].filter(Boolean); },
+  has(w, id){ return w?.traits?.born === id || !!w?.traits?.earned?.includes(id); },
+  // A new Worker's traits. rarity: what they rolled on a ticket (legendary: maybe a rare trait).
+  roll(rarity){
+    const C = this.C(), B = rarity === 'legendary' && Math.random() < C.rareChance ? C.rare : C.born;
+    return {born: B[randomInt(B.length)].id};
   },
-  // Their little pictures (drawn placeholders, 7×7 like the role pictures, until there are sprites): a heart, a
-  // lightning bolt, a flame, a stone, a lantern and a tree.
+  // Old saves (and a Worker whose trait is no longer in the settings): a trait each. Run on every load; it only
+  // touches Workers without one. Earned traits no longer in the settings are dropped.
+  migrate(){
+    for(const w of S.workers || []){
+      if(!this.of(w)) w.traits = {...(w.traits || {}), ...this.roll()};
+      if(w.traits.earned) w.traits.earned = w.traits.earned.filter(id => this.C().earned.some(t => t.id === id));
+      if(w.traits.offer && !this.get(w.traits.offer)) delete w.traits.offer;
+    }
+    S.traitClock ??= Date.now();
+  },
+
+  // ----- Where they are and who with -----
+  // Worked out at most once per frame for everyone (STATS asks many times a frame): each Worker's place
+  // ('mine', 'forest', 'bench', or a job: 'station', 'exped', 'dungeon', 'base', 'drill') and their crew (the ids
+  // of everyone working with them, themself included).
+  pretend: null,       // (while picking someone for a job: {place, n}, as if they were already there)
+  groups(){
+    let M = CREW.memo.get('wtraits'); if(M) return M;           // (kept with CREW's: for a frame, or until someone moves)
+    M = new Map(); CREW.memo.set('wtraits', M); const put = (ids, place) => { const crew = ids.filter(id => !M.has(id) && ROSTER.byId(id)); for(const id of crew) M.set(id, {place, crew}); };
+    for(const area of Object.keys(S.expeds || {})) for(const j of EXPED.jobs(area)) if(j) put(j.workers, 'exped');
+    put(DUNGEON.ids(), 'dungeon');
+    for(const id of Object.values(S.operators || {})) put([id], 'station');
+    put(S.base?.builders || [], 'base');
+    for(const id of S.riders || []) if(id != null) put([id], 'drill');
+    for(const job of CREW.areas) put(ROSTER.list(job).filter(w => !w.injured || w.injured <= Date.now()).map(w => w.id), job);
+    return M;
+  },
+  where(w){ return this.groups().get(w.id) || {place: w.job, crew: [w.id]}; },
+  place(w){ return this.pretend?.place || this.where(w).place; },
+  crewSize(w){ return this.pretend?.n || this.where(w).crew.length; },
+  // Work out f() as if they were already at a job (place, crew size n): for the numbers shown when picking.
+  as(place, n, f){
+    this.pretend = {place, n}; EQUIP.memo.clear();
+    try{ return f(); } finally { this.pretend = null; EQUIP.memo.clear(); }
+  },
+  night: () => FWORLD.night() > 0.5,
+  // Does a "when" situation hold for Worker w in area?
+  fits(c, w, area){
+    if(c.night != null && this.night() !== c.night) return false;
+    if(c.area && c.area !== area) return false;
+    if(c.place && this.place(w) !== c.place) return false;
+    if((c.layerTo || c.layerFrom) && area !== 'mine') return false;
+    if(c.layerTo && (S.layer || 1) > c.layerTo) return false;
+    if(c.layerFrom && (S.layer || 1) < c.layerFrom) return false;
+    if(c.alone && this.crewSize(w) > 1) return false;
+    if(c.crewAtLeast && this.crewSize(w) < c.crewAtLeast) return false;
+    if(c.rested && !((w.rested || 0) > Date.now())) return false;
+    return true;
+  },
+  // One stat out of a set of changes ({atk: 10, all: 5}: all is attack, defence, speed and mining power).
+  val: (m, stat) => m ? (m[stat] || 0) + (stat !== 'hp' ? m.all || 0 : 0) : 0,
+
+  // What their traits add to one stat in an area ('mine', 'forest', 'bench'), right now.
+  stat(w, area, stat){
+    if(!w?.traits) return 0;
+    let n = 0;
+    for(const t of this.list(w)){
+      n += this.val(t.mods, stat) + this.val(t.where?.[area], stat);
+      if(t.when) for(const c of t.when) if(this.fits(c, w, area)) n += this.val(c.mods, stat);
+      if(t.mates && stat !== 'hp') n += Math.min(t.mates.most, t.mates.each * (this.crewSize(w) - 1));
+    }
+    // A Born leader in their crew (not themself): everyone else works harder.
+    if(stat !== 'hp' && !this.pretend) for(const id of this.where(w).crew) if(id !== w.id){ const o = ROSTER.byId(id); for(const t of this.list(o)) if(t.leads) n += t.leads; }
+    return n;
+  },
+  // The total of one effect from their traits (a share: -0.4 = 40% less), e.g. effect(w, 'danger').
+  effect(w, key){ let n = 0; for(const t of this.list(w)) n += t.effects?.[key] || 0; return n; },
+  // The same, times: 1 + effect (never below 0).
+  mult(w, key){ return Math.max(0, 1 + this.effect(w, key)); },
+
+  // ----- Earned traits -----
+  // Worker w did n more of "what" (blocks, trees, floors...): counted, and a trait earned when they reach one.
+  count(w, what, n = 1){
+    if(!w?.traits || !n) return;
+    const D = w.done ||= {}; D[what] = (D[what] || 0) + n;
+    for(const t of this.C().earned) if(t.count === what && D[what] >= t.at && !this.has(w, t.id) && !(w.traits.passed || []).includes(t.id) && w.traits.offer !== t.id) this.earn(w, t);
+  },
+  earn(w, t){
+    const T = w.traits, E = T.earned ||= [];
+    if(E.length < this.C().earnedMax){
+      E.push(t.id);
+      INBOX.add(`${w.name} has become: ${t.name}!`, `${t.desc}: ${this.effects(t)}.`, {icon: this.pics[t.id], iconW: 7, iconH: 7});
+      if(!OFFLINE.quiet) BOSS.note(`${w.name}: ${t.name}!`, 'A new trait, earned');
+    } else if(!T.offer){
+      T.offer = t.id;                                         // (full: you choose, in the Inbox)
+      INBOX.add(`${w.name} could become: ${t.name}`, `They already have ${this.C().earnedMax} earned traits. Choose in the Inbox.`, {icon: this.pics[t.id], iconW: 7, iconH: 7});
+    }
+    EQUIP.memo.clear(); save();
+  },
+  // Workers with an earned trait waiting for your choice (for the Inbox).
+  offers(){ return ROSTER.all().filter(w => w.traits?.offer && this.get(w.traits.offer)); },
+  // The choice: keep the new trait in place of one they have, or let it go. (Given up and let go: not offered again.)
+  offerPop(id, anchor){
+    const w = ROSTER.byId(+id), t = w && this.get(w.traits.offer); if(!t) return;
+    const row = (v, title, note, pic = '') => `<button class="poprow" data-wtpick="${w.id}|${v}">${pic || '<span class="noimg"></span>'}<span class="rtext"><b>${esc(title)}</b><small>${esc(note)}</small></span></button>`;
+    SLOTPOP.custom(anchor, `${w.name}: ${t.name}`, `<div class="poplist popin"><p class="sockinfo">${esc(t.desc)}: ${esc(this.effects(t))}.</p>
+      ${(w.traits.earned || []).map(e => this.get(e)).filter(Boolean).map(e => row(e.id, 'Give up ' + e.name, this.effects(e), this.pic(e))).join('')}
+      ${row('none', 'Let it go', 'Keep the traits they have')}</div>`);
+  },
+  decide(v){
+    const [id, out] = v.split('|'), w = ROSTER.byId(+id), T = w?.traits; SLOTPOP.close();
+    if(!T?.offer) return;
+    const passed = T.passed ||= [];
+    if(out === 'none') passed.push(T.offer);
+    else { T.earned = (T.earned || []).map(e => e === out ? T.offer : e); passed.push(out); BOSS.note(`${w.name}: ${this.get(T.offer)?.name}!`, 'A new trait, kept'); }
+    delete T.offer;
+    EQUIP.memo.clear(); save(); INBOX.fill(); render();
+  },
+  // The earned trait they're closest to (not had, given up or waiting): [trait, how far, 0 to 1].
+  next(w){
+    const D = w.done || {}, T = w.traits || {};
+    return this.C().earned.filter(t => !this.has(w, t.id) && !(T.passed || []).includes(t.id) && T.offer !== t.id)
+      .map(t => [t, Math.min(1, (D[t.count] || 0) / t.at)]).sort((a, b) => b[1] - a[1])[0] || null;
+  },
+  countText(t, n){ const hours = /Sec$/.test(t.count); return `${fmt(Math.floor(hours ? n / 3600 : n))}/${fmt(hours ? t.at / 3600 : t.at)} ${this.C().counts[t.count]}`; },
+
+  // Every second or so: time on the bench and running a station counts (the time away too, up to a day).
+  tickT: 0,
+  tick(dt){
+    if((this.tickT += dt) < 1) return; this.tickT = 0;
+    const now = Date.now(), sec = Math.min(86400, Math.max(0, (now - (S.traitClock || now)) / 1000)); S.traitClock = now;
+    if(!sec) return;
+    for(const w of ROSTER.list('bench')) this.count(w, 'benchSec', sec);
+    for(const id of Object.values(S.operators || {})) this.count(ROSTER.byId(id), 'stationSec', sec);
+  },
+  // A Worker leaves the bench for work: Well rested counts from now.
+  leftBench(w){ w.rested = Date.now() + this.C().restedHours * 3600000; },
+
+  // ----- In words and pictures -----
+  // What a trait does, in words (for holding it): "+2 HP, −10% speed, +15% mining power in the mine, at night...".
+  effects(t){
+    const name = k => k === 'all' ? 'all stats' : STAT_NAMES[k];
+    const pct = v => `${v > 0 ? '+' : '−'}${Math.abs(v)}`;
+    const one = (m, after = '') => Object.entries(m || {}).map(([k, v]) => `${pct(v)}${k === 'hp' ? ' ' : '% '}${name(k)}${after}`);
+    const L = CFG.realms.names, when = c => [
+      c.night === true ? ' at night' : c.night === false ? ' by day' : '',
+      c.area ? ' in the ' + c.area : '',
+      {station: ' running a station', exped: ' on an expedition', dungeon: ' in the Dungeon', base: ' building the Base'}[c.place] || '',
+      c.layerTo ? ` in ${L.slice(0, c.layerTo).join(' and ')}` : '', c.layerFrom ? ` from ${L[c.layerFrom - 1]} down` : '',
+      c.alone ? ' when alone' : '', c.crewAtLeast ? ` in a crew of ${c.crewAtLeast} or more` : '',
+      c.rested ? ` for ${this.C().restedHours === 1 ? 'an hour' : this.C().restedHours + ' hours'} after the bench` : ''].join('');
+    const fx = {danger: v => `expedition danger ${pct(Math.round(v * 100))}%`, axeWear: v => `axes wear ${Math.abs(Math.round(v * 100))}% ${v > 0 ? 'faster' : 'slower'}`,
+                injury: v => `injury rest ${pct(Math.round(v * 100))}%`, wage: v => `Base wages ${pct(Math.round(v * 100))}%`,
+                ore: v => `${Math.round(v * 100)}% chance of a bonus ore from each block`, luck: v => `chests and tickets from their blocks ${Math.round(v * 100)}% likelier`,
+                heal: v => `heals ${Math.round(v * 100)}% more as a Medic`, slam: v => `raid slams on their crew ${pct(Math.round(v * 100))}%`};
+    return [...one(t.mods), ...Object.entries(t.where || {}).flatMap(([area, m]) => one(m, ' in the ' + area)),
+      ...(t.when || []).flatMap(c => one(c.mods, when(c))),
+      ...(t.mates ? [`+${t.mates.each}% all stats for each other Worker in their crew (up to +${t.mates.most}%)`] : []),
+      ...(t.leads ? [`+${t.leads}% all stats to everyone else in their crew`] : []),
+      ...Object.entries(t.effects || {}).map(([k, v]) => fx[k]?.(v) || k)].join(', ');
+  },
+  // Hold a trait: what it is, what it does, and how it's earned.
+  info(id){
+    const t = this.get(id); if(!t) return null;
+    const how = t.count ? ` Earned by ${fmt(/Sec$/.test(t.count) ? t.at / 3600 : t.at)} ${this.C().counts[t.count]}.` : t.rare ? ' A rare born trait.' : '';
+    return [t.name, `${t.desc}: ${this.effects(t)}.${how}`];
+  },
+  // Their little pictures (drawn placeholders, 7×7 like the role pictures, until there are sprites).
   pics: Object.fromEntries(Object.entries({
-    stout:      [['.OO.OO.', 'ORROROO', 'ORRRRRO', 'ORRRRRO', '.ORRRO.', '..ORO..', '...O...'], {R: '#e0303a'}],
-    quickHands: [['..OOOO.', '..OYYO.', '.OYYO..', 'OYYYYYO', 'OOOYYO.', '..OYO..', '..OO...'], {Y: '#ffd84a'}],
-    brave:      [['...O...', '..ORO..', '.ORYRO.', '.ORYRO.', 'ORYYYRO', 'ORYYYRO', '.OOOOO.'], {R: '#e8641a', Y: '#ffc94a'}],
-    steady:     [['.OOOOO.', 'OLLLGGO', 'OLGGGGO', 'OGGGGDO', 'OGGGDDO', 'OGDDDDO', '.OOOOO.'], {L: '#d8dce4', G: '#a0a4ac', D: '#6a6e78'}],
-    mineRat:    [['...O...', '..OYO..', '.OOOOO.', '.OYWYO.', '.OYYYO.', '.OOOOO.', '..OOO..'], {Y: '#ffc94a', W: '#fff'}],
-    treeHugger: [['..OOO..', '.OGGGO.', 'OGGLGGO', 'OGGGGGO', '.OOBOO.', '..OBO..', '..OOO..'], {G: '#3a9a3a', L: '#7ad06a', B: '#8a5a2a'}],
+    stout:       [['.OO.OO.', 'ORROROO', 'ORRRRRO', 'ORRRRRO', '.ORRRO.', '..ORO..', '...O...'], {R: '#e0303a'}],
+    quickHands:  [['..OOOO.', '..OYYO.', '.OYYO..', 'OYYYYYO', 'OOOYYO.', '..OYO..', '..OO...'], {Y: '#ffd84a'}],
+    brave:       [['...O...', '..ORO..', '.ORYRO.', '.ORYRO.', 'ORYYYRO', 'ORYYYRO', '.OOOOO.'], {R: '#e8641a', Y: '#ffc94a'}],
+    steady:      [['.OOOOO.', 'OLLLGGO', 'OLGGGGO', 'OGGGGDO', 'OGGGDDO', 'OGDDDDO', '.OOOOO.'], {L: '#d8dce4', G: '#a0a4ac', D: '#6a6e78'}],
+    mineRat:     [['...O...', '..OYO..', '.OOOOO.', '.OYWYO.', '.OYYYO.', '.OOOOO.', '..OOO..'], {Y: '#ffc94a', W: '#fff'}],
+    treeHugger:  [['..OOO..', '.OGGGO.', 'OGGLGGO', 'OGGGGGO', '.OOBOO.', '..OBO..', '..OOO..'], {G: '#3a9a3a', L: '#7ad06a', B: '#8a5a2a'}],
+    nightOwl:    [['..OOO..', '.OYYO..', 'OYYO...', 'OYYO...', 'OYYO...', '.OYYO..', '..OOO..'], {Y: '#f0e8a0'}],
+    earlyBird:   [['...O...', '.O.Y.O.', '..YYY..', 'OYYYYYO', '..YYY..', '.O.Y.O.', '...O...'], {Y: '#ffb02a'}],
+    careful:     [['.......', '.OOOOO.', 'OWWBWWO', 'OWBBBWO', 'OWWBWWO', '.OOOOO.', '.......'], {W: '#fff', B: '#3a6ad8'}],
+    loner:       [['..OOO..', '..OSO..', '..OOO..', '.OSSSO.', '.OSSSO.', '..OSO..', '..O.O..'], {S: '#c8a07a'}],
+    social:      [['.OOOOO.', 'OWWWWWO', 'OWOWOWO', 'OWWWWWO', '.OOOOO.', '..OO...', '..O....'], {W: '#fff'}],
+    clumsy:      [['.OOOOO.', 'OGGOGGO', 'OGOGGGO', 'OGGOGGO', 'OGGGOGO', 'OGGOGGO', '.OOOOO.'], {G: '#d8dce4'}],
+    hardy:       [['..OOO..', '..OGO..', 'OOOGOOO', 'OGGGGGO', 'OOOGOOO', '..OGO..', '..OOO..'], {G: '#5ac85a'}],
+    greedy:      [['.OOOOO.', 'OYYYYYO', 'OYOOOYO', 'OYOYYYO', 'OYOOOYO', 'OYYYYYO', '.OOOOO.'], {Y: '#ffc94a'}],
+    afraidDark:  [['...Y...', '..YRY..', '...O...', '..OWO..', '..OWO..', '..OWO..', '.OOOOO.'], {Y: '#ffe07a', R: '#e8641a', W: '#f4ecd8'}],
+    goldenTouch: [['...O...', '..OYO..', 'OOOYOOO', 'OYYWYYO', '.OYYYO.', 'OYO.OYO', 'OO...OO'], {Y: '#ffc94a', W: '#fff6c0'}],
+    lucky:       [['.OO.OO.', 'OGGOGGO', 'OGGGGGO', '.OGGGO.', 'OGGGGGO', 'OGGOGGO', '.OOBOO.'], {G: '#3ab04a', B: '#2a6a2a'}],
+    bornLeader:  [['.......', 'O..O..O', 'OYOYOYO', 'OYYYYYO', 'OYRYRYO', 'OYYYYYO', 'OOOOOOO'], {Y: '#ffc94a', R: '#e0303a'}],
+    oldHand:     [['OO...OO', 'OSO.OSO', '.OSOSO.', '..OWO..', '.OWOWO.', 'OWO.OWO', 'OO...OO'], {S: '#c8ccd4', W: '#9a5a2a'}],
+    lumberjack:  [['.OOO...', 'OSSSO..', 'OSSWO..', '.OOWO..', '...OWO.', '....OWO', '.....OO'], {S: '#c8ccd4', W: '#9a5a2a'}],
+    diver:       [['......O', '.....OO', '....OGO', '...OGGO', '..OGGGO', '.OGGGGO', 'OOOOOOO'], {G: '#8a8e98'}],
+    survivor:    [['OO.....', 'ORRO...', 'ORRRO..', 'ORRO...', 'OO.....', 'O......', 'O......'], {R: '#e0303a'}],
+    shieldWall:  [['OOOOOOO', 'OBBBBBO', 'OBLBBBO', 'OBBBBBO', '.OBBBO.', '..OBO..', '...O...'], {B: '#3a6ad8', L: '#8ab8ff'}],
+    regular:     [['OOOOOOO', '.OYYYO.', '..OYO..', '...O...', '..OYO..', '.OYYYO.', 'OOOOOOO'], {Y: '#ffd84a'}],
+    wellRested:  [['OOOOOOO', 'OBBBBBO', 'OOOOBOO', '..OBO..', 'OOBOOOO', 'OBBBBBO', 'OOOOOOO'], {B: '#8ab8ff'}],
+    fieldMedic:  [['.OOOOO.', 'OWWGWWO', 'OWWGWWO', 'OGGGGGO', 'OWWGWWO', 'OWWGWWO', '.OOOOO.'], {W: '#fff', G: '#3ab04a'}],
   }).map(([id, [rows, pal]]) => [id, pixelIcon(rows, {O: '#000', ...pal}, true)])),
   pic(t){ const src = this.pics[t.id]; return src ? `<img class="rolepic" alt="" src="${src}" style="width:calc(7*var(--sp));height:calc(7*var(--sp))">` : ''; },
-  // Their trait as a line for their window and the recruit window: picture, name and the stats it changes (in
-  // stat pictures; an area's changes after the area's name). Hold it: what it does, in words.
-  html(w){
-    const t = this.of(w); if(!t) return '';
-    const stats = m => Object.entries(m || {}).map(([k, v]) => statHtml(k, v)).join('');
+  // One trait as a chip: picture, name and the always-on stats it changes (in stat pictures; an area's after the
+  // area's name). Hold it: everything it does, in words.
+  chip(t){
+    const stats = m => Object.entries(m || {}).filter(([k]) => STAT_NAMES[k]).map(([k, v]) => statHtml(k, v)).join('');
     const where = Object.entries(t.where || {}).map(([area, m]) => `<span class="stat"><small>${area === 'mine' ? 'Mine' : 'Forest'}</small></span>${stats(m)}`).join('');
-    return `<div class="wtrait" data-info="wtrait:${t.id}">${this.pic(t)}<b>${esc(t.name)}</b><span class="stats">${stats(t.mods)}${where}</span></div>`;
+    const s = stats(t.mods) + where;
+    return `<div class="wtrait${t.rare ? ' rare' : ''}${t.count ? ' earned' : ''}" data-info="wtrait:${t.id}">${this.pic(t)}<b>${esc(t.name)}</b>${s ? `<span class="stats">${s}</span>` : ''}</div>`;
+  },
+  // Their traits for their window and the recruit window (full: with the earned ones and the next one to earn).
+  html(w, full = true){
+    const L = full ? this.list(w) : [this.of(w)].filter(Boolean); if(!L.length) return '';
+    const nx = full && this.next(w);
+    return L.map(t => this.chip(t)).join('') + (nx ? `<p class="wtnext" data-info="wtrait:${nx[0].id}">Next: ${esc(nx[0].name)} · ${this.countText(nx[0], (w.done || {})[nx[0].count] || 0)}</p>` : '');
   },
 };
 // ===== ORDERS =====
@@ -13886,7 +14135,7 @@ const HEALTH = {
   injured(area, i){ return area === 'mine' && i != null && (CREW.at('mine', i)?.injured || 0) > Date.now(); },
   injuredList(area){ if(area !== 'mine') return []; const now = Date.now(); return ROSTER.list('mine').map((w, i) => w.injured > now ? i : -1).filter(i => i >= 0); },
   left(i){ return Math.max(0, ((this.rec(i)?.injured || 0) - Date.now()) / 1000); },
-  injure(i){ const w = this.rec(i); if(!w) return; w.injured = Date.now() + this.C().injuredSeconds * 1000; w.hp = 0; CREW.memo.clear(); save(); },
+  injure(i){ const w = this.rec(i); if(!w) return; w.injured = Date.now() + this.C().injuredSeconds * 1000 * WTRAITS.mult(w, 'injury'); w.hp = 0; CREW.memo.clear(); save(); },
   fighting(){ return BOSS.active() || SLIMES.list.some(s => !s.dead); },
   full(who){ return who === 'miner' ? minerHp() : BOSS.wHp({wi: who}); },
   now(who){ const hp = who === 'miner' ? this.data().miner : this.rec(who)?.hp; return hp ?? this.full(who); },
@@ -14399,8 +14648,8 @@ const ROLES = {
       for(const x of WORKERS.list) if(!(x.ko > 0) && x.hp != null && x.hp < BOSS.wHp(x)) hurt.push({el: x.el, hp: x.hp, full: BOSS.wHp(x), set: v => { x.hp = v; }});
       if(!hurt.length) continue;
       const t = hurt.sort((a, b) => a.hp / a.full - b.hp / b.full)[0];
-      const n = Math.round(M2.heal + M2.healShare * t.full);
-      t.set(Math.min(t.full, t.hp + n));
+      const n = Math.round((M2.heal + M2.healShare * t.full) * WTRAITS.mult(CREW.at('mine', w.wi), 'heal'));   // (Field medic: more)
+      const to = Math.min(t.full, t.hp + n); t.set(to); WTRAITS.count(CREW.at('mine', w.wi), 'healed', Math.max(0, Math.round(to - t.hp)));   // (see Field medic)
       FX.heal(t.el, n);
       w.el.animate([{filter: 'brightness(1)'}, {filter: 'brightness(1.8) sepia(1) hue-rotate(60deg)'}, {filter: 'brightness(1)'}], {duration: 300});
     }
@@ -14940,6 +15189,7 @@ const INBOX = {
     item('geode', 'Geodes', 'data-opengeode="all"', 'Open all');
     item('birdNest', "Bird's nests", 'data-opennest="all"', 'Open all');
     if(S.shop.expeditions && EXPED.back()) out.push([{icon: SPRITES.workerIcon, iconW: 14, iconH: 14}, 'Workers back', 0, 'data-inboxgo="exped"', 'See']);
+    for(const w of WTRAITS.offers()){ const t = WTRAITS.get(w.traits.offer); out.push([{icon: WTRAITS.pics[t.id], iconW: 7, iconH: 7}, `${w.name}: ${t.name}`, 0, `data-wtoffer="${w.id}"`, 'Choose', 'A new trait: keep it or let it go']); }
     const goals = (S.goals || []).filter(g => GOALS.done(g)).length;
     if(goals) out.push([{icon: SPRITES.coin, iconW: 9, iconH: 9}, 'Goals done', goals, 'data-inboxgo="goals"', 'Claim']);
     return out;
@@ -15225,7 +15475,7 @@ const ASC = {
     if(!this.armed){ this.armed = true; this.fill(); return; }
     const A = this.data(), earned = this.earn();
     const carry = this.friendsMax() ? ROSTER.all().filter(w => this.friends().has(w.id)).slice(0, this.friendsMax())
-      .map(w => ({name: w.name, look: w.look, perks: w.perks, traits: w.traits, role: w.role, medals: w.medals, scars: w.scars})) : [];   // (Old friends: who comes along, traits, medals and scars too)
+      .map(w => ({name: w.name, look: w.look, perks: w.perks, traits: w.traits, done: w.done, role: w.role, medals: w.medals, scars: w.scars})) : [];   // (Old friends: who comes along, traits and what they've done, medals and scars too)
     // (The Workshop and Surface tabs, and the places bought on them, stay bought: no need to buy them again.)
     const kept = ['furnace', 'surface', ...(this.has('keepShop') ? ['expeditions', 'base'] : []), ...CFG.stations.filter(st => st.cost && ['work', 'out'].includes(st.tab)).map(st => st.id)];
     const shop = Object.fromEntries(kept.filter(id => S.shop?.[id]).map(id => [id, S.shop[id]]));
@@ -15308,7 +15558,7 @@ const INFO = {
       const src = BONUS.sources(id).map(([name, n]) => `${name} +${n}${id === 'hp' ? '' : '%'}`).join(', ');
       return [STAT_NAMES[id][0].toUpperCase() + STAT_NAMES[id].slice(1), what + (src ? ` Everyone gets: ${src}.` : '')];
     }
-    if(kind === 'wtrait'){ const t = WTRAITS.get(id); return t ? [t.name, `${t.desc}: ${WTRAITS.effects(t)}.`] : null; }
+    if(kind === 'wtrait') return WTRAITS.info(id);
     if(kind === 'role'){ const r = COMBAT().roles[id]; return r ? [r.name, r.does] : null; }
     if(kind === 'boost'){ const b = CFG.boosts.find(x => x.id === id); return b ? [b.name, b.desc.replace('{m}', b.mult)] : null; }
     if(kind === 'dgroom'){ const r = CFG.dungeon.rooms[id]; return r ? [r.name, r.desc] : null; }
@@ -16396,6 +16646,7 @@ const DUNGEON = {
   decide(R){
     if(!R.enemies.some(e => e.hp > 0)){
       R.phase = 'cleared'; DGROOM.chestT = DGROOM.clock; DGROOM.sparks = []; this.loot();
+      for(const id of this.ids()) WTRAITS.count(ROSTER.byId(id), 'floors');   // (see Dungeon diver)
       const h = this.mod('heal'); if(h) R.party.forEach(m => this.heal(m, Math.ceil(this.full(m) * h)));   // (the bandage charm)
       R.doors = this.doorsFor(R.floor + 1, R);
       R.log = R.room === 'boss' ? `The ${this.C().boss.name} is beaten!` : 'Cleared!';
@@ -17482,7 +17733,9 @@ const RAID = {
   slam(){
     const B = this.boss(); if(!B) return;
     const up = this.crews().filter(c => this.up(c)); if(!up.length) return;
-    const c = up[randomInt(up.length)], n = Math.max(1, Math.round(this.C().slam * this.C().slamGrowth ** (B.tier - 1) * (1 - this.crewDef(c)) * (1 - this.guardCut(c))));
+    const c = up[randomInt(up.length)], crew = (c.members || []).map(m => m.id && ROSTER.byId(m.id)).filter(Boolean);
+    const n = Math.max(1, Math.round(this.C().slam * this.C().slamGrowth ** (B.tier - 1) * (1 - this.crewDef(c)) * (1 - this.guardCut(c)) * Math.max(0.5, 1 + crew.reduce((a, w) => a + WTRAITS.effect(w, 'slam'), 0))));   // (Shield wall: less, at most half off)
+    for(const w of crew) if(w.role === 'guard') WTRAITS.count(w, 'slams');   // (see Shield wall)
     (B.crews ||= {})[c.id] = Math.max(0, this.hpOf(c) - n);
     this.slamAt = {id: c.id, t: 0, n};
     if(!B.crews[c.id] && this.open()) BOSS.note(`${c.name} knocked out`, 'Heal them with cooked food');
@@ -18347,8 +18600,10 @@ const OFFLINE = {
         BOMBS.dropFloating();
         for(const k in due) due[k] += perSecond[k];
         for(; due.worker >= 1; due.worker--){                // a Worker hits a random block
-          const standing = standingBlocks();
+          const standing = standingBlocks(), home = CREW.home('mine');
+          HITTER = home.length ? CREW.at('mine', home[randomInt(home.length)]) : null;   // (one of them: see blockDrops)
           hit(standing[randomInt(standing.length)]);
+          HITTER = null;
         }
         for(; due.drill >= 1; due.drill--){                  // a Drill fires: every column, rippling out
           const origin = randomInt(CFG.cols);
@@ -18375,12 +18630,14 @@ const OFFLINE = {
       if(forestWork){
         const played = Math.min(seconds, O.forestSample), before = {...S.inv}, xpBefore = S.xp.woodcutting || 0, n = owned('woodWorker');
         STAMINA.drained = 0;
+        const crew0 = ROSTER.list('forest').slice(), trees0 = crew0.map(w => w.done?.trees || 0);   // (trees chopped: counted for the rest of the time too)
         for(let k = 0; k < played * 4; k++) FOREST.step(0.25);
         const scale = seconds / played - 1;
         // Logs: the same rate for the rest of the time, as far as the yard has room (each kind its cap).
         let could = 0, took = 0;
         for(const l of YARD.logs()){ const got = (S.inv[l.id] || 0) - (before[l.id] || 0); if(got > 0){ could += got * scale; took += YARD.add(l.id, Math.floor(got * scale)); } }
         const busy = could ? took / could : 0;                // how much of the rest of the time they actually had trees to chop
+        crew0.forEach((w, k) => WTRAITS.count(w, 'trees', Math.floor(((w.done?.trees || 0) - trees0[k]) * scale * busy)));
         // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
         // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
         const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));
@@ -18643,6 +18900,8 @@ const TAPS = [
   ['#crewChip', () => CREWCHIP.open()],
   ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : (EXPED.view = 'exped', EXPED.open())],   // (the Inbox: go there)
   ['#goalChip', () => GOALS.open()],
+  ['wtoffer', (v, el) => WTRAITS.offerPop(v, el)],                          // the Inbox: an earned trait to keep or let go
+  ['wtpick', v => WTRAITS.decide(v)],
   ['goalclaim', v => GOALS.claim(+v)],
   ['buytrap', () => HUNT.buyTrap()],
   ['hground', (v, el) => HUNT.openGrounds(el)],                           // the Hunting grounds: pick a ground
@@ -18915,7 +19174,7 @@ function loop(now){
   MOVE.step(dt);
   FOREST.step(dt);
   POND.step(dt);
-  FARMING.step(dt); BENCH.step(dt); AWAY.tick(dt);
+  FARMING.step(dt); BENCH.step(dt); AWAY.tick(dt); WTRAITS.tick(dt);
   COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); PLACES2.step(dt); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
   renderTimer += dt; saveTimer += dt;
   if(renderTimer > 0.1){ renderTimer = 0; render(); }        // refresh the menu 10 times a second

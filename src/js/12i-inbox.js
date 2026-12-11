@@ -30,6 +30,7 @@ const INBOX = {
     item('geode', 'Geodes', 'data-opengeode="all"', 'Open all');
     item('birdNest', "Bird's nests", 'data-opennest="all"', 'Open all');
     if(S.shop.expeditions && EXPED.back()) out.push([{icon: SPRITES.workerIcon, iconW: 14, iconH: 14}, 'Workers back', 0, 'data-inboxgo="exped"', 'See']);
+    for(const w of WTRAITS.offers()){ const t = WTRAITS.get(w.traits.offer); out.push([{icon: WTRAITS.pics[t.id], iconW: 7, iconH: 7}, `${w.name}: ${t.name}`, 0, `data-wtoffer="${w.id}"`, 'Choose', 'A new trait: keep it or let it go']); }
     const goals = (S.goals || []).filter(g => GOALS.done(g)).length;
     if(goals) out.push([{icon: SPRITES.coin, iconW: 9, iconH: 9}, 'Goals done', goals, 'data-inboxgo="goals"', 'Claim']);
     return out;

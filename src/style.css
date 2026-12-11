@@ -1082,6 +1082,11 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .rolebtn.on{border-color:#ffc94a;background:#2a2a1a}
 .rolepic{image-rendering:pixelated;flex:none}
 .wtrait{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(2*var(--sp)) calc(3*var(--sp));margin:calc(3*var(--sp)) 0 0}
+.wtrait.rare b{color:#ffc94a;animation:wtrare 1.2s ease-in-out infinite alternate}
+.wtrait.earned b{color:#8ad0ff}
+@keyframes wtrare{from{text-shadow:0 0 0 #ffc94a}to{text-shadow:0 0 calc(3*var(--sp)) #ffc94a}}
+.wtnext{margin:calc(2*var(--sp)) 0 0;text-align:center;color:var(--mute);font-size:.8em}
+.wtrare{color:#ffc94a;animation:wtrare 1.2s ease-in-out infinite alternate}
 
 /* The bounty board (Market): each bounty's text and progress, its reward, and Claim. */
 .offer.bounty .btext{flex:1;min-width:0;display:flex;flex-direction:column;white-space:normal}

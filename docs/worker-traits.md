@@ -1,7 +1,7 @@
 # Worker traits: design
 
-Status: **step 1 is built** (born traits, stats only: see section 6). The rest is a proposal. Written for Knoflook
-Idle v0.5.
+Status: **steps 1 to 3 are built** (born, rare and earned traits: see section 6). Step 4 (bonds) is still a proposal.
+Written for Knoflook Idle v0.5.
 
 ## The idea in one line
 
@@ -211,12 +211,33 @@ Each step is playable on its own and keeps old saves working.
    `mods` and `where`). The record holds `traits: {born}`. `WTRAITS.migrate` runs on every load and only gives a
    trait to Workers without a known one, so no save version number was needed. The other born traits come with
    step 2, when the situations and effects they need exist. Workers who already have a trait keep it.
-2. **Situations and effects.** Night and day, layers and crew size; expedition danger, axe wear, injury, wages and
-   bonus ore; the rare traits.
-3. **Earned traits.** The per-Worker counters, the Inbox choice and carrying them through ascension.
+2. **Situations and effects. ✅ Built.** All 15 born traits are in. `when` situations: `night` (by the forest's
+   clock, the game's one clock), `layerTo` / `layerFrom` (the mine's layer, mine only), `alone` and `crewAtLeast`,
+   `place` and `rested`; `mates` (Social) and `leads` (Born leader: +5% to everyone *else* in the crew). `all` in
+   `mods` means attack, defence, speed and mining power together. Effects: `danger`, `axeWear`, `injury`, `wage`,
+   `ore` (Golden touch and Greedy: a chance of one bonus ore per block they break), `luck` (Lucky: chests and
+   tickets from their blocks), `heal` and `slam`. A Worker's **crew** is worked out once a frame (kept in
+   `CREW.memo`): their expedition, Dungeon party or Base builders; alone on a station or Drill; else everyone on foot
+   in their area. The station and expedition pickers show numbers as if the Worker were already there
+   (`WTRAITS.as`). **Rare traits:** a Worker who rolls *legendary* on any ticket gets a rare trait instead, half the
+   time (`rareChance`).
+3. **Earned traits. ✅ Built.** The counters live in each record's `done`: blocks (`HITTER` in `02-mine.js` says
+   whose hit it is, also away), trees (also away, scaled like the logs), Dungeon floors, dangerous expeditions
+   survived, raid slams on a Guard's crew, Medic healing in mine fights, and time on a station or the bench (counted
+   by clock, so time away counts too, up to a day at a time). Earning a third trait puts a **Choose** row in the
+   Inbox's Waiting list: give up one of the two, or let the new one go. Given-up and let-go traits are kept in
+   `traits.passed` and aren't offered again. Old friends at ascension carry `done` along with `traits`. The Worker
+   window shows the earned trait they're closest to.
 4. **Bonds.** Bench chats, crews, the friend and rival effects, grief, and the bench animations.
 
 ## 7. Questions for you
+
+Answered so far (Dennis can still change these): plain Workers get a born trait too; born traits are fixed for
+good; names stay plain English; icons are placeholders drawn in code until there are sprites. Still open, for step 4:
+grief.
+
+The original questions:
+
 
 - Should **plain Workers** (hired with gold in Upgrades) get a born trait too? This proposal says yes, so everyone has
   a personality.

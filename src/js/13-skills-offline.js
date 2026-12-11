@@ -301,8 +301,10 @@ const OFFLINE = {
         BOMBS.dropFloating();
         for(const k in due) due[k] += perSecond[k];
         for(; due.worker >= 1; due.worker--){                // a Worker hits a random block
-          const standing = standingBlocks();
+          const standing = standingBlocks(), home = CREW.home('mine');
+          HITTER = home.length ? CREW.at('mine', home[randomInt(home.length)]) : null;   // (one of them: see blockDrops)
           hit(standing[randomInt(standing.length)]);
+          HITTER = null;
         }
         for(; due.drill >= 1; due.drill--){                  // a Drill fires: every column, rippling out
           const origin = randomInt(CFG.cols);
@@ -329,12 +331,14 @@ const OFFLINE = {
       if(forestWork){
         const played = Math.min(seconds, O.forestSample), before = {...S.inv}, xpBefore = S.xp.woodcutting || 0, n = owned('woodWorker');
         STAMINA.drained = 0;
+        const crew0 = ROSTER.list('forest').slice(), trees0 = crew0.map(w => w.done?.trees || 0);   // (trees chopped: counted for the rest of the time too)
         for(let k = 0; k < played * 4; k++) FOREST.step(0.25);
         const scale = seconds / played - 1;
         // Logs: the same rate for the rest of the time, as far as the yard has room (each kind its cap).
         let could = 0, took = 0;
         for(const l of YARD.logs()){ const got = (S.inv[l.id] || 0) - (before[l.id] || 0); if(got > 0){ could += got * scale; took += YARD.add(l.id, Math.floor(got * scale)); } }
         const busy = could ? took / could : 0;                // how much of the rest of the time they actually had trees to chop
+        crew0.forEach((w, k) => WTRAITS.count(w, 'trees', Math.floor(((w.done?.trees || 0) - trees0[k]) * scale * busy)));
         // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
         // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
         const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));

@@ -172,7 +172,7 @@ const owned = id => ROSTER_JOBS[id] ? ROSTER.list(ROSTER_JOBS[id]).length : S.mi
 //   id       their own number, for good: anything that needs to remember a Worker (a station, the Base, an
 //            expedition, a Drill) keeps this, so nothing has to be renumbered when someone leaves
 //   job      where they are: 'mine', 'forest' or 'bench'
-//   name, look (their colour), perks (rarity and buffs from a ticket, or null), traits ({born}: see WTRAITS), up (upgrade level), role (see
+//   name, look (their colour), perks (rarity and buffs from a ticket, or null), traits ({born, earned, offer, passed}: see WTRAITS), done (what they've done, counted: see WTRAITS.count), rested (Well rested until), up (upgrade level), role (see
 //   ROLES), equip (gear worn, by slot), hp (health left, null = full), injured (when their rest is over, 0 = not
 //   injured), axe (a forest Worker's axe)
 // Most of the game asks for "mine Worker number 3": that's the 3rd Worker whose job is 'mine' (CREW.at), worked out
@@ -199,7 +199,7 @@ const ROSTER = {
   make(job, rec = {}){
     const w = {up: 0, perks: null, role: 'miner', equip: {}, hp: null, injured: 0, ...rec, id: (S.nextWorker = (S.nextWorker || 0) + 1), job};
     w.look ??= randomInt(CFG.workerSprite.colors.length);
-    w.traits ??= WTRAITS.roll();                       // (their born trait: see WTRAITS)
+    w.traits ??= WTRAITS.roll(w.perks?.rarity);       // (their born trait: see WTRAITS; legendary: maybe a rare one)
     w.name ||= this.freshName();
     (S.workers ||= []).push(w);
     this.touch();

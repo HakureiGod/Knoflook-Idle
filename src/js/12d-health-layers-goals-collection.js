@@ -10,7 +10,7 @@ const HEALTH = {
   injured(area, i){ return area === 'mine' && i != null && (CREW.at('mine', i)?.injured || 0) > Date.now(); },
   injuredList(area){ if(area !== 'mine') return []; const now = Date.now(); return ROSTER.list('mine').map((w, i) => w.injured > now ? i : -1).filter(i => i >= 0); },
   left(i){ return Math.max(0, ((this.rec(i)?.injured || 0) - Date.now()) / 1000); },
-  injure(i){ const w = this.rec(i); if(!w) return; w.injured = Date.now() + this.C().injuredSeconds * 1000; w.hp = 0; CREW.memo.clear(); save(); },
+  injure(i){ const w = this.rec(i); if(!w) return; w.injured = Date.now() + this.C().injuredSeconds * 1000 * WTRAITS.mult(w, 'injury'); w.hp = 0; CREW.memo.clear(); save(); },
   fighting(){ return BOSS.active() || SLIMES.list.some(s => !s.dead); },
   full(who){ return who === 'miner' ? minerHp() : BOSS.wHp({wi: who}); },
   now(who){ const hp = who === 'miner' ? this.data().miner : this.rec(who)?.hp; return hp ?? this.full(who); },

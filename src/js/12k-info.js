@@ -13,7 +13,7 @@ const INFO = {
       const src = BONUS.sources(id).map(([name, n]) => `${name} +${n}${id === 'hp' ? '' : '%'}`).join(', ');
       return [STAT_NAMES[id][0].toUpperCase() + STAT_NAMES[id].slice(1), what + (src ? ` Everyone gets: ${src}.` : '')];
     }
-    if(kind === 'wtrait'){ const t = WTRAITS.get(id); return t ? [t.name, `${t.desc}: ${WTRAITS.effects(t)}.`] : null; }
+    if(kind === 'wtrait') return WTRAITS.info(id);
     if(kind === 'role'){ const r = COMBAT().roles[id]; return r ? [r.name, r.does] : null; }
     if(kind === 'boost'){ const b = CFG.boosts.find(x => x.id === id); return b ? [b.name, b.desc.replace('{m}', b.mult)] : null; }
     if(kind === 'dgroom'){ const r = CFG.dungeon.rooms[id]; return r ? [r.name, r.desc] : null; }
