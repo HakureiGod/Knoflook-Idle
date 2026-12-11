@@ -59,7 +59,7 @@ const GACHA = {
     save(); render(); renderInventory();
     this.show('Worker ticket', `<div class="gres" id="gachaRes"><small>&nbsp;</small></div>
       <button class="buy wide" id="gachaDone" hidden><span>${this.canPay(id) && this.room() ? 'Recruit again' : 'Nice!'}</span></button>`, look, EXPED.name(area, i), perks.rarity, () => {
-      $('gachaRes').innerHTML = `${this.perksHtml(perks, true)}<p class="sockinfo">${area === 'mine' ? 'Joined the mine' : 'Waiting on the bench'}</p>`;
+      $('gachaRes').innerHTML = `${this.perksHtml(perks, true)}${WTRAITS.html(w)}<p class="sockinfo">${area === 'mine' ? 'Joined the mine' : 'Waiting on the bench'}</p>`;
       $('gachaDone').hidden = false;
     });
   },

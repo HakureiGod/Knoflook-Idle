@@ -203,7 +203,8 @@ const GOALS = {
 const COLLECTION = {
   items(set){
     if(set === 'workers') return CFG.workerTicket.rarities.map(r => ({id: 'rarity:' + r.id, rarity: r.id, name: r.id[0].toUpperCase() + r.id.slice(1)}));
-    return {ores: CFG.ores, gems: CFG.gems, bars: CFG.bars, fish: CFG.fishItems.filter(f => !f.winter), crops: CFG.crops, fossils: CFG.treasures.filter(t => t.fossil), relics: CFG.relics, animals: CFG.animalItems,
+    return {ores: CFG.ores, gems: CFG.gems, bars: CFG.bars, fish: CFG.fishItems.filter(f => !f.winter && (f.waters || ['lake']).includes('lake')),   // (the lake's own fish: the other waters' don't reopen a finished set)
+            crops: CFG.crops, fossils: CFG.treasures.filter(t => t.fossil), relics: CFG.relics, animals: CFG.animalItems,
             elite: CFG.eliteLoot, trophies: TROPHIES.list()}[set] || [];
   },
   found: id => !!(S.found || {})[id],

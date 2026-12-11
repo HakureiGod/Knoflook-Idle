@@ -55,6 +55,10 @@ APK builder exists in `android/`.
   - Hired in Upgrades, they wander the shaft and mine. Each has a name, colour look, stats, equipment and a job
     (`ROSTER`).
   - Jobs: `mine`, `forest`, `bench`.
+  - **Traits** (`WTRAITS`, `12a2-traits.js`; numbers in `CFG.workerTraits`): every Worker is born with one
+    (`traits.born` in their record), a trade-off that changes their five stats everywhere (`mods`) or in one area
+    (`where`), added in `STATS.own`. Shown in their window and the recruit window; hold for details (`wtrait:id`).
+    Old saves get one on load (`WTRAITS.migrate`). The full plan, with later steps, is `docs/worker-traits.md`.
   - The Crew window manages them.
   - Expeditions, orders and boosts give extra goals.
 - **Skills (levels):** Mining, Woodcutting, Fishing, Smelting, Cooking, Smithing, Crafting, Farming, Herblore,
@@ -192,6 +196,31 @@ Resets the run for ascension points, which are spent in a perk tree.
   all the night or winter fish), and now and then from a boat's catch. The shop also **trades fish for tickets** (fish
   worth `trade` gold for one). The catch card lists the tickets a catch earned and why; the bottle and spot show on the
   fish finder too. Saved: `S.fishDaily`, `S.fishMilestones`.
+- **Water depth and habitats** (`CFG.fishing.water`, `habitats`; `POND.lakeBed`): every water square has a depth
+  (shallow at the shore, deeper toward the middle, with lumps and holes from smooth noise; ground corners the map
+  maker lowered under the water make it deeper) and one habitat: by the bridge, reed edge, deep hole, drop-off,
+  shallows or open water. Each fish kind has `likes`: it turns up and lingers in those. The cast hint names the spot
+  ("Reed edge, 0.8 m"), the Fish finder shows the depth under it, and the fish log lists what each kind likes.
+- **Tackle** (`CFG.fishing.tackle`, `S.tackle`): lines (bite speed, rare fish, how fast tension builds) and hooks
+  (reeling speed against each fight style, the perfect-hook window). Bought at the shop for tickets and Fish scales,
+  picked in the Tackle window (the bait button).
+- **Catch and release** (`CFG.fishing.release`, `S.fishReleased`): the catch card asks Keep or Release. Released fish
+  grow every real day and come back now and then, bigger. Releasing can pay a ticket (always at medal size).
+- **Fishing pressure** (`CFG.fishing.pressure`): recent catches near a spot make bites there slower; a fish that got
+  away is wary for a while.
+- **Fish meals and materials**: two of a fish cook into a meal that works as a boost (`CFG.boosts` with `meal: true`,
+  recipes in `fishCooking`; new effects `bite` and `bigFish`). Catches give Fish scales and, from oily kinds, Fish oil
+  (`CFG.fishing.materials`): scales buy tackle, oil makes Axe grease and Lamp oil at the Herbalist. Bluegill and Ice
+  perch are live bait (`live: true`, trophies come sooner).
+- **Other waters** (`CFG.fishing.waters`, `S.fishWater`; the Waters list at the top of the fish log): Willow river
+  (a current carries your line, boat and fish), Cave pool (unlocked by digging to 300 m once, `S.fishDeepest`; always
+  night, dark, no weather) and Mountain lake (frozen except in summer). Each has its own map (made with the map
+  maker's letters) and fish (a kind's `waters`; none means the lake only). The map maker's test maps only apply to
+  the lake. Boats fish the lake only, and keep catching while you're at another water.
+- **Boat rowers' traits** (`CFG.fishing.boatTraits`, `S.boatTraits`): each boat's rower has one (Patient, Night
+  angler, Lucky, Chatty, Sleepy, Strong rower), shown when you tap the boat.
+- **Phone buzzes** in fights (`CFG.fishing.buzz`): pull warnings, jumps, high tension, a snapped line, a lost fish, a
+  trophy turning up.
 - **Back to mine** closes the lake.
 - **Moving:** drag to steer (sideways turns, up walks or rows), hold a spot to go there by yourself (a path round
   the water or the land, a buoy marks it). The lake canvas has `touch-action:none` (class `fcanvas`) and captures the finger,
@@ -290,7 +319,7 @@ Resets the run for ascension points, which are spent in a perk tree.
 | Bosses & health | `03-boss.js`, `12d-health-layers-goals-collection.js` |
 | Windows, full screen | `07-windows.js` (`SCREEN`, `FULL`, `SLOTPOP`) |
 | Items, smithing, equipment | `09-pond-tools-equipment.js`, `10-items-pictures.js` |
-| Workers / crew | `12a-crew.js`, `12g-crew-window.js`, `12-workers-expeditions.js` |
+| Workers / crew | `12a-crew.js`, `12a2-traits.js`, `12g-crew-window.js`, `12-workers-expeditions.js` |
 | Combat, bounties | `12f-combat.js` |
 | Ascension, away, daily | `12j-away-daily-ascension.js` |
 | Main loop & input | `14-ui-loop.js` |

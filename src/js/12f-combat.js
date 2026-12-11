@@ -27,10 +27,11 @@ const statText = (stat, v) => `+${v}${stat === 'hp' ? '' : '%'} ${STAT_NAMES[sta
 // ----- STATS -----
 const STATS = {
   ids: ['atk', 'def', 'hp', 'speed', 'power'],
-  // A Worker's own, wherever they are ('mine', 'forest', 'bench'): ticket buffs and their upgrade levels.
+  // A Worker's own, wherever they are ('mine', 'forest', 'bench'): ticket buffs, their upgrade levels and their trait.
   own(area, i, stat){
     const r = EXPED.rec(i, area), U = CFG.expeditions.workerUpgrade;
-    return Math.round((r.perks?.mods?.[stat] || 0) * (1 + (r.up || 0) * U.perks)) + (r.up || 0) * (U[stat] || 0);   // (their buffs grow with their level)
+    return Math.round((r.perks?.mods?.[stat] || 0) * (1 + (r.up || 0) * U.perks)) + (r.up || 0) * (U[stat] || 0)   // (their buffs grow with their level)
+      + WTRAITS.stat(r, area, stat);
   },
   // Everyone's: boss trophies and finished collection sets.
   team(stat){ return BONUS.of(stat); },

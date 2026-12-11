@@ -168,11 +168,11 @@ const owned = id => ROSTER_JOBS[id] ? ROSTER.list(ROSTER_JOBS[id]).length : S.mi
 
 // ===== THE ROSTER: every Worker =====
 // Each Worker is one record in S.workers, in the order they joined:
-//   {id, job, name, look, perks, up, role, equip, hp, injured, axe}
+//   {id, job, name, look, perks, traits, up, role, equip, hp, injured, axe}
 //   id       their own number, for good: anything that needs to remember a Worker (a station, the Base, an
 //            expedition, a Drill) keeps this, so nothing has to be renumbered when someone leaves
 //   job      where they are: 'mine', 'forest' or 'bench'
-//   name, look (their colour), perks (rarity and buffs from a ticket, or null), up (upgrade level), role (see
+//   name, look (their colour), perks (rarity and buffs from a ticket, or null), traits ({born}: see WTRAITS), up (upgrade level), role (see
 //   ROLES), equip (gear worn, by slot), hp (health left, null = full), injured (when their rest is over, 0 = not
 //   injured), axe (a forest Worker's axe)
 // Most of the game asks for "mine Worker number 3": that's the 3rd Worker whose job is 'mine' (CREW.at), worked out
@@ -199,6 +199,7 @@ const ROSTER = {
   make(job, rec = {}){
     const w = {up: 0, perks: null, role: 'miner', equip: {}, hp: null, injured: 0, ...rec, id: (S.nextWorker = (S.nextWorker || 0) + 1), job};
     w.look ??= randomInt(CFG.workerSprite.colors.length);
+    w.traits ??= WTRAITS.roll();                       // (their born trait: see WTRAITS)
     w.name ||= this.freshName();
     (S.workers ||= []).push(w);
     this.touch();
@@ -300,7 +301,7 @@ function load(){
   delete S.gens;
   // Saves from before the five stats: old buffs and proficiencies become them. Then saves from before the roster:
   // every Worker becomes one record (see ROSTER). (First, so everything after this counts Workers right.)
-  STATS.migrate(); ROSTER.migrate(); oldShards(); ASC.arrive();
+  STATS.migrate(); ROSTER.migrate(); WTRAITS.migrate(); oldShards(); ASC.arrive();   // (WTRAITS: a trait for Workers from before traits)
   delete S.axe; delete S.axeWear;                            // (an old save: the woodcutter's axe; there's no woodcutter any more)
   // Saves from before "bought" existed: count what was owned plus what was spent on other miners
   // (Drills used to cost 10 Workers each), so prices carry on from where they would have been.

@@ -73,7 +73,7 @@ const CREWWIN = {
     SLOTPOP.custom(anchor, w.name + (lv ? ' +' + lv : ''), `<div class="popin"><div class="wdetail">${left}
       <div class="wmid">${EXPED.bigPic(w.look || 0, face)}${w.perks ? rarityPic(w.perks.rarity) : ''}</div>
       <div class="wtext"><p>${where}</p><p>Level ${lv}/${U.max}</p>${maxed ? '' : `<p class="wnext"><small>Next: +${U.hp} HP, +${U.speed}% speed${w.perks ? `, buffs +${Math.round(U.perks * 100)}%` : ''}</small></p>`}${extra}
-        <span class="stats col">${st || 'No buffs yet'}</span></div></div>${ROLES.html(w)}</div>
+        <span class="stats col">${st || 'No buffs yet'}</span></div></div>${WTRAITS.html(w)}${ROLES.html(w)}</div>
       <p class="sockinfo cwlabel">${busy ? 'Busy: can\'t move now' : 'Move to'}</p><div class="wbtns">${moves}</div>
       <div class="wbtns">
         <button class="buy" data-cwup="${id}"${maxed || S.gold < cost ? ' disabled' : ''}><span>${maxed ? 'Max' : money(cost) + GOLD()}</span><small>${maxed ? '' : 'upgrade'}</small></button>

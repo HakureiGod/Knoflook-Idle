@@ -19,7 +19,7 @@ const BOOSTS = {
   // hold it for what it does), then a treasure map's event (see AWAY.hud). Rested and a rumor: the side menu.
   hud(){
     const el = $('boostHud'), now = Date.now(), time = s => s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s + 's';
-    const on = CFG.boosts.filter(b => S.boosts?.[b.effect] > now), more = AWAY.hud();
+    const on = CFG.boosts.filter((b, i, all) => S.boosts?.[b.effect] > now && all.findIndex(x => x.effect === b.effect) === i), more = AWAY.hud();
     el.hidden = !on.length && !more.length;
     setHTML(el, on.map(b => `<span class="boost mini" data-info="boost:${b.id}"><img alt="${esc(b.name)}" src="${b.icon}" style="width:calc(${b.iconW || 9}*var(--sp));height:calc(${b.iconH || 10}*var(--sp))"><small>${time(Math.ceil((S.boosts[b.effect] - now) / 1000))}</small></span>`).join('')
       + more.map(([text, key]) => `<span class="boost" data-info="${key}">${esc(text)}</span>`).join(''));

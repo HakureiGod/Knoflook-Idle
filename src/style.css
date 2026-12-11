@@ -868,6 +868,9 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .pondsky{position:absolute;top:calc(34*var(--sp));left:50%;transform:translateX(-50%);z-index:3;color:#fff;font-size:calc(5*var(--sp));text-shadow:0 1px 0 #000,0 0 2px #000;pointer-events:none;white-space:nowrap}
 .pondcard{position:absolute;top:calc(44*var(--sp));left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:calc(3*var(--sp));background:#000c;color:#fff;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(5*var(--sp));line-height:1.35;pointer-events:none;max-width:90%;animation:pondcard .25s ease-out}
 .pondcard[hidden]{display:none}
+.pondcard.ask{pointer-events:auto}
+.pcbtns{display:flex;gap:calc(3*var(--sp));margin-top:calc(2*var(--sp))}
+.pcbtns .buy{min-height:0;padding:calc(1*var(--sp)) calc(4*var(--sp));font-size:calc(6*var(--sp))}
 .pondcard b{display:block;font-size:calc(6*var(--sp));font-weight:normal;color:#ffd84a}
 .pondcard small{display:block}
 .pondcard .medalpic{margin-left:calc(2*var(--sp));vertical-align:middle}
@@ -1078,6 +1081,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   width:calc(15*var(--sp));height:calc(15*var(--sp))}
 .rolebtn.on{border-color:#ffc94a;background:#2a2a1a}
 .rolepic{image-rendering:pixelated;flex:none}
+.wtrait{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(2*var(--sp)) calc(3*var(--sp));margin:calc(3*var(--sp)) 0 0}
 
 /* The bounty board (Market): each bounty's text and progress, its reward, and Claim. */
 .offer.bounty .btext{flex:1;min-width:0;display:flex;flex-direction:column;white-space:normal}

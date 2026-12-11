@@ -423,6 +423,338 @@ const CFG = {
             },
             // A perfect hook: tapped within "perfect" seconds of the bite, the fight starts perfectBoost further in.
             perfect: 0.25, perfectBoost: 0.15,
+            // Phone buzzes during a fight (milliseconds, or buzz, pause, buzz ...; off with the tap vibration setting):
+            // a pull's warning, a jumper leaving the water, the line getting tense (tense: from that much tension, once
+            // until it eases), the line snapping, a fish getting away, and a trophy's shadow turning up.
+            // Water depth and habitats. Each water square has a depth in metres: shallow at the shore ("shore") and
+            // deeper toward the middle (down to "deep", the curve: "curve"), with lumps and holes ("lumps" metres either
+            // way, "lumpSize" squares across) so even a hand-drawn lake has a bed; a ground corner the map maker
+            // lowered under the water ('0' or '1' in heights) makes it "lowered" metres deeper for each step. Each
+            // square is one habitat (the first that fits, in this order): by the bridge (within "bridge" squares),
+            // a reed edge (water next to the bank, shallower than "reedDepth"), a deep hole (the deepest "deepShare"
+            // of the lake), a drop-off (a neighbour "drop" metres deeper or shallower), shallows (under "shallow"
+            // metres) or open water. Fish like some habitats (each kind's "likes"): they turn up there "likeWeight"
+            // times as often and linger there (swimming at "linger" × their speed).
+            water: {shore: 0.4, deep: 6, curve: 0.8, lumps: 1.3, lumpSize: 6, lowered: 2, bridge: 2, reedDepth: 1.2,
+                    deepShare: 0.12, drop: 1.1, shallow: 1.6, likeWeight: 4, linger: 0.6},
+            habitats: {bridge: 'By the bridge', reeds: 'Reed edge', deep: 'Deep hole', drop: 'Drop-off', shallows: 'Shallows', open: 'Open water'},
+            // Tackle (bought at the fishing shop, picked in the Tackle window): one line and one hook at a time, each a
+            // trade-off. A line: bite (× the wait for a bite: under 1 is sooner), rare (× how often rare fish come),
+            // tension (× how fast the line gets tense: over 1 snaps sooner). A hook: fights (× reeling speed against
+            // each fighting style; under 1 is worse), perfect (× the time for a perfect hook). price: fish tickets;
+            // scales: Fish scales too (see materials); level: Fishing level needed. The plain ones are yours from the start.
+            tackle: {
+              lines: [
+                {id: 'line',       name: 'Plain line',   bite: 1,    rare: 1,   tension: 1,    says: 'Nothing special'},
+                {id: 'lightLine',  name: 'Light line',   bite: 0.75, rare: 1.3, tension: 1.35, price: 6,  says: 'Bites sooner and more rare fish, but it snaps easier'},
+                {id: 'strongLine', name: 'Strong line',  bite: 1.3,  rare: 1,   tension: 0.7,  price: 8,  scales: 10, says: 'Hard to snap, but fish are shy of it'},
+                {id: 'braidLine',  name: 'Braided line', bite: 1.1,  rare: 1.1, tension: 0.6,  price: 20, scales: 40, level: 25, says: 'Strong and thin: hardly shy at all'},
+              ],
+              hooks: [
+                {id: 'hook',       name: 'Plain hook',   fights: {},                                              perfect: 1,   says: 'Nothing special'},
+                {id: 'fineHook',   name: 'Fine hook',    fights: {darter: 1.3, jumper: 1.2, diver: 0.85, heavy: 0.85}, perfect: 1.5, price: 5,  says: 'Quick fish come in faster, and perfect hooks are easier; big ones pull free easier'},
+                {id: 'circleHook', name: 'Circle hook',  fights: {heavy: 1.35, diver: 1.3, darter: 0.85, jumper: 0.85}, perfect: 1, price: 7, scales: 10, says: 'Heavy fish and divers come in faster; quick ones slip it'},
+                {id: 'treble',     name: 'Treble hook',  fights: {jumper: 1.5, darter: 1.05, diver: 0.95, heavy: 0.95}, perfect: 0.8, price: 12, scales: 25, level: 20, says: 'Jumpers hardly ever throw it; a perfect hook is harder'},
+              ],
+            },
+            // Catch and release: after a catch the card asks Keep or Release (for "seconds"; no answer keeps it). A
+            // released fish goes back in the lake (at most "keep" remembered) and grows "grow" of its size every real
+            // day, up to "max" × the biggest of its kind. A new fish of that kind is one of yours "back" of the time.
+            // Releasing pays a fish ticket "ticket" of the time, always for a fish of medal size.
+            release: {seconds: 5, keep: 30, grow: 0.15, max: 1.4, back: 0.35, ticket: 0.3},
+            // Fishing pressure: every catch within "radius" of your line in the last "seconds" makes bites "per" slower
+            // (up to "max" catches' worth), so it pays to move about. A fish that got away (or was scared off) is wary
+            // for "wary" seconds and won't come to a hook.
+            pressure: {radius: 45, seconds: 240, per: 0.25, max: 4, wary: 45},
+            // Materials from your own catches: a Fish scale "scale" of the time (and a second one for a fish over "big"
+            // of its kind's biggest), Fish oil "oil" of the time from the oily kinds (oil: true). Boats' line catches
+            // give them "boat" × as often.
+            materials: {scale: 0.35, big: 0.6, oil: 0.5, boat: 0.5},
+            // Other waters (the Waters list in the fish log): each its own map (made with the map maker's letters) and
+            // fish (a kind's "waters"; none means the lake only). unlock: Fishing level, and cave: having dug down to
+            // that depth once. current: the river's flow (art pixels a second along the map, and up it): it carries your
+            // line, your boat and the fish. dark: underground, always night (night fish bite), no weather. frozen: iced
+            // over in every season but summer. Boats with jobs only fish the lake.
+            waters: [
+              {id: 'lake',     name: 'The lake',      says: 'Your home water'},
+              {id: 'river',    name: 'Willow river',  says: 'The current carries your line and your boat', unlock: {level: 15}, current: [-7, 0],
+                map: {cell: 20, start: [36, 12], mooring: [33, 18], porch: [38, 11],
+                      rows: [
+                        ".......................5................................................",
+                        "........................................................................",
+                        ".........5......................................................6.......",
+                        ".........................6...............................3..............",
+                        "...2...........................................1....................3...",
+                        "..........6...................................................41........",
+                        "........................2........................4................4.....",
+                        "...4..............6..................................5....6.............",
+                        ".....................1...............SSS.......................5........",
+                        "..............5.....1...3............SSS.............................4..",
+                        "..............3......................SSS.~~~~~~.........................",
+                        "....................5.............,,,,,~~~~~~~~~~................5......",
+                        "..................5...............,,,~~~~~~~~~~~~~.............3........",
+                        ".............2....................BB~~~~~~~~~~~~~~~~....................",
+                        "..................................BB~~~~~~~~~~~~~~~~~....6..........3...",
+                        ".................5.........6....~~BB~~~~~~~~~~~~~~~~~~..................",
+                        "~.............................~~~~BB~~~~~~~~.....~~~~~~.................",
+                        "~~.............2..5....6....~~~~~~BB~~~~~~.........~~~~~...4............",
+                        "~~~......................~~~~~~~~~BB~~~~~.....5.....~~~~~...............",
+                        "~~~~...................~~~~~~~~~~~BB~~~~..4..........~~~~~~1....3.......",
+                        "~~~~~.....2..........~~~~~~~~~~~~~BB~~~...............~~~~~~............",
+                        "~~~~~~.....5...4..3~~~~~~~~~~~~~~~BB~~................~~~~~~~~~~4..~~~~~",
+                        "~~~~~~~~4........~~~~~~~~~~~~~~~~~BB~..................~~~~~~~~~~~~~~~~~",
+                        "~~~~~~~~~~....~~~~~~~~~~~~~~~~~~~~BB............2.......~~~~~~~~~~~~~~~~",
+                        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.BB.......6.............~~~~~~~~~~~~~~~",
+                        ".~~~~~~~~~~~~~~~~~~~~.......1.............................~~~~~~~~~~~~~~",
+                        "..~~~~~~~~~~~~~~~~~.......................................~~~~~~~~~~~~~~",
+                        "..~~~~~~~~~~~~~~~.......3....................13............~~~~~~~~~~~~~",
+                        "...~~~~~~~~~~~~..6........2.................3...............~~~~~~~~~~~~",
+                        "....~~~~~~~~~~.......6.........2.........5.........1.......52~~~~~~~~~~.",
+                        "......~~~~~~...................................................~~~~~~...",
+                        "...............................................................5........",
+                        "............................6.4.............2...........................",
+                        ".............................4.....................5.....1..............",
+                        ".....2...................1...........................................5..",
+                        ".....3......5..................................4........................",
+                        "........3................1....2....3...2............................2...",
+                        "...1.........................3..........................................",
+                        "........5...6.................1.................................1..3....",
+                        "......................5...........................3...................3."],
+                      things: [
+                        ".....cb.o..u.o....oc.......o........cb....o..o..oa..r.o.b..g.....r.....a",
+                        "...o.r..a..u..o.c.c.........r....r.o..............oc..............r....o",
+                        ".p.....................o...g...........b...o.......a..c.uou..r....g...p.",
+                        "........o..c..r...g.rar...o...r......r......o........o..r.......o...c...",
+                        "..o..c..r...............c....................oc.cr....u....g....cr....c.",
+                        "...............a.o...c.r..............................g.g...............",
+                        "..r.a..r......b.go...c....c...............................r....r.....a..",
+                        "g..........r...................................r..a....bg..........c..c.",
+                        "..a..r.....a.rb..oa........c..................wc....pg........r...g...o.",
+                        "...............................................b..w.a......r..o.c..a....",
+                        ".....c.o.............g....g......................p.ww.......ccc.........",
+                        ".....r...........ob....o....................................b......c....",
+                        "...p...o.....o.o....c......u........................u.....w.o....c....ou",
+                        ".w..w..................up.w................................pc........c..",
+                        ".w..ww....r.r.........c...............................p....r.........c..",
+                        "..............c....p.r................................u............r....",
+                        "....c.r.b.....u.rb...wu.b................................c....c...cw....",
+                        "......w............r.w.....g.................r....g.....p.p.......w.....",
+                        "....a.........c..a................................p........g...........r",
+                        "....b..ua...rc..gcw.p....................a........g.................g...",
+                        ".......w.........g......................aw.u...p.g..........g.p....gp...",
+                        "......a......g............................b.....b.......................",
+                        "...........w.g.......................................b..................",
+                        ".............p............................u..o.....r....................",
+                        "................................................r.......................",
+                        "......................u.g.....a.........w..............w................",
+                        ".u.........................................o............b...............",
+                        ".....................bw...c...............o.o...........................",
+                        "....................w...........w.............o....r..r..w..............",
+                        "r..............gw......c.....w......o...................w...............",
+                        ".p..u.............rc..w.o....p...............r....o....r..w.............",
+                        "...........u..pb..........pr.cc....o..ar...o.gr...o.r.......a...........",
+                        "................w.......r......r.......u......b.......g...w.......r.....",
+                        ".....w.c......u....r.b...................c.............r...wcc.........w",
+                        "...........c.c...............r.c...........roco...r............r..w.c...",
+                        "c.......w..c...o........r...c............r..a...........o..r...rub...r..",
+                        "p..a...c..o...u...o.....c.c.......o................r......b..r.r.......r",
+                        "o...cu.......b..r.r...........r............r.....c........o..........ggb",
+                        "...................b...................r..c...rc......r.oo..............",
+                        "....o.b........u...................................................r.c.."]}},
+              {id: 'cave',     name: 'Cave pool',     says: 'Deep in the mine: always night, blind fish', unlock: {level: 20, depth: 300}, dark: true,
+                map: {cell: 20, start: [23, 35], mooring: [21, 28], porch: [25, 35],
+                      rows: [
+                        "....36..6............3....6....3........6....6",
+                        "..6.6....4............3.........6.5.3.6.......",
+                        ".....2..4...63.63..3.3.6..6.....6..6.........5",
+                        ".4.......33..6......3...6..........1.....1...6",
+                        "..6..................6...6..3.6.............3.",
+                        "...3......3.....6.3..........4...3...6.6.....6",
+                        "...6.........66............6..6........6...3..",
+                        "..6.66...26....3.666........33...........43.3.",
+                        ".......3....66..6.........6.663.6..66....66..3",
+                        "......6.....66....~~~~~~~~~~~~~~~6.....2...1.3",
+                        "63......6.......~~~~~~~~~~~~~~~~~~~.2.........",
+                        ".6.....6.......~~~~~~~~~~~~~~~~~~~~~....6.....",
+                        ".36..........~~~~~~~~~~~~~~~~~~~~~~~6.65...3..",
+                        "..6..6..6.6~~~~~~~~~~~~~~~~~~~~~~~~~666..6....",
+                        ".........3~~~~~~~~~~~~~~~~~~~~~~~~~~.....3.666",
+                        ".........~~~~~~~~~~~~~~~~~~~~~~~~~~~36....6...",
+                        "........~~~~~~~~~~~~~~~~~~~~~~~~~~~~....6...6.",
+                        "........~~~~~~~~~~~~~~~~~~~~~~~~~~~~2........3",
+                        ".....3..~~~~~~~~~~~~~~~~~~~~~~~~~~~........4..",
+                        "6.....4.~~~~~~~~~~~~~~~~~~~~~~~~~~~.6613....4.",
+                        ".6....6.~~~~~~~~~~~~~~~~~~~~~~~~~~~3.........3",
+                        "6.6..33..~~~~~~~~~~~~~~~~~~~~~~~~~~..66......3",
+                        "..6....36.~~~~~~~~~~~~~~~~~~~~~~~~~.6..66....6",
+                        "......6....~~~~~~~~~~~~~~~~~~~~~~~~..6...6..6.",
+                        ".6..3.....6..~~~~~~~~~~~~~~~~~~~~~~......2..1.",
+                        ".6....66.....6.~~~~~~~~~~~~~~~~~~~236.33......",
+                        ".........3...66.~~~~~~~~~~~~~~~~~~.63........2",
+                        "6..6.665.3..6....~~~~~~~~~~~~~~~~~.366...33...",
+                        "3.6........2.6...~~~~~BB~~~~~~~~~...6.........",
+                        ".63.........6.....~~~~BB~~~~~~~~......6..36...",
+                        "3.6....6.6...6.....~~~BB~~~~~...........6.3.6.",
+                        "....663............3.~BB~..........6..........",
+                        "3.6..6............2...BB.6.6.......6..6....3..",
+                        "6..6..............2....3........6.6.63........",
+                        ".....6..6..3..............SS6..6..66.......6..",
+                        "..6.6.................36..SS...43......3..6...",
+                        ".6..6......6....6....3.6.......6...6.........6",
+                        ".3...6....3.63....6.............3.63...6....3.",
+                        ".36.6......6.3....6......36...66.3..6...3.3...",
+                        "..33..6.6.363.....3..1....3..3663.6.....66...6",
+                        "..66..6.6........63.....3...6.................",
+                        "...636...6......6..2........6.3............6.."],
+                      things: [
+                        ".c.rc.rr....rr.c....c.cb..p..r......cp...c.bgb",
+                        "cu.arcc...gr.cu.....c..c...c........c.........",
+                        "..cb...r.....brcc....c.g..c..u..ba...c.rp...r.",
+                        "..r....rb..brc.........u.c...rrr.c..r.cr...r.c",
+                        "c.ucc....r..crr.......c..c...c.p.rrrc...ar...r",
+                        ".rpu..cr.r...ccrr..pcr..rccr....crc..r.a....rc",
+                        "c.r......cbc......rgcr.pr.rcrur....c..p..r.rr.",
+                        ".rbgg...r..r...rr.pa....r...r...p.pc....c.b..c",
+                        "rc.rc.c..pcrc.ru........gpb.......g...u.r...r.",
+                        ".gc.rc.......cugub.................ap.........",
+                        ".r...cr..ccp.......................p..cgrr.a..",
+                        "r.c.r..rp.pcu.........................r.cc..r.",
+                        ".c.p.c..c...........................ap.......c",
+                        "b.cccc..cbu.........................u..cc.cc.r",
+                        "..rcbr..p...........................b...rc.cr.",
+                        ".ccp.c.......................................r",
+                        ".b.....u.............................r...c..rb",
+                        "...ccc...............................a..b..c..",
+                        "g.rr...p............................u.....c.rr",
+                        "c..c...............................pc..a.c....",
+                        ".r.....p............................p.r..r....",
+                        ".u...b..a..........................bccc..u....",
+                        "cc....ac...........................u....ca.bc.",
+                        ".r.p.r.prup........................gp.b..c....",
+                        "..cgcp.r..g..........................bup...p..",
+                        "....pr....r...u....................u.cp..r.r.r",
+                        ".c.rrcc.r....pg...................p..r..rrccu.",
+                        ".pc................................c..r.......",
+                        "c.ra.....p.....c.................paprc.g...rc.",
+                        ".....carb..p....................a.rp....c.c..r",
+                        "c.cr.c..u....c.bpp..............uur.....p...r.",
+                        "cpr........c....r...........g.cc.cpc..rr....br",
+                        ".r.r.rc.r.c.r....r...............r.........c..",
+                        "rcc.c.r....cr...r...........upr.b..rc..r...u.c",
+                        "c......rcc.c.rc..pg.........b..b........ra.r.r",
+                        "ruc.cc...c.cc..ba............cc..g.r..bcrr....",
+                        "..c....cr..r...r.rr..................b......c.",
+                        "..b.c.cra..c..c..............rccr.g...rrra....",
+                        "c.rr...rr.r.c.................r......c.rc.rr..",
+                        "...r..r....pc.crc.r.c...c..c.cbu....c.....crb.",
+                        ".......rc..r.g.......c...p.....c..r..r.c...r..",
+                        ".c.b...g....c..cr....p....r..r.b.c...pcr.r...."]}},
+              {id: 'mountain', name: 'Mountain lake', says: 'Frozen except in summer', unlock: {level: 30}, frozen: true,
+                map: {cell: 20, start: [30, 40], mooring: [27, 31], porch: [33, 41],
+                      rows: [
+                        "...............2......................................2...",
+                        "................................4..................3......",
+                        "....................................2.2...................",
+                        "...................3.......................4....6....2....",
+                        "...................................................6......",
+                        "........................~~~~..............................",
+                        "......3..1........3...~~~~~~~~........1.1.................",
+                        ".....................~~~~~~~~~~...........................",
+                        "..4..................~~~~~~~~~~~.....................6....",
+                        "....................~~~~~~~~~~~~~........4................",
+                        "........1..........2~~~~~~~~~~~~~~...................6...2",
+                        "...................~~~~~~~~~~~~~~~~~......................",
+                        "...................~~~~~~~~~~~~~~~~~~~~~~~................",
+                        "...................~~~~~~~~~~~~~~~~~~~~~~~~~~2......1.....",
+                        "..................~~~~~~~~~~~~~~~~~~~~~~~~~~~~............",
+                        ".................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........4.",
+                        "................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...........",
+                        "...............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..........",
+                        "...6....3.....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..........",
+                        ".............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..........",
+                        ".............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..........",
+                        "............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........",
+                        "............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........",
+                        "............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..........",
+                        "..55........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..........",
+                        "...5..2.....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.....4.5..",
+                        ".............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~5.........",
+                        ".............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..........",
+                        ".............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...3....5.",
+                        "..............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...........",
+                        ".............3~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..3........",
+                        "............3..~~~~~~~~~~~~~BB~~~~~~~~~~~~~~~~.6..........",
+                        "4..............~~~~~~~~~~~~~BB~~~~~~~~~~~~~~~.............",
+                        "................~~~~~~~~~~~~BB~~....~~~~~~~..............1",
+                        ".............4..~~~~~~~~~~~~BB~......................3....",
+                        ".................~~~~~~~~~~~BB.....................5......",
+                        ".....1...........~~~~~~~~~~~BB......1...........63........",
+                        "..........5.......~~~~~~~~~.........3................4....",
+                        ".............6......~~~~~.......SSS.......................",
+                        "................................SSS.......................",
+                        "................................SSS.......................",
+                        "..........2.......................................5.......",
+                        "..........................................................",
+                        ".........5................................2...............",
+                        "..................................................4......3",
+                        "............6.............1..................1.......5....",
+                        "..........................................6...............",
+                        "...............1....................65....................",
+                        "..............4..............................2............",
+                        ".........................................................."],
+                      things: [
+                        "c..y.y.u.....y....y.....c.....ucyy......gy.......gr....r.r",
+                        ".b........rp....yyy..c.........b.c......c..r......y...a..y",
+                        "c........y.....r....g.p........r.....c..b..y...y...p.y.r.u",
+                        "carp....y...c.......c.......c......c.r..ra..c.............",
+                        "....y.cc.cc.y.ay..a..y....a...yp..yrur.r.b.......y..y..c.p",
+                        "y.....p....y..y.r..................cy.r........yy.y.......",
+                        "p...r..y..r....g...................c....................b.",
+                        "....g.....b.c..y...............gp..a....y.grr..yy........r",
+                        ".y...ay.......u..b...................cr...prrc...c........",
+                        "y...a.y.u.....up.r................uu..a.....yy.rur...yc.p.",
+                        "...bb..r.......y..u................p........r.............",
+                        ".y..yy...r.....r.c...................g..........cy.c.cyrc.",
+                        ".y.y..r..y...ba...a........................b..rr.......y..",
+                        "....rg....y......pu...........................g...ba......",
+                        "..ury........puyg...................................c.y.y.",
+                        "r...uy............................................c...yy.c",
+                        "..r....r.cc.......................................r...c...",
+                        "......yc......u..................................cr.......",
+                        "..y...c.....p......................................c......",
+                        ".ya.gu.r.r........................................b..cr...",
+                        "..c....rb..g........................................p.r...",
+                        "..yg..............................................r.......",
+                        ".ry..y..br.........................................g....cp",
+                        ".yy..ag............................................b.c...u",
+                        "y.....uc.c......................................g..y.c..y.",
+                        "....r....c.b.......................................r..r...",
+                        ".ua..rrc..yu..........................................c...",
+                        "y...y.r.b...............................................pr",
+                        "....a..y.ccgg.......................................yb.y..",
+                        "....p................................................yr...",
+                        "......y.....y...................................r...r...gy",
+                        "r.....y....b.u...................................r.cr..r..",
+                        ".....y.....r..a.................................c..yy..r.r",
+                        ".y.y..y...yc.cb............................u....gyr.r..y..",
+                        "....y...................................a...r......y....ry",
+                        ".c..y..c.....yr.p...................r..r.............y....",
+                        "...c.....gyc.ra......................................b....",
+                        ".y..b...rr...c.r.p......................b..y..r..gyy....r.",
+                        "..cc.ca....y...y..uu.................yr....rgy....yyyc....",
+                        "...y.r....c.........gub...............................yr..",
+                        ".r.y..y.ry.......r..c................y....c....c.....rc.b.",
+                        "..r.b..rc...b...........................y..y.c...c........",
+                        "....y.yg..y....ca.....y.............r..y.y.r..y.r.u.....b.",
+                        ".p.y.c.yc.........ccr.r.r.............y.r....y.....cc.ca..",
+                        "..y...g..r.....y...ry..c..............y..g....c...........",
+                        ".y..y............b....r........y..........py...r....y..c..",
+                        "y......y.y.c.........y....y..py......ar.g....y..u....g.yu.",
+                        ".cc...r...y.rc....r.yp..a......cyr.y...............r..r..b",
+                        "....y.....y..y.y......g.ygy...u....r..yyy..yu.......c..y..",
+                        "yy......y........yuy.....pc...y.uyg.....y.........rc..yc.."]}},
+            ],
+            buzz: {tell: [18, 40, 18], jump: 30, tense: 0.8, tight: [45, 30, 45], snap: [70, 40, 140], gone: 45, trophy: [30, 60, 30, 60, 30]},
             // Trophy fish: now and then (every [from, to] seconds while you're at the lake) a big shadow swims in far
             // out: one named fish of a kind you can catch, much stronger (power ×). Each can be caught once; it
             // gives "reward" and a place in the fish log.
@@ -434,6 +766,8 @@ const CFG = {
               {fish: 'glowfin', name: 'Moonlamp',    kg: 3.4},  {fish: 'goldenCarp', name: 'The Sun King', kg: 5},
               {fish: 'icePerch', name: 'Frostfin',   kg: 2.4},  {fish: 'burbot', name: 'The Grumbler',  kg: 9},
               {fish: 'arcticChar', name: 'Red Aurora', kg: 12},
+              {fish: 'salmon', name: 'Old Silverback', kg: 22}, {fish: 'crystalEel', name: 'The Pale Queen', kg: 8},
+              {fish: 'lakeTrout', name: 'Grandfather Grey', kg: 24},
             ],
             // Time and weather (the forest's clock): night fish (time: 'night') only bite at night; dawn fish
             // ("dawn") bite dawnBoost × as often at dusk and dawn. Rain: bites rainBite × as soon. Fog: rare fish
@@ -475,7 +809,18 @@ const CFG = {
               net:   {name: 'Net', text: 'Several small fish at once', every: 1.4, n: [2, 4], level: 12},
               deep:  {name: 'Deep line', text: 'Fewer fish, bigger and rarer, from far out', every: 1.6, minDepth: 0.5, rare: 2},
               diver: {name: 'Treasure diver', text: 'Odd catches, and now and then a chest', every: 2, chest: 0.015},
-            }},
+            },
+            // Each boat's rower has a trait (picked at random the first time, kept in S.boatTraits): time (× how long a
+            // catch takes; night / day: only then), away (× that while you're away from the lake), rare (× rare fish),
+            // tickets (× the chance of a fish ticket), row (× rowing speed between spots).
+            boatTraits: [
+              {id: 'patient',     name: 'Patient',      says: 'Catches 20% sooner', time: 0.8},
+              {id: 'nightAngler', name: 'Night angler', says: 'Much quicker at night, a little slower by day', night: 0.65, day: 1.15},
+              {id: 'lucky',       name: 'Lucky',        says: 'Rare fish twice as often, but 10% slower', rare: 2, time: 1.1},
+              {id: 'chatty',      name: 'Chatty',       says: '15% slower, but finds fish tickets three times as often', time: 1.15, tickets: 3},
+              {id: 'sleepy',      name: 'Sleepy',       says: "20% slower while you watch, 25% quicker while you're away", time: 1.2, away: 0.625},
+              {id: 'strong',      name: 'Strong rower', says: 'Rows twice as fast between spots', row: 2},
+            ]},
 
   // Bait (picked with the Bait button at the pond; one is used up each time a fish is hooked): bite = how much
   // sooner fish bite, rare = how much more often rare fish swim in, big = bigger fish. Glowcap brings Glowfins.
@@ -486,7 +831,9 @@ const CFG = {
     {item: 'glowcap',  bite: 0.6,  rare: 2,   big: 1,    says: 'rare fish, and Glowfins'},
     {item: 'goldleaf', bite: 0.5,  rare: 5,   big: 1.25, says: 'many more rare fish'},
     // Live bait: a Bluegill on the hook. Pike and Eel love it (boost: × as often), and they come bigger.
-    {item: 'fish',     bite: 0.8,  rare: 1,   big: 1.3,  boost: {pike: 4, eel: 3}, says: 'live bait: Pike and Eel love it'},
+    // (live: never sold at the shop; trophy: trophy fish turn up that much sooner)
+    {item: 'fish',     bite: 0.8,  rare: 1,   big: 1.3,  boost: {pike: 4, eel: 3}, live: true, trophy: 1.6, says: 'live bait: Pike and Eel love it, trophies come sooner'},
+    {item: 'icePerch', bite: 0.8,  rare: 1,   big: 1.3,  boost: {burbot: 4, arcticChar: 2}, live: true, trophy: 1.6, says: 'live bait: Burbot and Arctic char love it, trophies come sooner'},
   ],
 
   // ---- Cooking ----
@@ -511,18 +858,26 @@ const CFG = {
   // range (for the fish log); pull = how hard they fight; depth = where in the water they swim (0 top, 1 bottom);
   // bait = only with that bait. xp per catch.
   fishItems: [
-    {id:'fish',       name:'Bluegill',    value:15,  xp:10, level:1,  weight:50, kg:[0.1, 0.6], pull:0.6, depth:[0.1, 0.6], fight:'darter', ice:true, colors:['#2b3a44', '#9fb3c2', '#d6dde4']},
-    {id:'bream',      name:'Bream',       value:25,  xp:14, level:5,  weight:35, kg:[0.4, 2.5], pull:0.8, depth:[0.5, 1],   fight:'heavy',  colors:['#5a4a22', '#9a8240', '#d0c078'], boat:true},
-    {id:'trout',      name:'Trout',       value:40,  xp:20, level:12, weight:25, kg:[0.5, 4],   pull:1,   depth:[0, 0.5],   fight:'darter', time:'dawn', colors:['#5a3a5a', '#a8789a', '#e8c4cc']},
-    {id:'goldenCarp', name:'Golden carp', value:500, xp:80, level:15, weight:2,  kg:[0.3, 3],   pull:1.2, depth:[0, 1],     fight:'jumper', colors:['#8a5a00', '#e8a820', '#ffe080'], rare:true},
-    {id:'pike',       name:'Pike',        value:80,  xp:30, level:20, weight:15, kg:[1, 12],    pull:1.4, depth:[0.2, 0.8], fight:'jumper', ice:true, colors:['#2a4a22', '#4f7a35', '#a0c070']},
-    {id:'glowfin',    name:'Glowfin',     value:400, xp:70, level:25, weight:20, kg:[0.2, 2],   pull:1.3, depth:[0.6, 1],   fight:'darter', time:'night', colors:['#1a4a6a', '#3ac0d0', '#b0fff0'], bait:'glowcap', boat:true},
-    {id:'eel',        name:'Eel',         value:110, xp:40, level:28, weight:12, kg:[0.5, 4],   pull:1.6, depth:[0.7, 1],   fight:'diver',  time:'night', ice:true, colors:['#1e2a1e', '#3e4e34', '#728262'], boat:true},
-    {id:'carp',       name:'Carp',        value:150, xp:50, level:35, weight:10, kg:[2, 20],    pull:1.8, depth:[0.6, 1],   fight:'diver',  colors:['#6a3a12', '#b0682a', '#e0a860'], boat:true},
+    {id:'fish',       name:'Bluegill',    value:15,  xp:10, level:1,  weight:50, kg:[0.1, 0.6], pull:0.6, depth:[0.1, 0.6], likes:['reeds', 'shallows'], fight:'darter', ice:true, colors:['#2b3a44', '#9fb3c2', '#d6dde4']},
+    {id:'bream',      name:'Bream',       value:25,  xp:14, level:5,  weight:35, kg:[0.4, 2.5], pull:0.8, depth:[0.5, 1],   likes:['open', 'drop'], oil:true, fight:'heavy',  colors:['#5a4a22', '#9a8240', '#d0c078'], boat:true},
+    {id:'trout',      name:'Trout',       value:40,  xp:20, level:12, weight:25, kg:[0.5, 4],   pull:1,   depth:[0, 0.5],   likes:['drop', 'shallows'], fight:'darter', time:'dawn', colors:['#5a3a5a', '#a8789a', '#e8c4cc']},
+    {id:'goldenCarp', name:'Golden carp', value:500, xp:80, level:15, weight:2,  kg:[0.3, 3],   pull:1.2, depth:[0, 1],     likes:['shallows', 'reeds'], fight:'jumper', colors:['#8a5a00', '#e8a820', '#ffe080'], rare:true},
+    {id:'pike',       name:'Pike',        value:80,  xp:30, level:20, weight:15, kg:[1, 12],    pull:1.4, depth:[0.2, 0.8], likes:['reeds', 'drop'], fight:'jumper', ice:true, colors:['#2a4a22', '#4f7a35', '#a0c070']},
+    {id:'glowfin',    name:'Glowfin',     value:400, xp:70, level:25, weight:20, kg:[0.2, 2],   pull:1.3, depth:[0.6, 1],   likes:['deep'], oil:true, waters:['lake', 'cave'], fight:'darter', time:'night', colors:['#1a4a6a', '#3ac0d0', '#b0fff0'], bait:'glowcap', boat:true},
+    {id:'eel',        name:'Eel',         value:110, xp:40, level:28, weight:12, kg:[0.5, 4],   pull:1.6, depth:[0.7, 1],   likes:['bridge', 'deep'], oil:true, fight:'diver',  time:'night', ice:true, colors:['#1e2a1e', '#3e4e34', '#728262'], boat:true},
+    {id:'carp',       name:'Carp',        value:150, xp:50, level:35, weight:10, kg:[2, 20],    pull:1.8, depth:[0.6, 1],   likes:['open', 'deep'], oil:true, fight:'diver',  colors:['#6a3a12', '#b0682a', '#e0a860'], boat:true},
     // Only in winter, through the ice (not in the collection book's Fish set, so it stays finished).
-    {id:'icePerch',   name:'Ice perch',   value:60,  xp:24, level:8,  weight:40, kg:[0.2, 1.5], pull:0.9, depth:[0, 0.6],   fight:'darter', winter:true, colors:['#2a3a4a', '#7aa0b8', '#dff0fa']},
-    {id:'burbot',     name:'Burbot',      value:140, xp:45, level:22, weight:18, kg:[0.5, 6],   pull:1.5, depth:[0.5, 1],   fight:'diver',  winter:true, colors:['#2e2a1a', '#6a5e3a', '#b8a878'], boat:true},
-    {id:'arcticChar', name:'Arctic char', value:300, xp:65, level:30, weight:8,  kg:[1, 8],     pull:1.6, depth:[0.3, 1],   fight:'jumper', winter:true, colors:['#4a1a1a', '#c84a3a', '#f8c0a0']},
+    {id:'icePerch',   name:'Ice perch',   value:60,  xp:24, level:8,  weight:40, kg:[0.2, 1.5], pull:0.9, depth:[0, 0.6],   likes:['shallows', 'drop'], waters:['lake', 'mountain'], fight:'darter', winter:true, colors:['#2a3a4a', '#7aa0b8', '#dff0fa']},
+    {id:'burbot',     name:'Burbot',      value:140, xp:45, level:22, weight:18, kg:[0.5, 6],   pull:1.5, depth:[0.5, 1],   likes:['deep', 'bridge'], oil:true, waters:['lake', 'mountain'], fight:'diver',  winter:true, colors:['#2e2a1a', '#6a5e3a', '#b8a878'], boat:true},
+    {id:'arcticChar', name:'Arctic char', value:300, xp:65, level:30, weight:8,  kg:[1, 8],     pull:1.6, depth:[0.3, 1],   likes:['deep', 'drop'], oil:true, waters:['lake', 'mountain'], fight:'jumper', winter:true, colors:['#4a1a1a', '#c84a3a', '#f8c0a0']},
+    // Other waters (see fishing.waters):
+    {id:'grayling',   name:'Grayling',    value:70,  xp:26, level:15, weight:30, kg:[0.3, 1.8], pull:1,   depth:[0, 0.6],   likes:['drop', 'shallows'], fight:'darter', waters:['river'], colors:['#3a3a5a', '#8a8ab0', '#d0d0f0']},
+    {id:'barbel',     name:'Barbel',      value:120, xp:38, level:18, weight:20, kg:[1, 8],     pull:1.5, depth:[0.4, 1],   likes:['deep', 'bridge'], oil:true, fight:'heavy', waters:['river'], colors:['#4a3a1a', '#9a7a3a', '#d8c088']},
+    {id:'salmon',     name:'Salmon',      value:350, xp:70, level:24, weight:6,  kg:[2, 14],    pull:1.8, depth:[0.3, 1],   likes:['drop', 'open'], oil:true, fight:'jumper', waters:['river'], colors:['#4a2a3a', '#c87a8a', '#f0d0d8'], rare:true},
+    {id:'caveFish',   name:'Blind cave fish', value:90, xp:30, level:20, weight:35, kg:[0.1, 0.8], pull:0.9, depth:[0, 1], likes:['shallows', 'reeds'], fight:'darter', waters:['cave'], colors:['#6a5a6a', '#e8d8e8', '#ffffff']},
+    {id:'crystalEel', name:'Crystal eel', value:600, xp:90, level:28, weight:6,  kg:[0.5, 5],   pull:1.7, depth:[0.5, 1],   likes:['deep'], oil:true, fight:'diver', waters:['cave'], colors:['#2a4a6a', '#7ad0f0', '#e0ffff'], rare:true},
+    {id:'brookTrout', name:'Brook trout', value:90,  xp:32, level:30, weight:30, kg:[0.3, 2.5], pull:1.1, depth:[0, 0.7],   likes:['reeds', 'drop'], fight:'darter', waters:['mountain'], colors:['#2a3a2a', '#6a8a4a', '#e0a040']},
+    {id:'lakeTrout',  name:'Lake trout',  value:200, xp:55, level:32, weight:18, kg:[2, 15],    pull:1.7, depth:[0.5, 1],   likes:['deep'], oil:true, fight:'diver', waters:['mountain'], ice:true, colors:['#3a3a3a', '#8a9aa0', '#d8e0e0']},
   ],
   // Every fish cooks into Cooked fish at Cooking (the Bluegill's recipe is in cooking above).
   fishCooking: [
@@ -534,6 +889,13 @@ const CFG = {
     {id:'cookPerch',      gives:'cookedFish', input:'icePerch',   cost:1, seconds:12, xp:8},
     {id:'cookBurbot',     gives:'cookedFish', input:'burbot',     cost:1, seconds:15, xp:12},
     {id:'cookChar',       gives:'cookedFish', input:'arcticChar', cost:1, seconds:18, xp:14},
+    // Fish meals: two of a fish make a meal that works as a boost (see the meals in boosts).
+    {id:'cookBreakfast',  gives:'mealTrout', input:'trout',      cost:2, seconds:25, xp:16},
+    {id:'cookGlowSoup',   gives:'mealGlow',  input:'glowfin',    cost:2, seconds:40, xp:40},
+    {id:'cookEelStew',    gives:'mealEel',   input:'eel',        cost:2, seconds:30, xp:24},
+    {id:'cookCarpFeast',  gives:'mealCarp',  input:'carp',       cost:2, seconds:35, xp:28},
+    {id:'cookPikePie',    gives:'mealPike',  input:'pike',       cost:2, seconds:30, xp:20},
+    {id:'cookCharPlank',  gives:'mealChar',  input:'arcticChar', cost:2, seconds:35, xp:28},
   ],
   // Odd catches: sometimes a bite is something else (weight = how often). Their own items, or ones from elsewhere.
   oddItems: [
@@ -542,6 +904,9 @@ const CFG = {
     {id:'tinCan',  name:'Tin can',            value:5},
     {id:'bottle',  name:'Message in a bottle', value:300},
     {id:'oldCrate', name:'Old crate',         value:10},   // (opened on the spot: see fishing.tickets.crate)
+    // Materials from fish (see fishing.materials): scales for tackle at the fishing shop, oil for the Herbalist.
+    {id:'fishScale', name:'Fish scale',        value:6},
+    {id:'fishOil',   name:'Fish oil',          value:20},
   ],
   oddCatches: [['seaweed', 35], ['oldBoot', 25], ['tinCan', 20], ['bottle', 8], ['emerald', 6], ['chest', 4], ['workerTicket', 2], ['oldCrate', 12]],
 
@@ -975,6 +1340,21 @@ const CFG = {
       {id: 'legendary', weight: 1,  mods: 3, power: 3.2},
     ],
   },
+  // Worker traits (see WTRAITS; the plan is docs/worker-traits.md): every Worker is born with one, picked at random
+  // when they join (hired or recruited). Each is a trade-off, a fit for some jobs and not others. mods: changes to
+  // the five stats everywhere (in % like ticket buffs; hp in health points); where: changes only in that area
+  // ('mine', 'forest'). Kept small next to ticket buffs, so a good ticket still matters more. (Their pictures are
+  // in WTRAITS.pics.)
+  workerTraits: {
+    born: [
+      {id: 'stout',      name: 'Stout',       desc: 'Sturdy, but slow',                     mods: {hp: 2, speed: -10}},
+      {id: 'quickHands', name: 'Quick hands', desc: 'Fast, but fragile',                    mods: {speed: 15, hp: -1}},
+      {id: 'brave',      name: 'Brave',       desc: 'Hits hard, but forgets to duck',       mods: {atk: 20, def: -10}},
+      {id: 'steady',     name: 'Steady',      desc: 'Hard to hurt, but slow to strike',     mods: {def: 15, atk: -10}},
+      {id: 'mineRat',    name: 'Mine rat',    desc: 'At home underground, lost among trees', where: {mine: {power: 15}, forest: {power: -20}}},
+      {id: 'treeHugger', name: 'Tree hugger', desc: 'Loves the forest, not the dark mine',  where: {forest: {power: 20}, mine: {power: -15}}},
+    ],
+  },
 
   // ---- Building the Base (the Base screen) ----
   // The Base goes up one part after another. A part opens at its levels (levels: {skill: level}); first deliver
@@ -1046,6 +1426,9 @@ const CFG = {
     {id:'brewTap',   gives:'boostTap',   inputs:{berries: 4, mushroom: 2}, seconds: 60, xp: 15},
     {id:'brewCoins', gives:'boostCoins', inputs:{herb: 3, glowcap: 2},    seconds: 90,  xp: 25},
     {id:'brewLuck',  gives:'boostLuck',  inputs:{glowcap: 2, goldleaf: 1}, seconds: 120, xp: 40},
+    // With Fish oil from the lake: axe grease for the forest, lamp oil for the mine.
+    {id:'brewGrease', gives:'boostChop', inputs:{fishOil: 2, herb: 1},   seconds: 40,  xp: 12},
+    {id:'brewLamp',   gives:'boostLuck', inputs:{fishOil: 3, glowcap: 1}, seconds: 90,  xp: 30},
   ],
   // Charcoal (from before: the kiln is gone, but any you have still works): stands in for coal at the Furnace
   // (one charcoal for two coal) and burns long on the cooking fire.
@@ -1060,6 +1443,15 @@ const CFG = {
     {id:'boostCoins', name:'Gold rush',    effect:'coins', mult:2, seconds:45, value:300, colors:['#ffe14d', '#c99a1a'], desc:'{m}× coins from blocks'},
     {id:'boostLuck',  name:'Lucky strike', effect:'luck',  mult:3, seconds:60, value:300, colors:['#7fe07f', '#22a54f'], desc:'Gems, chests and tickets {m}× as likely'},
     {id:'boostChop',  name:"Woodsman's brew", effect:'chop', mult:2, seconds:60, value:300, colors:['#c98a4a', '#6a3c1a'], desc:'Forest Workers chop {m}× as fast'},
+    // Fish meals (cooked at Cooking from two of a fish, see fishCooking): boosts that last longer than the potions.
+    // A meal with the same effect as a potion must have the same mult (BOOSTS.mult reads the first). meal: drawn as
+    // a bowl in its colours (placeholder pictures, see 10-items-pictures.js).
+    {id:'mealTrout', name:"Angler's breakfast", effect:'bite',    mult:2,    seconds:300, value:160, meal:true, colors:['#e8c4cc', '#a8789a'], desc:'Fish bite {m}× as soon'},
+    {id:'mealGlow',  name:'Glowfin soup',       effect:'bigFish', mult:1.25, seconds:300, value:900, meal:true, colors:['#b0fff0', '#3ac0d0'], desc:'Fish come {m}× as big'},
+    {id:'mealEel',   name:'Eel stew',           effect:'fast',    mult:2,    seconds:90,  value:250, meal:true, colors:['#a89a6a', '#3e4e34'], desc:'Workers and drills {m}× as fast'},
+    {id:'mealCarp',  name:'Carp feast',         effect:'coins',   mult:2,    seconds:120, value:330, meal:true, colors:['#e0a860', '#b0682a'], desc:'{m}× coins from blocks'},
+    {id:'mealPike',  name:'Pike pie',           effect:'tap',     mult:3,    seconds:90,  value:180, meal:true, colors:['#e6b37a', '#9a5a2a'], desc:'Taps hit {m}× as hard'},
+    {id:'mealChar',  name:'Char on a plank',    effect:'luck',    mult:3,    seconds:120, value:650, meal:true, colors:['#f8c0a0', '#c84a3a'], desc:'Gems, chests and tickets {m}× as likely'},
   ],
 
   // ---- Treasure chests ----

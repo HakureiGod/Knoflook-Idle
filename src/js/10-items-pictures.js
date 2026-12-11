@@ -113,7 +113,16 @@ const oddShapes = {
   bottle:  [['....OO.....', '...OCCO....', '...OOOO....', '...OGGO....', '..OGGGGO...', '.OGPPPPGO..', '.OGPWWPGO..', '.OGPPPPGO..', '.OGGGGGGO..', '..OOOOOO...'], {O: '#000', C: '#a8703f', G: '#6ac0b0', P: '#e8dcb0', W: '#8a6a3a'}],
   oldCrate: [['.OOOOOOOOO.', 'OBLBBLBBLBO', 'OOOOOOOOOOO', 'OBDBBDBBDBO', 'OBDBBDBBDBO', 'OOOOOOOOOOO', 'OBLBBLBBLBO', 'OBDBBDBBDBO', '.OOOOOOOOO.'], {O: '#000', B: '#8a5a2a', L: '#b07a3a', D: '#5a3a1a'}],
 };
+Object.assign(oddShapes, {
+  fishScale: [['...OOOO....', '..OLLLWO...', '.OLSSSLWO..', 'OLSSSSSLO..', 'OSSLSSSSO..', 'OSSSSLSSO..', '.OSSSSSO...', '..OSSSO....', '...OOO.....'], {O: '#000', W: '#fff', L: '#d0f0ff', S: '#8ab8d0'}],
+  fishOil:   [['....OO.....', '...OCCO....', '...OOOO....', '..OYYYYO...', '.OYWYYYYO..', '.OYYYYYYO..', '.OYYYYYYO..', '.ODDDDDDO..', '..OOOOOO...'], {O: '#000', C: '#a8703f', Y: '#e8c84a', W: '#fff8c0', D: '#b8962a'}],
+});
 for(const it of CFG.oddItems){ const [shape, colours] = oddShapes[it.id]; it.icon = pixelIcon(shape, colours); }
+// Fish meals (boosts with meal: true): a bowl with the meal in its colours (placeholders until there's art).
+for(const b of CFG.boosts.filter(x => x.meal)){
+  const [light, main] = b.colors;
+  b.icon = pixelIcon(['...........', '..L.L.L....', '...L.L.L...', '.OOOOOOOOO.', 'OMMLMMMLMMO', 'OWWWWWWWWWO', '.OWWWWWWWO.', '..OOOOOOO..'], {O: '#000', L: light, M: main, W: '#f4eee0'});
+}
 // Cooked fish: the fish shape in cooked colours.
 for(const dish of CFG.cooking.filter(d => d.input === 'fish')){
   const [dark, main, light] = dish.colors;

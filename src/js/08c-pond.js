@@ -33,7 +33,7 @@ const POND = {
     if(SHEET.phone.matches) SHEET.setOpen(false);
     FOREST.hide(); for(const p of PLACES) p.hide();
     $('pond').hidden = false;
-    const tm = this.testMap();   // (a new test map from the map maker, or back to the normal one: start over on it)
+    const tm = this.testMap() + '|' + this.waterId();   // (a new test map from the map maker, back to the normal one, or another water: start over on it)
     if(tm !== this._mapKey){ this._mapKey = tm; this._mapCfg = this._map = this.scenery = null; if(this.me){ this.arrive(); this.fish = []; this.respawn = []; this.route = this.rowTo = null; } }
     document.fonts?.load('11px BiggerNumbers'); this.viewMode = 'behind'; if(this.behind) this.setView();   // (the font for names and pop-up words: it loads when first asked for)
     upgradeList();
@@ -105,11 +105,26 @@ const POND = {
   // (a test map lives only in the tab the map maker opened the game in, until that tab is closed; an older one
   // that was kept in the browser for good is cleared, so the game always opens on its own map)
   // (or the map you chose with the map maker's "Apply to the game: in this browser": kept until you switch back)
+  // ---- Waters (CFG.fishing.waters): the lake, and others to travel to from the fish log. S.fishWater ----
+  waters(){ return this.P().waters; },
+  waterOpen(w){ const U = w.unlock; if(!U) return true; return SKILLS.level('fishing') >= (U.level || 0) && (!U.depth || (S.fishDeepest || 0) >= U.depth); },
+  // The water you're at (the lake when away, or while working out what the boats catch).
+  waterId(){ if(this.forceLake) return 'lake'; const w = this.waters().find(x => x.id === S.fishWater); return w && this.waterOpen(w) ? w.id : 'lake'; },
+  water_(){ return this.waters().find(x => x.id === this.waterId()) || this.waters()[0]; },
+  inWater(k){ return (k.waters || ['lake']).includes(this.waterId()); },
+  // Off to another water: a fresh start there (its map, its fish; the boats stay at the lake).
+  travel(id){
+    const w = this.waters().find(x => x.id === id); if(!w || !this.waterOpen(w) || id === this.waterId()) return;
+    if(this.line?.fish) this.line.fish.target = null;
+    S.fishWater = id; this._mapKey = null; this._mapCfg = this._map = this.scenery = null;
+    Object.assign(this, {line: null, held: false, fish: [], respawn: [], rowTo: null, route: null, steer: null, bottle: null, tspot: null, chum: null, holes: [], pressed: [], trophyT: null, showcase: null});
+    this.me = null; SCREEN.close(); this.layout(); this.resize(); this.hint(w.says); this.drawButtons(); save();
+  },
   testMap(){ try { localStorage.removeItem('knoflook-fishmap'); return sessionStorage.getItem('knoflook-fishmap') || (localStorage.getItem('knoflook-fishmap-mine') ? 'mine:' + localStorage.getItem('knoflook-fishmap-mine') : ''); } catch { return ''; } },
   mapCfg(){
     if(this._mapCfg) return this._mapCfg;
-    const base = this.P().map; let o = null;
-    const tm = this.testMap(), mine = tm.startsWith('mine:'); try { o = JSON.parse((mine ? tm.slice(5) : tm) || 'null'); } catch {}
+    const W0 = this.water_(), base = W0.map || this.P().map; let o = null;
+    const tm = W0.map ? '' : this.testMap(), mine = tm.startsWith('mine:');   // (the map maker's maps are for the lake) try { o = JSON.parse((mine ? tm.slice(5) : tm) || 'null'); } catch {}
     const okRows = o && Array.isArray(o.rows) && o.rows.length >= 4 && o.rows.every(s => typeof s === 'string' && s.length === o.rows[0].length && s.length >= 4 && /^[.~BS,1-6]+$/.test(s));
     const inside = p => Array.isArray(p) && p.length === 2 && p[0] >= 0 && p[1] >= 0 && p[0] < o.rows[0].length && p[1] < o.rows.length;
     const okH = h => h == null || Array.isArray(h) && h.length === o.rows.length + 1 && h.every(s => typeof s === 'string' && s.length === o.rows[0].length + 1 && /^[0-9a-z]+$/.test(s));
@@ -141,8 +156,39 @@ const POND = {
     // bushes, grass. Trees and big rocks are in the way (block).
     const things = new Uint8Array(cols * rows), block = new Uint8Array(cols * rows);
     (Mp.things || []).forEach((s, r) => [...s].forEach((ch, c) => { const k = this.THINGS.indexOf(ch); if(k > 0 && r < rows && c < cols){ things[r * cols + c] = k; if(this.THING_INFO[ch].block) block[r * cols + c] = 1; } }));
-    return this._map = {grid, rows, cols, cell, dist, max, water, W: cols * cell, H: rows * cell, lift, VC, hilly, top, light, things, block};
+    const M0 = {grid, rows, cols, cell, dist, max, water, W: cols * cell, H: rows * cell, lift, VC, hilly, top, light, things, block};
+    Object.assign(M0, this.lakeBed(M0, step));
+    return this._map = M0;
   },
+  // ---- The lake bed (CFG.fishing.water): each water square's depth in metres and its habitat ----
+  // Shallow at the shore, deeper toward the middle, with lumps and holes (smooth noise, the same every time for a
+  // map); lowered ground corners under the water make it deeper. Then each square's habitat (HABITATS order).
+  HABITATS: ['open', 'bridge', 'reeds', 'deep', 'drop', 'shallows'],
+  lakeBed(M, step){
+    const Wc = this.P().water, {cols, rows, grid, dist, max, lift, VC} = M, depth = new Float32Array(cols * rows), hab = new Uint8Array(cols * rows);
+    const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const smooth = t => t * t * (3 - 2 * t), S0 = Wc.lumpSize;
+    const noise = (c, r) => { const x = c / S0, y = r / S0, x0 = Math.floor(x), y0 = Math.floor(y), fx = smooth(x - x0), fy = smooth(y - y0);
+      const a = hash(x0, y0), b = hash(x0 + 1, y0), d = hash(x0, y0 + 1), e = hash(x0 + 1, y0 + 1); return (a + (b - a) * fx) * (1 - fy) + (d + (e - d) * fx) * fy; };
+    const isW = (c, r) => c >= 0 && r >= 0 && c < cols && r < rows && grid[r * cols + c] === 2;
+    for(const [c, r] of M.water){ const i = r * cols + c, u = max ? dist[i] / max : 0;
+      const low = Math.max(0, -(lift[r * VC + c] + lift[r * VC + c + 1] + lift[(r + 1) * VC + c] + lift[(r + 1) * VC + c + 1]) / 4) / step;   // (lowered corners: steps below the normal ground)
+      depth[i] = Math.max(0.3, Wc.shore + (Wc.deep - Wc.shore) * Math.pow(u, Wc.curve) + (noise(c, r) - 0.5) * 2 * Wc.lumps * Math.min(1, u * 2) + low * Wc.lowered); }
+    const sorted = M.water.map(([c, r]) => depth[r * cols + c]).sort((a, b) => a - b), deepAt = sorted[Math.floor(sorted.length * (1 - Wc.deepShare))] ?? 99;
+    const bridges = []; for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++) if(grid[r * cols + c] === 3) bridges.push([c, r]);
+    const H = this.HABITATS;
+    for(const [c, r] of M.water){ const i = r * cols + c, dp = depth[i];
+      const nearBridge = bridges.some(([bc, br]) => Math.abs(bc - c) <= Wc.bridge && Math.abs(br - r) <= Wc.bridge);
+      const bank = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !isW(c + a, r + b));
+      const drop = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => isW(c + a, r + b) && Math.abs(depth[(r + b) * cols + c + a] - dp) >= Wc.drop * 0.5) && dp > Wc.shallow;
+      hab[i] = H.indexOf(nearBridge ? 'bridge' : bank && dp < Wc.reedDepth ? 'reeds' : dp >= deepAt ? 'deep' : drop ? 'drop' : dp < Wc.shallow ? 'shallows' : 'open'); }
+    return {depth, hab};
+  },
+  depthAt(x, d){ const i = this.cellOf(x, d); return i < 0 || this.map().grid[i] !== 2 ? 0 : this.map().depth[i]; },
+  habitatAt(x, d){ const i = this.cellOf(x, d); return i < 0 || this.map().grid[i] !== 2 ? null : this.HABITATS[this.map().hab[i]]; },
+  likes(kind, x, d){ const h = this.habitatAt(x, d); return !!h && !!kind.likes?.includes(h); },
+  // Where you are fishing, in words: "Reed edge, 0.8 m".
+  waterText(x, d){ const h = this.habitatAt(x, d); return h ? `${this.P().habitats[h]}, ${this.depthAt(x, d).toFixed(1)} m` : ''; },
   // The things a map can have standing on it (index 0: nothing), and what each is drawn with.
   THINGS: '.owmyetrcugpab',
   THING_INFO: {o: {tree: 'oak', block: 1}, w: {tree: 'willow', block: 1}, m: {tree: 'maple', block: 1}, y: {tree: 'yew', block: 1}, e: {tree: 'elder', block: 1},
@@ -167,23 +213,31 @@ const POND = {
   // Where you can be: on foot, grass and the bridge (in winter the ice too); in a boat, open water.
   walkable(x, d, mode = this.me?.mode){ const t = this.at(x, d); if(mode === 'boat') return t === 2; if(t === 2) return this.winter(); return this.isLand(t) && !this.map().block[this.cellOf(x, d)]; },
   // A spot in the water between "band" distances from the shore (any water, if none fits).
-  spotIn(band){
+  // kind: a kind of fish (it turns up likeWeight × as often in the habitats it likes).
+  spotIn(band, kind){
     const M = this.map(), fit = M.water.filter(([c, r]) => { const v = M.dist[r * M.cols + c]; return v >= band[0] - M.cell / 2 && v <= band[1] + M.cell / 2; });
-    const [c, r] = (fit.length ? fit : M.water)[randomInt((fit.length ? fit : M.water).length)], p = this.center(c, r);
+    const pool = fit.length ? fit : M.water, likes = kind?.likes?.map(h => this.HABITATS.indexOf(h)) || [], LW = this.P().water.likeWeight;
+    let pickAt = randomInt(pool.length);
+    if(likes.length){ const w = pool.map(([c, r]) => likes.includes(M.hab[r * M.cols + c]) ? LW : 1), sum = w.reduce((a, b) => a + b, 0); let k = Math.random() * sum; pickAt = w.findIndex(v => (k -= v) < 0); if(pickAt < 0) pickAt = 0; }
+    const [c, r] = pool[pickAt], p = this.center(c, r);
     return {x: p.x + (Math.random() - 0.5) * M.cell * 0.8, d: p.d + (Math.random() - 0.5) * M.cell * 0.8};
   },
   // How far from the shore a kind of fish swims (its "depth": from near the edge to the middle of the lake).
   band(kind){ const near = this.P().lake.near, max = this.map().max, a = near + (max - near) * kind.depth[0], b = near + (max - near) * kind.depth[1]; return [a, Math.max(a + 12, b)]; },
   bandOff(f, x = f.x, d = f.d){ const s = this.shoreDist(x, d); return s < f.band[0] ? f.band[0] - s : s > f.band[1] ? s - f.band[1] : 0; },
-  keepIn(f){ if(!this.isWater(f.x, f.d)) Object.assign(f, this.spotIn(f.band)); },
+  keepIn(f){ if(!this.isWater(f.x, f.d)) Object.assign(f, this.spotIn(f.band, f.kind)); },
 
   // ---- Time, weather and season (the forest's clock) ----
-  winter(){ return FWORLD.season().id === 'winter'; },
-  night(){ return FWORLD.night(); },
+  winter(){ const s = FWORLD.season().id; return s === 'winter' || (!!this.water_().frozen && s !== 'summer'); },   // (the mountain lake: iced over but in summer)
+  night(){ return this.water_().dark ? 1 : FWORLD.night(); },   // (the cave: always night)
+  rain(){ return this.water_().dark ? 0 : FWORLD.wx.rain; },
+  // The light and haze the lake is drawn with: the forest's, or the cave's gloom.
+  light(){ return this.water_().dark ? [70, 78, 120] : FWORLD.light(); },
+  haze(){ return this.water_().dark ? [12, 12, 22] : FWORLD.haze(); },
   dusk(){ const n = this.night(); return n > 0.05 && n < 0.95; },
   // Can this kind swim in now? (Your level, its bait, the season, the time of day.)
   kindOk(k, bait = this.bait()){
-    if(k.level > SKILLS.level('fishing') || (k.bait && bait?.item !== k.bait)) return false;
+    if(k.level > SKILLS.level('fishing') || (k.bait && bait?.item !== k.bait) || !this.inWater(k)) return false;
     if(this.winter() ? !(k.winter || k.ice) : k.winter) return false;
     if(k.time === 'night' && this.night() < this.P().nightOnly) return false;
     return true;
@@ -193,11 +247,24 @@ const POND = {
   bait(){ const b = CFG.bait.find(b => b.item === S.bait); return b && S.inv[b.item] > 0 ? b : null; },
   lure(){ const l = S.lure && CFG.crafting.find(t => t.id === S.lure); return l && S.inv[l.id] > 0 ? l : null; },
   suits(k){ return !!this.lure()?.lure.fish.includes(k.id); },
+  // ---- Tackle (CFG.fishing.tackle): S.tackle = {own: {id: 1}, line, hook} ----
+  tackleData(){ return S.tackle ||= {own: {}, line: 'line', hook: 'hook'}; },
+  ownsTackle(t){ return !t.price || !!this.tackleData().own[t.id]; },
+  line_(){ const T = this.P().tackle, D = this.tackleData(); return T.lines.find(l => l.id === D.line && this.ownsTackle(l)) || T.lines[0]; },
+  hook_(){ const T = this.P().tackle, D = this.tackleData(); return T.hooks.find(h => h.id === D.hook && this.ownsTackle(h)) || T.hooks[0]; },
+  useTackle(kind, id){ const D = this.tackleData(), T = this.P().tackle, t = T[kind === 'line' ? 'lines' : 'hooks'].find(x => x.id === id); if(!t || !this.ownsTackle(t)) return; D[kind] = id; save(); },
+  // Their pictures (drawn placeholders): a spool of line in its colour, and a hook.
+  tackleIcon(t){
+    const line = this.P().tackle.lines.includes(t), col = {line: '#e8e8e8', lightLine: '#9fe0ff', strongLine: '#ffb04a', braidLine: '#7fe07f'}[t.id] || '#c8ccd4';
+    return this.tackleIcons[t.id] ||= line ? pixelIcon(['..OOOOOOO..', '..OWWWWWO..', '.OLLLLLLLO.', '.OLCLCLCLO.', '.OLLLLLLLO.', '.OLCLCLCLO.', '.OLLLLLLLO.', '..OWWWWWO..', '..OOOOOOO..'], {O: '#000', W: '#9a6a38', L: col, C: '#000'})
+      : pixelIcon(['....OOO....', '....OSO....', '....OSO....', '....OSO....', '.O..OSO....', 'OSO.OSO....', 'OSO.OSO....', '.OSOSO.....', '..OSO......', '...O.......'], {O: '#000', S: t.id === 'treble' ? '#ffd84a' : t.id === 'circleHook' ? '#9fe0ff' : t.id === 'fineHook' ? '#ffffff' : '#c8ccd4'});
+  },
+  tackleIcons: {},
   // A kind of fish swimming in, by weight: bait, lures, dusk and fog change the odds.
   roll(bait = this.bait(), opts = {}){
     const P = this.P(), fog = FWORLD.wx.fog, kinds = CFG.fishItems.filter(k => this.kindOk(k, bait) && (!opts.minDepth || k.depth[1] >= opts.minDepth) && (!opts.level || (k.level <= opts.level && !k.rare)));
     if(!kinds.length) return CFG.fishItems.find(k => this.kindOk(k, null)) || CFG.fishItems[0];
-    const weight = k => k.weight * (k.rare ? (bait?.rare || 1) * (opts.rare || 1) * (1 + (P.fogRare - 1) * fog) : 1) * (bait?.boost?.[k.id] || 1)
+    const weight = k => k.weight * (k.rare ? (bait?.rare || 1) * (opts.rare || 1) * (opts.boat ? 1 : this.line_().rare) * (1 + (P.fogRare - 1) * fog) : 1) * (bait?.boost?.[k.id] || 1)
       * (this.suits(k) ? this.lure().lure.weight : 1) * (k.time === 'dawn' && this.dusk() ? P.dawnBoost : 1);
     let r = Math.random() * kinds.reduce((t, k) => t + weight(k), 0);
     return kinds.find(k => (r -= weight(k)) < 0) || kinds[0];
@@ -208,8 +275,8 @@ const POND = {
   },
   newFish(near){
     const P = this.P(), kind = this.roll(), band = this.band(kind), L = this.L;
-    const dir = Math.random() < 0.5 ? -1 : 1, sp = P.speed * (0.6 + Math.random() * 0.5), at = this.spotIn(band);
-    const f = {x: at.x, d: at.d, vx: dir * sp, vd: (Math.random() - 0.5) * sp * 0.4, kind, band, target: null, shake: 0};
+    const dir = Math.random() < 0.5 ? -1 : 1, sp = P.speed * (0.6 + Math.random() * 0.5), at = this.spotIn(band, kind);
+    const f = {x: at.x, d: at.d, vx: dir * sp, vd: (Math.random() - 0.5) * sp * 0.4, kind, band, target: null, shake: 0, back: this.backFor(kind)};   // (back: one you released)
     if(near){ const x = near.x + (Math.random() - 0.5) * 50, d = near.d + (Math.random() - 0.5) * 30; if(this.isWater(x, d)){ f.x = x; f.d = d; } }
     return f;
   },
@@ -217,13 +284,13 @@ const POND = {
   // that only swim where a boat reaches.
   nearest(x, d, within = 90, fromShore = false){
     let best = null, e0 = within * within;
-    for(const f of this.fish) if(!f.target && !(fromShore && f.kind.boat)){ const e = (f.x - x) ** 2 + (f.d - d) ** 2; if(e < e0){ e0 = e; best = f; } }
+    for(const f of this.fish) if(!f.target && !(f.wary > 0) && !(fromShore && f.kind.boat)){ const e = (f.x - x) ** 2 + (f.d - d) ** 2; if(e < e0){ e0 = e; best = f; } }
     return best;
   },
   remove(f){ this.fish = this.fish.filter(x => x !== f); if(!f.trophy) this.respawn.push(this.P().respawnSeconds); },
   scare(f){
     if(!f || !this.fish.includes(f)) return;
-    f.target = null;
+    f.target = null; f.wary = this.P().pressure.wary;   // (wary for a while: it won't come to a hook)
     const sp = this.P().speed * 2.5, away = f.x < 0 ? 1 : -1;
     f.vx = away * sp; f.vd = (Math.random() * 0.5 + 0.3) * sp; f.calm = 1.2;
     if(f.trophy) f.leaving = 25;                              // (a trophy that got away swims off for good)
@@ -233,12 +300,12 @@ const POND = {
   trophyLeft(){ const got = S.fishTrophies || {}; return this.P().trophies.filter(t => !got[t.name] && this.kindOk(CFG.fishItems.find(k => k.id === t.fish) || {}, this.bait())); },
   trophyTick(dt){
     if(this.fish.some(f => f.trophy)) return;
-    if((this.trophyT ??= this.trophyWait()) > 0){ this.trophyT -= dt; return; }
+    if((this.trophyT ??= this.trophyWait()) > 0){ this.trophyT -= dt * (this.bait()?.trophy || 1); return; }   // (live bait: sooner)
     this.trophyT = this.trophyWait();
     const left = this.trophyLeft(); if(!left.length) return;
     const def = left[randomInt(left.length)], kind = CFG.fishItems.find(k => k.id === def.fish), max = this.map().max, band = [max * 0.55, max], at = this.spotIn(band);
     this.fish.push({x: at.x, d: at.d, vx: 6, vd: 0, kind, band, target: null, shake: 0, trophy: def});
-    this.hint(`A huge shadow far out... ${def.name}?`);
+    this.hint(`A huge shadow far out... ${def.name}?`); buzz?.(this.P().buzz.trophy, 'drop');
   },
   trophyWait(){ const [a, b] = this.P().trophy.every; return a + Math.random() * (b - a); },
 
@@ -251,6 +318,35 @@ const POND = {
     if(kg != null && kg > e.kg){ const was = e.kg; e.kg = kg; if(!first && was) return 'record'; }
     return first ? 'new' : '';
   },
+  // ---- Materials from fish (CFG.fishing.materials): scales and oil. Gives back a line for the catch card. ----
+  materials(k, kg, share = 1){
+    const Mt = this.P().materials, got = [];
+    let sc = Math.random() < Mt.scale * share ? 1 : 0; if(sc && kg != null && kg > k.kg[1] * Mt.big) sc++;
+    if(sc){ gain('fishScale', sc); got.push(`${sc} fish scale${sc > 1 ? 's' : ''}`); }
+    if(k.oil && Math.random() < Mt.oil * share){ gain('fishOil', 1); got.push('fish oil'); }
+    return got.length ? '+' + got.join(', ') : '';
+  },
+  // ---- Catch and release (CFG.fishing.release): S.fishReleased = [{k: kind id, kg, t: when}] ----
+  released(){ return S.fishReleased ||= []; },
+  grown(e){ const R = this.P().release, k = CFG.fishItems.find(x => x.id === e.k), days = (Date.now() - e.t) / 86400000;
+    return Math.round(Math.min((k?.kg[1] || e.kg) * R.max, e.kg * (1 + R.grow * days)) * 100) / 100; },
+  // One of your released fish of this kind to swim in now (not one already swimming), or null.
+  backFor(kind){ if(Math.random() >= this.P().release.back) return null;
+    const swim = new Set(this.fish.map(f => f.back)), all = this.released().filter(e => e.k === kind.id && !swim.has(e)); return all.length ? all[randomInt(all.length)] : null; },
+  release(){
+    const p = this.pending, R = this.P().release; this.pending = null;
+    if(!p || !(S.inv[p.id] > 0)) return this.closeCard();
+    S.inv[p.id]--; const L = this.released(); L.push({k: p.id, kg: p.kg, t: Date.now()}); while(L.length > R.keep) L.shift();
+    tally('fishReleased');
+    const t = p.medal ? 1 : Math.random() < R.ticket ? 1 : 0; if(t) gain('fishTicket', 1);
+    this.closeCard(); this.pop(t ? 'Released: +1 ticket' : 'Released: it will grow', '#9fe0ff'); this.splash(this.me.x + Math.sin(this.me.heading) * 6, this.me.d + Math.cos(this.me.heading) * 6, 6);
+    buzz?.(15, 'tap'); renderInventory(); save();
+  },
+  keep(){ this.pending = null; this.closeCard(); },
+  closeCard(){ clearTimeout(this.cardT); const el = $('pondCard'); el.hidden = true; el.classList.remove('ask'); },
+  // ---- Fishing pressure: recent catches near a spot make bites there slower ----
+  pressureAt(x, d){ const Pp = this.P().pressure, now = performance.now() / 1000; this.pressed = (this.pressed || []).filter(p => now - p.t < Pp.seconds);
+    return Math.min(Pp.max, this.pressed.filter(p => Math.hypot(p.x - x, p.d - d) <= Pp.radius).length); },
   // ---- Fish tickets earned while fishing (CFG.fishing.tickets) ----
   T(){ return this.P().tickets; },
   // (given now; noted for the catch's card, or popped up if it wasn't your own catch)
@@ -306,7 +402,8 @@ const POND = {
   daily(){
     const day = dayNumber(); if(S.fishDaily?.day === day) return S.fishDaily;
     const T = this.T().daily, rng = seededRng(day * 31337 + 7), lv = Math.max(1, SKILLS.level('fishing')), winter = this.winter();
-    const pool = CFG.fishItems.filter(k => !k.rare && !k.bait && !k.time && k.level <= lv && (winter ? (k.ice || k.winter) : !k.winter) && (!k.boat || this.hasBoat()));
+    const reach = k => (k.waters || ['lake']).some(id => this.waterOpen(this.waters().find(w => w.id === id) || {}));   // (a water you can go to)
+    const pool = CFG.fishItems.filter(k => !k.rare && !k.bait && !k.time && k.level <= lv && (winter ? (k.ice || k.winter) : !k.winter) && (!k.boat || this.hasBoat()) && reach(k));
     const pick = a => a[Math.floor(rng() * a.length)], int = (a, b) => a + Math.floor(rng() * (b - a + 1));
     const types = ['kind', 'count', 'size', 'night', ...(this.hasBoat() ? ['boat'] : [])].filter(ty => pool.length || (ty !== 'kind' && ty !== 'size')), tasks = [];
     while(tasks.length < T.tasks && types.length){
@@ -357,7 +454,7 @@ const POND = {
         INBOX.add(`Fishing contest: place ${place}`, `Biggest ${kind?.name || 'fish'}: ${C.best} kg. ${got.join(', ')}`); drawCounters?.(); }
       else INBOX.add('Fishing contest', `Place ${place} with a ${C.best} kg ${kind?.name || 'fish'}. Better luck this week!`);
     }
-    const lv = Math.max(5, SKILLS.level('fishing')), rng = seededRng(wk * 7919), pool = CFG.fishItems.filter(k => !k.rare && !k.bait && !k.winter && k.level <= lv);
+    const lv = Math.max(5, SKILLS.level('fishing')), rng = seededRng(wk * 7919), pool = CFG.fishItems.filter(k => !k.rare && !k.bait && !k.winter && k.level <= lv && !k.waters);   // (the lake's own fish)
     return S.fishContest = {week: wk, kind: (pool[Math.floor(rng() * pool.length)] || CFG.fishItems[0]).id, best: 0};
   },
   contestRivals(C = this.contest()){
@@ -450,16 +547,20 @@ const POND = {
     return [
       ...(this.hasBoat() ? [] : [{id: 'boat', name: 'Your own boat', info: 'Row out on the lake: deep water, bigger fish, new kinds', icon: this.boatIcon, price: T.boat, n: 1}]),
       ...rods.map(r => ({id: r.id, name: r.name, info: S.inv[r.id] > 0 ? 'You have one' : 'Casts further', icon: r.icon, it: r, price: price(r.value), n: 1, have: S.inv[r.id] > 0})),
-      ...CFG.bait.filter(b => b.item !== 'fish').map(b => { const it = itemOf(b.item); return {id: b.item, name: `${T.baitPack} ${it.name}`, info: b.says, icon: it.icon, it, price: price(it.value * T.baitPack), n: T.baitPack}; }),
+      ...CFG.bait.filter(b => !b.live).map(b => { const it = itemOf(b.item); return {id: b.item, name: `${T.baitPack} ${it.name}`, info: b.says, icon: it.icon, it, price: price(it.value * T.baitPack), n: T.baitPack}; }),
       ...(itemOf('chum') ? [{id: 'chum', name: `${T.chumPack} Chum`, info: 'Throw it where you fish: fish crowd in', icon: itemOf('chum').icon, it: itemOf('chum'), price: price(itemOf('chum').value * T.chumPack), n: T.chumPack}] : []),
       ...lures.map(l => ({id: l.id, name: l.name, info: S.inv[l.id] > 0 ? 'You have one' : 'A lure: kept, for certain fish', icon: l.icon, it: l, price: price(l.value), n: 1, have: S.inv[l.id] > 0})),
+      // Tackle: lines and hooks (kept; pick them in the Tackle window).
+      ...[...this.P().tackle.lines, ...this.P().tackle.hooks].filter(t => t.price).map(t => { const lv = SKILLS.level('fishing'), locked = t.level > lv, sc = t.scales || 0;
+        return {id: 'tackle:' + t.id, name: t.name, info: this.ownsTackle(t) ? 'You have it' : locked ? `Fishing Lv ${t.level}` : t.says + (sc ? ` · also ${sc} fish scales (you have ${fmt(S.inv.fishScale || 0)})` : ''),
+                icon: this.tackleIcon(t), it: {iconW: 11, iconH: 10}, price: t.price, n: 1, have: this.ownsTackle(t), locked: locked || (S.inv.fishScale || 0) < sc, tackle: t}; }),
     ];
   },
   openShop(){
     SCREEN.panel('Fishing shop', ''); SCREEN.current = 'fishshop'; $('screen').classList.add('compact');
     const tk = itemOf('fishTicket'), have = this.tickets();
     const rows = this.shopItems().map(s => `<div class="brow${s.have ? ' eqoff' : ''}"><img alt="" src="${s.icon}"${iconSize(s.it || {iconW: 11, iconH: 11})}><span class="rtext"><b>${esc(s.name)}</b><small>${esc(s.info)}</small></span>
-      <span class="bbtns"><button class="buy" data-fshop="${s.id}"${s.have || have < s.price ? ' disabled' : ''}>${s.have ? '<span>Owned</span>' : `<span>${fmt(s.price)} <img alt="" src="${tk.icon}"${iconSize(tk)}></span>`}</button></span></div>`).join('');
+      <span class="bbtns"><button class="buy" data-fshop="${s.id}"${s.have || s.locked || have < s.price ? ' disabled' : ''}>${s.have ? '<span>Owned</span>' : `<span>${fmt(s.price)} <img alt="" src="${tk.icon}"${iconSize(tk)}></span>`}</button></span></div>`).join('');
     const tasks = this.daily().tasks.map(t2 => `<div class="brow${t2.done ? ' eqoff' : ''}"><img alt="" src="${tk.icon}"${iconSize(tk)}><span class="rtext"><b>${esc(this.taskText(t2))}</b><small>${t2.done ? 'Done!' : `${Math.min(t2.got, t2.n)} / ${t2.n}`} · pays ${t2.pay} ticket${t2.pay === 1 ? '' : 's'}</small></span></div>`).join('');
     const log = this.log(), trades = CFG.fishItems.filter(k => log[k.id]?.n).map(k => { const n = this.tradeN(k), own = S.inv[k.id] || 0;
       return `<div class="brow"><img alt="" src="${k.icon}"${iconSize(k)}><span class="rtext"><b>${n} ${esc(k.name)}</b><small>You have ${fmt(own)}</small></span>
@@ -470,9 +571,10 @@ const POND = {
       <div class="stub">Bait is used up as fish are hooked; rods and lures are kept.</div></div>`;
   },
   buy(id){
-    const s = this.shopItems().find(x => x.id === id); if(!s || s.have || this.tickets() < s.price) return;
+    const s = this.shopItems().find(x => x.id === id); if(!s || s.have || s.locked || this.tickets() < s.price) return;
     S.inv.fishTicket -= s.price;
-    if(id === 'boat'){ S.fishBoat = 1; INBOX.add?.('Your own boat', 'It waits by the bridge: walk onto the bridge and board it.'); }
+    if(s.tackle){ const t = s.tackle; S.inv.fishScale = (S.inv.fishScale || 0) - (t.scales || 0); this.tackleData().own[t.id] = 1; this.useTackle(this.P().tackle.lines.includes(t) ? 'line' : 'hook', t.id); }
+    else if(id === 'boat'){ S.fishBoat = 1; INBOX.add?.('Your own boat', 'It waits by the bridge: walk onto the bridge and board it.'); }
     else { gain(id, s.n); if(s.it?.shape === 'rod' && (ROD.list().indexOf(s.it) > ROD.list().indexOf(ROD.current()))) S.rod = id; }
     drawCounters(); renderInventory(); ROD.update?.(); save(); this.drawButtons(); this.openShop(); buzz?.(20, 'drop');
   },
@@ -574,7 +676,9 @@ const POND = {
   turn(to, rate){ const m = this.me, diff = Math.atan2(Math.sin(to - m.heading), Math.cos(to - m.heading)), s = Math.sign(diff) * Math.min(Math.abs(diff), rate); m.heading += s; return Math.abs(diff); },
   waitTime(){
     const [a, b] = this.P().biteWait, P = this.P(), ch = this.chum && this.line && Math.hypot(this.line.x - this.chum.x, this.line.d - this.chum.d) < P.chum.radius ? P.chum.bite : 1;
-    return (a + Math.random() * (b - a)) * (this.bait()?.bite || 1) * (this.lure()?.lure.bite || 1) * (1 - (1 - P.rainBite) * FWORLD.wx.rain) * ch;
+    return (a + Math.random() * (b - a)) * (this.bait()?.bite || 1) * (this.lure()?.lure.bite || 1) * this.line_().bite * (1 - (1 - P.rainBite) * this.rain()) * ch
+      * (1 + P.pressure.per * (this.line ? this.pressureAt(this.line.x, this.line.d) : 0))   // (fished out a bit: slower)
+      / BOOSTS.mult('bite');   // (an Angler's breakfast)
   },
   // Cast at (x, d): out to your reach at most. aim: a fish you tapped (it comes if it's free).
   cast(x, d, aim){
@@ -585,12 +689,13 @@ const POND = {
     this.rowTo = null; this.turnTo = this.angleTo({x, d});   // (you turn to face your line)
     this.line = {x, d, state: 'fly', t: 0.35, fish: null, odd: false, aim: aim && Math.hypot(aim.x - x, aim.d - d) < 30 ? aim : null};
     if(this.winter()) (this.holes ||= []).push({x, d, t: 0}), this.holes.length > 8 && this.holes.shift();
-    this.hint(far ? 'Out of reach: a better rod casts further' : this.winter() ? 'A hole in the ice. Wait for a bite...' : 'Wait for a bite...');
+    const where = this.waterText(x, d) + (this.pressureAt(x, d) >= 3 ? ': fished out a bit' : '');
+    this.hint(far ? 'Out of reach: a better rod casts further' : (this.winter() ? 'A hole in the ice. Wait for a bite...' : 'Wait for a bite...') + (where ? ` (${where})` : ''));
   },
   hook(){
     const c = this.line, P = this.P(), b = this.bait();
     if(b){ S.inv[b.item]--; if(!(S.inv[b.item] > 0)) S.bait = null; this.drawButtons(); renderInventory(); }
-    const k = c.fish?.kind, perfect = P.biteWindow - c.t <= P.perfect;
+    const k = c.fish?.kind, perfect = P.biteWindow - c.t <= P.perfect * this.hook_().perfect;
     const power = c.odd ? 0.3 : k.pull * (c.fish.trophy ? P.trophy.power : 1) * (this.suits(k) ? this.lure().lure.ease : 1);
     const fs = c.odd ? null : P.fights[k.fight] || P.fights.heavy;
     c.end = null; Object.assign(c, {state: 'reel', progress: P.startProgress + (perfect ? P.perfectBoost : 0), tension: 0, power, fs, phase: 'calm', pt: 0, sway: 0, swayTo: 0,
@@ -617,8 +722,10 @@ const POND = {
       gain(c.oddId); const odd = this.log().odd ||= {}; odd[c.oddId] = (odd[c.oddId] || 0) + 1; SKILLS.add('fishing', 5);
       this.card(itemOf(c.oddId), 'Something odd!', '');
     } else {
-      const f = c.fish, k = f.kind, P = this.P(), big = (this.bait()?.big || 1);
-      const [a, b] = k.kg, kg = f.trophy ? f.trophy.kg : Math.round(Math.min(b * big, a + (b - a) * Math.random() ** 2 * big) * 100) / 100;
+      const f = c.fish, k = f.kind, P = this.P(), big = (this.bait()?.big || 1) * BOOSTS.mult('bigFish');
+      const [a, b] = k.kg, kg = f.trophy ? f.trophy.kg : f.back ? this.grown(f.back) : Math.round(Math.min(b * big, a + (b - a) * Math.random() ** 2 * big) * 100) / 100;
+      (this.pressed ||= []).push({x: c.from.x, d: c.from.d, t: performance.now() / 1000});   // (fishing pressure here)
+      if(f.back){ S.fishReleased = this.released().filter(e => e !== f.back); }
       const before = this.medalFor(k, this.log()[k.id]?.kg || 0);
       this.remove(f); gain(k.id);
       if(Math.random() < BONUS.of('fish') / 100) gain(k.id);
@@ -628,6 +735,8 @@ const POND = {
       let lines = [];
       if(f.trophy){ (S.fishTrophies ||= {})[f.trophy.name] = kg; const R = P.trophy.reward; S.gold += R.gold; drawCounters(); if(R.chest) gain('chest', R.chest); if(R.gem) gain(FINDS.gem().id, R.gem);
         lines.push(`Trophy! ${f.trophy.name}`, `+${fmt(R.gold)} gold, a treasure chest and a gem`); INBOX.add(`Trophy fish: ${f.trophy.name}`, `${kg} kg ${k.name}`, k); }
+      const mat = this.materials(k, kg); if(mat) lines.push(mat);
+      if(f.back) lines.push(`One you let go: it grew from ${f.back.kg} kg!`);
       if(news === 'new') lines.push('New in your log!'); else if(news === 'record') lines.push('A new record!'); else if(this.log()[k.id].kg) lines.push(`Your best: ${this.log()[k.id].kg} kg`);
       if(after && after !== before) lines.push(`${after[0].toUpperCase() + after.slice(1)} medal!`);
       if(contest) lines.push(`Contest: your best this week!`);
@@ -641,17 +750,20 @@ const POND = {
       this.dailyCatch(k, kg);
       const tl = this.ticketLine(); if(tl) lines.push(tl);
       // Show it off: the camera comes in, you turn round and hold it up; the card comes after.
-      const card = () => this.card(k, `${f.trophy ? f.trophy.name : k.name}, ${kg} kg`, lines.join('\n'), after !== before ? after : null);   // (a medal only when it's new)
+      this.pending = f.trophy ? null : {id: k.id, kg, medal: !!after};   // (Keep or Release on the card: not for a trophy)
+      const card = () => this.card(k, `${f.trophy ? f.trophy.name : k.name}, ${kg} kg`, lines.join('\n'), after !== before ? after : null, !f.trophy);   // (a medal only when it's new)
       this.showcase = {t: 0, kind: k, name: f.trophy ? f.trophy.name : k.name, kg, isNew: news === 'new', record: news === 'record', trophy: !!f.trophy, yaw: this.yaw, from: Math.PI - (this.me.heading - this.yaw), card};
       this.rowTo = null; this.route = null; this.steer = null; this.me.v = 0;
     }
     renderInventory(); save();
   },
   // The catch card (top middle): its picture, name and size, what's new, for a moment.
-  card(item, title, text, medal){
+  // ask: with Keep and Release buttons (no answer in time keeps it).
+  card(item, title, text, medal, ask){
     const el = $('pondCard'); clearTimeout(this.cardT);
-    el.innerHTML = `<img alt="" src="${item.icon}"${iconSize(item, true)}><div><b>${esc(title)}</b>${medal ? this.medalImg(medal) : ''}${text ? `<small>${esc(text).replace(/\n/g, '<br>')}</small>` : ''}</div>`;
-    el.hidden = false; this.cardT = setTimeout(() => { el.hidden = true; }, 2800);
+    el.innerHTML = `<img alt="" src="${item.icon}"${iconSize(item, true)}><div><b>${esc(title)}</b>${medal ? this.medalImg(medal) : ''}${text ? `<small>${esc(text).replace(/\n/g, '<br>')}</small>` : ''}${ask ? '<span class="pcbtns"><button class="buy" data-fkeep="1">Keep</button><button class="buy" data-frelease="1">Release</button></span>' : ''}</div>`;
+    el.classList.toggle('ask', !!ask); if(!ask) this.pending = null;
+    el.hidden = false; this.cardT = setTimeout(() => { el.hidden = true; el.classList.remove('ask'); this.pending = null; }, ask ? this.P().release.seconds * 1000 : 2800);
     buzz?.(30, 'drop');
   },
   lost(text){ const c = this.line; this.scare(c?.fish); this.line = null; this.held = false; this.hint(text); },
@@ -662,9 +774,9 @@ const POND = {
     if(c.state === 'fly'){ if((c.t -= dt) <= 0){ if(this.castLanded(c)) return; c.state = 'wait'; c.t = this.waitTime(); this.ripple(c.x, c.d); this.splash(c.x, c.d, 4); } return; }
     if(c.state === 'wait'){
       if((c.t -= dt) > 0) return;
-      if(Math.random() < P.oddChance) return Object.assign(c, {state: 'nibble', odd: true, t: this.nibbleTime()});
-      const shore = this.me.mode !== 'boat' && !this.winter(), f = c.aim && this.fish.includes(c.aim) && !c.aim.target && !(shore && c.aim.kind.boat) ? c.aim : this.nearest(c.x, c.d, 90, shore);
-      if(!f){ c.t = 1; return; }
+      if(!c.oddTried){ c.oddTried = true; if(Math.random() < P.oddChance) return Object.assign(c, {state: 'nibble', odd: true, t: this.nibbleTime()}); }   // (an odd catch: one chance a cast)
+      const shore = this.me.mode !== 'boat' && !this.winter(), f = c.aim && this.fish.includes(c.aim) && !c.aim.target && !(c.aim.wary > 0) && !(shore && c.aim.kind.boat) ? c.aim : this.nearest(c.x, c.d, 90, shore);
+      if(!f){ c.t = 1; if((c.empty = (c.empty || 0) + 1) === 8) this.hint(`Nothing's biting here. Fish gather where they like: try ${this.habitatAt(c.x, c.d) === 'open' ? 'the reeds, the bridge or a drop-off' : 'somewhere else'}`); return; }
       c.fish = f; f.target = {x: c.x, d: c.d}; c.state = 'come';
     } else if(c.state === 'come'){
       if(!this.fish.includes(c.fish)){ Object.assign(c, {state: 'wait', t: 1, fish: null}); return; }
@@ -679,16 +791,17 @@ const POND = {
   // The fight: calm between pulls; each pull is warned ("tell"), then the fish pulls its own way.
   fight(c, dt){
     const P = this.P(), F = c.fs, held = this.held, rod = ROD.speed();
-    let reel = P.reel * rod / Math.max(0.5, c.power), tUp = P.tensionUp, slip = P.slip * c.power * 0.5;
+    const hk = F ? (this.hook_().fights[c.fish?.kind.fight] || 1) : 1, ln = this.line_();   // (your tackle: the hook against this fight, the line's strength)
+    let reel = P.reel * rod / Math.max(0.5, c.power) * hk, tUp = P.tensionUp * ln.tension, slip = P.slip * c.power * 0.5 / hk;
     if(F){
-      if(c.phase === 'calm'){ if((c.next -= dt) <= 0){ c.phase = 'tell'; c.pt = F.tell; this.ripple(this.reelAt(c).x, this.reelAt(c).d); } }
-      else if(c.phase === 'tell'){ if((c.pt -= dt) <= 0){ if(c.fs === P.fights.jumper){ c.phase = 'jump'; c.pt = 0; c.burst = false; this.splash(this.reelAt(c).x, this.reelAt(c).d, 8); } else { c.phase = 'pull'; c.pt = this.rnd(F.pull); c.swayTo = (Math.random() < 0.5 ? -1 : 1) * (F.sway || 4); } } }
+      if(c.phase === 'calm'){ if((c.next -= dt) <= 0){ c.phase = 'tell'; c.pt = F.tell; this.ripple(this.reelAt(c).x, this.reelAt(c).d); buzz?.(P.buzz.tell, 'tap'); } }
+      else if(c.phase === 'tell'){ if((c.pt -= dt) <= 0){ if(c.fs === P.fights.jumper){ c.phase = 'jump'; c.pt = 0; c.burst = false; this.splash(this.reelAt(c).x, this.reelAt(c).d, 8); buzz?.(P.buzz.jump, 'tap'); } else { c.phase = 'pull'; c.pt = this.rnd(F.pull); c.swayTo = (Math.random() < 0.5 ? -1 : 1) * (F.sway || 4); } } }
       else if(c.phase === 'pull'){
-        reel *= 0.4; tUp += P.pullTension * c.power * F.tension; slip *= 2 * F.slip;
+        reel *= 0.4; tUp += P.pullTension * c.power * F.tension * ln.tension; slip *= 2 * F.slip;
         if((c.pt -= dt) <= 0){ c.swayTo = 0; if(F.tired){ c.phase = 'tired'; c.pt = F.tired; } else { c.phase = 'calm'; c.next = this.rnd(F.every); } }
       } else if(c.phase === 'tired'){ reel *= F.tiredReel; if((c.pt -= dt) <= 0){ c.phase = 'calm'; c.next = this.rnd(F.every); } }
       else if(c.phase === 'jump'){
-        c.pt += dt; const u = c.pt / F.jump; reel *= 0.5; if(u > 0.6) tUp += P.pullTension * c.power * F.tension;
+        c.pt += dt; const u = c.pt / F.jump; reel *= 0.5; if(u > 0.6) tUp += P.pullTension * c.power * F.tension * ln.tension;
         if(u >= 1){ c.phase = 'calm'; c.next = this.rnd(F.every); this.splash(this.reelAt(c).x, this.reelAt(c).d, 10); this.ripple(this.reelAt(c).x, this.reelAt(c).d); }
       }
       if(F.drag) c.progress -= F.drag * dt;
@@ -696,10 +809,12 @@ const POND = {
     }
     if(held){ c.progress += reel * dt; c.tension += tUp * dt; }
     else { c.tension = Math.max(0, c.tension - P.tensionDown * dt); c.progress -= slip * dt; }
+    // (a buzz when the line gets tense: once, until it eases off again)
+    if(c.tension >= P.buzz.tense){ if(!c.tight){ c.tight = true; buzz?.(P.buzz.tight, 'tap'); } } else if(c.tension < P.buzz.tense - 0.15) c.tight = false;
     const at = this.reelAt(c);
     if(c.fish) Object.assign(c.fish, {x: at.x, d: at.d, shake: c.phase === 'tell' || c.phase === 'pull' ? 0.1 : 0});
-    if(c.tension >= 1) return this.lost('The line snapped!');
-    if(c.progress <= 0) return this.lost('It got away...');
+    if(c.tension >= 1){ buzz?.(P.buzz.snap, 'tap'); return this.lost('The line snapped!'); }
+    if(c.progress <= 0){ buzz?.(P.buzz.gone, 'tap'); return this.lost('It got away...'); }
     if(c.progress >= 1){ c.state = 'land'; c.t = 0.6; this.splash(at.x, 2, 8); this.hint(''); }
   },
   nibbleTime(){ const [a, b] = this.P().nibbleSeconds; return a + Math.random() * (b - a); },
@@ -718,9 +833,13 @@ const POND = {
   },
 
   // ---- Boats: Workers rowing about and fishing (winter: standing on the ice), each with a job ----
+  // A boat rower's trait (CFG.fishing.boatTraits), picked the first time it's asked for.
+  boatTrait(k){ const L = this.P().boatTraits, T = S.boatTraits ||= []; if(!L.some(t => t.id === T[k])) T[k] = L[randomInt(L.length)].id; return L.find(t => t.id === T[k]); },
+  // × how long boat k takes for a catch now (its trait; away: while you're away from the lake).
+  boatTime(k, away){ const t = this.boatTrait(k), n = this.night() > 0.5; return (t.time || 1) * ((n ? t.night : t.day) || 1) * (away ? t.away || 1 : 1); },
   job(k){ const J = this.P().boatJobs; return J[(S.boatJobs || [])[k]] ? (S.boatJobs || [])[k] : 'line'; },
   syncBoats(){
-    const n = owned('fishWorker');
+    const n = this.waterId() === 'lake' ? owned('fishWorker') : 0;   // (boats fish the lake only)
     while(this.boats.length < n){
       const i = this.boats.length, spot = this.freeSpot();
       this.boats.push({...spot, tx: spot.x, td: spot.d, k: i, look: i % CFG.workerSprite.colors.length, face: (i * 3 + 1) % CFG.workerSprite.faces.length, state: 'wait', t: 1 + i, flip: false});
@@ -745,9 +864,9 @@ const POND = {
     for(const b of this.boats){
       const job = J[this.job(b.k)];
       if(b.state === 'row'){
-        const dx = b.tx - b.x, dd = b.td - b.d, dist = Math.hypot(dx, dd), s = Math.min(dist, B.speed * dt * (this.winter() ? 1.5 : 1));
+        const dx = b.tx - b.x, dd = b.td - b.d, dist = Math.hypot(dx, dd), s = Math.min(dist, B.speed * dt * (this.winter() ? 1.5 : 1) * (this.boatTrait(b.k).row || 1));
         if(dist > 0.5){ b.x += dx / dist * s; b.d += dd / dist * s; b.flip = dx > 0; }
-        else { b.state = 'fish'; b.t = this.rnd(B.catchSeconds) * job.every; b.hook = {x: b.x + (b.flip ? 14 : -14), d: b.d + 6}; if(!this.isWater(b.hook.x, b.hook.d)) b.hook = {x: b.x, d: b.d + 2}; }
+        else { b.state = 'fish'; b.t = this.rnd(B.catchSeconds) * job.every * this.boatTime(b.k); b.hook = {x: b.x + (b.flip ? 14 : -14), d: b.d + 6}; if(!this.isWater(b.hook.x, b.hook.d)) b.hook = {x: b.x, d: b.d + 2}; }
       } else if(b.state === 'fish'){
         if((b.t -= dt) > 0) continue;
         if(this.job(b.k) === 'line'){
@@ -767,23 +886,23 @@ const POND = {
     }
   },
   caughtByBoat(b, f){
-    const k = f.kind; this.remove(f); gain(k.id); this.note(k.id, null); if(Math.random() < this.T().boatJob) this.giveTickets(1, 'boat'); this.flushTickets();
+    const k = f.kind; this.remove(f); gain(k.id); this.note(k.id, null); this.materials(k, null, this.P().materials.boat); if(Math.random() < this.T().boatJob * (this.boatTrait(b.k).tickets || 1)) this.giveTickets(1, 'boat'); this.flushTickets();
     SKILLS.add('fishing', Math.round(k.xp * this.P().boat.xpShare));
     this.popAt(b.x, b.d, k); renderInventory(); save();
   },
   // A catch by a boat's job (net, deep line, treasure diver): what it brings up. Gives back [item, n] pairs.
-  jobLoot(job){
-    const J = this.P().boatJobs[job], out = [];
-    if(job === 'net'){ const n = J.n[0] + randomInt(J.n[1] - J.n[0] + 1); for(let i = 0; i < n; i++) out.push([this.roll(null, {level: J.level}).id, 1]); }
-    else if(job === 'deep') out.push([this.roll(null, {minDepth: J.minDepth, rare: J.rare}).id, 1]);
+  jobLoot(job, k = 0){
+    const J = this.P().boatJobs[job], out = [], tr = this.boatTrait(k), rare = tr.rare || 1;
+    if(job === 'net'){ const n = J.n[0] + randomInt(J.n[1] - J.n[0] + 1); for(let i = 0; i < n; i++) out.push([this.roll(null, {level: J.level, boat: true, rare}).id, 1]); }
+    else if(job === 'deep') out.push([this.roll(null, {minDepth: J.minDepth, rare: J.rare * rare, boat: true}).id, 1]);
     else if(job === 'diver'){ const o = this.oddRoll(); if(o !== 'oldCrate') out.push([o, 1]); else if(Math.random() < this.T().crate.chance) out.push(['fishTicket', this.T().crate.n[0]]); if(Math.random() < J.chest) out.push(['chest', 1]); }
-    else out.push([this.roll(null).id, 1]);
-    if(Math.random() < this.T().boatJob) out.push(['fishTicket', 1]);   // (now and then a fish ticket comes up too)
+    else out.push([this.roll(null, {boat: true, rare}).id, 1]);
+    if(Math.random() < this.T().boatJob * (tr.tickets || 1)) out.push(['fishTicket', 1]);   // (now and then a fish ticket comes up too)
     return out;
   },
   jobCatch(b){
     let xp = 0;
-    for(const [id, n] of this.jobLoot(this.job(b.k))){ gain(id, n); const k = CFG.fishItems.find(x => x.id === id); if(k){ this.note(id, null); xp += k.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + 1; xp += 3; }
+    for(const [id, n] of this.jobLoot(this.job(b.k), b.k)){ gain(id, n); const k = CFG.fishItems.find(x => x.id === id); if(k){ this.note(id, null); xp += k.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + 1; xp += 3; }
       const it = itemOf(id); if(it) this.popAt(b.x, b.d, it); }
     if(xp) SKILLS.add('fishing', Math.round(xp));
     this.flushTickets(); renderInventory(); save();
@@ -792,22 +911,26 @@ const POND = {
   openBoat(b, cx, cy){
     const J = this.P().boatJobs, cur = this.job(b.k), rect = {left: cx - 10, right: cx + 10, top: cy - 10, bottom: cy + 10, width: 20, height: 20, x: cx - 10, y: cy - 10};
     const anchor = {getBoundingClientRect: () => rect, contains: () => false, closest: () => null};
-    SLOTPOP.custom(anchor, `Boat ${b.k + 1}: ${J[cur].name}`, `<div class="poplist popin">${Object.entries(J).map(([id, j]) =>
+    const tr = this.boatTrait(b.k);
+    SLOTPOP.custom(anchor, `Boat ${b.k + 1}: ${J[cur].name}`, `<p class="sockinfo"><b>${esc(tr.name)}</b>: ${esc(tr.says)}</p><div class="poplist popin">${Object.entries(J).map(([id, j]) =>
       `<button class="poprow${id === cur ? ' on' : ''}" data-boatjob="${b.k}:${id}"${id === cur ? ' disabled' : ''}><span class="rtext"><b>${esc(j.name)}</b><small>${esc(j.text)}</small></span></button>`).join('')}</div>`);
   },
   setJob(v){ const [k, id] = v.split(':'); (S.boatJobs ||= [])[+k] = id; save(); SLOTPOP.close(); const b = this.boats[+k]; if(b){ this.scare(b.fish); b.fish = null; b.state = 'wait'; b.t = 0.3; } },
   // Away from the lake (or the game closed), boats keep catching, each at its job's pace.
-  awayEvery(k = 0){ const [a, b] = this.P().boat.catchSeconds; return ((a + b) / 2 + 6) * this.P().boatJobs[this.job(k)].every; },
+  awayEvery(k = 0){ const [a, b] = this.P().boat.catchSeconds; return ((a + b) / 2 + 6) * this.P().boatJobs[this.job(k)].every * this.boatTime(k, true); },
   catchAway(seconds){
-    let xp = 0;
+    let xp = 0; this.forceLake = true;   // (they fish the lake, wherever you are)
     for(let k = 0; k < owned('fishWorker'); k++){
-      const n = Math.min(5000, Math.floor(seconds / this.awayEvery(k)));
-      for(let i = 0; i < n; i++) for(const [id, c] of this.jobLoot(this.job(k))){ gain(id, c); const kind = CFG.fishItems.find(x => x.id === id); if(kind){ this.note(id, null); xp += kind.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + c; } }
+      // (time left over from last time counts too: called every 10 seconds, a catch takes longer than that)
+      const every = this.awayEvery(k), left = ((this.awayLeft ||= [])[k] || 0) + seconds, n = Math.min(5000, Math.floor(left / every)); this.awayLeft[k] = n >= 5000 ? 0 : left - n * every;
+      for(let i = 0; i < n; i++) for(const [id, c] of this.jobLoot(this.job(k), k)){ gain(id, c); const kind = CFG.fishItems.find(x => x.id === id); if(kind){ this.note(id, null); xp += kind.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + c; } }
     }
+    this.forceLake = false;
     if(xp) SKILLS.add('fishing', Math.round(xp));
     this.ticketNote = [];   // (given while away: no pop)
   },
   idle(dt){
+    if(S.depth > (S.fishDeepest || 0)) S.fishDeepest = S.depth;   // (for the cave pool: the deepest you've dug)
     if((this.contestT = (this.contestT || 0) - dt) <= 0){ this.contestT = 5; if(S.shop.fishing) this.contest(); }
     if(!S.shop.fishing || !owned('fishWorker')) return;
     this.awayT = (this.awayT || 0) + dt;
@@ -815,6 +938,17 @@ const POND = {
   },
   offline(seconds){ if(S.shop.fishing && owned('fishWorker')) this.catchAway(Math.min(seconds, 4 * 3600)); },
 
+  // ---- The river's current (water.current): it carries your line (too far: it's gone), your boat and the fish ----
+  stepCurrent(dt){
+    const cur = this.water_().current; if(!cur || this.winter()) return;
+    const [cx, cd] = cur, c = this.line, m = this.me;
+    if(c && ['wait', 'come', 'nibble', 'bite'].includes(c.state)){
+      const nx = c.x + cx * dt * 0.6, nd = c.d + cd * dt * 0.6; if(this.isWater(nx, nd)){ c.x = nx; c.d = nd; if(c.fish?.target) c.fish.target = {x: c.x, d: c.d}; }
+      if(Math.hypot(c.x - m.x, c.d - m.d) > this.reach() * 1.25){ if(c.fish) this.scare(c.fish); this.line = null; this.hint('The current took your line: cast again'); }
+    }
+    if(m?.mode === 'boat'){ const nx = m.x + cx * dt * 0.5, nd = m.d + cd * dt * 0.5; if(this.walkable(nx, nd)){ m.x = nx; m.d = nd; } }
+    for(const f of this.fish) if(!f.target){ const nx = f.x + cx * dt * 0.3, nd = f.d + cd * dt * 0.3; if(this.isWater(nx, nd)){ f.x = nx; f.d = nd; } }
+  },
   // ---- Effects: ripples, splashes, damage-style words ----
   ripple(x, d){ this.ripples.push({x, d, t: 0}); },
   splash(x, d, n){ for(let k = 0; k < n; k++) this.splashes.push({x: x + (Math.random() - 0.5) * 4, d: d + (Math.random() - 0.5) * 3, h: 0, vx: (Math.random() - 0.5) * 30, vd: (Math.random() - 0.5) * 20, vh: 20 + Math.random() * 30, t: 0}); },
@@ -830,11 +964,13 @@ const POND = {
     if((this.contestT = (this.contestT || 0) - dt) <= 0){ this.contestT = 5; this.contest(); }
     const P = this.P(), L = this.L, m = this.me, A = P.lake;
     this.syncBoats();
+    if(this.waterId() !== 'lake' && S.shop.fishing && owned('fishWorker')){ this.awayT = (this.awayT || 0) + dt; if(this.awayT >= 10){ this.catchAway(this.awayT); this.awayT = 0; } }   // (the lake's boats, while you're elsewhere)
+    this.stepCurrent(dt);
     this.trophyTick(dt);
     this.stepTreasure(dt);
     // Fish swim about at their distance, turning now and then; one coming to a hook swims straight to it.
     for(const f of [...this.fish]){
-      f.shake = (f.shake || 0) - dt;
+      f.shake = (f.shake || 0) - dt; if(f.wary > 0) f.wary -= dt;
       if(this.line && (this.line.state === 'reel' || this.line.state === 'land') && this.line.fish === f) continue;
       if(this.boats.some(b => b.state === 'pull' && b.fish === f)) continue;
       if(f.leaving != null && (f.leaving -= dt) <= 0){ this.fish = this.fish.filter(x => x !== f); continue; }
@@ -848,7 +984,7 @@ const POND = {
       else if(Math.random() < dt * 0.4){ const sp = P.speed * (0.6 + Math.random() * 0.5); f.vx = (Math.random() < 0.7 ? Math.sign(f.vx) || 1 : -Math.sign(f.vx)) * sp; f.vd = (Math.random() - 0.5) * sp * 0.4; }
       if(this.chum && !f.calm && Math.hypot(f.x - this.chum.x, f.d - this.chum.d) > P.chum.radius){ const dx = this.chum.x - f.x, dd = this.chum.d - f.d, d = Math.hypot(dx, dd); f.x += dx / d * 4 * dt; f.d += dd / d * 4 * dt; }
       // (it stays in the water, and in its band of distance from the shore: or heads back toward it)
-      const nx = f.x + f.vx * dt, nd = f.d + f.vd * dt;
+      const ling = !f.calm && this.likes(f.kind, f.x, f.d) ? P.water.linger : 1, nx = f.x + f.vx * dt * ling, nd = f.d + f.vd * dt * ling;   // (in a habitat it likes: it lingers)
       if(this.isWater(nx, nd) && (f.calm > 0 || this.bandOff(f, nx, nd) <= Math.max(0, this.bandOff(f) - 0.01))){ f.x = nx; f.d = nd; }
       else { f.vx = -f.vx; f.vd = -f.vd + (Math.random() - 0.5) * 2; }
       this.keepIn(f);
@@ -892,7 +1028,7 @@ const POND = {
     for(const s of this.splashes){ s.t += dt; s.vh -= 120 * dt; s.h += s.vh * dt; s.x += s.vx * dt; s.d += s.vd * dt; } this.splashes = this.splashes.filter(s => s.h > -1 && s.t < 1.2);
     for(const p of this.pops) p.t += dt; this.pops = this.pops.filter(p => p.t < 1);
     for(const h of this.holes || []) h.t += dt;
-    if(FWORLD.wx.rain > 0.2 && !this.winter() && Math.random() < FWORLD.wx.rain * 0.6) this.ripple(m.x + (Math.random() - 0.5) * 120, Math.max(2, m.d + (Math.random() - 0.3) * 120));
+    if(this.rain() > 0.2 && !this.winter() && Math.random() < this.rain() * 0.6) this.ripple(m.x + (Math.random() - 0.5) * 120, Math.max(2, m.d + (Math.random() - 0.3) * 120));
     // The camera: your eyes (first person) or behind you, swinging round after you (so you see yourself turn).
     const first0 = this.view() === 'first', sc = this.showcase;
     if(sc) this.yaw = sc.yaw;
@@ -914,7 +1050,8 @@ const POND = {
   sky(){
     const n = this.night(), W = FWORLD.data().weather.kind, s = FWORLD.season();
     const t = [n > 0.95 ? 'Night' : n > 0.05 ? (FWORLD.data().time % FWORLD.C().day / FWORLD.C().day < 0.75 ? 'Dusk' : 'Dawn') : 'Day', W !== 'clear' ? W[0].toUpperCase() + W.slice(1) : '', s.name].filter(Boolean).join(' · ');
-    const el = $('pondSky'); if(el.textContent !== t) el.textContent = t;
+    const W1 = this.water_(), t2 = W1.dark ? `${W1.name} · Underground` : W1.id === 'lake' ? t : `${W1.name} · ${t}`;
+    const el = $('pondSky'); if(el.textContent !== t2) el.textContent = t2;
   },
 
   // ---- Drawing ----
@@ -1018,9 +1155,9 @@ const POND = {
     const W = this.w, H = this.h, L = this.L, C = this.cam, px = new Uint32Array(this.img.data.buffer), t = FWORLD.data().time, m = this.me, first = this.view() === 'first';
     const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF, eye = this.camEye, D = L.pitDepth, fog = L.fog;
     const grass = this.tilePx('grass', 0, 0), water = this.tilePx('water', 17, 17), wall = FOREST.pitPx(), winter = this.winter();
-    const haze = FWORLD.haze(), Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
+    const haze = this.haze(), Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
     const shade = (p, mix, r0, g0, b0) => { const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255; return (0xff000000 | (b + (b0 - b) * mix) << 16 | (g + (g0 - g) * mix) << 8 | (r + (r0 - r) * mix)) >>> 0; };
-    const wob = t * 3, night = this.night(), skyTop = 0xffeecf8c;   // (#8ccfee, little-endian)
+    const wob = t * 3, night = this.night(), stars = night > 0.5 && !this.water_().dark, skyTop = this.water_().dark ? 0xff1a1212 : 0xffeecf8c;   // (#8ccfee, little-endian; the cave: a dark roof)
     // Distant hills and stars go round with where you look.
     if(this.hillRow?.length !== W) this.hillRow = new Float32Array(W), this.angRow = new Int32Array(W);
     const hills = this.hillRow, angs = this.angRow;
@@ -1030,12 +1167,12 @@ const POND = {
     const cellAt = (x, dd) => { const c = Math.floor(x * inv), r = ROWS - 1 - Math.floor(dd * inv); return c < 0 || r < 0 || c >= COLS || r >= ROWS ? -1 : r * COLS + c; };
     const codeAt = (x, dd) => { const i = cellAt(x, dd); return i < 0 ? 0 : grid[i]; };
     const FT = this.floorTex();   // (short grass and decorated squares)
-    if(Mp.hilly) this.drawHills(px, {shade, grass, water, wall, hills, angs, haze, night, skyTop, winter, t, wob});   // (a map with hills)
+    if(Mp.hilly) this.drawHills(px, {shade, grass, water, wall, hills, angs, haze, night, stars, skyTop, winter, t, wob});   // (a map with hills)
     else for(let y = 0; y < H; y++){
       const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W, fy = dyc * sp + cp;
       if(vy >= -1e-4 || !grass){   // the sky: blue overhead, hazy at the horizon, distant hills, stars at night
         const up = Math.min(1, Math.max(0, vy * 6)), sky = shade(skyTop, 1 - up, haze[0], haze[1], haze[2]), hillC = shade(0xff6a8a5a, Math.min(1, 0.35 + vy * 12), haze[0], haze[1], haze[2]);
-        for(let x = 0; x < W; x++) px[row + x] = vy < hills[x] ? hillC : (night > 0.5 && (((angs[x] * 73 + y * 151) % 211) + 211) % 211 === 0 ? 0xffffffff : sky);
+        for(let x = 0; x < W; x++) px[row + x] = vy < hills[x] ? hillC : (stars && (((angs[x] * 73 + y * 151) % 211) + 211) % 211 === 0 ? 0xffffffff : sky);
         continue;
       }
       const t0 = eye / -vy, t1 = (eye + D) / -vy, mix = Math.min(1, Math.max(0, (t0 - fog * 0.55) / (fog * 0.45)));
@@ -1175,7 +1312,7 @@ const POND = {
         if(o.boat.hook){ const hp = this.proj(o.boat.hook.x, -o.boat.hook.d, -D); if(hp){ const hand = {x: x0 + sw / 2 + (hp.x > x0 + sw / 2 ? 4 : -4), y: y0 + 6}; this.pixLine(g, hand, {x: hp.x, y: hp.y}, 'rgba(30,25,20,.7)', 2); wpx(hp.x, hp.y, '#e83a3a'); } } }
     }
     // The light (night, dusk), then rain or snow.
-    const [lr, lg, lb] = FWORLD.light();
+    const [lr, lg, lb] = this.light();
     if(lr < 254 || lg < 254 || lb < 254){ g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lr},${lg},${lb})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
     // Your rod and line: in first person the bow, your hands and rod in front of you; from behind, on your boat.
     let tip = null, hand = null;
@@ -1203,7 +1340,7 @@ const POND = {
   },
   zIndex(z){ const zs = this.zSteps(); let lo = 0, hi = zs.length - 1; if(zs[0] >= z) return -1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(zs[m] < z) lo = m; else hi = m - 1; } return lo; },
   drawHills(px, o){
-    const {shade, grass, water, wall, hills, angs, haze, night, skyTop, winter, t, wob} = o;
+    const {shade, grass, water, wall, hills, angs, haze, night, stars, skyTop, winter, t, wob} = o;
     const W = this.w, H = this.h, L = this.L, C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF;
     const alt = this.camEye + (this.camZ || 0), D = L.pitDepth, fog = L.fog, Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
     const Mp = this.map(), grid = Mp.grid, dist = Mp.dist, COLS = Mp.cols, ROWS = Mp.rows, inv = 1 / Mp.cell, maxD = Mp.max || 1, light = Mp.light;
@@ -1263,7 +1400,7 @@ const POND = {
         if(ybuf <= 0){ for(let j = k + 1; j < N; j++) hz[x * N + j] = 0; break; }
       }
       for(let y = 0; y < ybuf; y++){ const vy = vyRow[y];
-        px[y * W + x] = vy >= -1e-4 ? (vy < hills[x] ? hillRow[y] : (night > 0.5 && (((angs[x] * 73 + y * 151) % 211) + 211) % 211 === 0 ? 0xffffffff : skyRow[y])) : hazeC; }
+        px[y * W + x] = vy >= -1e-4 ? (vy < hills[x] ? hillRow[y] : (stars && (((angs[x] * 73 + y * 151) % 211) + 211) % 211 === 0 ? 0xffffffff : skyRow[y])) : hazeC; }
     }
   },
   // Showing off a catch, over you: the fish held up beside you (bobbing; bigger as the camera comes in), its name
@@ -1420,6 +1557,9 @@ const POND = {
       const dx = o.x - m.x, dd = o.d - m.d, fwd = dx * Math.sin(Y) + dd * Math.cos(Y), right = dx * Math.cos(Y) - dd * Math.sin(Y);
       const x = Math.round(cx + right * s), y = Math.round(cy - fwd * s); if(x > x0 && x < x0 + pw - 2 && y > y0 && y < y0 + ph - 2){ g.fillStyle = col; g.fillRect(x, y, 2, 2); } }
     g.fillStyle = '#fff'; g.fillRect(Math.round(cx) - 1, cy, 3, 2);
+    // Under it: the depth where your line is (or under you), and its habitat's colour as a little bar.
+    const at = this.line ? this.line : m, dp = this.depthAt(at.x, at.d), pic = dp ? DGROOM.popPic(dp.toFixed(1) + ' m', '#7fe07f') : null;
+    if(pic){ g.fillStyle = '#000'; g.fillRect(x0 - 1, y0 + ph + 1, pw + 2, 13); g.drawImage(pic, Math.round(cx - pic.width / 2), y0 + ph + 1); }
   },
 
   pixLine(g, a, b, colour, sag = 0){
@@ -1449,7 +1589,7 @@ const POND = {
   wormIcon: pixelIcon(['...........', '.......OO..', '......OPPO.', '..OO..OPO..', '.OPPO.OPO..', 'OPOOPOPO...', 'OPO.OPPO...', '.O...OO....'], {O: '#000', P: '#e88a9a'}),
   bookIcon: pixelIcon(['.OOOOOOOOO.', 'OBBBBBBBBWO', 'OBLLLLLLBWO', 'OBBBBBBBBWO', 'OBBYYYYBBWO', 'OBBBBBBBBWO', 'OBBBBBBBBWO', 'OBBBBBBBBWO', 'OOOOOOOOOWO', '.OWWWWWWWWO', '..OOOOOOOO.'], {O: '#000', B: '#3a6ad8', L: '#8ab0ff', W: '#f4eee0', Y: '#ffd84a'}),
   pickBait(){
-    SCREEN.panel('Bait and lures', ''); SCREEN.current = 'bait'; $('screen').classList.add('compact');
+    SCREEN.panel('Tackle', ''); SCREEN.current = 'bait'; $('screen').classList.add('compact');
     const pic = it => `<img alt="" src="${it.icon}"${iconSize(it)}>`;
     const rows = CFG.bait.map(b => { const it = itemOf(b.item), have = S.inv[b.item] || 0, on = this.bait() === b;
       return `<div class="brow${have ? '' : ' eqoff'}">${pic(it)}<span class="rtext"><b>${esc(it.name)}</b><small>${esc(b.says)} · have ${fmt(have)}</small></span>
@@ -1459,13 +1599,22 @@ const POND = {
         <span class="bbtns"><button class="buy" data-lure="${on ? '' : l.id}"${have ? '' : ' disabled'}><span>${on ? 'Take off' : 'Use'}</span></button></span></div>`; }).join('');
     screenBody().innerHTML = `<div class="furnace baitwin"><div class="brow"><img alt="" src="${this.wormIcon}"${iconSize({})}><span class="rtext"><b>No bait</b><small>fish bite at the normal pace</small></span>
       <span class="bbtns"><button class="buy" data-bait=""${this.bait() ? '' : ' disabled'}><span>${this.bait() ? 'Use' : 'In use'}</span></button></span></div>${rows}
-      <div class="stub">One bait is used up each time a fish is hooked. Seaweed comes from the lake; the rest from the forest. A Bluegill is live bait.</div>
-      <p class="rtitle">Lures</p>${lures}</div>`;
+      <div class="stub">One bait is used up each time a fish is hooked. Seaweed comes from the lake; the rest from the forest. A Bluegill (or in winter an Ice perch) is live bait.</div>
+      <p class="rtitle">Lures</p>${lures}${this.tackleRows()}</div>`;
+  },
+  // The line and hook rows in the Tackle window (yours to pick; the rest are at the fishing shop).
+  tackleRows(){
+    const T = this.P().tackle, cur = {line: this.line_(), hook: this.hook_()};
+    const rows = (kind, list) => list.map(t => { const own = this.ownsTackle(t), on = cur[kind] === t;
+      return `<div class="brow${own ? '' : ' eqoff'}"><img alt="" src="${this.tackleIcon(t)}" style="width:calc(11*var(--sp));height:calc(10*var(--sp))"><span class="rtext"><b>${esc(t.name)}</b><small>${esc(t.says)}${own ? '' : ' · at the fishing shop'}</small></span>
+        <span class="bbtns"><button class="buy" data-tackle="${kind}:${t.id}"${own && !on ? '' : ' disabled'}><span>${on ? 'In use' : 'Use'}</span></button></span></div>`; }).join('');
+    return `<p class="rtitle">Line</p>${rows('line', T.lines)}<p class="rtitle">Hook</p>${rows('hook', T.hooks)}`;
   },
   showLog(){
     SCREEN.panel('Fish log', ''); SCREEN.current = 'fishlog'; $('screen').classList.add('compact');
     const log = this.log(), lv = SKILLS.level('fishing'), seen = CFG.fishItems.filter(k => log[k.id]?.n).length, P = this.P();
-    const where = k => [k.boat ? 'far out: from a boat' : '', k.time === 'night' ? 'night' : k.time === 'dawn' ? 'dawn and dusk' : '', k.winter ? 'winter, under the ice' : k.ice ? 'also in winter' : ''].filter(Boolean).join(', ');
+    const wname = id => this.waters().find(w => w.id === id)?.name.toLowerCase() || id;
+    const where = k => [k.waters && !k.waters.includes('lake') ? 'in the ' + k.waters.map(wname).join(', ').replace(/^the /, '') : '', k.likes ? 'likes ' + k.likes.map(h => P.habitats[h].toLowerCase()).join(' and ') : '', k.boat ? 'far out: from a boat' : '', k.time === 'night' ? 'night' : k.time === 'dawn' ? 'dawn and dusk' : '', k.winter ? 'winter, under the ice' : k.ice ? 'also in winter' : ''].filter(Boolean).join(', ');
     const rows = CFG.fishItems.map(k => { const e = log[k.id], medal = this.medalFor(k, e?.kg || 0), fs = P.fights[k.fight];
       const how = e?.n ? `caught ${fmt(e.n)}${e.kg ? ` · biggest ${e.kg} kg` : ''} · ${fs.name}` : k.level > lv ? `Fishing Lv ${k.level}` : k.bait ? `needs ${itemOf(k.bait).name.toLowerCase()} bait` : k.rare ? 'rare: bait helps' : 'not caught yet';
       const next = e?.n ? ['bronze', 'silver', 'gold'].find(mm => (e.kg || 0) < this.medalSize(k, mm)) : null;
@@ -1476,7 +1625,11 @@ const POND = {
     const contest = `<p class="rtitle">This week's contest: biggest ${esc(ck?.name || '')}</p><div class="stub">${rivals.map((r, i) => `${i + 1}. ${r.you ? '<b>You</b>' : esc(r.name)}: ${r.kg ? r.kg + ' kg' : '-'}`).join('<br>')}<br><small>Ends in ${left}. Places 1 to 3 win a prize.</small></div>`;
     const got = S.fishTrophies || {}, trophies = `<p class="rtitle">Trophy fish ${Object.keys(got).length}/${P.trophies.length}</p><div class="stub">${P.trophies.map(t => got[t.name] ? `<b>${esc(t.name)}</b> (${esc(itemOf(t.fish)?.name || '')}, ${got[t.name]} kg)` : '???').join(', ')}<br><small>A huge shadow far out now and then: cast at it.</small></div>`;
     const tank = BASE.built('aquarium') ? '<canvas class="fcanvas aquarium" id="aquarium"></canvas>' : '';
-    screenBody().innerHTML = `<div class="furnace fishlog">${tank}<div class="stub">${seen} of ${CFG.fishItems.length} kinds caught · medals: +${this.medalBonus('fish')}% chance of an extra fish</div>${rows}
+    const here = this.waterId(), lvF = SKILLS.level('fishing');
+    const waters = this.waters().map(w => { const open = this.waterOpen(w), on = w.id === here, U = w.unlock || {};
+      const need = [U.level > lvF ? `Fishing Lv ${U.level}` : '', U.depth && (S.fishDeepest || 0) < U.depth ? `dig to ${U.depth} m` : ''].filter(Boolean).join(' and ');
+      return `<div class="brow${open ? '' : ' eqoff'}"><span class="rtext"><b>${esc(w.name)}</b><small>${esc(w.says)}${open ? '' : ' · needs ' + need}</small></span><span class="bbtns"><button class="buy" data-fwater="${w.id}"${open && !on ? '' : ' disabled'}><span>${on ? 'Here' : 'Go'}</span></button></span></div>`; }).join('');
+    screenBody().innerHTML = `<div class="furnace fishlog"><p class="rtitle">Waters</p>${waters}${tank}<div class="stub">${seen} of ${CFG.fishItems.length} kinds caught · medals: +${this.medalBonus('fish')}% chance of an extra fish</div>${rows}
       <p class="rtitle">Today's tasks (fish tickets)</p><div class="stub">${this.daily().tasks.map(t2 => `${t2.done ? '✓' : '·'} ${esc(this.taskText(t2))}: ${t2.done ? 'done' : `${Math.min(t2.got, t2.n)}/${t2.n}`} (${t2.pay})`).join('<br>')}</div>
       ${contest}${trophies}
       <div class="stub">Odd catches: ${odds.length ? odds.map(it => `<img alt="" src="${it.icon}"${iconSize(it)}> ${esc(it.name)} ×${fmt(odd[it.id])}`).join(', ') : 'none yet'}</div></div>`;
@@ -1541,4 +1694,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-bait]'), l = e.target.closest('[data-lure]');
   if(b && !b.disabled){ S.bait = b.dataset.bait || null; save(); POND.drawButtons(); POND.pickBait(); }
   if(l && !l.disabled){ S.lure = l.dataset.lure || null; save(); POND.drawButtons(); POND.pickBait(); }
+  const fw = e.target.closest('[data-fwater]'); if(fw && !fw.disabled) POND.travel(fw.dataset.fwater);
+  if(e.target.closest('[data-frelease]')) POND.release(); else if(e.target.closest('[data-fkeep]')) POND.keep();
+  const tk = e.target.closest('[data-tackle]'); if(tk && !tk.disabled){ const [kind, id] = tk.dataset.tackle.split(':'); POND.useTackle(kind, id); POND.pickBait(); }
 });
