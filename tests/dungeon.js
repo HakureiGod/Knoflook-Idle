@@ -5,13 +5,13 @@
 // game throws or anything that doesn't happen. Screenshots of each boss go to tests/out/ (not kept in git).
 //
 //   node tests/dungeon.js            build, then check
-//   node tests/dungeon.js --no-build check the knoflook-idle.html that is already there
+//   node tests/dungeon.js --no-build check the index.html that is already there
 //
 // Needs the same as tests/save-loading.js (Node, Playwright with Chromium, Python 3).
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 
-const ROOT = path.join(__dirname, '..'), GAME = path.join(ROOT, 'knoflook-idle.html'), URL = 'http://knoflook.test/';
+const ROOT = path.join(__dirname, '..'), GAME = path.join(ROOT, 'index.html'), URL = 'http://knoflook.test/';
 const OUT = path.join(__dirname, 'out');
 
 let failures = 0, current = '';
@@ -19,7 +19,7 @@ function expect(ok, why){ if(!ok){ failures++; console.log(`  FAIL ${current}: $
 
 function hooked(){
   const html = fs.readFileSync(GAME, 'utf8'), at = html.indexOf('// ===== START =====');
-  if(at < 0) throw new Error('knoflook-idle.html: "// ===== START =====" was not found');
+  if(at < 0) throw new Error('index.html: "// ===== START =====" was not found');
   return html.slice(0, at) + 'window.__G = code => eval(code);\n' + html.slice(at);
 }
 
