@@ -363,6 +363,10 @@ export const CFG = {
     richMult: 3,
   },
 
+  // ---- The shared 3D view (see VIEW3D: the hunting grounds and the quarry) ----
+  // light: how strongly the time of day tints them (0: never; 1: as dark as the forest gets at night).
+  view3d: {light: 0.6},
+
   // ---- Boosts (from treasure chests): use one from the Inventory for a short burst ----
   // effect: fast = Workers and Drills work mult× as fast; tap = taps hit mult× as hard; coins = mult× coins from
   // blocks; luck = gems, chests and tickets from blocks mult× as likely. Using one while it's on adds its time.

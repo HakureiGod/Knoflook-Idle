@@ -294,6 +294,8 @@ Resets the run for ascension points, which are spent in a perk tree.
 **Ranch:** buy animals that give eggs, milk and wool over time (they eat crops).
 
 **Hunting grounds, `12p-hunt.js`**
+- **Shared 3D view** (`VIEW3D`, `12r0-view3d.js`, also used by the quarry): projection, the tiled ground and haze, the
+  upright pictures, the world's light (`CFG.view3d.light`) and weather. The forest draws its weather with it too.
 - **The view:** a 3D field like the forest, with the hunter walking about. The hunter is a low-poly 3D model of
   the blue Worker sprite (`BLOB3D`, `12r-lowpoly-blob.js`): flat-shaded, outlined, at the shared pixel size, turning to
   face where it goes, hopping as it walks and lunging to strike. Tap the ground to walk, tap a creature or its

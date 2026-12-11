@@ -1855,6 +1855,10 @@ const CFG = {
     richMult: 3,
   },
 
+  // ---- The shared 3D view (see VIEW3D: the hunting grounds and the quarry) ----
+  // light: how strongly the time of day tints them (0: never; 1: as dark as the forest gets at night).
+  view3d: {light: 0.6},
+
   // ---- Boosts (from treasure chests): use one from the Inventory for a short burst ----
   // effect: fast = Workers and Drills work mult× as fast; tap = taps hit mult× as hard; coins = mult× coins from
   // blocks; luck = gems, chests and tickets from blocks mult× as likely. Using one while it's on adds its time.
@@ -11451,34 +11455,11 @@ const FWORLD = {
       }
     }
     g.globalCompositeOperation = 'source-over';
-    // Rain: streaks falling (slanted in the wind).
-    if(WORLD.wx.rain > 0.05 && WORLD.season().id === 'winter'){   // (winter: snow)
-      const flakes = Math.round(60 * WORLD.wx.rain);
-      g.fillStyle = 'rgba(245,250,255,.9)';
-      for(let k = 0; k < flakes; k++){
-        const x = ((k * 61.7 + t * 8 + Math.sin(t + k) * 6) % (W + 20)) - 10, y = ((k * 97.3 + t * (22 + (k % 5) * 4)) % (H + 10)) - 5;
-        g.fillRect(Math.round(x), Math.round(y), k % 3 ? 1 : 2, 1);
-      }
-    } else if(WORLD.wx.rain > 0.05){
-      const drops = Math.round(70 * WORLD.wx.rain);
-      g.fillStyle = 'rgba(200,215,235,.55)';
-      for(let k = 0; k < drops; k++){
-        const x = ((k * 61.7 + t * 25) % (W + 20)) - 10, y = ((k * 97.3 + t * (170 + (k % 5) * 12)) % (H + 10)) - 5;
-        g.fillRect(Math.round(x), Math.round(y), 1, 3); g.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 1);
-      }
-    }
-    // Wind: leaves blowing past.
-    if(WORLD.wx.wind > 0.05){
-      const leaves = Math.round(12 * WORLD.wx.wind);
-      for(let k = 0; k < leaves; k++){
-        const x = ((k * 47.1 + t * (55 + k * 3)) % (W + 30)) - 15, y = (k * 31.7) % H + Math.sin(t * 2 + k) * 6;
-        g.fillStyle = k % 3 ? '#4f8a3a' : '#c9a23a'; g.fillRect(Math.round(x), Math.round(y), 2, 1); g.fillRect(Math.round(x) + (Math.sin(t * 6 + k) > 0 ? 1 : 0), Math.round(y) + 1, 1, 1);
-      }
-    }
+    // Rain or snow, and leaves in the wind (see VIEW3D).
+    VIEW3D.weather(g, W, H, t);
     // Damage numbers in the boss fight (BiggerNumbers, like the Dungeon's).
     for(const p of this.pops){ const at = F.proj(p.x, p.y, p.h + p.t * 14), pic = at && DGROOM.popPic(p.text, p.color); if(!pic) continue; g.globalAlpha = p.t > 0.5 ? 1 - (p.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
-    // Fog: a soft veil.
-    if(WORLD.wx.fog > 0.05){ g.fillStyle = `rgba(215,220,226,${0.18 * WORLD.wx.fog})`; g.fillRect(0, 0, W, H); }
+    VIEW3D.veil(g, W, H);   // (fog)
   },
 };
 
@@ -17627,12 +17608,7 @@ const HUNT = {
     const g = this.unproject(sx, sy); if(g){ this.target = null; this.goal = g; }
   },
   // A point on the screen back on the ground.
-  unproject(sx, sy){
-    const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), C = this.cam; if(!C) return null;
-    const dyc = (this.H / 2 - sy) / this.camF, vy = dyc * cp - sp; if(vy >= -1e-4) return null;
-    const t = this.camEye / -vy, fwd = (dyc * sp + cp) * t, dx = (sx - this.W / 2) / this.camF * t;
-    return {x: C.x + dx, y: C.y - fwd};
-  },
+  unproject(sx, sy){ return VIEW3D.unproject(this, sx, sy); },
 
   // ----- Every frame -----
   step(dt){
@@ -17675,12 +17651,7 @@ const HUNT = {
   },
 
   // ----- Drawing -----
-  proj(x, y, h = 0){
-    const C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch);
-    const rx = x - C.x, ry = h - this.camEye, rz = C.y - y, yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
-    if(zc <= 1) return null;
-    const k = this.camF / zc; return {x: this.W / 2 + rx * k, y: this.H / 2 - yc * k, d: zc, k};
-  },
+  proj(x, y, h = 0){ return VIEW3D.proj(this, x, y, h); },
   // The ground's tile (your thick grass, in the ground's colour; snowy for the hills), as pixels (made once each).
   tile(){
     const g = this.ground(), key = 'tile_' + g.id; if(this.pics[key]) return this.pics[key];
@@ -17701,20 +17672,8 @@ const HUNT = {
   draw(){
     if(!this.canvas?.isConnected || !this.cam || OFFLINE.quiet) return;
     const W = this.W, H = this.H, T = this.T, C = this.cam, px = new Uint32Array(this.img.data.buffer), tile = this.tile();
-    const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF, eye = this.camEye, fog = this.fog;
-    const haze = this.ground().snow ? [222, 230, 238] : [190, 214, 222], hz = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0;
-    for(let y = 0; y < H; y++){
-      const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
-      if(vy >= -1e-4 || !tile){ for(let x = 0; x < W; x++) px[row + x] = hz; continue; }
-      const t = eye / -vy, fwd = (dyc * sp + cp) * t, gy = C.y - fwd, mix = Math.min(1, Math.max(0, (t - fog * 0.55) / (fog * 0.45)));
-      const ty = ((Math.floor(gy) % 16) + 16) % 16;
-      for(let x = 0; x < W; x++){
-        const gx = C.x + (x - W / 2) / f * t, p = tile[ty * 16 + (((Math.floor(gx) % 16) + 16) % 16)];
-        if(mix <= 0){ px[row + x] = p; continue; }
-        const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255;
-        px[row + x] = (0xff000000 | (b + (haze[2] - b) * mix) << 16 | (g + (haze[1] - g) * mix) << 8 | (r + (haze[0] - r) * mix)) >>> 0;
-      }
-    }
+    const fog = this.fog, haze = this.ground().snow ? [222, 230, 238] : [190, 214, 222];
+    VIEW3D.ground(this, px, tile, {haze, fog, fadeFrom: 0.55});
     const g = this.g; g.putImageData(this.img, 0, 0); g.imageSmoothingEnabled = false;
     // Awareness rings (while sneaking): how near each creature you can get before it notices you (it turns red
     // once it has). Dotted on the ground.
@@ -17742,17 +17701,10 @@ const HUNT = {
     const m = this.miner, walking = (this.goal || this.target) && Math.hypot((this.target || this.goal).x - m.x, (this.target || this.goal).y - m.y) > 3;
     const hop = walking ? Math.abs(Math.sin(m.walk * 7)) : 0, lunge = (m.lunge || 0) / 0.2;
     const mp = BLOB3D.pic(Math.PI - (m.face ?? Math.PI), {hop, squash: walking ? 1 - 0.1 * (1 - hop) : 1 + 0.03 * Math.sin(performance.now() / 500), lean: lunge * 0.4, crown: RAID.owns('crown')});
-    add(m.x, m.y, m.z, mp, {miner: true});
-    list.sort((a, b) => b.p.d - a.p.d);
+    add(m.x, m.y, m.z, mp, {miner: true, fixed: true});
     this.hits = [];
-    for(const o of list){
-      const {p, pic} = o, w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = o.miner ? 1 : p.k * (o.scale || 1);
-      const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2), y0 = Math.round(p.y - sh);
-      g.globalAlpha = (o.alpha ?? 1) * Math.min(1, Math.max(0, (fog - p.d) / (fog * 0.3)));
-      if('filter' in g) g.filter = o.flash ? 'brightness(2.4)' : 'none';
-      if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
-      if('filter' in g) g.filter = 'none';
-      g.globalAlpha = 1;
+    VIEW3D.sprites(g, list, {fog, each: (o, {x0, y0, sw, sh}) => {
+      const p = o.p;
       if(o.c){
         this.hits.push({c: o.c, x0: x0 - 4, y0: y0 - 4, x1: x0 + sw + 4, y1: y0 + sh + 4, d: p.d});
         if(o.c.hp < o.c.max){ const bw = Math.max(10, Math.round(sw * 0.8)), bx = Math.round(p.x - bw / 2), by = y0 - 4;   // (its health bar)
@@ -17760,7 +17712,9 @@ const HUNT = {
       }
       if(o.track) this.hits.push({track: o.track, x0: x0 - 6, y0: y0 - 6, x1: x0 + sw + 6, y1: y0 + sh + 6, d: p.d + 50});
       if(o.trap) this.hits.push({trap: o.trap, x0: x0 - 4, y0: y0 - 4, x1: x0 + sw + 4, y1: y0 + sh + 4, d: p.d});
-    }
+    }});
+    // The world's time of day and weather (see VIEW3D, WORLD).
+    VIEW3D.light(g, W, H); VIEW3D.weather(g, W, H, WORLD.time(), {snow: this.ground().snow || WORLD.season().id === 'winter'}); VIEW3D.veil(g, W, H);
     // Where you're walking to: a little cross on the ground.
     if(this.goal){ const p = this.proj(this.goal.x, this.goal.y); if(p){ g.fillStyle = '#fff'; g.fillRect(Math.round(p.x) - 2, Math.round(p.y), 5, 1); g.fillRect(Math.round(p.x), Math.round(p.y) - 2, 1, 5); } }
     // Damage numbers (BiggerNumbers, like the Dungeon's).
@@ -18455,6 +18409,109 @@ const BLOB3D = (() => {
     },
   };
 })();
+// ===== THE SHARED 3D VIEW =====
+// The hunting grounds and the quarry are the same kind of view: a flat ground of tiles seen by a camera tilted down
+// behind the miner, with upright pictures standing on it, fading into the haze far away. VIEW3D holds what they
+// share; each area keeps what it puts in the view. The forest uses the weather part (rain, snow, leaves, fog).
+//
+// A view (v) is the area's own object, with: cam {x, y} (the camera's spot on the ground), camPitch (how far it looks
+// down, radians), camEye (its height), camF (its focal length, in pixels), W and H (the canvas, in art pixels).
+// The world's light (day, dusk, night) and weather come from WORLD; how strongly the light tints a view:
+// CFG.view3d.light (0: never, 1: as dark as the forest gets).
+const VIEW3D = {
+  C: () => CFG.view3d,
+
+  // A point on the ground (h: height above it) on the screen: {x, y, d (distance), k (scale)}; null behind the camera.
+  proj(v, x, y, h = 0){
+    const C = v.cam, sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch);
+    const rx = x - C.x, ry = h - v.camEye, rz = C.y - y, yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
+    if(zc <= 1) return null;
+    const k = v.camF / zc; return {x: v.W / 2 + rx * k, y: v.H / 2 - yc * k, d: zc, k};
+  },
+  // A point on the screen back on the ground: {x, y}, or null (above the horizon).
+  unproject(v, sx, sy){
+    const sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch), C = v.cam; if(!C) return null;
+    const dyc = (v.H / 2 - sy) / v.camF, vy = dyc * cp - sp; if(vy >= -1e-4) return null;
+    const t = v.camEye / -vy, fwd = (dyc * sp + cp) * t, dx = (sx - v.W / 2) / v.camF * t;
+    return {x: C.x + dx, y: C.y - fwd};
+  },
+
+  // The ground, into the pixels px (a Uint32Array over the canvas's ImageData): tile (16 × 16 pixels, repeated),
+  // fading into haze ([r, g, b]) from fog × fadeFrom to fog. Rows above from (the horizon) are left alone; rows that
+  // can't see the ground are haze.
+  ground(v, px, tile, {haze, fog, fadeFrom = 0.5, from = 0}){
+    const W = v.W, H = v.H, C = v.cam, sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch), f = v.camF, eye = v.camEye;
+    const hz = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0, fade = fog * (1 - fadeFrom);
+    for(let y = from; y < H; y++){
+      const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
+      if(vy >= -1e-4 || !tile){ for(let x = 0; x < W; x++) px[row + x] = hz; continue; }
+      const t = eye / -vy, fwd = (dyc * sp + cp) * t, gy = C.y - fwd, mix = Math.min(1, Math.max(0, (t - fog * fadeFrom) / fade));
+      const ty = ((Math.floor(gy) % 16) + 16) % 16;
+      for(let x = 0; x < W; x++){
+        const gx = C.x + (x - W / 2) / f * t, p = tile[ty * 16 + (((Math.floor(gx) % 16) + 16) % 16)];
+        if(mix <= 0){ px[row + x] = p; continue; }
+        const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255;
+        px[row + x] = (0xff000000 | (b + (haze[2] - b) * mix) << 16 | (g + (haze[1] - g) * mix) << 8 | (r + (haze[0] - r) * mix)) >>> 0;
+      }
+    }
+  },
+
+  // The upright pictures, farthest first, onto the canvas g. Each in list: {p (from proj), pic, scale, alpha, flip,
+  // flash, fixed (keeps its own pixel size: Workers and the miner)}. They fade out toward fog. each(o, box) is told
+  // where each one was drawn ({x0, y0, x1, y1, sw, sh}), for taps and health bars. shake: pixels sideways.
+  sprites(g, list, {fog, shake = 0, each}){
+    list.sort((a, b) => b.p.d - a.p.d);
+    for(const o of list){
+      const {p, pic} = o, w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = o.fixed ? 1 : p.k * (o.scale || 1);
+      const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2) + shake, y0 = Math.round(p.y - sh);
+      g.globalAlpha = (o.alpha ?? 1) * Math.min(1, Math.max(0, (fog - p.d) / (fog * 0.3)));
+      if('filter' in g) g.filter = o.flash ? 'brightness(2.4)' : 'none';
+      if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
+      if('filter' in g) g.filter = 'none';
+      g.globalAlpha = 1;
+      each?.(o, {x0, y0, x1: x0 + sw, y1: y0 + sh, sw, sh});
+    }
+  },
+
+  // The world's light over the whole view (day: nothing; dusk warm; night blue), CFG.view3d.light strong.
+  light(g, W, H){
+    const s = this.C().light; if(!(s > 0)) return;
+    const L = WORLD.light(); if(L[0] > 250 && L[1] > 250 && L[2] > 250) return;
+    const c = L.map(x => Math.round(255 - (255 - x) * s));
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'source-over';
+  },
+
+  // The weather over a view (from WORLD): rain streaks slanting down (snow instead in winter, or when snow is set),
+  // leaves blowing past in the wind, and a soft veil in fog. t: a clock in seconds (for the movement).
+  weather(g, W, H, t, {snow = WORLD.season().id === 'winter'} = {}){
+    const wx = WORLD.wx;
+    if(wx.rain > 0.05 && snow){
+      const flakes = Math.round(60 * wx.rain);
+      g.fillStyle = 'rgba(245,250,255,.9)';
+      for(let k = 0; k < flakes; k++){
+        const x = ((k * 61.7 + t * 8 + Math.sin(t + k) * 6) % (W + 20)) - 10, y = ((k * 97.3 + t * (22 + (k % 5) * 4)) % (H + 10)) - 5;
+        g.fillRect(Math.round(x), Math.round(y), k % 3 ? 1 : 2, 1);
+      }
+    } else if(wx.rain > 0.05){
+      const drops = Math.round(70 * wx.rain);
+      g.fillStyle = 'rgba(200,215,235,.55)';
+      for(let k = 0; k < drops; k++){
+        const x = ((k * 61.7 + t * 25) % (W + 20)) - 10, y = ((k * 97.3 + t * (170 + (k % 5) * 12)) % (H + 10)) - 5;
+        g.fillRect(Math.round(x), Math.round(y), 1, 3); g.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 1);
+      }
+    }
+    if(wx.wind > 0.05){
+      const leaves = Math.round(12 * wx.wind);
+      for(let k = 0; k < leaves; k++){
+        const x = ((k * 47.1 + t * (55 + k * 3)) % (W + 30)) - 15, y = (k * 31.7) % H + Math.sin(t * 2 + k) * 6;
+        g.fillStyle = k % 3 ? '#4f8a3a' : '#c9a23a'; g.fillRect(Math.round(x), Math.round(y), 2, 1); g.fillRect(Math.round(x) + (Math.sin(t * 6 + k) > 0 ? 1 : 0), Math.round(y) + 1, 1, 1);
+      }
+    }
+  },
+  // Fog: a soft veil over everything.
+  veil(g, W, H){ const f = WORLD.wx.fog; if(f > 0.05){ g.fillStyle = `rgba(215,220,226,${0.18 * f})`; g.fillRect(0, 0, W, H); } },
+};
 // ===== THE LOW-POLY BOAT (a 3D placeholder for the rowing boat, in the low-poly blob's style) =====
 // A small wooden rowing boat drawn the same way as BLOB3D: flat-shaded faces, a dark outline round it, one art
 // pixel per pixel. Open on top, so you see inside it (darker wood), with a seat and two oars. It turns to face any
@@ -18866,12 +18923,7 @@ const QUARRY = {
     if(hit?.cart){ if(this.boss) return; this.target = null; this.goal = {x: this.cartAt.x + 14, y: this.cartAt.y + 8, cart: true}; return; }
     const g = this.unproject(sx, sy); if(g && !this.boss){ this.target = null; this.goal = g; }
   },
-  unproject(sx, sy){
-    const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), C = this.cam; if(!C) return null;
-    const dyc = (this.H / 2 - sy) / this.camF, vy = dyc * cp - sp; if(vy >= -1e-4) return null;
-    const t = this.camEye / -vy, fwd = (dyc * sp + cp) * t, dx = (sx - this.W / 2) / this.camF * t;
-    return {x: C.x + dx, y: C.y - fwd};
-  },
+  unproject(sx, sy){ return VIEW3D.unproject(this, sx, sy); },
 
   // ----- Every frame -----
   step(dt){
@@ -18909,12 +18961,7 @@ const QUARRY = {
   },
 
   // ----- Drawing -----
-  proj(x, y, h = 0){
-    const C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch);
-    const rx = x - C.x, ry = h - this.camEye, rz = C.y - y, yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
-    if(zc <= 1) return null;
-    const k = this.camF / zc; return {x: this.W / 2 + rx * k, y: this.H / 2 - yc * k, d: zc, k};
-  },
+  proj(x, y, h = 0){ return VIEW3D.proj(this, x, y, h); },
   // The ground: gravel (made here, the same every time), in the ledge's colour; snowy up high.
   tile(){
     const L = this.ledge(), key = 'tile_' + L.id; if(this.pics[key]) return this.pics[key];
@@ -18954,22 +19001,11 @@ const QUARRY = {
   draw(){
     if(!this.canvas?.isConnected || !this.cam || OFFLINE.quiet) return;
     const W = this.W, H = this.H, C = this.cam, px = new Uint32Array(this.img.data.buffer), tile = this.tile();
-    const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF, eye = this.camEye, fog = this.fog;
+    const f = this.camF, fog = this.fog;
     const horizon = Math.max(0, Math.round(H / 2 - Math.tan(this.camPitch) * f));
     const haze = this.ledge().snow ? [222, 230, 238] : [196, 218, 236];
     this.sky(px, W, horizon);
-    for(let y = horizon; y < H; y++){
-      const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
-      if(vy >= -1e-4){ for(let x = 0; x < W; x++) px[row + x] = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0; continue; }
-      const t = eye / -vy, fwd = (dyc * sp + cp) * t, gy = C.y - fwd, mix = Math.min(1, Math.max(0, (t - fog * 0.5) / (fog * 0.5)));
-      const ty = ((Math.floor(gy) % 16) + 16) % 16;
-      for(let x = 0; x < W; x++){
-        const gx = C.x + (x - W / 2) / f * t, p = tile[ty * 16 + (((Math.floor(gx) % 16) + 16) % 16)];
-        if(mix <= 0){ px[row + x] = p; continue; }
-        const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255;
-        px[row + x] = (0xff000000 | (b + (haze[2] - b) * mix) << 16 | (g + (haze[1] - g) * mix) << 8 | (r + (haze[0] - r) * mix)) >>> 0;
-      }
-    }
+    VIEW3D.ground(this, px, tile, {haze, fog, fadeFrom: 0.5, from: horizon});
     const g = this.g, shake = this.shakeT > 0 ? Math.round(Math.sin(performance.now() / 20) * 2) : 0;
     g.putImageData(this.img, shake, 0); g.imageSmoothingEnabled = false;
     const list = [], T = this.T, L = this.ledge();
@@ -18986,31 +19022,26 @@ const QUARRY = {
     add(this.cartAt.x, this.cartAt.y, 0, D.cart ? QUARRY_PICS.cartFull : QUARRY_PICS.cart, {cart: true, scale: 1.4});
     this.crew().forEach((c, k) => { const w = CREW.at(c.area, c.i), pic = this.workerImg(w?.look ?? 0), now = performance.now() / 1000 + k * 0.37;
       const sx = this.cartAt.x - 6 + (k % 2) * 18, sy = this.cartAt.y - 22 - Math.floor(k / 2) * 14;   // (behind the cart)
-      add(sx, sy, Math.abs(Math.sin(now * 3)) * 2, pic, {keep: true, worker: true});
-      add(sx + 9, sy + 1, 6 + Math.round(Math.sin(now * 6) * 3), QUARRY_PICS.pick, {keep: true, worker: true, flip: Math.sin(now * 6) < 0}); });
+      add(sx, sy, Math.abs(Math.sin(now * 3)) * 2, pic, {keep: true, fixed: true});
+      add(sx + 9, sy + 1, 6 + Math.round(Math.sin(now * 6) * 3), QUARRY_PICS.pick, {keep: true, fixed: true, flip: Math.sin(now * 6) < 0}); });
     for(const r of this.rocks){ const [whole, cracked] = QUARRY_PICS.rocks[r.k.id]; add(r.x + (r.shake > 0 ? Math.round(Math.sin(r.shake * 90)) : 0), r.y, 0, r.hp < r.max / 2 ? cracked : whole, {r, scale: 1.4, flash: r.flash > 0}); }
     if(this.boss){ const B = this.boss; add(B.x + (B.shake > 0 ? Math.round(Math.sin(B.shake * 90)) : 0), B.y, B.h - (1 - B.rise) * 30, this.bossPic(), {r: B, scale: 1.8, flash: B.flash > 0}); }
     for(const d of this.drops){ if(d.t < 0) continue; add(d.x, d.y, d.z, FOREST.itemPic(d.id), {scale: 1, keep: true}); }
     const m = this.me, walking = !!(this.goal || this.target) && Math.hypot((this.target || this.goal).x - m.x, (this.target || this.goal).y - m.y) > 3;
     const hop = walking ? Math.abs(Math.sin(m.walk * 7)) : 0, lunge = m.lunge / 0.2;
-    add(m.x, m.y, m.z, BLOB3D.pic(Math.PI - m.face, {hop, squash: walking ? 1 - 0.1 * (1 - hop) : 1 + 0.03 * Math.sin(performance.now() / 500), lean: lunge * 0.4, crown: RAID.owns('crown')}), {miner: true});
-    list.sort((a, b) => b.p.d - a.p.d);
+    add(m.x, m.y, m.z, BLOB3D.pic(Math.PI - m.face, {hop, squash: walking ? 1 - 0.1 * (1 - hop) : 1 + 0.03 * Math.sin(performance.now() / 500), lean: lunge * 0.4, crown: RAID.owns('crown')}), {miner: true, fixed: true});
     this.hits = [];
-    for(const o of list){
-      const {p, pic} = o, w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = o.miner || o.worker ? 1 : p.k * (o.scale || 1);
-      const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2) + shake, y0 = Math.round(p.y - sh);
-      g.globalAlpha = Math.min(1, Math.max(0, (fog - p.d) / (fog * 0.3)));
-      if('filter' in g) g.filter = o.flash ? 'brightness(2.4)' : 'none';
-      if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
-      if('filter' in g) g.filter = 'none';
-      g.globalAlpha = 1;
+    VIEW3D.sprites(g, list, {fog, shake, each: (o, {x0, y0, sw, sh}) => {
+      const p = o.p;
       if(o.r){
         this.hits.push({r: o.r, x0: x0 - 4, y0: y0 - 4, x1: x0 + sw + 4, y1: y0 + sh + 4, d: p.d});
         if(o.r.hp < o.r.max && !o.r.boss){ const bw = Math.max(10, Math.round(sw * 0.8)), bx = Math.round(p.x - bw / 2), by = y0 - 4;
           g.fillStyle = '#000'; g.fillRect(bx - 1, by - 1, bw + 2, 4); g.fillStyle = '#3a3020'; g.fillRect(bx, by, bw, 2); g.fillStyle = '#ffd84a'; g.fillRect(bx, by, Math.max(0, Math.round(bw * o.r.hp / o.r.max)), 2); }
       }
       if(o.cart) this.hits.push({cart: true, x0: x0 - 6, y0: y0 - 10, x1: x0 + sw + 30, y1: y0 + sh + 4, d: p.d});
-    }
+    }});
+    // The world's time of day and weather (see VIEW3D, WORLD); up high it snows.
+    VIEW3D.light(g, W, H); VIEW3D.weather(g, W, H, WORLD.time(), {snow: !!this.ledge().snow || WORLD.season().id === 'winter'}); VIEW3D.veil(g, W, H);
     if(this.goal){ const p = this.proj(this.goal.x, this.goal.y); if(p){ g.fillStyle = '#fff'; g.fillRect(Math.round(p.x) - 2, Math.round(p.y), 5, 1); g.fillRect(Math.round(p.x), Math.round(p.y) - 2, 1, 5); } }
     for(const q of this.pops){ const at = this.proj(q.x, q.y, q.h + q.t * 14), pic = at && DGROOM.popPic(q.text, q.color); if(!pic) continue; g.globalAlpha = q.t > 0.5 ? 1 - (q.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
   },

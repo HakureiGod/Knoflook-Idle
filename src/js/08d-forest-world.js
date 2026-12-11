@@ -19,6 +19,7 @@ import {STATS} from './12f-combat.js';
 import {ASC} from './12j-away-daily-ascension.js';
 import {DGROOM} from './12l-dungeon-room.js';
 import {RAID} from './12q-raid.js';
+import {VIEW3D} from './12r0-view3d.js';
 import {OFFLINE, SKILLS} from './13-skills-offline.js';
 // ===== THE FOREST'S WORLD: DAY AND NIGHT, WEATHER, ANIMALS, LANDMARKS, THE CAMP, FISHING AND RARE FINDS =====
 // (See CFG.forestWorld.) Everything here lives on top of FOREST: it adds things to its picture (see things and
@@ -778,34 +779,11 @@ export const FWORLD = {
       }
     }
     g.globalCompositeOperation = 'source-over';
-    // Rain: streaks falling (slanted in the wind).
-    if(WORLD.wx.rain > 0.05 && WORLD.season().id === 'winter'){   // (winter: snow)
-      const flakes = Math.round(60 * WORLD.wx.rain);
-      g.fillStyle = 'rgba(245,250,255,.9)';
-      for(let k = 0; k < flakes; k++){
-        const x = ((k * 61.7 + t * 8 + Math.sin(t + k) * 6) % (W + 20)) - 10, y = ((k * 97.3 + t * (22 + (k % 5) * 4)) % (H + 10)) - 5;
-        g.fillRect(Math.round(x), Math.round(y), k % 3 ? 1 : 2, 1);
-      }
-    } else if(WORLD.wx.rain > 0.05){
-      const drops = Math.round(70 * WORLD.wx.rain);
-      g.fillStyle = 'rgba(200,215,235,.55)';
-      for(let k = 0; k < drops; k++){
-        const x = ((k * 61.7 + t * 25) % (W + 20)) - 10, y = ((k * 97.3 + t * (170 + (k % 5) * 12)) % (H + 10)) - 5;
-        g.fillRect(Math.round(x), Math.round(y), 1, 3); g.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 1);
-      }
-    }
-    // Wind: leaves blowing past.
-    if(WORLD.wx.wind > 0.05){
-      const leaves = Math.round(12 * WORLD.wx.wind);
-      for(let k = 0; k < leaves; k++){
-        const x = ((k * 47.1 + t * (55 + k * 3)) % (W + 30)) - 15, y = (k * 31.7) % H + Math.sin(t * 2 + k) * 6;
-        g.fillStyle = k % 3 ? '#4f8a3a' : '#c9a23a'; g.fillRect(Math.round(x), Math.round(y), 2, 1); g.fillRect(Math.round(x) + (Math.sin(t * 6 + k) > 0 ? 1 : 0), Math.round(y) + 1, 1, 1);
-      }
-    }
+    // Rain or snow, and leaves in the wind (see VIEW3D).
+    VIEW3D.weather(g, W, H, t);
     // Damage numbers in the boss fight (BiggerNumbers, like the Dungeon's).
     for(const p of this.pops){ const at = F.proj(p.x, p.y, p.h + p.t * 14), pic = at && DGROOM.popPic(p.text, p.color); if(!pic) continue; g.globalAlpha = p.t > 0.5 ? 1 - (p.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
-    // Fog: a soft veil.
-    if(WORLD.wx.fog > 0.05){ g.fillStyle = `rgba(215,220,226,${0.18 * WORLD.wx.fog})`; g.fillRect(0, 0, W, H); }
+    VIEW3D.veil(g, W, H);   // (fog)
   },
 };
 
