@@ -14,6 +14,7 @@ import {iconSize, itemOf, make, popUp} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
+import {WTRAITS} from './12a2-traits.js';
 import {BOOSTS} from './12c-boosts.js';
 import {STATS} from './12f-combat.js';
 import {CREWWIN} from './12g-crew-window.js';
@@ -861,6 +862,7 @@ export const FOREST = {
         // There: chop (or hit the rock): faster with a better axe, their mining power and speed, and a
         // chop boost; slower when they're tired (chopping uses up their condition, and wears their axe: see STAMINA).
         if(this.follow(dt, w) && this.work(w, t, dt, (axe?.chop || 1) * Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') + STATS.of('forest', w.wi, 'speed')) / 100) * BOOSTS.mult('chop') * FWORLD.chopMult() * (t.rock ? 1 : STAMINA.use(w.wi, dt)))){
+          if(!t.rock) WTRAITS.count(EXPED.rec(w.wi, 'forest'), 'trees');   // (see Lumberjack)
           w.target = null; w.mode = 'roam'; w.t = 0; w.route = null;
         }
       } else { w.mode = 'roam'; w.t = 0; }

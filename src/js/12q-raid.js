@@ -13,6 +13,7 @@ import {EQUIP, PLACES} from './09-pond-tools-equipment.js';
 import {clock, iconSize, itemOf, make} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {EXPED} from './12-workers-expeditions.js';
+import {WTRAITS} from './12a2-traits.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {COMBAT, ROLES, STATS} from './12f-combat.js';
 import {INBOX} from './12i-inbox.js';
@@ -239,7 +240,9 @@ export const RAID = {
   slam(){
     const B = this.boss(); if(!B) return;
     const up = this.crews().filter(c => this.up(c)); if(!up.length) return;
-    const c = up[randomInt(up.length)], n = Math.max(1, Math.round(this.C().slam * this.C().slamGrowth ** (B.tier - 1) * (1 - this.crewDef(c)) * (1 - this.guardCut(c))));
+    const c = up[randomInt(up.length)], crew = (c.members || []).map(m => m.id && ROSTER.byId(m.id)).filter(Boolean);
+    const n = Math.max(1, Math.round(this.C().slam * this.C().slamGrowth ** (B.tier - 1) * (1 - this.crewDef(c)) * (1 - this.guardCut(c)) * Math.max(0.5, 1 + crew.reduce((a, w) => a + WTRAITS.effect(w, 'slam'), 0))));   // (Shield wall: less, at most half off)
+    for(const w of crew) if(w.role === 'guard') WTRAITS.count(w, 'slams');   // (see Shield wall)
     (B.crews ||= {})[c.id] = Math.max(0, this.hpOf(c) - n);
     this.slamAt = {id: c.id, t: 0, n};
     if(!B.crews[c.id] && this.open()) BOSS.note(`${c.name} knocked out`, 'Heal them with cooked food');

@@ -137,8 +137,8 @@ export const ROLES = {
       for(const x of WORKERS.list) if(!(x.ko > 0) && x.hp != null && x.hp < BOSS.wHp(x)) hurt.push({el: x.el, hp: x.hp, full: BOSS.wHp(x), set: v => { x.hp = v; }});
       if(!hurt.length) continue;
       const t = hurt.sort((a, b) => a.hp / a.full - b.hp / b.full)[0];
-      const n = Math.round(M2.heal + M2.healShare * t.full);
-      t.set(Math.min(t.full, t.hp + n));
+      const n = Math.round((M2.heal + M2.healShare * t.full) * WTRAITS.mult(CREW.at('mine', w.wi), 'heal'));   // (Field medic: more)
+      const to = Math.min(t.full, t.hp + n); t.set(to); WTRAITS.count(CREW.at('mine', w.wi), 'healed', Math.max(0, Math.round(to - t.hp)));   // (see Field medic)
       FX.heal(t.el, n);
       w.el.animate([{filter: 'brightness(1)'}, {filter: 'brightness(1.8) sepia(1) hue-rotate(60deg)'}, {filter: 'brightness(1)'}], {duration: 300});
     }

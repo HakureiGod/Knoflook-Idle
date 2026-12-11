@@ -14,6 +14,7 @@ import {DROPS, SPARKLE} from './12-chests.js';
 import {workerPicture} from './12-gacha.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
+import {WTRAITS} from './12a2-traits.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {FINDS, RELICS, itemPic} from './12e-finds-places.js';
 import {ASC} from './12j-away-daily-ascension.js';
@@ -530,6 +531,7 @@ export const DUNGEON = {
   decide(R){
     if(!R.enemies.some(e => e.hp > 0)){
       R.phase = 'cleared'; DGROOM.chestT = DGROOM.clock; DGROOM.sparks = []; this.loot();
+      for(const id of this.ids()) WTRAITS.count(ROSTER.byId(id), 'floors');   // (see Dungeon diver)
       const h = this.mod('heal'); if(h) R.party.forEach(m => this.heal(m, Math.ceil(this.full(m) * h)));   // (the bandage charm)
       R.doors = this.doorsFor(R.floor + 1, R);
       R.log = R.room === 'boss' ? `The ${this.C().boss.name} is beaten!` : 'Cleared!';

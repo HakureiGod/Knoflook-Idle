@@ -8,6 +8,7 @@ import {EQUIP} from './09-pond-tools-equipment.js';
 import {clock} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {EXPED} from './12-workers-expeditions.js';
+import {WTRAITS} from './12a2-traits.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {STATS} from './12f-combat.js';
 import {DUNGEON} from './12m-dungeon.js';
@@ -94,7 +95,7 @@ export const CREW = {
   // A Worker joins an area, last: the same Worker moving (their record from remove()), or a new one (rec: what
   // they come with: look, perks, up...).
   add(area, {rec = {}, name} = {}){
-    if(rec.id){ rec.job = area; if(name) rec.name = name; (S.workers ||= []).push(rec); ROSTER.touch(); return rec; }
+    if(rec.id){ if(rec.job === 'bench' && area !== 'bench') WTRAITS.leftBench(rec); rec.job = area; if(name) rec.name = name; (S.workers ||= []).push(rec); ROSTER.touch(); return rec; }
     return ROSTER.make(area, name ? {...rec, name} : rec);
   },
   // A Worker's speed bonus for running a station (as a share): their speed stat.
@@ -107,7 +108,7 @@ export const CREW = {
     const cur = this.operator(station), st = CFG.stations.find(s => s.id === station);
     const area = a => { const n = this.count(a); if(!n) return '';
       return `<p class="sockinfo">${esc(CFG.expeditions.areas[a]?.name || a)}</p>` + EXPED.byBuffs(a, n).map(i => {
-        const on = cur && cur.area === a && cur.i === i, doing = this.doing(a, i), sp = Math.round(this.speed({area: a, i}) * 100);
+        const on = cur && cur.area === a && cur.i === i, doing = this.doing(a, i), sp = Math.round(WTRAITS.as('station', 1, () => this.speed({area: a, i})) * 100);
         const note = doing && !on ? doing : sp ? `+${sp}% speed` : 'No buffs';
         return `<button class="poprow${on ? ' on' : ''}${EXPED.rarityClass(i, a)}" data-opset="${station}|${a}:${i}"${doing && !on ? ' disabled' : ''}>${EXPED.icon(i, a)}<span class="rtext"><b>${esc(a === 'mine' ? EXPED.label(i) : EXPED.name(a, i))}</b><small>${note}</small></span></button>`;
       }).join(''); };

@@ -1428,12 +1428,30 @@ export const CFG = {
       {id: 'legendary', weight: 1,  mods: 3, power: 3.2},
     ],
   },
-  // Worker traits (see WTRAITS; the plan is docs/worker-traits.md): every Worker is born with one, picked at random
-  // when they join (hired or recruited). Each is a trade-off, a fit for some jobs and not others. mods: changes to
-  // the five stats everywhere (in % like ticket buffs; hp in health points); where: changes only in that area
-  // ('mine', 'forest'). Kept small next to ticket buffs, so a good ticket still matters more. (Their pictures are
-  // in WTRAITS.pics.)
+  // Worker traits (see WTRAITS; the plan is docs/worker-traits.md).
+  // Born: every Worker is born with one, picked at random when they join (hired or recruited), and keeps it for
+  // good. Each is a trade-off, a fit for some jobs and not others. A Worker who rolls legendary on a ticket gets one
+  // of the rare traits instead, rareChance of the time (upside only).
+  // Earned: each Worker counts what they do (done in their record); reaching "at" of "count" earns that trait. They
+  // hold at most earnedMax; one more comes as a choice in the Inbox (keep it and give one up, or let it go).
+  // What a trait can have (all optional):
+  //   mods     changes to the stats everywhere: in % like ticket buffs (hp in health points); all = attack,
+  //            defence, speed and mining power together
+  //   where    changes only in one area: {mine: {...}, forest: {...}}
+  //   when     changes only in a situation, a list of {mods, and what must be true}: night (true at night, false by
+  //            day, by the forest's clock), area, place ('station', 'exped', 'dungeon', 'base'), layerTo / layerFrom
+  //            (the mine's layer, 1 = The Mine), alone (the only Worker in their crew), crewAtLeast (crew size),
+  //            rested (in the hour after leaving the bench)
+  //   mates    {each, most}: +each% all stats for every other Worker in their crew, up to most
+  //   leads    +this% all stats to every other Worker in their crew
+  //   effects  what isn't a stat (shares: 0.4 = 40%): danger (expedition danger), axeWear, injury (rest time),
+  //            wage (Base wages), ore (chance of a bonus ore on each block they break), luck (chests and tickets from
+  //            their blocks likelier), heal (a Medic's heals), slam (raid slams on their crew)
+  // A Worker's crew: who they work with right now (their expedition, Dungeon party or Base builders; alone on a
+  // station or a Drill; otherwise everyone on foot in their area). Kept small next to ticket buffs, so a good
+  // ticket still matters more. (Their pictures are in WTRAITS.pics.)
   workerTraits: {
+    earnedMax: 2, rareChance: 0.5, restedHours: 1,
     born: [
       {id: 'stout',      name: 'Stout',       desc: 'Sturdy, but slow',                     mods: {hp: 2, speed: -10}},
       {id: 'quickHands', name: 'Quick hands', desc: 'Fast, but fragile',                    mods: {speed: 15, hp: -1}},
@@ -1441,7 +1459,38 @@ export const CFG = {
       {id: 'steady',     name: 'Steady',      desc: 'Hard to hurt, but slow to strike',     mods: {def: 15, atk: -10}},
       {id: 'mineRat',    name: 'Mine rat',    desc: 'At home underground, lost among trees', where: {mine: {power: 15}, forest: {power: -20}}},
       {id: 'treeHugger', name: 'Tree hugger', desc: 'Loves the forest, not the dark mine',  where: {forest: {power: 20}, mine: {power: -15}}},
+      {id: 'nightOwl',   name: 'Night owl',   desc: 'Wide awake at night, sleepy by day',
+       when: [{night: true, mods: {speed: 25, power: 25}}, {night: false, mods: {speed: -10, power: -10}}]},
+      {id: 'earlyBird',  name: 'Early bird',  desc: 'Up with the sun, useless after dark',
+       when: [{night: false, mods: {speed: 20, power: 20}}, {night: true, mods: {speed: -15, power: -15}}]},
+      {id: 'careful',    name: 'Careful',     desc: 'Watches every step, hits softly',      mods: {atk: -10}, effects: {danger: -0.4}},
+      {id: 'loner',      name: 'Loner',       desc: 'Best by themself, grumpy in a crowd',
+       when: [{alone: true, mods: {all: 20}}, {crewAtLeast: 3, mods: {all: -10}}]},
+      {id: 'social',     name: 'Social',      desc: 'Loves company, lost alone',            mates: {each: 3, most: 15}, when: [{alone: true, mods: {all: -10}}]},
+      {id: 'clumsy',     name: 'Clumsy',      desc: 'Swings hard, breaks things',           mods: {power: 12}, effects: {axeWear: 0.3}},
+      {id: 'hardy',      name: 'Hardy',       desc: 'Shrugs off injuries, a bit slow',      mods: {speed: -8}, effects: {injury: -0.5}},
+      {id: 'greedy',     name: 'Greedy',      desc: 'Digs for more, asks for more',         effects: {ore: 0.1, wage: 0.5}},
+      {id: 'afraidDark', name: 'Afraid of the dark', desc: 'Brave near the top, scared deep down',
+       when: [{layerTo: 2, mods: {all: 15}}, {layerFrom: 4, mods: {all: -20}}]},
     ],
+    rare: [
+      {id: 'goldenTouch', name: 'Golden touch', desc: 'Ore seems to find them',               effects: {ore: 0.05}, rare: true},
+      {id: 'lucky',       name: 'Lucky',        desc: 'Good things happen around them',       effects: {luck: 0.5}, rare: true},
+      {id: 'bornLeader',  name: 'Born leader',  desc: 'Everyone works harder next to them',   leads: 5, rare: true},
+    ],
+    earned: [
+      {id: 'oldHand',    name: 'Old hand',      desc: 'Has broken a mountain of rock',  count: 'blocks', at: 20000, where: {mine: {power: 10}}},
+      {id: 'lumberjack', name: 'Lumberjack',    desc: 'Has felled a whole forest',      count: 'trees', at: 2000, where: {forest: {power: 10}}, effects: {axeWear: -0.15}},
+      {id: 'diver',      name: 'Dungeon diver', desc: 'Knows the Dungeon by heart',     count: 'floors', at: 50, when: [{place: 'dungeon', mods: {atk: 6, def: 6}}]},
+      {id: 'survivor',   name: 'Survivor',      desc: 'Came back when others did not',  count: 'expeds', at: 5, effects: {danger: -0.25}},
+      {id: 'shieldWall', name: 'Shield wall',   desc: 'Has stood up to many slams',     count: 'slams', at: 30, effects: {slam: -0.1}},
+      {id: 'regular',    name: 'Regular',       desc: 'Knows the station inside out',   count: 'stationSec', at: 8 * 3600, when: [{place: 'station', mods: {speed: 10}}]},
+      {id: 'wellRested', name: 'Well rested',   desc: 'Comes back from the bench fresh', count: 'benchSec', at: 24 * 3600, when: [{rested: true, mods: {speed: 25}}]},
+      {id: 'fieldMedic', name: 'Field medic',   desc: 'Has patched up a lot of cuts',   count: 'healed', at: 200, effects: {heal: 0.2}},
+    ],
+    // What each count is, in words (for holding a trait you're working towards).
+    counts: {blocks: 'blocks broken', trees: 'trees chopped', floors: 'Dungeon floors cleared', expeds: 'dangerous expeditions survived',
+             slams: 'raid slams taken as a Guard', stationSec: 'hours running a station', benchSec: 'hours on the bench', healed: 'HP healed as a Medic'},
   },
 
   // ---- Building the Base (the Base screen) ----

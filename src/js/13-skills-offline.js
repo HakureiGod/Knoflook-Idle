@@ -15,6 +15,7 @@ import {ITEMS, LEVEL_SLOT_WAIT, clock, slotStill, welcomeShow} from './10-items-
 import {BOMBS, MADE, makeCrafter} from './11-bombs-crafting.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
+import {WTRAITS} from './12a2-traits.js';
 import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {BONUS} from './12h-bonus.js';
 import {INBOX} from './12i-inbox.js';
@@ -322,8 +323,10 @@ export const OFFLINE = {
         BOMBS.dropFloating();
         for(const k in due) due[k] += perSecond[k];
         for(; due.worker >= 1; due.worker--){                // a Worker hits a random block
-          const standing = standingBlocks();
+          const standing = standingBlocks(), home = CREW.home('mine');
+          WTRAITS.hitter = home.length ? CREW.at('mine', home[randomInt(home.length)]) : null;   // (one of them: see blockDrops)
           hit(standing[randomInt(standing.length)]);
+          WTRAITS.hitter = null;
         }
         for(; due.drill >= 1; due.drill--){                  // a Drill fires: every column, rippling out
           const origin = randomInt(CFG.cols);

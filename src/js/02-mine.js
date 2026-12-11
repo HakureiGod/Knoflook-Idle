@@ -7,6 +7,7 @@ import {minerOf, renderInventory} from './06-upgrades-inventory-shop.js';
 import {EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
 import {itemOf, make} from './10-items-pictures.js';
 import {BOMBS} from './11-bombs-crafting.js';
+import {WTRAITS} from './12a2-traits.js';
 import {BOOSTS} from './12c-boosts.js';
 import {LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {FINDS} from './12e-finds-places.js';
@@ -383,28 +384,32 @@ function rollGem(){
   return (open.find(g => (r -= g.odds) < 0) || open[0]).id;
 }
 
+// WTRAITS.hitter: the Worker whose hit this is (their record), while it's being dealt (see WORKERS.step), or null:
+// what their traits do with the blocks they break (see WTRAITS: counted, Golden touch, Greedy, Lucky).
 export function blockDrops(r, c, hitsLeft, el){
-  let gold = 0;
+  let gold = 0, extraOre = null; const HITTER = WTRAITS.hitter;
   if(hitsLeft === 0){
     BOMBS.roll(r, c);                                        // a very small chance of a bomb
     SLIMES.roll(r, c);                                       // and a small chance of a slime
     THREAT.add();                                            // (the threat meter fills: full = an enemy wave, see THREAT)
     SKILLS.add('mining', CFG.blockXp[tierOf(r, c)] || 1);    // Mining xp for breaking it
     tally('blocks'); LAYERRULE.broke(r, c); FINDS.broke(r, c, el);   // (counted for the goals; the layer's rule; geodes, fossils... see FINDS)
+    if(HITTER){ WTRAITS.count(HITTER, 'blocks'); if(Math.random() < WTRAITS.effect(HITTER, 'ore')) extraOre = oreType().id; }   // (a Worker's: counted; a bonus ore?)
     const drop = CFG.coinDrops[tierOf(r, c)] || CFG.coinDrops[0];   // and maybe some coins
     if(MAPS.coinsAlways() || Math.random() < drop.chance) gold = rollCoins((drop.min + randomInt(drop.max - drop.min + 1)) * BOOSTS.mult('coins') * (LAYERRULE.rule().gold || 1) * BONUS.mult('coins') * AWAY.mult() * MAPS.coinMult());   // (Gold rush, the Core, lasting bonuses, Rested, a golden vein: more)
   }
   const gem = hitsLeft === 0 ? rollGem() : null;             // and, very rarely, a gem
-  const luck = BOOSTS.mult('luck');                          // (a Lucky strike boost: all of these likelier)
+  const luck = BOOSTS.mult('luck') * (HITTER ? WTRAITS.mult(HITTER, 'luck') : 1);   // (a Lucky strike boost, a Lucky Worker: all of these likelier)
   const chest = hitsLeft === 0 && Math.random() < CFG.chest.blockChance * luck;   // and, rarer still, a treasure chest
   const ticket = hitsLeft === 0 && (Math.random() < CFG.workerTicket.blockChance * luck ? 'workerTicket'   // or a worker ticket
     : Object.entries(CFG.workerTicket.tiers).find(([id, t]) => SKILLS.level('mining') >= t.level && Math.random() < t.blockChance * luck)?.[0]);   // (or, far rarer, a rare / epic / legendary one)
   const tier = tierCfg(r, c);
-  if(!tier){ if(hitsLeft === 0) giveOres(el, gem || chest || ticket ? {...(gem ? {[gem]: 1} : {}), ...(chest ? {chest: 1} : {}), ...(ticket ? {[ticket]: 1} : {})} : null, gold); return; }
+  if(!tier){ if(hitsLeft === 0) giveOres(el, gem || chest || ticket || extraOre ? {...(gem ? {[gem]: 1} : {}), ...(chest ? {chest: 1} : {}), ...(ticket ? {[ticket]: 1} : {}), ...(extraOre ? {[extraOre]: 1} : {})} : null, gold); return; }
   const extra = {...tier.perHit};                             // a copy, so the settings aren't changed
   if(gem) extra[gem] = (extra[gem] || 0) + 1;
   if(chest) extra.chest = 1;
   if(ticket) extra[ticket] = 1;
+  if(extraOre) extra[extraOre] = (extra[extraOre] || 0) + 1;
   if(hitsLeft === 0) for(const [id, n] of Object.entries(tier.bonus || {})) extra[id] = (extra[id] || 0) + n;
   giveOres(el, extra, gold);
 }

@@ -21,6 +21,7 @@ import {GACHA} from './12-gacha.js';
 import {SOCKET} from './12-sockets.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
+import {WTRAITS} from './12a2-traits.js';
 import {ORDERS} from './12b-orders.js';
 import {BOOSTS} from './12c-boosts.js';
 import {COLLECTION, GOALS, HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
@@ -253,6 +254,8 @@ const TAPS = [
   ['#crewChip', () => CREWCHIP.open()],
   ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : (EXPED.view = 'exped', EXPED.open())],   // (the Inbox: go there)
   ['#goalChip', () => GOALS.open()],
+  ['wtoffer', (v, el) => WTRAITS.offerPop(v, el)],                          // the Inbox: an earned trait to keep or let go
+  ['wtpick', v => WTRAITS.decide(v)],
   ['goalclaim', v => GOALS.claim(+v)],
   ['buytrap', () => HUNT.buyTrap()],
   ['hground', (v, el) => HUNT.openGrounds(el)],                           // the Hunting grounds: pick a ground
@@ -545,7 +548,7 @@ function loop(now){
   MOVE.step(dt);
   WORLD.step(dt);                                            // (the time of day and the weather: see WORLD)
   AREAS.step(dt);                                            // (every play area: see AREAS)
-  BENCH.step(dt); AWAY.tick(dt);
+  BENCH.step(dt); AWAY.tick(dt); WTRAITS.tick(dt);
   COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
   renderTimer += dt; saveTimer += dt;
   if(renderTimer > 0.1){ renderTimer = 0; render(); }        // refresh the menu 10 times a second

@@ -75,9 +75,14 @@ APK builder exists in `android/`.
     (`ROSTER`).
   - Jobs: `mine`, `forest`, `bench`.
   - **Traits** (`WTRAITS`, `12a2-traits.js`; numbers in `CFG.workerTraits`): every Worker is born with one
-    (`traits.born` in their record), a trade-off that changes their five stats everywhere (`mods`) or in one area
-    (`where`), added in `STATS.own`. Shown in their window and the recruit window; hold for details (`wtrait:id`).
-    Old saves get one on load (`WTRAITS.migrate`). The full plan, with later steps, is `docs/worker-traits.md`.
+    (`traits.born` in their record; a legendary ticket roll may give a rare one) and earns up to two more
+    (`traits.earned`) by doing a job a lot (counted in their record's `done`; a third comes as a choice in the
+    Inbox). A trait changes the five stats everywhere (`mods`), in one area (`where`) or in a situation (`when`:
+    night, the mine's layer, crew size, the job they're at), added in `STATS.own`; and maybe `effects` that aren't
+    stats (expedition danger, axe wear, injuries, wages, bonus ore, luck, heals, raid slams), asked for with
+    `WTRAITS.effect` / `mult` where they matter. Shown in their window and the recruit window; hold for details
+    (`wtrait:id`). Old saves get a born trait on load (`WTRAITS.migrate`). The plan, with bonds still to come, is
+    `docs/worker-traits.md`.
   - The Crew window manages them.
   - Expeditions, orders and boosts give extra goals.
 - **Skills (levels):** Mining, Woodcutting, Fishing, Smelting, Cooking, Smithing, Crafting, Farming, Herblore, Quarrying,

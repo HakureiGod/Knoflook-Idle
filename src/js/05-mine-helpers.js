@@ -11,6 +11,7 @@ import {SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST, DROPS} from './12-chests.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
+import {WTRAITS} from './12a2-traits.js';
 import {BOOSTS} from './12c-boosts.js';
 import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {FX, ROLES, TRAITS} from './12f-combat.js';
@@ -93,6 +94,8 @@ export const WORKERS = {
   },
 
   // Called every frame.
+  // One of the Workers on foot who aren't drawn (beyond the on-screen cap), at random: their number in the mine.
+  unseen(){ const shown = new Set(this.list.map(w => w.wi)), L = CREW.home('mine').filter(i => !shown.has(i)); return L.length ? L[randomInt(L.length)] : -1; },
   step(dt){
     const info = this.info();
     if(!info) return;
@@ -153,9 +156,12 @@ export const WORKERS = {
           const depthBefore = S.depth, power = BOSS.active() ? EQUIP.attack(w.wi) * EQUIP.crit(w.wi) : this.blockHit(w);   // (a boss: × their attack, maybe a critical hit; a block: their mining power)
           const look = w.goal >= 0 ? chipsOf(S.depth, w.goal) : null, goal = w.goal;
           if(look?.boss) EQUIP.xp('workers', power * (w.bonus ? 2 : 1));   // (Combat xp for hitting the boss)
-          if(w.goal >= 0 && hit(w.goal, power)){
-            // The bonus hit does double damage: a second hit, if that block is still there (same line).
-            if(w.bonus && S.depth === depthBefore && S.line && S.line[w.goal] > 0) hit(w.goal, power);
+          WTRAITS.hitter = BOSS.active() ? null : CREW.at('mine', w.wi);   // (whose blocks: see blockDrops)
+          const landed = w.goal >= 0 && hit(w.goal, power);
+          // The bonus hit does double damage: a second hit, if that block is still there (same line).
+          if(landed && w.bonus && S.depth === depthBefore && S.line && S.line[w.goal] > 0) hit(w.goal, power);
+          WTRAITS.hitter = null;
+          if(landed){
             chipsFly(look, w.x + this.width() / 2, w.y + this.height(), !look.boss && (S.depth !== depthBefore || !(S.line?.[goal] > 0)));
             w.el.classList.add('mine');
             setTimeout(() => w.el.classList.remove('mine'), 150);
@@ -211,7 +217,9 @@ export const WORKERS = {
           const col = standing[randomInt(standing.length)];
           const power = BOSS.active() ? EQUIP.attack(this.list.length + randomInt(hidden)) : 1;   // (one of the unseen ones' weapon)
           if(BOSS.active()) EQUIP.xp('workers', power);
+          WTRAITS.hitter = BOSS.active() ? null : CREW.at('mine', this.unseen());
           if(hit(col, power) && Math.random() < J.bonusChance && S.line && S.line[col] > 0) hit(col, power);   // (the rare second hit)
+          WTRAITS.hitter = null;
         }
       }
     }

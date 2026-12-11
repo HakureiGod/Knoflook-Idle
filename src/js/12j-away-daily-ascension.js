@@ -276,7 +276,7 @@ export const ASC = {
     if(!this.armed){ this.armed = true; this.fill(); return; }
     const A = this.data(), earned = this.earn();
     const carry = this.friendsMax() ? ROSTER.all().filter(w => this.friends().has(w.id)).slice(0, this.friendsMax())
-      .map(w => ({name: w.name, look: w.look, perks: w.perks, traits: w.traits, role: w.role, medals: w.medals, scars: w.scars})) : [];   // (Old friends: who comes along, traits, medals and scars too)
+      .map(w => ({name: w.name, look: w.look, perks: w.perks, traits: w.traits, done: w.done, role: w.role, medals: w.medals, scars: w.scars})) : [];   // (Old friends: who comes along, traits and what they've done, medals and scars too)
     // (The Workshop and Surface tabs, and the places bought on them, stay bought: no need to buy them again.)
     const kept = ['furnace', 'surface', ...(this.has('keepShop') ? ['expeditions', 'base'] : []), ...CFG.stations.filter(st => st.cost && ['work', 'out'].includes(st.tab)).map(st => st.id)];
     const shop = Object.fromEntries(kept.filter(id => S.shop?.[id]).map(id => [id, S.shop[id]]));
