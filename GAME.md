@@ -343,3 +343,5 @@ Resets the run for ascension points, which are spent in a perk tree.
 
 **Tests** are Playwright scripts outside the repo. They load the built HTML with a test hook (`window.__G`) and check
 each feature.
+In the repo: `node tests/save-loading.js` builds the game and loads each old save in `tests/saves/` (a v0.5 save and
+a very old `crystal-idle-v1` one), failing on any error or lost progress. Run it after changing how saves load.
