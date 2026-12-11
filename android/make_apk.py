@@ -43,7 +43,7 @@ MIN_SDK, TARGET_SDK = 24, 34          # Android 7 and newer
 
 def version():
     """The game's own version number (from the built game), as the app's version too."""
-    html = open(os.path.join(GAME, 'knoflook-idle.html'), encoding='utf-8').read()
+    html = open(os.path.join(GAME, 'index.html'), encoding='utf-8').read()
     name = re.search(r"\bversion:\s*'(\d+\.\d+(?:\.\d+)?)'", html).group(1)   # (CFG.version, in 00-settings.js; 0.5 counts as 0.5.0)
     a, b, c = (int(x) for x in (name.split('.') + ['0'])[:3])
     return name, a * 10000 + b * 100 + c          # 0.4.6 → versionCode 406 (each new version must be higher)
@@ -370,7 +370,7 @@ def sign_v2(apk):
 # ===================================================================== pack it
 def build(out_path):
     vname, vcode = version()
-    game = open(os.path.join(GAME, 'knoflook-idle.html'), 'rb').read()
+    game = open(os.path.join(GAME, 'index.html'), 'rb').read()
     files = [('AndroidManifest.xml', make_manifest(vname, vcode), True),
              ('classes.dex', make_dex(), True),
              ('resources.arsc', make_arsc(), False),                  # (must be stored as is, not compressed)

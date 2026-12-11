@@ -119,7 +119,7 @@
   <h2>Apply this map to the game</h2>
   <div id="applyProject">
     <p><b>Into the project</b> (Chrome or Edge on a computer): writes <code>src/fishmap.json</code> and updates the built game
-      (<code>knoflook-idle.html</code>, <code>app/index.html</code>) and the map maker in your Knoflook Idle folder. No build needed.
+      (<code>index.html</code>, <code>app/index.html</code>) and the map maker in your Knoflook Idle folder. No build needed.
       <span id="applyFolder"></span></p>
     <div class="row" style="justify-content:flex-start"><button id="applyWrite" class="on">📁 Write it into the project</button><button id="applyPick">Choose another folder…</button></div>
   </div>
@@ -746,10 +746,10 @@ async function applyProject(pick){
     const h = await projectDir(pick), shape = gameShape(), forMaker = Object.fromEntries(Object.entries(shape).filter(([, v]) => v != null));
     await writeText(h, 'src/fishmap.json', fileText() + '\n');
     const done = ['src/fishmap.json'];
-    for(const p of ['knoflook-idle.html', 'idle.html', 'app/index.html']) if(await patch(h, p, '/*@fishmap*/', JSON.stringify(shape))) done.push(p);
+    for(const p of ['index.html', 'idle.html', 'app/index.html']) if(await patch(h, p, '/*@fishmap*/', JSON.stringify(shape))) done.push(p);
     for(const p of ['mapmaker.html', 'app/mapmaker.html']) if(await patch(h, p, '/*@GAME_MAP*/', JSON.stringify(forMaker))) done.push(p);
     store.del(MINE); drawMine();   // (so this browser shows the game's map, now yours)
-    msg.textContent = done.includes('knoflook-idle.html') ? `Done! Updated ${done.join(', ')}. Reload the game to play it.` : 'Saved src/fishmap.json. The built game in that folder is from before this button: build it once (python3 build.py).';
+    msg.textContent = done.includes('index.html') ? `Done! Updated ${done.join(', ')}. Reload the game to play it.` : 'Saved src/fishmap.json. The built game in that folder is from before this button: build it once (python3 build.py).';
     toast('Applied to the game');
   } catch(e){ if(e?.name === 'AbortError') return; msg.style.color = '#ffb05a'; msg.textContent = e?.message || String(e); }
 }

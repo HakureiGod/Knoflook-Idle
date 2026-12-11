@@ -7,7 +7,7 @@ Version 0.5.
 
 ## Play
 
-- **On any device:** open `knoflook-idle.html` in a web browser.
+- **On any device:** open `index.html` (in the project folder) in a web browser.
 - **As an app on your phone:** open the GitHub Pages link of this repository (see below) in Chrome (Android) or
   Safari (iPhone) and choose **Add to Home screen**. It then opens full screen and works offline.
 
@@ -30,7 +30,7 @@ After editing, run:
 python3 build.py
 ```
 
-This writes `knoflook-idle.html` (the single file) and the `app/` folder (the installable version).
+This writes `index.html` in the project folder (the single file; it used to be called `knoflook-idle.html`) and the `app/` folder (the installable version).
 
 ## Publishing the app (GitHub Pages)
 

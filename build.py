@@ -5,7 +5,7 @@
   js/*.js     the game code, joined in file-name order (the settings first: 00-settings.js, then each area's
               00a-settings-*.js)
   data.html   fonts and pictures (put in place of the <!--DATA--> line)
-Writes idle.html and knoflook-idle.html, and the app/ folder (the installable version); and mapmaker.html (the
+Writes index.html (and a second copy, idle.html), and the app/ folder (the installable version); and mapmaker.html (the
 fishing map maker) next to the game and in app/."""
 import pathlib
 src = pathlib.Path(__file__).parent / 'src'
@@ -51,7 +51,7 @@ parts.insert(sum(1 for f in (src / 'js').glob('00*settings*.js')), '// The fishi
 page = page.replace('<!--@js-->', '\n'.join(parts))
 assert page.count('<!--DATA-->') == 1 and '<!--@' not in page
 page = page.replace('<!--DATA-->', (src / 'data.html').read_text(encoding='utf-8'))
-for name in ('idle.html', 'knoflook-idle.html'):
+for name in ('idle.html', 'index.html'):
     (src.parent / name).write_text(page, encoding='utf-8', newline='\n')
 # The app version: the same game as index.html, with the manifest, icons and service worker from src/app/. Put the
 # whole app/ folder on a website (e.g. GitHub Pages) and open it on your phone to install it.
@@ -72,6 +72,6 @@ trees = [{'id': a, 'name': b, 'leaves': json.loads(c) if c != 'null' else None, 
          for a, b, c, d in re.findall(r"\{id:'(\w+)',\s*name:'([^']+)'[^}]*?leaves:(null|\[[^\]]*\]),\s*bark:([\d.]+)\}", settings[settings.index('trees: ['):])][:5]
 assert len(trees) == 5, 'tree kinds not found in the settings (00a-settings-forest.js)'
 maker = (src / 'mapmaker.html').read_text(encoding='utf-8').replace('/*@GAME_MAP*/null', '/*@GAME_MAP*/' + json.dumps(game_map)).replace('/*@ART*/{}', json.dumps(art)).replace('/*@TREES*/[]', json.dumps(trees))
-(src.parent / 'mapmaker.html').write_text(maker.replace('/*@GAME_URL*/', 'knoflook-idle.html'), encoding='utf-8', newline='\n')
+(src.parent / 'mapmaker.html').write_text(maker.replace('/*@GAME_URL*/', 'index.html'), encoding='utf-8', newline='\n')
 (app / 'mapmaker.html').write_text(maker.replace('/*@GAME_URL*/', 'index.html'), encoding='utf-8', newline='\n')
 print('built', len(page.splitlines()), 'lines' + (', fishing map from src/fishmap.json' if file_map else ''))
