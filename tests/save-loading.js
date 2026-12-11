@@ -3,7 +3,7 @@
 // to make sure it still loads without errors (GAME.md: old saves must keep loading).
 //
 //   node tests/save-loading.js            build, then check
-//   node tests/save-loading.js --no-build check the knoflook-idle.html that is already there
+//   node tests/save-loading.js --no-build check the index.html that is already there
 //
 // Needs Node and Playwright with Chromium (npm i -D playwright && npx playwright install chromium), and Python 3
 // for the build.
@@ -17,7 +17,7 @@
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 
-const ROOT = path.join(__dirname, '..'), GAME = path.join(ROOT, 'knoflook-idle.html'), URL = 'http://knoflook.test/';
+const ROOT = path.join(__dirname, '..'), GAME = path.join(ROOT, 'index.html'), URL = 'http://knoflook.test/';
 const read = f => JSON.parse(fs.readFileSync(path.join(__dirname, 'saves', f), 'utf8'));
 
 // Each save: the file, the storage key it's put under, and what must be true of S once it's loaded.
@@ -52,7 +52,7 @@ function expect(ok, why){ if(!ok){ failures++; console.log(`  FAIL ${current}: $
 function hooked(){
   const html = fs.readFileSync(GAME, 'utf8');
   const start = html.indexOf('<script type="module">'), end = html.indexOf('</script>', start);
-  if(start < 0 || end < 0) throw new Error('knoflook-idle.html: the game\'s <script type="module"> was not found');
+  if(start < 0 || end < 0) throw new Error('index.html: the game\'s <script type="module"> was not found');
   return html.slice(0, end) + '\nwindow.__G = {get S(){ return S; }, save, CFG};\n' + html.slice(end);
 }
 
