@@ -1,12 +1,14 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, S, esc, fmt, gain, money, randomInt, save, tally} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
+import {WORLD} from './01d-world.js';
 import {M, buzz} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
 import {WORKERS} from './05-mine-helpers.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {FULL, SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {POND} from './08c-pond.js';
 import {FWORLD, fwArt} from './08d-forest-world.js';
@@ -24,6 +26,7 @@ import {INBOX} from './12i-inbox.js';
 import {DGROOM} from './12l-dungeon-room.js';
 import {RAID} from './12q-raid.js';
 import {BLOB3D} from './12r-lowpoly-blob.js';
+import {VIEW3D} from './12r0-view3d.js';
 import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
 import {SHEET, render} from './14-ui-loop.js';
 // ===== THE MOUNTAIN QUARRY (CFG.quarry): A 3D LEDGE IN A WINDOW =====
@@ -156,7 +159,7 @@ export const QUARRY = {
       }).join(''); }).join('');
     const note = team.length ? `${team.length}/${C.max} Workers cutting stone. The cart holds ${fmt(D.cart)}/${fmt(this.cartCap())}.` : `Send up to ${C.max} Workers here: they cut stone into the cart by themselves, even while you're away (and help against the boss).`;
     SLOTPOP.custom(anchor, 'Quarry crew', `<div class="popin fwinfo"><p class="placenote">${note}</p>
-      <button class="buy wide" data-qcollect${D.cart ? '' : ' disabled'}><span>Collect ${fmt(D.cart)}</span></button></div><div class="poplist popin">${rows || '<div class="stub">No Workers yet.</div>'}</div>`);
+      ${UI.buy('qcollect', `Collect ${fmt(D.cart)}`, {off: !(D.cart), wide: true})}</div><div class="poplist popin">${rows || '<div class="stub">No Workers yet.</div>'}</div>`);
   },
   toggleCrew(area, i){
     const w = CREW.at(area, i); if(!w) return;
@@ -196,7 +199,7 @@ export const QUARRY = {
   hud(){
     const el = $('qHp'); if(!el) return;
     const hp = HEALTH.now('miner'), full = HEALTH.full('miner'), D = this.data(), L = this.ledge(), bar = D.bar[L.id] || 0, B = this.boss;
-    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `<button class="buy" data-heal="miner"${HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span></button>` : ''}`;
+    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `${UI.buy('heal', 'Heal', {value: 'miner', off: !(HEALTH.hasFood())})}` : ''}`;
     if(el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
     const bh = B ? `<small>${esc(L.boss.name)}</small><span class="cbar qbosshp"><i style="width:${Math.max(0, B.hp / B.max * 100)}%"></i></span>`
       : bar >= 1 ? `<button class="buy qbossbtn" data-qboss="1"${this.hurt() ? ' disabled' : ''}><span>BOSS</span></button>`
@@ -336,12 +339,7 @@ export const QUARRY = {
     if(hit?.cart){ if(this.boss) return; this.target = null; this.goal = {x: this.cartAt.x + 14, y: this.cartAt.y + 8, cart: true}; return; }
     const g = this.unproject(sx, sy); if(g && !this.boss){ this.target = null; this.goal = g; }
   },
-  unproject(sx, sy){
-    const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), C = this.cam; if(!C) return null;
-    const dyc = (this.H / 2 - sy) / this.camF, vy = dyc * cp - sp; if(vy >= -1e-4) return null;
-    const t = this.camEye / -vy, fwd = (dyc * sp + cp) * t, dx = (sx - this.W / 2) / this.camF * t;
-    return {x: C.x + dx, y: C.y - fwd};
-  },
+  unproject(sx, sy){ return VIEW3D.unproject(this, sx, sy); },
 
   // ----- Every frame -----
   step(dt){
@@ -379,12 +377,7 @@ export const QUARRY = {
   },
 
   // ----- Drawing -----
-  proj(x, y, h = 0){
-    const C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch);
-    const rx = x - C.x, ry = h - this.camEye, rz = C.y - y, yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
-    if(zc <= 1) return null;
-    const k = this.camF / zc; return {x: this.W / 2 + rx * k, y: this.H / 2 - yc * k, d: zc, k};
-  },
+  proj(x, y, h = 0){ return VIEW3D.proj(this, x, y, h); },
   // The ground: gravel (made here, the same every time), in the ledge's colour; snowy up high.
   tile(){
     const L = this.ledge(), key = 'tile_' + L.id; if(this.pics[key]) return this.pics[key];
@@ -424,22 +417,11 @@ export const QUARRY = {
   draw(){
     if(!this.canvas?.isConnected || !this.cam || OFFLINE.quiet) return;
     const W = this.W, H = this.H, C = this.cam, px = new Uint32Array(this.img.data.buffer), tile = this.tile();
-    const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF, eye = this.camEye, fog = this.fog;
+    const f = this.camF, fog = this.fog;
     const horizon = Math.max(0, Math.round(H / 2 - Math.tan(this.camPitch) * f));
     const haze = this.ledge().snow ? [222, 230, 238] : [196, 218, 236];
     this.sky(px, W, horizon);
-    for(let y = horizon; y < H; y++){
-      const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
-      if(vy >= -1e-4){ for(let x = 0; x < W; x++) px[row + x] = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0; continue; }
-      const t = eye / -vy, fwd = (dyc * sp + cp) * t, gy = C.y - fwd, mix = Math.min(1, Math.max(0, (t - fog * 0.5) / (fog * 0.5)));
-      const ty = ((Math.floor(gy) % 16) + 16) % 16;
-      for(let x = 0; x < W; x++){
-        const gx = C.x + (x - W / 2) / f * t, p = tile[ty * 16 + (((Math.floor(gx) % 16) + 16) % 16)];
-        if(mix <= 0){ px[row + x] = p; continue; }
-        const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255;
-        px[row + x] = (0xff000000 | (b + (haze[2] - b) * mix) << 16 | (g + (haze[1] - g) * mix) << 8 | (r + (haze[0] - r) * mix)) >>> 0;
-      }
-    }
+    VIEW3D.ground(this, px, tile, {haze, fog, fadeFrom: 0.5, from: horizon});
     const g = this.g, shake = this.shakeT > 0 ? Math.round(Math.sin(performance.now() / 20) * 2) : 0;
     g.putImageData(this.img, shake, 0); g.imageSmoothingEnabled = false;
     const list = [], T = this.T, L = this.ledge();
@@ -456,31 +438,26 @@ export const QUARRY = {
     add(this.cartAt.x, this.cartAt.y, 0, D.cart ? QUARRY_PICS.cartFull : QUARRY_PICS.cart, {cart: true, scale: 1.4});
     this.crew().forEach((c, k) => { const w = CREW.at(c.area, c.i), pic = this.workerImg(w?.look ?? 0), now = performance.now() / 1000 + k * 0.37;
       const sx = this.cartAt.x - 6 + (k % 2) * 18, sy = this.cartAt.y - 22 - Math.floor(k / 2) * 14;   // (behind the cart)
-      add(sx, sy, Math.abs(Math.sin(now * 3)) * 2, pic, {keep: true, worker: true});
-      add(sx + 9, sy + 1, 6 + Math.round(Math.sin(now * 6) * 3), QUARRY_PICS.pick, {keep: true, worker: true, flip: Math.sin(now * 6) < 0}); });
+      add(sx, sy, Math.abs(Math.sin(now * 3)) * 2, pic, {keep: true, fixed: true});
+      add(sx + 9, sy + 1, 6 + Math.round(Math.sin(now * 6) * 3), QUARRY_PICS.pick, {keep: true, fixed: true, flip: Math.sin(now * 6) < 0}); });
     for(const r of this.rocks){ const [whole, cracked] = QUARRY_PICS.rocks[r.k.id]; add(r.x + (r.shake > 0 ? Math.round(Math.sin(r.shake * 90)) : 0), r.y, 0, r.hp < r.max / 2 ? cracked : whole, {r, scale: 1.4, flash: r.flash > 0}); }
     if(this.boss){ const B = this.boss; add(B.x + (B.shake > 0 ? Math.round(Math.sin(B.shake * 90)) : 0), B.y, B.h - (1 - B.rise) * 30, this.bossPic(), {r: B, scale: 1.8, flash: B.flash > 0}); }
     for(const d of this.drops){ if(d.t < 0) continue; add(d.x, d.y, d.z, FOREST.itemPic(d.id), {scale: 1, keep: true}); }
     const m = this.me, walking = !!(this.goal || this.target) && Math.hypot((this.target || this.goal).x - m.x, (this.target || this.goal).y - m.y) > 3;
     const hop = walking ? Math.abs(Math.sin(m.walk * 7)) : 0, lunge = m.lunge / 0.2;
-    add(m.x, m.y, m.z, BLOB3D.pic(Math.PI - m.face, {hop, squash: walking ? 1 - 0.1 * (1 - hop) : 1 + 0.03 * Math.sin(performance.now() / 500), lean: lunge * 0.4, crown: RAID.owns('crown')}), {miner: true});
-    list.sort((a, b) => b.p.d - a.p.d);
+    add(m.x, m.y, m.z, BLOB3D.pic(Math.PI - m.face, {hop, squash: walking ? 1 - 0.1 * (1 - hop) : 1 + 0.03 * Math.sin(performance.now() / 500), lean: lunge * 0.4, crown: RAID.owns('crown')}), {miner: true, fixed: true});
     this.hits = [];
-    for(const o of list){
-      const {p, pic} = o, w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = o.miner || o.worker ? 1 : p.k * (o.scale || 1);
-      const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2) + shake, y0 = Math.round(p.y - sh);
-      g.globalAlpha = Math.min(1, Math.max(0, (fog - p.d) / (fog * 0.3)));
-      if('filter' in g) g.filter = o.flash ? 'brightness(2.4)' : 'none';
-      if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
-      if('filter' in g) g.filter = 'none';
-      g.globalAlpha = 1;
+    VIEW3D.sprites(g, list, {fog, shake, each: (o, {x0, y0, sw, sh}) => {
+      const p = o.p;
       if(o.r){
         this.hits.push({r: o.r, x0: x0 - 4, y0: y0 - 4, x1: x0 + sw + 4, y1: y0 + sh + 4, d: p.d});
         if(o.r.hp < o.r.max && !o.r.boss){ const bw = Math.max(10, Math.round(sw * 0.8)), bx = Math.round(p.x - bw / 2), by = y0 - 4;
           g.fillStyle = '#000'; g.fillRect(bx - 1, by - 1, bw + 2, 4); g.fillStyle = '#3a3020'; g.fillRect(bx, by, bw, 2); g.fillStyle = '#ffd84a'; g.fillRect(bx, by, Math.max(0, Math.round(bw * o.r.hp / o.r.max)), 2); }
       }
       if(o.cart) this.hits.push({cart: true, x0: x0 - 6, y0: y0 - 10, x1: x0 + sw + 30, y1: y0 + sh + 4, d: p.d});
-    }
+    }});
+    // The world's time of day and weather (see VIEW3D, WORLD); up high it snows.
+    VIEW3D.light(g, W, H); VIEW3D.weather(g, W, H, WORLD.time(), {snow: !!this.ledge().snow || WORLD.season().id === 'winter'}); VIEW3D.veil(g, W, H);
     if(this.goal){ const p = this.proj(this.goal.x, this.goal.y); if(p){ g.fillStyle = '#fff'; g.fillRect(Math.round(p.x) - 2, Math.round(p.y), 5, 1); g.fillRect(Math.round(p.x), Math.round(p.y) - 2, 1, 5); } }
     for(const q of this.pops){ const at = this.proj(q.x, q.y, q.h + q.t * 14), pic = at && DGROOM.popPic(q.text, q.color); if(!pic) continue; g.globalAlpha = q.t > 0.5 ? 1 - (q.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
   },

@@ -6,6 +6,7 @@ import {MOVE, drawCounters} from './04-movement.js';
 import {ENCOUNTER, LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {AREATOOL, EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
 import {make, pixelIcon} from './10-items-pictures.js';
 import {EXPED} from './12-workers-expeditions.js';
@@ -474,7 +475,7 @@ export const BOUNTIES = {
       const have = Math.max(0, this.have(b)), ready = have >= b.n;
       return `<div class="offer bounty${b.done ? ' done' : ''}"><span class="btext">${esc(b.text)}<small>${b.done ? 'Done' : `${fmt(have)}/${fmt(b.n)}`}</small></span>
         <span class="oside">${this.rewardHtml(b.get)}</span>
-        <button class="buy" data-bounty="${k}"${ready && !b.done ? '' : ' disabled'}><span>${b.done ? 'Done' : 'Claim'}</span></button></div>`; }).join('')}`;
+        ${UI.buy('bounty', `${b.done ? 'Done' : 'Claim'}`, {value: `${k}`, off: !(ready && !b.done)})}</div>`; }).join('')}`;
   },
 };
 

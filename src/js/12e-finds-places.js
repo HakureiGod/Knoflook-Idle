@@ -5,6 +5,7 @@ import {ORE_FLY, buzz} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {UI} from './07a-ui-kit.js';
 import {blankArea} from './09-pond-tools-equipment.js';
 import {clock, iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
@@ -157,8 +158,8 @@ export const RANCH = {
         <div class="herd">${herd}</div>
         <p class="sockinfo">${itemPic(A.product)} every ${clock(A.every)} each · eats 1 crop${P.n ? ` · next ${clock(next)}` : ''}</p>
         <div class="phrow"><span>${itemPic(A.product, P.stock)} ready</span>
-          <button class="buy" data-ranchcollect="${A.id}"${P.stock ? '' : ' disabled'}><span>Collect</span></button>
-          <button class="buy" data-ranchbuy="${A.id}"${P.n >= A.max || S.gold < price ? ' disabled' : ''}><span>${P.n >= A.max ? 'Full' : money(price) + GOLD()}</span><small>${P.n >= A.max ? '' : esc(A.one.toLowerCase())}</small></button></div></div>`; }).join('');
+          ${UI.buy('ranchcollect', 'Collect', {value: `${A.id}`, off: !(P.stock)})}
+          ${UI.buy('ranchbuy', `${P.n >= A.max ? 'Full' : money(price) + GOLD()}`, {value: `${A.id}`, off: P.n >= A.max || S.gold < price, note: `${P.n >= A.max ? '' : esc(A.one.toLowerCase())}`})}</div></div>`; }).join('');
     setHTML($('ranchBody'), `<p class="placenote">Crops to feed them: <b>${fmt(this.cropCount())}</b>${this.cropCount() ? '' : ' (grow some on the Farm)'}</p>${pens}`);
   },
 };

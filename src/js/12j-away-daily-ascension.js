@@ -5,6 +5,7 @@ import {drawCounters} from './04-movement.js';
 import {ENCOUNTER, LAYER} from './05-mine-helpers.js';
 import {minerOf, renderInventory, roomFor, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FWORLD} from './08d-forest-world.js';
 import {EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
 import {itemOf, pixelIcon} from './10-items-pictures.js';
@@ -252,7 +253,7 @@ export const ASC = {
     const perk = p => { const lv = this.level(p.id), max = lv >= p.max, cost = this.cost(p), open = this.open_(p), need = p.needs && C.perks.find(x => x.id === p.needs[0]);
       return `<div class="brow aperk${open ? '' : ' locked'}${p.unlock ? ' unlock' : ''}${p.needs ? ' deep' : ''}"><span class="rtext"><b>${esc(p.name)}${p.unlock ? '' : ` ${lv}/${p.max}`}</b>
         <small>${esc(this.perkText(p))}${p.unlock ? '' : ' per level'}</small>${open ? '' : `<small>Needs ${esc(need.name)} ${p.needs[1]}</small>`}</span>
-        <button class="buy" data-ascperk="${p.id}"${max || !open || A.points < cost ? ' disabled' : ''}><span>${max ? (p.unlock ? 'Yours' : 'Max') : cost + ' pts'}</span></button></div>`; };
+        ${UI.buy('ascperk', `${max ? (p.unlock ? 'Yours' : 'Max') : cost + ' pts'}`, {value: `${p.id}`, off: max || !open || A.points < cost})}</div>`; };
     const tree = C.branches.map(b => `<p class="sockinfo wcap abranch"><b>${esc(b.name)}</b></p>${C.perks.filter(p => p.branch === b.id).map(perk).join('')}`).join('');
     const tw = this.twist(), next = this.twistFor(A.count + 1);
     const twist = tw || next ? `<p class="sockinfo"><small>${tw ? `<b>This run's twist:</b> ${esc(tw.name)} (${esc(tw.desc)})` : ''}${tw && next ? '<br>' : ''}${next ? `<b>Next run's twist:</b> ${esc(next.name)} (${esc(next.desc)})` : ''}</small></p>`

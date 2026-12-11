@@ -3,6 +3,7 @@ import {S, esc, fmt, randomInt, save} from './01-basics.js';
 import {buzz} from './02-mine.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {EQUIP} from './09-pond-tools-equipment.js';
 import {iconSize, rarityPic, socketItems, statHtml} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
@@ -25,7 +26,7 @@ export const SOCKET = {
         <button class="cslot" data-sockpick="weapon" aria-label="Weapon" style="background-image:url(${SPRITES.equipButton})">${pic(w)}</button>
       </div>
       <p class="sockinfo">${this.result ? this.result : w ? esc(w.name) + (g ? ' + ' + esc(g.name) : ' · pick a gem') : 'Pick a weapon and a gem'}</p>
-      <button class="buy wide" data-sockconfirm${w && g ? '' : ' disabled'}><span>Confirm</span></button>`;
+      ${UI.buy('sockconfirm', 'Confirm', {off: !(w && g), wide: true})}`;
   },
   redraw(){ if(SCREEN.current === 'anvil'){ screenBody().innerHTML = CRAFTERS.anvil.html(); CRAFTERS.anvil.render(); } },
   // A slot tapped: a little window under it with what you have of that kind.

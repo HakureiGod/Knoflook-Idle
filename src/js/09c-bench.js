@@ -3,6 +3,7 @@ import {$, WORKER, esc, onNextFrame, randomInt, save, setHTML} from './01-basics
 import {M} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {minerOf, roomFor, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {blankArea} from './09-pond-tools-equipment.js';
 import {EXPED} from './12-workers-expeditions.js';
@@ -50,7 +51,7 @@ export const BENCH = {
     const rows = EXPED.byBuffs('bench', n).map(i => { const r = EXPED.rec(i, 'bench');
       return `<div class="brow${EXPED.rarityClass(i, 'bench')}"><button class="bwho" data-cwdetail="${r.id}">${EXPED.icon(i, 'bench')}</button><span class="rtext"><b>${esc(EXPED.name('bench', i))}</b>
         <small>${r.perks ? esc(r.perks.rarity) : 'Plain'}${r.role ? ' · ' + esc(CFG.combat.roles[r.role]?.name || '') : ''}${r.up ? ' · Lv ' + r.up : ''}</small></span>
-        <span class="bbtns"><button class="buy" data-bout="${i}:mine"><span>Mine</span></button>${forest ? `<button class="buy" data-bout="${i}:forest"><span>Forest</span></button>` : ''}
+        <span class="bbtns">${UI.buy('bout', 'Mine', {value: `${i}:mine`})}${forest ? `${UI.buy('bout', 'Forest', {value: `${i}:forest`})}` : ''}
         <button class="buy fire" data-bretire="${i}"><span>${this.armed === i ? 'Sure?' : 'Retire'}</span></button></span></div>`; }).join('');
     setHTML(box, `<p class="sockinfo wcap"><b>Bench</b> ${WORKER()} ${n}/${this.max()}</p>${rows || '<div class="stub">Nobody on the bench. Use the Bench button in a worker\'s window.</div>'}`);
   },

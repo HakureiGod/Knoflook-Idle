@@ -4,6 +4,7 @@ import {buzz, showDamage, tapDamage} from './02-mine.js';
 import {AUTO, drawCounters} from './04-movement.js';
 import {DRILLS} from './05-mine-helpers.js';
 import {SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {YARD} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
@@ -75,7 +76,7 @@ export function buildMiners(){
       <div><div class="ds">${esc(m.desc).replace(/\. /g, '.\n')}<span></span></div></div>
       <span class="rprice"></span>   <!-- the price (tap the window to show its Buy button) -->
       <div class="buys"><div class="buysin">
-        <button class="buy" data-miner="${m.id}"><span></span><small></small></button>
+        ${UI.buy('miner', '', {value: `${m.id}`, note: ''})}
       </div></div>
     </div>`).join('');
   $('genList').innerHTML = windows(CFG.miners);
@@ -502,7 +503,7 @@ export function buildShop(){
       ${pictureBox(item)}
       <div class="sbody"><div class="sbin">   <!-- (folded away until tapped) -->
         <div class="ds"></div>
-        <button class="buy" data-shop="${item.id}"><span></span><small></small></button>
+        ${UI.buy('shop', '', {value: `${item.id}`, note: ''})}
       </div></div>
     </div>`).join('') + '<div class="empty" id="shopDone" hidden>You have bought everything in the shop.</div>';
 }
@@ -573,7 +574,7 @@ export function stationInfo(id, anchor){
   const st = CFG.stations.find(x => x.id === id); if(!st) return;
   const ready = stationReady(st), sale = stationForSale(st);
   const btn = ready ? `<button class="buy wide gobtn" data-stgo="${id}"><span>Go!</span></button>`
-    : sale ? `<button class="buy wide" data-stgo="${id}"${S.gold < st.cost ? ' disabled' : ''}><span>${fmt(st.cost)}${GOLD()}</span><small>buy</small></button>`
+    : sale ? `${UI.buy('stgo', `${fmt(st.cost)}${GOLD()}`, {value: `${id}`, off: S.gold < st.cost, wide: true, note: 'buy'})}`
     : `<p class="sockinfo">Requires:<br>${esc(shopNeeds(st)).replace(/\n/g, '<br>')}${st.cost ? `<br>Then ${fmt(st.cost)} gold` : ''}</p>`;
   SLOTPOP.custom(anchor, st.name + (st.skill && ready ? ' · Lv ' + SKILLS.level(st.skill) : ''),
     `<div class="popin stdetail">${pictureBox(st)}<p class="ds">${esc(st.desc)}</p>${btn}</div>`);
@@ -601,7 +602,7 @@ export function buildWorkshop(){
       <div class="mwin-title"><span>${esc(st.name)}</span><small></small></div>
       ${pictureBox(st)}
       <div><div class="ds">${esc(st.desc)} <span></span></div></div>
-      <button class="buy" data-station="${st.id}"><span>Open</span></button>
+      ${UI.buy('station', 'Open', {value: `${st.id}`})}
     </div>`);
     while(rows.length < setup.slots) rows.push(`
     <div class="row mwin locked">

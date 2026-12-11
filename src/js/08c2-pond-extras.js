@@ -4,6 +4,7 @@ import {AREAS} from './01c-areas.js';
 import {WORLD} from './01d-world.js';
 import {buzz} from './02-mine.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {UI} from './07a-ui-kit.js';
 import {POND} from './08c-pond.js';
 import {BASE} from './09-pond-tools-equipment.js';
 import {iconSize, itemOf} from './10-items-pictures.js';
@@ -79,7 +80,7 @@ Object.assign(POND, {
   tankHtml(){
     const n = this.tankSlots(); if(!n) return '';
     const B = this.P().tank, T = this.tank(), pic = it => `<img alt="" src="${it.icon}"${iconSize(it)}>`;
-    const rows = T.map((id, i) => { const it = itemOf(id); return `<div class="brow">${pic(it)}<span class="rtext"><b>${esc(it.name)}</b><small>${BONUS.text(B.bonus[id] || B.other)}</small></span><span class="bbtns"><button class="buy" data-ftank="take:${i}"><span>Take out</span></button></span></div>`; }).join('');
+    const rows = T.map((id, i) => { const it = itemOf(id); return `<div class="brow">${pic(it)}<span class="rtext"><b>${esc(it.name)}</b><small>${BONUS.text(B.bonus[id] || B.other)}</small></span><span class="bbtns">${UI.buy('ftank', 'Take out', {value: `take:${i}`})}</span></div>`; }).join('');
     const can = T.length < n ? CFG.fishItems.filter(k => S.inv[k.id] > 0 && !T.includes(k.id)) : [];
     const add = can.length ? `<div class="stub">Put one in: ${can.map(k => `<button class="buy" data-ftank="put:${k.id}" title="${esc(k.name)}: ${esc(BONUS.text(B.bonus[k.id] || B.other))}">${pic(k)}</button>`).join(' ')}</div>` : '';
     return `<p class="rtitle">Aquarium ${T.length}/${n}</p><canvas class="fcanvas aquarium" id="aquarium"></canvas>${rows}${add}<div class="stub">Each kind in the tank adds its bonus for as long as it lives there (one kind each). Taking one out puts it back in your inventory.</div>`;
@@ -116,7 +117,7 @@ Object.assign(POND, {
     const pic = it => `<img alt="" src="${it.icon}"${iconSize(it)}>`;
     return `<p class="rtitle">Bait bench</p>${this.P().baitBench.map(r => { const it = itemOf(r.item), b = CFG.bait.find(x => x.item === r.item), ok = Object.entries(r.inputs).every(([id, n]) => (S.inv[id] || 0) >= n);
       const need = Object.entries(r.inputs).map(([id, n]) => `${n} ${itemOf(id)?.name || id} (${fmt(S.inv[id] || 0)})`).join(', ');
-      return `<div class="brow${ok ? '' : ' eqoff'}">${pic(it)}<span class="rtext"><b>${r.n} ${esc(it.name)}</b><small>${esc(b?.says || '')} · from ${esc(need)}</small></span><span class="bbtns"><button class="buy" data-fbench="${r.item}"${ok ? '' : ' disabled'}><span>Make</span></button></span></div>`; }).join('')}`;
+      return `<div class="brow${ok ? '' : ' eqoff'}">${pic(it)}<span class="rtext"><b>${r.n} ${esc(it.name)}</b><small>${esc(b?.says || '')} · from ${esc(need)}</small></span><span class="bbtns">${UI.buy('fbench', 'Make', {value: `${r.item}`, off: !(ok)})}</span></div>`; }).join('')}`;
   },
   benchMake(item){
     const r = this.P().baitBench.find(x => x.item === item); if(!r || !Object.entries(r.inputs).every(([id, n]) => (S.inv[id] || 0) >= n)) return;

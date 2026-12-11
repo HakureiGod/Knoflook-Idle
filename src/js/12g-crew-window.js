@@ -5,6 +5,7 @@ import {drawCounters} from './04-movement.js';
 import {WORKERS} from './05-mine-helpers.js';
 import {capOf, minerOf, nextCap, roomFor, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {AXEWEAR, STAMINA} from './08b-forest-life.js';
 import {EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
@@ -49,7 +50,7 @@ export const CREWWIN = {
       return `<p class="sockinfo wcap"><b>${this.jobName(job)}</b> ${WORKER()} ${n}/${this.cap(job)}${step ? ` <small>(Mining Lv ${step[0]}: ${step[1]})</small>` : ''}</p>
         ${n ? `<div class="wscroll wgrid">${cards}</div>` : '<div class="stub">Nobody here yet.</div>'}`;
     }).join('');
-    const tools = CREW.count('mine') ? `<div class="wbtns crewtools"><button class="buy" data-healall><span>Heal all</span></button><button class="buy" data-bestgear><span>Best gear</span></button></div>` : '';
+    const tools = CREW.count('mine') ? `<div class="wbtns crewtools">${UI.buy('healall', 'Heal all')}${UI.buy('bestgear', 'Best gear')}</div>` : '';
     screenBody().innerHTML = `<div class="furnace">${EXPED.switchHtml()}<div class="skillline">${SKILLS.html('workerCombat')}</div>${tabs}${tools}${sections}
       <button class="buy wbenchbtn" data-benchopen><span>Bench screen</span><small>${CREW.count('bench')}/${BENCH.max()}</small></button></div>`;
   },
@@ -86,7 +87,7 @@ export const CREWWIN = {
     } else if(job === 'forest'){
       const axe = EXPED.forestAxe(i);
       extra = `${STAMINA.html(i)}<p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}> ${esc(axe.name)}: ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</p>
-        <div class="nestbtns"><button class="buy" data-faxelist="${i}"><span>Change axe</span></button><button class="buy" data-fview="${id}"><span>View</span></button></div>`;
+        <div class="nestbtns">${UI.buy('faxelist', 'Change axe', {value: `${i}`})}${UI.buy('fview', 'View', {value: `${id}`})}</div>`;
     }
     const where = HEALTH.injured(job, i) ? bandagePic() + ' ' + esc(doing) : esc(this.jobName(job)) + (doing ? ': ' + esc(doing) : '');
     const moves = this.jobs().filter(j => j !== job).map(j => { const full = this.room(j) <= 0;
@@ -97,7 +98,7 @@ export const CREWWIN = {
         <span class="stats col">${st || 'No buffs yet'}</span></div></div>${WTRAITS.html(w)}${ROLES.html(w)}</div>
       <p class="sockinfo cwlabel">${busy ? 'Busy: can\'t move now' : 'Move to'}</p><div class="wbtns">${moves}</div>
       <div class="wbtns">
-        <button class="buy" data-cwup="${id}"${maxed || S.gold < cost ? ' disabled' : ''}><span>${maxed ? 'Max' : money(cost) + GOLD()}</span><small>${maxed ? '' : 'upgrade'}</small></button>
+        ${UI.buy('cwup', `${maxed ? 'Max' : money(cost) + GOLD()}`, {value: `${id}`, off: maxed || S.gold < cost, note: `${maxed ? '' : 'upgrade'}`})}
         <button class="buy fire" data-cwretire="${id}"${busy ? ' disabled' : ''}><span>${this.armed === id ? 'Sure?' : 'Retire'}</span></button>
       </div>`);
   },

@@ -1,11 +1,13 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, GOLD, S, esc, fmt, gain, money, randomInt, save, tally} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
+import {WORLD} from './01d-world.js';
 import {M, buzz, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {FULL, SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {POND} from './08c-pond.js';
 import {FWORLD, FW_PICS, fwArt} from './08d-forest-world.js';
@@ -18,6 +20,7 @@ import {CREATURE_PICS} from './12e-finds-places.js';
 import {DGROOM} from './12l-dungeon-room.js';
 import {RAID} from './12q-raid.js';
 import {BLOB3D} from './12r-lowpoly-blob.js';
+import {VIEW3D} from './12r0-view3d.js';
 import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
 import {SHEET} from './14-ui-loop.js';
 // ===== THE HUNTING GROUNDS (CFG.hunt): A 3D FIELD IN A WINDOW =====
@@ -92,7 +95,7 @@ export const HUNT = {
   hud(){
     const el = $('huntHp'); if(!el) return;
     const hp = HEALTH.now('miner'), full = HEALTH.full('miner'), D = this.data();
-    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `<button class="buy" data-heal="miner"${HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span></button>` : ''}`;
+    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `${UI.buy('heal', 'Heal', {value: 'miner', off: !(HEALTH.hasFood())})}` : ''}`;
     if(el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
     const t = $('huntTraps'), tx = D.traps ? `${D.stock}` : '';
     if(t && t.textContent !== tx) t.textContent = tx;
@@ -130,7 +133,7 @@ export const HUNT = {
   openTraps(anchor){
     const T = this.C().trap, D = this.data(), price = this.trapPrice(), next = D.traps ? Math.max(0, Math.ceil((D.trapClock + T.trapEvery * 1000 - Date.now()) / 1000)) : 0;
     SLOTPOP.custom(anchor, 'Traps', `<div class="popin fwinfo"><p class="placenote">${D.traps ? `${D.traps} trap${D.traps > 1 ? 's' : ''} by where you start: ${D.stock} catch${D.stock === 1 ? '' : 'es'} waiting${D.traps ? `, next in ${clock(next)}` : ''}. Walk over (tap one) to empty them.` : 'Traps catch something by themselves every few minutes, even while you\'re away.'}</p>
-      <button class="buy wide" data-buytrap${D.traps >= T.max || S.gold < price ? ' disabled' : ''}><span>${D.traps >= T.max ? 'Max' : money(price) + GOLD()}</span><small>${D.traps >= T.max ? '' : 'a trap'}</small></button></div>`);
+      ${UI.buy('buytrap', `${D.traps >= T.max ? 'Max' : money(price) + GOLD()}`, {off: D.traps >= T.max || S.gold < price, wide: true, note: `${D.traps >= T.max ? '' : 'a trap'}`})}</div>`);
   },
   buyTrap(){
     const T = this.C().trap, D = this.data(), price = this.trapPrice();
@@ -251,12 +254,7 @@ export const HUNT = {
     const g = this.unproject(sx, sy); if(g){ this.target = null; this.goal = g; }
   },
   // A point on the screen back on the ground.
-  unproject(sx, sy){
-    const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), C = this.cam; if(!C) return null;
-    const dyc = (this.H / 2 - sy) / this.camF, vy = dyc * cp - sp; if(vy >= -1e-4) return null;
-    const t = this.camEye / -vy, fwd = (dyc * sp + cp) * t, dx = (sx - this.W / 2) / this.camF * t;
-    return {x: C.x + dx, y: C.y - fwd};
-  },
+  unproject(sx, sy){ return VIEW3D.unproject(this, sx, sy); },
 
   // ----- Every frame -----
   step(dt){
@@ -299,12 +297,7 @@ export const HUNT = {
   },
 
   // ----- Drawing -----
-  proj(x, y, h = 0){
-    const C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch);
-    const rx = x - C.x, ry = h - this.camEye, rz = C.y - y, yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
-    if(zc <= 1) return null;
-    const k = this.camF / zc; return {x: this.W / 2 + rx * k, y: this.H / 2 - yc * k, d: zc, k};
-  },
+  proj(x, y, h = 0){ return VIEW3D.proj(this, x, y, h); },
   // The ground's tile (your thick grass, in the ground's colour; snowy for the hills), as pixels (made once each).
   tile(){
     const g = this.ground(), key = 'tile_' + g.id; if(this.pics[key]) return this.pics[key];
@@ -325,20 +318,8 @@ export const HUNT = {
   draw(){
     if(!this.canvas?.isConnected || !this.cam || OFFLINE.quiet) return;
     const W = this.W, H = this.H, T = this.T, C = this.cam, px = new Uint32Array(this.img.data.buffer), tile = this.tile();
-    const sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF, eye = this.camEye, fog = this.fog;
-    const haze = this.ground().snow ? [222, 230, 238] : [190, 214, 222], hz = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0;
-    for(let y = 0; y < H; y++){
-      const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
-      if(vy >= -1e-4 || !tile){ for(let x = 0; x < W; x++) px[row + x] = hz; continue; }
-      const t = eye / -vy, fwd = (dyc * sp + cp) * t, gy = C.y - fwd, mix = Math.min(1, Math.max(0, (t - fog * 0.55) / (fog * 0.45)));
-      const ty = ((Math.floor(gy) % 16) + 16) % 16;
-      for(let x = 0; x < W; x++){
-        const gx = C.x + (x - W / 2) / f * t, p = tile[ty * 16 + (((Math.floor(gx) % 16) + 16) % 16)];
-        if(mix <= 0){ px[row + x] = p; continue; }
-        const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255;
-        px[row + x] = (0xff000000 | (b + (haze[2] - b) * mix) << 16 | (g + (haze[1] - g) * mix) << 8 | (r + (haze[0] - r) * mix)) >>> 0;
-      }
-    }
+    const fog = this.fog, haze = this.ground().snow ? [222, 230, 238] : [190, 214, 222];
+    VIEW3D.ground(this, px, tile, {haze, fog, fadeFrom: 0.55});
     const g = this.g; g.putImageData(this.img, 0, 0); g.imageSmoothingEnabled = false;
     // Awareness rings (while sneaking): how near each creature you can get before it notices you (it turns red
     // once it has). Dotted on the ground.
@@ -366,17 +347,10 @@ export const HUNT = {
     const m = this.miner, walking = (this.goal || this.target) && Math.hypot((this.target || this.goal).x - m.x, (this.target || this.goal).y - m.y) > 3;
     const hop = walking ? Math.abs(Math.sin(m.walk * 7)) : 0, lunge = (m.lunge || 0) / 0.2;
     const mp = BLOB3D.pic(Math.PI - (m.face ?? Math.PI), {hop, squash: walking ? 1 - 0.1 * (1 - hop) : 1 + 0.03 * Math.sin(performance.now() / 500), lean: lunge * 0.4, crown: RAID.owns('crown')});
-    add(m.x, m.y, m.z, mp, {miner: true});
-    list.sort((a, b) => b.p.d - a.p.d);
+    add(m.x, m.y, m.z, mp, {miner: true, fixed: true});
     this.hits = [];
-    for(const o of list){
-      const {p, pic} = o, w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = o.miner ? 1 : p.k * (o.scale || 1);
-      const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2), y0 = Math.round(p.y - sh);
-      g.globalAlpha = (o.alpha ?? 1) * Math.min(1, Math.max(0, (fog - p.d) / (fog * 0.3)));
-      if('filter' in g) g.filter = o.flash ? 'brightness(2.4)' : 'none';
-      if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
-      if('filter' in g) g.filter = 'none';
-      g.globalAlpha = 1;
+    VIEW3D.sprites(g, list, {fog, each: (o, {x0, y0, sw, sh}) => {
+      const p = o.p;
       if(o.c){
         this.hits.push({c: o.c, x0: x0 - 4, y0: y0 - 4, x1: x0 + sw + 4, y1: y0 + sh + 4, d: p.d});
         if(o.c.hp < o.c.max){ const bw = Math.max(10, Math.round(sw * 0.8)), bx = Math.round(p.x - bw / 2), by = y0 - 4;   // (its health bar)
@@ -384,7 +358,9 @@ export const HUNT = {
       }
       if(o.track) this.hits.push({track: o.track, x0: x0 - 6, y0: y0 - 6, x1: x0 + sw + 6, y1: y0 + sh + 6, d: p.d + 50});
       if(o.trap) this.hits.push({trap: o.trap, x0: x0 - 4, y0: y0 - 4, x1: x0 + sw + 4, y1: y0 + sh + 4, d: p.d});
-    }
+    }});
+    // The world's time of day and weather (see VIEW3D, WORLD).
+    VIEW3D.light(g, W, H); VIEW3D.weather(g, W, H, WORLD.time(), {snow: this.ground().snow || WORLD.season().id === 'winter'}); VIEW3D.veil(g, W, H);
     // Where you're walking to: a little cross on the ground.
     if(this.goal){ const p = this.proj(this.goal.x, this.goal.y); if(p){ g.fillStyle = '#fff'; g.fillRect(Math.round(p.x) - 2, Math.round(p.y), 5, 1); g.fillRect(Math.round(p.x), Math.round(p.y) - 2, 1, 5); } }
     // Damage numbers (BiggerNumbers, like the Dungeon's).

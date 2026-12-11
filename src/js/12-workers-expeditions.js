@@ -5,6 +5,7 @@ import {BOSS} from './03-boss.js';
 import {WORKERS} from './05-mine-helpers.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {AXE, AXES, EQUIP} from './09-pond-tools-equipment.js';
 import {clock, iconSize, itemOf, needIcon, rarityPic} from './10-items-pictures.js';
@@ -172,7 +173,7 @@ export const EXPED = {
       return `<button class="poprow exprow${P.picked.includes(i) ? ' on' : ''}" data-expworker="${i}">${this.icon(i, area)}<span class="rtext"><b>${esc(area === 'mine' ? this.label(i) : this.name(area, i))}</b>${p.danger ? `<small class="danger">${this.pct(WTRAITS.as('exped', Math.max(1, P.picked.length + (P.picked.includes(i) ? 0 : 1)), () => this.risk(area, i, p)))} risk</small>` : ''}</span>
         ${weapon ? `<img alt="${esc(weapon.name)}" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
     }).join('') || '<div class="stub">Everyone is away.</div>'}</div>${p.danger ? '<p class="sockinfo danger">Workers lost here never come back. Attack and defence lower the risk.</p>' : ''}
-      <button class="buy wide" data-expsend${P.picked.length ? '' : ' disabled'}><span>Send ${P.picked.length}/${CFG.expeditions.maxWorkers}</span></button>`);
+      ${UI.buy('expsend', `Send ${P.picked.length}/${CFG.expeditions.maxWorkers}`, {off: !(P.picked.length), wide: true})}`);
   },
   toggleWorker(i){
     const P = this.pending; if(!P) return;

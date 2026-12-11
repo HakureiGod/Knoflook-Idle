@@ -28,13 +28,17 @@ APK builder exists in `android/`.
     an area from its card and the away catch-up all go through the list. A new area: `AREAS.add({...})` at the end of
     its file.
   - Comments are in plain language.
-- **Settings:** all tunable numbers and lists sit in `CFG`, in `00-settings.js`. The game state is `S`, saved to
+- **Settings:** all tunable numbers and lists sit in `CFG`: the general ones in `00-settings.js`, each area's in its own
+  `00a-settings-<area>.js` (`dungeon`, `fishing`, `forest`, `surface`, `workers`, `workshop`), which add them to `CFG`
+  with `Object.assign`. The game state is `S`, saved to
   `localStorage` (key `knoflook-idle-v1`). Old saves must keep loading: new fields are added with `||=` / `??=`
   defaults.
   A change an old save can't pick up with a default (renaming or moving something, putting something right once) is
   a numbered save upgrade at the end of `SAVE_UPGRADES` (`00b-save-upgrades.js`): a save remembers the upgrades it has
   had (`S.saveVersion`) and `load()` runs the rest in order. Settings has a save code and a save file (Save file /
   Open file); both load through `load()`.
+- **Window kit** (`UI`, `07a-ui-kit.js`): shared pieces of window HTML. Buy-style buttons are
+  `UI.buy(action, label, {value, off, wide, note})` (gives `<button class="buy" data-action="value">`).
 - **Input:** one click dispatcher (`14-ui-loop.js`) maps `data-*` attributes on buttons to actions.
 - **Drops and bonuses:** where extra items (bombs, fish tickets) turn up is one table, `CFG.drops` (chests, slimes,
   Dungeon floors, traps, quarry rubble; read through `DROPS`). Lasting bonuses add up in `BONUS` from its `sources`
@@ -165,7 +169,7 @@ Resets the run for ascension points, which are spent in a perk tree.
   place You start, Boat (the mooring) and Shop door, and it checks the map works. **Test in the game** saves the map
   in that browser tab (`sessionStorage` `knoflook-fishmap`, until the tab is closed; an old one kept in `localStorage` is cleared) and opens the game: the lake then uses it (the hint says
   "Testing your map…") until **Stop testing**. It only works where the map maker and the game share a website, like
-  GitHub Pages (`…/mapmaker.html`). **Copy for the settings** gives the `map: {…}` block to put in `00-settings.js`.
+  GitHub Pages (`…/mapmaker.html`). **Copy for the settings** gives the `map: {…}` block to put in `00a-settings-fishing.js`.
   The game reads a test map through `POND.mapCfg()`; an invalid one is ignored.
 - **Forest tiles and things.** Ground letters in `rows`: `.` thick grass, `,` short grass (joins up with its neighbours
   like the forest's paths: `groundTile` with the corners sheet), `~` water, `1`-`6` the forest's decoration tiles
@@ -201,7 +205,7 @@ Resets the run for ascension points, which are spent in a perk tree.
   **To make one the game's map, put it in the project as `src/fishmap.json`** and build: `build.py` checks it (and stops
   with the reason if it's broken), puts it into the game right after the settings
   (`Object.assign(CFG.fishing.map, …)`) and into the map maker as its starting map. While that file is there it wins
-  over the map in `00-settings.js`; delete it to go back to that one.
+  over the map in the settings; delete it to go back to that one.
 - **Hills** (optional `heights` in the map, after `rows`): a height at every corner of the grid, `rows + 1` strings of
   `cols + 1` letters (`0`-`9` `a`-`z`; `2` is the normal ground, each letter up is `hstep` higher, default 4; lowest `0`).
   A tile's corners are shared with its neighbours, so raising one tilts the tiles round it. The water keeps its level.
@@ -292,6 +296,8 @@ Resets the run for ascension points, which are spent in a perk tree.
 **Ranch:** buy animals that give eggs, milk and wool over time (they eat crops).
 
 **Hunting grounds, `12p-hunt.js`**
+- **Shared 3D view** (`VIEW3D`, `12r0-view3d.js`, also used by the quarry): projection, the tiled ground and haze, the
+  upright pictures, the world's light (`CFG.view3d.light`) and weather. The forest draws its weather with it too.
 - **The view:** a 3D field like the forest, with the hunter walking about. The hunter is a low-poly 3D model of
   the blue Worker sprite (`BLOB3D`, `12r-lowpoly-blob.js`): flat-shaded, outlined, at the shared pixel size, turning to
   face where it goes, hopping as it walks and lunging to strike. Tap the ground to walk, tap a creature or its
@@ -372,7 +378,10 @@ Resets the run for ascension points, which are spent in a perk tree.
 
 | What | File |
 |---|---|
-| Numbers / balance | `00-settings.js` (`CFG`) |
+| Numbers / balance | `00-settings.js` and `00a-settings-*.js` (`CFG`) |
+| Save upgrades | `00b-save-upgrades.js` |
+| Play areas list, world clock | `01c-areas.js`, `01d-world.js` |
+| Shared 3D view | `12r0-view3d.js` |
 | Game state & saving | `01-basics.js` |
 | Mine, blocks, ores | `01-basics.js`, `02-mine.js`, `05-mine-helpers.js` |
 | Bosses & health | `03-boss.js`, `12d-health-layers-goals-collection.js` |

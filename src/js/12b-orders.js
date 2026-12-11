@@ -3,6 +3,7 @@ import {$, S, esc, fmt, gain, randomInt, save} from './01-basics.js';
 import {buzz} from './02-mine.js';
 import {renderInventory, stationReady} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {clock, iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST} from './12-chests.js';
@@ -91,7 +92,7 @@ export const ORDERS = {
     const row = (item, n, extra = '') => `<div class="poprow"><img alt="" src="${item.icon}"${iconSize(item)}><span class="rtext"><b>${n}× ${esc(item.name)}</b>${extra}</span></div>`;
     SLOTPOP.custom(anchor, 'Order', `<div class="poplist popin"><p class="sockinfo">Wanted</p>${row(it, fmt(o.n), `<small>You have ${fmt(have)}</small>`)}
       <p class="sockinfo">Rewards</p>${o.rewards.map(r => row(itemOf(r.id), r.n)).join('')}</div>
-      <button class="buy wide" data-orderdo="${k}"${have >= o.n ? '' : ' disabled'}><span>Deliver</span></button>`);
+      ${UI.buy('orderdo', 'Deliver', {value: `${k}`, off: !(have >= o.n), wide: true})}`);
   },
   deliver(k){
     const st = this.state(), o = st.slots[k];

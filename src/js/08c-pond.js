@@ -5,6 +5,7 @@ import {M, buzz} from './02-mine.js';
 import {drawCounters} from './04-movement.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN, WIN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST, groundTile} from './08-forest.js';
 import {FWORLD, fwArt} from './08d-forest-world.js';
 import {PLACES, ROD, upgradeList} from './09-pond-tools-equipment.js';
@@ -1623,12 +1624,12 @@ export const POND = {
     const pic = it => `<img alt="" src="${it.icon}"${iconSize(it)}>`;
     const rows = CFG.bait.map(b => { const it = itemOf(b.item), have = S.inv[b.item] || 0, on = this.bait() === b;
       return `<div class="brow${have ? '' : ' eqoff'}">${pic(it)}<span class="rtext"><b>${esc(it.name)}</b><small>${esc(b.says)} · have ${fmt(have)}</small></span>
-        <span class="bbtns"><button class="buy" data-bait="${b.item}"${have && !on ? '' : ' disabled'}><span>${on ? 'In use' : 'Use'}</span></button></span></div>`; }).join('');
+        <span class="bbtns">${UI.buy('bait', `${on ? 'In use' : 'Use'}`, {value: `${b.item}`, off: !(have && !on)})}</span></div>`; }).join('');
     const lures = CFG.crafting.filter(t => t.lure).map(l => { const have = S.inv[l.id] || 0, on = this.lure() === l, names = l.lure.fish.map(id => itemOf(id)?.name).filter(Boolean).join(', ');
       return `<div class="brow${have ? '' : ' eqoff'}">${pic(l)}<span class="rtext"><b>${esc(l.name)}</b><small>Kept. For ${esc(names)}: more of them, sooner, easier · ${have ? 'have ' + fmt(have) : 'make at Crafting'}</small></span>
-        <span class="bbtns"><button class="buy" data-lure="${on ? '' : l.id}"${have ? '' : ' disabled'}><span>${on ? 'Take off' : 'Use'}</span></button></span></div>`; }).join('');
+        <span class="bbtns">${UI.buy('lure', `${on ? 'Take off' : 'Use'}`, {value: `${on ? '' : l.id}`, off: !(have)})}</span></div>`; }).join('');
     screenBody().innerHTML = `<div class="furnace baitwin"><div class="brow"><img alt="" src="${this.wormIcon}"${iconSize({})}><span class="rtext"><b>No bait</b><small>fish bite at the normal pace</small></span>
-      <span class="bbtns"><button class="buy" data-bait=""${this.bait() ? '' : ' disabled'}><span>${this.bait() ? 'Use' : 'In use'}</span></button></span></div>${rows}
+      <span class="bbtns">${UI.buy('bait', `${this.bait() ? 'Use' : 'In use'}`, {value: '', off: !(this.bait())})}</span></div>${rows}
       <div class="stub">One bait is used up each time a fish is hooked. Seaweed comes from the lake; the rest from the forest. A Bluegill (or in winter an Ice perch) is live bait.</div>
       ${this.benchHtml()}<p class="rtitle">Lures</p>${lures}${this.tackleRows()}</div>`;
   },
@@ -1637,7 +1638,7 @@ export const POND = {
     const T = this.P().tackle, cur = {line: this.line_(), hook: this.hook_()};
     const rows = (kind, list) => list.map(t => { const own = this.ownsTackle(t), on = cur[kind] === t;
       return `<div class="brow${own ? '' : ' eqoff'}"><img alt="" src="${this.tackleIcon(t)}" style="width:calc(11*var(--sp));height:calc(10*var(--sp))"><span class="rtext"><b>${esc(t.name)}</b><small>${esc(t.says)}${own ? '' : ' · at the fishing shop'}</small></span>
-        <span class="bbtns"><button class="buy" data-tackle="${kind}:${t.id}"${own && !on ? '' : ' disabled'}><span>${on ? 'In use' : 'Use'}</span></button></span></div>`; }).join('');
+        <span class="bbtns">${UI.buy('tackle', `${on ? 'In use' : 'Use'}`, {value: `${kind}:${t.id}`, off: !(own && !on)})}</span></div>`; }).join('');
     return `<p class="rtitle">Line</p>${rows('line', T.lines)}<p class="rtitle">Hook</p>${rows('hook', T.hooks)}`;
   },
   showLog(){
@@ -1657,7 +1658,7 @@ export const POND = {
     const here = this.waterId(), lvF = SKILLS.level('fishing');
     const waters = this.waters().map(w => { const open = this.waterOpen(w), on = w.id === here, U = w.unlock || {};
       const need = [U.level > lvF ? `Fishing Lv ${U.level}` : '', U.depth && (S.fishDeepest || 0) < U.depth ? `dig to ${U.depth} m` : ''].filter(Boolean).join(' and ');
-      return `<div class="brow${open ? '' : ' eqoff'}"><span class="rtext"><b>${esc(w.name)}</b><small>${esc(w.says)}${open ? '' : ' · needs ' + need}</small></span><span class="bbtns"><button class="buy" data-fwater="${w.id}"${open && !on ? '' : ' disabled'}><span>${on ? 'Here' : 'Go'}</span></button></span></div>`; }).join('');
+      return `<div class="brow${open ? '' : ' eqoff'}"><span class="rtext"><b>${esc(w.name)}</b><small>${esc(w.says)}${open ? '' : ' · needs ' + need}</small></span><span class="bbtns">${UI.buy('fwater', `${on ? 'Here' : 'Go'}`, {value: `${w.id}`, off: !(open && !on)})}</span></div>`; }).join('');
     screenBody().innerHTML = `<div class="furnace fishlog"><div class="stub">${esc(this.forecast())}${this.event() ? `<br><b>${esc(this.event().def.name)}</b>: ${esc(this.event().def.says)} (${Math.ceil(this.event().left)}s left)` : ''}<br>${esc(this.marketText())}</div><p class="rtitle">Waters</p>${waters}${tank}<div class="stub">${seen} of ${CFG.fishItems.length} kinds caught · medals: +${this.medalBonus('fish')}% chance of an extra fish</div>${rows}
       <p class="rtitle">Today's tasks (fish tickets)</p><div class="stub">${this.daily().tasks.map(t2 => `${t2.done ? '✓' : '·'} ${esc(this.taskText(t2))}: ${t2.done ? 'done' : `${Math.min(t2.got, t2.n)}/${t2.n}`} (${t2.pay})`).join('<br>')}</div>
       ${contest}${trophies}${this.achHtml()}

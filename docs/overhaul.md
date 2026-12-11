@@ -28,12 +28,16 @@ numbers in the settings, the plain-language comments.
 5. **Shared drops and bonuses.** One drop table (`CFG.drops`) says where bombs and fish tickets turn up (chests,
    slimes, Dungeon floors, nests, traps, orders) instead of each source wiring each item. Lasting bonuses already
    add up in one place (`BONUS`); its sources become a list that a new system joins with one line.
-6. **Shared 3D view.** `VIEW3D` (`12r0-view3d.js`): the camera, the sky with day, night and weather, the ground
-   projection, distance fog and drawing upright pictures back to front. The hunting grounds and the quarry use it
-   first (they were near copies), then the forest. The lake and the Dungeon room keep their own drawing where theirs
-   does more (hills, blocky rooms) but use the shared sky and weather.
-7. **Settings by area and a window kit.** `00-settings.js` is split into one settings file per area (`00a-…`), still
-   one `CFG`. Common window pieces (a title row, a list of rows with a picture, a buy button) become small helpers.
+6. **Shared 3D view.** `VIEW3D` (`12r0-view3d.js`): the camera's projection both ways, the tiled ground fading into
+   haze, the upright pictures drawn back to front, the world's light, and the weather (rain, snow, leaves, fog). The
+   hunting grounds and the quarry (which were near copies) use all of it, so they now get night and weather too
+   (how dark: `CFG.view3d.light`). The forest uses its weather. The lake (hills, water) and the Dungeon room (blocks)
+   keep their own drawing, which does more than this.
+7. **Settings by area and a window kit.** `00-settings.js` keeps the general settings; each area's are in
+   `00a-settings-<area>.js` (dungeon, fishing, forest, surface, workers, workshop), still one `CFG` (checked key by key
+   to be the same). Buy-style buttons come from `UI.buy(...)` (`07a-ui-kit.js`) instead of being written out each time.
+
+All seven steps are done (December 2026).
 
 ## Working alongside other branches
 
