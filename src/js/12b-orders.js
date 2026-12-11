@@ -15,7 +15,7 @@ import {render} from './14-ui-loop.js';
 // for: anything your stations can make (Furnace, Anvil, Sawmill, Crafting, Cooking), from tiers you've reached.
 export const ORDERS = {
   wanted(){
-    const from = [['furnace', CFG.bars], ['anvil', CFG.smithing], ['sawmill', CFG.sawmill], ['crafting', CFG.crafting], ['cooking', CFG.cooking]];
+    const from = [['furnace', CFG.bars], ['anvil', CFG.smithing], ['sawmill', CFG.sawmill], ['crafting', CFG.crafting], ['cooking', CFG.cooking.filter(d => !d.smoked)]];
     return from.filter(([id]) => stationReady(CFG.stations.find(s => s.id === id))).flatMap(([, list]) => list.filter(it => CHEST.tierOpen(it)));
   },
   open(){ return SKILLS.level('mining') >= CFG.orders.level; },

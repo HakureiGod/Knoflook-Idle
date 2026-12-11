@@ -19,6 +19,7 @@ import {DGROOM} from './12l-dungeon-room.js';
 import {RAID} from './12q-raid.js';
 import {BLOB3D} from './12r-lowpoly-blob.js';
 import {BOAT3D} from './12r2-lowpoly-boat.js';
+import {SHORE} from './12s2-shore.js';
 import {OFFLINE, SKILLS} from './13-skills-offline.js';
 import {SHEET} from './14-ui-loop.js';
 // ===== THE POND (Fishing): A 3D LAKE =====
@@ -81,7 +82,7 @@ export const POND = {
   },
   layout(){
     const P = this.P(), A = P.lake, pad = SHEET.phone.matches ? 14 : 0, W = this.w, H = this.h;
-    this.L = {...A, pad};
+    this.L = {...A, pad, fog: A.fog + SHORE.fog()};   // (the Shore's lighthouse: the haze further off)
     // The camera: wide enough that nearHalf art pixels either side of you fit across the screen at your feet, tilted
     // so your feet are about 80% of the way down. (Above the far shore: the sky.)
     const eye = A.camEye, back = A.camBack, f = Math.max(120, (W / 2) * back / A.nearHalf);
@@ -119,7 +120,7 @@ export const POND = {
   setView(){ const v = this[this.view()]; if(!v) return; this.camF = v.f; this.camPitch = v.pitch; this.camEye = v.eye; this.camBack = v.back; this.cam = null; },
   toggleView(){ this.viewMode = this.view() === 'first' ? 'behind' : 'first'; this.setView(); this.drawButtons(); },
   // How far you see fish under the water, and how fast you row (walk, on the ice).
-  see(){ const A = this.P().lake; return (A.see + owned('glasses') * A.seePer) * (this.view() === 'behind' ? 1.5 : 1); },
+  see(){ const A = this.P().lake; return (A.see + owned('glasses') * A.seePer + SHORE.see()) * (this.view() === 'behind' ? 1.5 : 1); },
   speed(){ const A = this.P().lake; return this.me?.mode === 'boat' ? A.row * (1 + 0.6 * owned('fastBoat')) : this.winter() ? A.walk : this.P().landWalk; },
   // ---- The map (CFG.fishing.map): water, grass, the bridge, the shop; thick forest all round ----
   // World x runs along the map's columns, d up its rows (the top row is furthest); one cell is "cell" art pixels.
@@ -160,6 +161,7 @@ export const POND = {
     const Mp = this.mapCfg(), rows = Mp.rows.length, cols = Mp.rows[0].length, cell = Mp.cell, code = {'.': 1, '~': 2, B: 3, S: 4, ',': 5, 1: 6, 2: 7, 3: 8, 4: 9, 5: 10, 6: 11};
     const grid = new Uint8Array(cols * rows);
     Mp.rows.forEach((s, r) => [...s].forEach((ch, c) => { grid[r * cols + c] = code[ch] || 1; }));
+    const pier = this.waterId() === 'lake' ? SHORE.pierCells(grid, cols, rows, Mp) : [];   // (the Shore's pier: the bridge grown out into the water)
     // How far each water cell is from the nearest land (the bridge and the map's edge count as land).
     // (only the shore counts: land squares, or squares just off the map, next to water; the nearest land is always one)
     const isWater = (c, r) => c >= 0 && r >= 0 && c < cols && r < rows && grid[r * cols + c] === 2;
@@ -182,6 +184,7 @@ export const POND = {
     (Mp.things || []).forEach((s, r) => [...s].forEach((ch, c) => { const k = this.THINGS.indexOf(ch); if(k > 0 && r < rows && c < cols){ things[r * cols + c] = k; if(this.THING_INFO[ch].block) block[r * cols + c] = 1; } }));
     const M0 = {grid, rows, cols, cell, dist, max, water, W: cols * cell, H: rows * cell, lift, VC, hilly, top, light, things, block};
     Object.assign(M0, this.lakeBed(M0, step));
+    SHORE.pierFlat(pier, cols, lift);   // (the pier's planks at the ground's height, after the lake bed was worked out)
     return this._map = M0;
   },
   // ---- The lake bed (CFG.fishing.water): each water square's depth in metres and its habitat ----
@@ -289,7 +292,7 @@ export const POND = {
     const P = this.P(), fog = WORLD.wx.fog, kinds = CFG.fishItems.filter(k => this.kindOk(k, bait) && (!opts.minDepth || k.depth[1] >= opts.minDepth) && (!opts.level || (k.level <= opts.level && !k.rare)));
     if(!kinds.length) return CFG.fishItems.find(k => this.kindOk(k, null)) || CFG.fishItems[0];
     const weight = k => k.weight * (k.rare ? (bait?.rare || 1) * (opts.rare || 1) * (opts.boat ? 1 : this.line_().rare) * (1 + (P.fogRare - 1) * fog) : 1) * (bait?.boost?.[k.id] || 1)
-      * (this.suits(k) ? this.lure().lure.weight : 1) * (k.time === 'dawn' && this.dusk() ? P.dawnBoost : 1)
+      * (this.suits(k) ? this.lure().lure.weight : 1) * (k.time === 'dawn' && this.dusk() ? P.dawnBoost : 1) * SHORE.nightWeight(k)
       * (opts.boat ? 1 : this.mood(k) * this.eventWeight(k));   // (its mood in this weather, a water event: see 08c2)
     let r = Math.random() * kinds.reduce((t, k) => t + weight(k), 0);
     return kinds.find(k => (r -= weight(k)) < 0) || kinds[0];
@@ -495,7 +498,7 @@ export const POND = {
     const el = $('pondHint');
     if(el.textContent !== t){ el.textContent = t; el.hidden = !t; }
   },
-  reach(){ const P = this.P(), rods = ROD.list(), r = ROD.current(), n = r ? rods.indexOf(r) + 1 : 0; return this.me?.mode === 'boat' ? P.reach + n * P.perRod : P.shoreReach + n * P.shorePerRod; },
+  reach(){ const P = this.P(), rods = ROD.list(), r = ROD.current(), n = r ? rods.indexOf(r) + 1 : 0; return this.me?.mode === 'boat' ? P.reach + n * P.perRod : P.shoreReach + n * P.shorePerRod + SHORE.pierReach(); },
   tap(clientX, clientY){
     const box = this.canvas.getBoundingClientRect(); if(!this.L || !this.cam) return;
     if(this.showcase){ this.showcase.t = Math.max(this.showcase.t, this.P().showcase.seconds - this.P().showcase.zoomOut); return; }   // (a tap: on to the end of the show)
@@ -508,10 +511,11 @@ export const POND = {
     const hit = this.hitAt(sx, sy);
     if(hit?.boat) return this.openBoat(hit.boat, clientX, clientY);
     if(hit?.shop) return this.goShop();
+    if(hit?.shore) return SHORE.show();
     const at = this.waterAt(sx, sy);
     if(c?.fish) c.fish.target = null;
     this.line = null;
-    if(hit?.fish){ if(hit.fish.kind.boat && this.me.mode !== 'boat' && !this.winter()) return this.hint('That one swims too far out: it takes a boat'); return this.cast(hit.fish.x, hit.fish.d, hit.fish); }
+    if(hit?.fish){ if(hit.fish.kind.boat && this.me.mode !== 'boat' && !this.winter() && !SHORE.deepFromPier()) return this.hint('That one swims too far out: it takes a boat'); return this.cast(hit.fish.x, hit.fish.d, hit.fish); }
     if(!at) return this.hint('Tap the water');
     this.cast(at.x, at.d);
   },
@@ -594,6 +598,7 @@ export const POND = {
         <span class="bbtns"><button class="buy" data-ftrade="${k.id}"${own < n ? ' disabled' : ''}><span>1 <img alt="" src="${tk.icon}"${iconSize(tk)}></span></button></span></div>`; }).join('');
     screenBody().innerHTML = `<div class="furnace baitwin"><div class="stub"><img alt="" src="${tk.icon}"${iconSize(tk)}> You have ${fmt(have)} fish ticket${have === 1 ? '' : 's'}. Earn them fishing (new kinds, records, medals, trophies, perfect hooks, bottles, crates, ticket spots, these tasks) or find them in chests, slimes, the Dungeon, nests, traps and orders.</div>
       <div class="stub">${esc(this.marketText())}</div>
+      ${this.waterId() === 'lake' ? UI.buy('shoreopen', 'Build up the shore', {wide: true, note: 'Pier, boathouse, lighthouse, smokery'}) : ''}
       <p class="rtitle">Today's tasks</p>${tasks}<p class="rtitle">Buy</p>${rows}
       <p class="rtitle">Trade fish for tickets</p>${trades || '<div class="stub">Catch some fish first.</div>'}
       <div class="stub">Bait is used up as fish are hooked; rods and lures are kept.</div></div>`;
@@ -701,7 +706,7 @@ export const POND = {
   turn(to, rate){ const m = this.me, diff = Math.atan2(Math.sin(to - m.heading), Math.cos(to - m.heading)), s = Math.sign(diff) * Math.min(Math.abs(diff), rate); m.heading += s; return Math.abs(diff); },
   waitTime(){
     const [a, b] = this.P().biteWait, P = this.P(), ch = this.chum && this.line && Math.hypot(this.line.x - this.chum.x, this.line.d - this.chum.d) < P.chum.radius ? P.chum.bite : 1;
-    return (a + Math.random() * (b - a)) * (this.bait()?.bite || 1) * (this.lure()?.lure.bite || 1) * this.line_().bite * (1 - (1 - P.rainBite) * this.rain()) * ch
+    return (a + Math.random() * (b - a)) * (this.bait()?.bite || 1) * (this.lure()?.lure.bite || 1) * this.line_().bite * (1 - (1 - P.rainBite) * this.rain()) * ch * SHORE.nightBite()
       * (1 + P.pressure.per * (this.line ? this.pressureAt(this.line.x, this.line.d) : 0))   // (fished out a bit: slower)
       / BOOSTS.mult('bite') / this.eventBite();   // (an Angler's breakfast; a water event)
   },
@@ -800,7 +805,7 @@ export const POND = {
     if(c.state === 'wait'){
       if((c.t -= dt) > 0) return;
       if(!c.oddTried){ c.oddTried = true; if(Math.random() < P.oddChance) return Object.assign(c, {state: 'nibble', odd: true, t: this.nibbleTime()}); }   // (an odd catch: one chance a cast)
-      const shore = this.me.mode !== 'boat' && !this.winter(), f = c.aim && this.fish.includes(c.aim) && !c.aim.target && !(c.aim.wary > 0) && !(shore && c.aim.kind.boat) ? c.aim : this.nearest(c.x, c.d, 90, shore);
+      const shore = this.me.mode !== 'boat' && !this.winter() && !SHORE.deepFromPier(), f = c.aim && this.fish.includes(c.aim) && !c.aim.target && !(c.aim.wary > 0) && !(shore && c.aim.kind.boat) ? c.aim : this.nearest(c.x, c.d, 90, shore);
       if(!f){ c.t = 1; if((c.empty = (c.empty || 0) + 1) === 8) this.hint(`Nothing's biting here. Fish gather where they like: try ${this.habitatAt(c.x, c.d) === 'open' ? 'the reeds, the bridge or a drop-off' : 'somewhere else'}`); return; }
       c.fish = f; f.target = {x: c.x, d: c.d}; c.state = 'come';
     } else if(c.state === 'come'){
@@ -861,7 +866,7 @@ export const POND = {
   // A boat rower's trait (CFG.fishing.boatTraits), picked the first time it's asked for.
   boatTrait(k){ const L = this.P().boatTraits, T = S.boatTraits ||= []; if(!L.some(t => t.id === T[k])) T[k] = L[randomInt(L.length)].id; return L.find(t => t.id === T[k]); },
   // × how long boat k takes for a catch now (its trait; away: while you're away from the lake).
-  boatTime(k, away){ const t = this.boatTrait(k), n = this.night() > 0.5; return (t.time || 1) * ((n ? t.night : t.day) || 1) * (away ? t.away || 1 : 1); },
+  boatTime(k, away){ const t = this.boatTrait(k), n = this.night() > 0.5; return (t.time || 1) * ((n ? t.night : t.day) || 1) * (away ? t.away || 1 : 1) * SHORE.boatTime(); },   // (the Shore's boathouse: faster)
   job(k){ const J = this.P().boatJobs; return J[(S.boatJobs || [])[k]] ? (S.boatJobs || [])[k] : 'line'; },
   syncBoats(){
     const n = this.waterId() === 'lake' ? owned('fishWorker') : 0;   // (boats fish the lake only)
@@ -1155,6 +1160,7 @@ export const POND = {
     // The shop: in the middle of its cells.
     let sc = 0, sr = 0, n = 0; for(let r = 0; r < M.rows; r++) for(let c = 0; c < M.cols; c++) if(M.grid[r * M.cols + c] === 4){ sc += c; sr += r; n++; }
     if(n){ const p = this.center(sc / n, sr / n); out.push({x: p.x, y: -p.d, kind: 'shop'}); }
+    out.push(...SHORE.scenery());   // (the Shore's buildings)
     return this.scenery = out;
   },
   // The fishing shop (a placeholder drawing until you draw it): a wooden hut with a fish on its sign.
@@ -1280,6 +1286,7 @@ export const POND = {
     for(const s of this.sceneryList()){
       const ex = s.x - C.x, ey = s.y - C.y; if(ex * ex + ey * ey > far2 || ex * sY - ey * cY < 8) continue;   // (too far, or behind the camera)
       if(s.kind === 'shop'){ add(s.x, s.y, 0, this.shopPic, {shop: true, scale: 2.4}); continue; }
+      if(s.kind === 'shore'){ add(s.x, s.y, 0, SHORE.pic(s.id), {shore: s.id, scale: 2.2}); continue; }
       if(s.kind === 'thing'){ const pic = this.thingPic(s.ch); if(pic) add(s.x, s.y, 0, pic, {near: !this.THING_INFO[s.ch].block}); continue; }
       const pic = s.kind === 'tree' ? tree : bits[s.kind] ||= (s.kind === 'rock' || s.kind.startsWith('bit') ? FOREST.bit(s.kind) : FWORLD.seasonPic(FOREST.bit(s.kind), true));
       if(pic && pic.complete !== false) add(s.x, s.y, 0, pic, {near: true});
@@ -1333,6 +1340,7 @@ export const POND = {
       if(o.me) you = {x0, y0, w: sw, h: sh};
       if(o.show) this.drawShowcase(g, {x0, y0, w: sw, h: sh}, o.show.size);
       if(o.shop) this.hits.push({shop: true, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40});
+      if(o.shore) this.hits.push({shore: o.shore, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40});
       if(o.boat){ this.hits.push({boat: o.boat, x0: x0 - 3, y0: y0 - 3, x1: x0 + sw + 3, y1: y0 + sh + 3, d: p.d - 30});
         if(o.boat.hook){ const hp = this.proj(o.boat.hook.x, -o.boat.hook.d, -D); if(hp){ const hand = {x: x0 + sw / 2 + (hp.x > x0 + sw / 2 ? 4 : -4), y: y0 + 6}; this.pixLine(g, hand, {x: hp.x, y: hp.y}, 'rgba(30,25,20,.7)', 2); wpx(hp.x, hp.y, '#e83a3a'); } } }
     }

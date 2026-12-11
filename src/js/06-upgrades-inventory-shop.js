@@ -25,7 +25,8 @@ export function minerOf(key){ return [...CFG.miners, ...CFG.woodUpgrades, ...CFG
 // (minLevel: none at all before that Mining level)
 export const capOf = m => SKILLS.level('mining') < (m.minLevel || 0) ? 0
   : (m.capLevels ? m.capLevels.filter(([lv]) => SKILLS.level('mining') >= lv).reduce((n, [, k]) => Math.max(n, k), 0) : m.max)
-    + (m.id === 'worker' ? BONUS.of('mineRoom') : 0);   // (the Base's Barracks: more room)
+    + (m.id === 'worker' ? BONUS.of('mineRoom') : 0)    // (the Base's Barracks: more room)
+    + (m.id === 'fishWorker' ? BONUS.of('boatRoom') : 0);   // (the lake's Boathouse: more boats)
 export const nextCap = m => SKILLS.level('mining') < (m.minLevel || 0) ? [m.minLevel, m.max] : m.capLevels?.find(([lv]) => SKILLS.level('mining') < lv) || null;
 // How many more of miner m you may own.
 export const roomFor = m => m.max ? Math.max(0, capOf(m) - owned(m.id)) : Infinity;

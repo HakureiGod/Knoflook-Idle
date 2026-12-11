@@ -92,6 +92,38 @@ Object.assign(CFG, {
             // and everything else at its gold value ÷ ticketGold (at least 1 ticket). Bait comes in packs of baitPack,
             // chum in packs of chumPack.
             shop: {boat: 25, ticketGold: 250, baitPack: 10, chumPack: 5},
+            // ---- Building up the shore (SHORE, 12s2-shore.js; opened from the fishing shop or by tapping a building) ----
+            // Four buildings at the lake, each built up a level at a time with forest logs and quarry stone (needs:
+            // {item: n}) once Fishing is at "level". They're built at once when paid for (lake only).
+            // pier: the bridge grows "cells" squares further out into the lake at each level (it stops a square short of
+            //   anything that isn't water, and never covers your boat's mooring); standing on it you cast "reach" further
+            //   (art pixels, each level); from level "deep" on, fish that only a boat reaches bite at the pier too.
+            // boathouse: room for one more boat at each level (the Boat upgrade's limit) and boats catch "faster" × as
+            //   quickly each level (0.1: 10% less time).
+            // lighthouse: at night bites come "nightBite" sooner each level (× the night's darkness) and night fish turn up
+            //   "nightFish" × more often each level; you see fish "see" art pixels further and the haze starts "fog" further.
+            // smokery: "racks" racks at each level (racks[level - 1]); each takes one fish and "fuel" oak logs, and after
+            //   "seconds" (× "faster" each level after the first) gives smoked fish: the fish's value ÷ "per" gold, from 1
+            //   to "most". Smoked fish heals more than cooked fish (CFG.boss.heal), goes in the raid's supply chest and
+            //   feeds forest Workers; it isn't made at Cooking.
+            shore: {
+              pier: {name: 'Pier', says: 'The bridge grows out into the lake', cells: 3, reach: 14, deep: 3,
+                     levels: [{level: 5,  needs: {oakLog: 150, rock: 60}},
+                              {level: 14, needs: {willowLog: 200, granite: 80}},
+                              {level: 24, needs: {mapleLog: 250, slate: 100}}]},
+              boathouse: {name: 'Boathouse', says: 'Room for more boats, and they catch faster', faster: 0.1,
+                          levels: [{level: 8,  needs: {oakLog: 200, granite: 50}},
+                                   {level: 18, needs: {mapleLog: 250, slate: 80}},
+                                   {level: 28, needs: {yewLog: 300, marble: 100}}]},
+              lighthouse: {name: 'Lighthouse', says: 'Better night fishing, and you see further', nightBite: 0.12, nightFish: 0.3, see: 25, fog: 150,
+                           levels: [{level: 12, needs: {willowLog: 150, granite: 120}},
+                                    {level: 22, needs: {yewLog: 200, marble: 150}},
+                                    {level: 32, needs: {elderLog: 250, basalt: 150}}]},
+              smokery: {name: 'Smokery', says: 'Smokes fish into food for raids and the forest', racks: [2, 4, 6], fuel: 1, seconds: 240, faster: 0.8, per: 50, most: 4,
+                        levels: [{level: 6,  needs: {oakLog: 120, rock: 80}},
+                                 {level: 16, needs: {willowLog: 200, granite: 100}},
+                                 {level: 26, needs: {yewLog: 250, slate: 120}}]},
+            },
             // Fighting styles (each fish's "fight"): a pull is announced "tell" seconds ahead (it shakes, the line
             // twitches, a splash), every "every" seconds. darter: short runs sideways (sway art pixels): holding
             // through one builds tension × tension; after it, it's tired for "tired" seconds (reeling × tiredReel).
@@ -595,6 +627,8 @@ Object.assign(CFG, {
     {id:'cookedFish', name:'Cooked fish', input:'fish', cost:1, seconds:10, value:35, xp:5, colors:['#5a2e12', '#b8743a', '#e6b37a']},
     {id:'cookedMeat', name:'Cooked meat', input:'meat', cost:1, seconds:15, value:50, xp:8, colors:['#4a2410', '#9a5527', '#d08a4f']},
     {id:'omelette',   name:'Omelette',    input:'egg',  cost:2, seconds:12, value:90, xp:10, colors:['#a07010', '#f2c84a', '#fff0a0']},   // (eggs from the Ranch)
+    // Smoked fish: made in the lake's Smokery (CFG.fishing.shore.smokery), not at Cooking (smoked: true).
+    {id:'smokedFish', name:'Smoked fish', smoked:true, value:60, colors:['#3a1a0a', '#9a4a1a', '#e0a050']},
   ],
   meatItems: [
     {id:'meat', name:'Raw meat', value:10, colors:['#6e1d1d', '#c94a4a', '#ef8f8f']},

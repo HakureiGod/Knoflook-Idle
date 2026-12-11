@@ -39,7 +39,7 @@ export const CFG = {
     attackEvery: 4, attackSpeedUp: 0.15, attackEveryMin: 1.6, warn: 1,
     damage: {slam: 3, rocks: 2, wave: 1}, damageGrowth: 1.15,
     koSeconds: 30, eatBelow: 0.5,
-    heal: {cookedFish: 3, cookedMeat: 5, omelette: 7},
+    heal: {cookedFish: 3, cookedMeat: 5, omelette: 7, smokedFish: 6},
     bombDamage: 20,                     // a bomb going off during a fight
     // Losing (out of time, or the miner knocked out): everyone falls away in lostFall seconds, the view pans
     // lostPan lines up in lostPanTime seconds, and a tap after lostTapAfter seconds starts the fight over.
@@ -646,6 +646,7 @@ export const CFG = {
     crops:   n => `Crops grow ${n}% faster`,         bench:   n => `+${n} places on the bench`,
     mineRoom: n => `+${n} workers in the mine`,      bossHp:  n => `Workers +${n} HP in boss fights`,
     upgradeCost: n => `Worker upgrades ${n}% cheaper`,
+    boatRoom: n => `+${n} boat${n === 1 ? '' : 's'} on the lake`,
   },
 
   // ---- Collection book (the Collection button in the side menu, see COLLECTION) ----
