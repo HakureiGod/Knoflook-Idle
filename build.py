@@ -2,7 +2,8 @@
 """Builds the playable single file from the parts in src/:
   index.html  the page itself, with these put in its <!--@...--> lines:
   style.css   how everything looks          body.html  the page's pieces (play area, menus, windows)
-  js/*.js     the game code, joined in file-name order (00-settings.js first)
+  js/*.js     the game code, joined in file-name order (the settings first: 00-settings.js, then each area's
+              00a-settings-*.js)
   data.html   fonts and pictures (put in place of the <!--DATA--> line)
 Writes idle.html and knoflook-idle.html, and the app/ folder (the installable version); and mapmaker.html (the
 fishing map maker) next to the game and in app/."""
@@ -12,7 +13,7 @@ page = (src / 'index.html').read_text(encoding='utf-8')
 page = page.replace('<!--@style.css-->', (src / 'style.css').read_text(encoding='utf-8').rstrip('\n'))
 page = page.replace('<!--@body.html-->', (src / 'body.html').read_text(encoding='utf-8').rstrip('\n'))
 # The fishing map from a map file (src/fishmap.json, saved by the map maker), if there is one: it takes the place of
-# the map in 00-settings.js.
+# the map in the settings (00a-settings-fishing.js).
 import json, re
 def map_file():
     p = src / 'fishmap.json'
@@ -30,9 +31,9 @@ def map_file():
     if things is not None and (not isinstance(things, list) or len(things) != len(rows) or any(not isinstance(s, str) or len(s) != C or not re.fullmatch(r'[.owmyetrcugpab]+', s) for s in things)): fail("the things don't fit the rows")
     return {'cell': int(o.get('cell', 20)), 'hstep': o.get('hstep', 4), 'start': o['start'], 'mooring': o['mooring'], 'porch': o['porch'], 'rows': rows, 'heights': heights, 'things': things}
 file_map = map_file()
-settings = (src / 'js' / '00-settings.js').read_text(encoding='utf-8')
+settings = '\n'.join(f.read_text(encoding='utf-8') for f in sorted((src / 'js').glob('00*settings*.js')))   # (CFG: 00-settings.js and each area's part)
 m = re.search(r"map: \{cell: (\d+), start: \[([^\]]*)\], mooring: \[([^\]]*)\], porch: \[([^\]]*)\],\s*rows: \[(.*?)\](?:,\s*heights: \[(.*?)\])?\s*\}", settings, re.S)
-assert m, 'the fishing map (map: {cell: ..., rows: [...]}) was not found in 00-settings.js'
+assert m, 'the fishing map (map: {cell: ..., rows: [...]}) was not found in the settings (00a-settings-fishing.js)'
 nums = lambda s: [float(v) if '.' in v else int(v) for v in (x.strip() for x in s.split(','))]
 game_map = {'cell': int(m[1]), 'start': nums(m[2]), 'mooring': nums(m[3]), 'porch': nums(m[4]), 'rows': re.findall(r"'([^']*)'", m[5])}
 if m[6]: game_map['heights'] = re.findall(r"'([^']*)'", m[6])
@@ -43,10 +44,10 @@ def unmodule(text):
     text = re.sub(r"^import \{[^}]*\} from '\./[^']+\.js';\n", '', text, flags=re.M)
     return re.sub(r'^export (?=(?:const|let|var|function|class|async) )', '', text, flags=re.M)
 parts = [unmodule(f.read_text(encoding='utf-8')).rstrip('\n') for f in sorted((src / 'js').glob('*.js'))]
-# (always put in, right after the settings, between markers: the map maker's "Apply to the game" swaps it in the built
+# (always put in, right after the settings files, between markers: the map maker's "Apply to the game" swaps it in the built
 # files without a build)
 the_map = file_map or {**game_map, 'heights': game_map.get('heights'), 'things': None}
-parts.insert(1, '// The fishing map (from src/fishmap.json, or the settings; put in by build.py).\nObject.assign(CFG.fishing.map, /*@fishmap*/' + json.dumps(the_map) + '/*@end*/);')
+parts.insert(sum(1 for f in (src / 'js').glob('00*settings*.js')), '// The fishing map (from src/fishmap.json, or the settings; put in by build.py).\nObject.assign(CFG.fishing.map, /*@fishmap*/' + json.dumps(the_map) + '/*@end*/);')
 page = page.replace('<!--@js-->', '\n'.join(parts))
 assert page.count('<!--DATA-->') == 1 and '<!--@' not in page
 page = page.replace('<!--DATA-->', (src / 'data.html').read_text(encoding='utf-8'))
@@ -69,7 +70,7 @@ art = {k: sprite(v) for k, v in {'thick': 'grassThick', 'path': 'grassPath', 'co
                                  'tree': 'oakTree', 'stump': 'oakStump', 'rock': 'rock', 'rockCracked': 'rockCracked', 'bits': 'forestBits'}.items()}
 trees = [{'id': a, 'name': b, 'leaves': json.loads(c) if c != 'null' else None, 'bark': float(d)}
          for a, b, c, d in re.findall(r"\{id:'(\w+)',\s*name:'([^']+)'[^}]*?leaves:(null|\[[^\]]*\]),\s*bark:([\d.]+)\}", settings[settings.index('trees: ['):])][:5]
-assert len(trees) == 5, 'tree kinds not found in 00-settings.js'
+assert len(trees) == 5, 'tree kinds not found in the settings (00a-settings-forest.js)'
 maker = (src / 'mapmaker.html').read_text(encoding='utf-8').replace('/*@GAME_MAP*/null', '/*@GAME_MAP*/' + json.dumps(game_map)).replace('/*@ART*/{}', json.dumps(art)).replace('/*@TREES*/[]', json.dumps(trees))
 (src.parent / 'mapmaker.html').write_text(maker.replace('/*@GAME_URL*/', 'knoflook-idle.html'), encoding='utf-8', newline='\n')
 (app / 'mapmaker.html').write_text(maker.replace('/*@GAME_URL*/', 'index.html'), encoding='utf-8', newline='\n')
