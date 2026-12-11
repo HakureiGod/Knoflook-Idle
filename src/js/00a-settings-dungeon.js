@@ -45,11 +45,78 @@ Object.assign(CFG, {
       trap:     {name: 'Trap',          weight: 1, hurt: 0.2, bag: 1.25, desc: 'Spikes hurt everyone (20%), but the bag\'s gold grows by 25%.'},
       merchant: {name: 'Merchant',      weight: 1, desc: 'Spend the bag\'s gold on food and charms.'},
       boss:     {name: 'Boss',          weight: 0, desc: 'The floor\'s boss. A relic, a charm or a rare ticket for sure.'},
+      // Puzzle and event rooms (see DGEVENT). puzzle: the torches flash in an order; light them in that order for
+      // "loot" extra rolls of loot, a wrong one burns everyone for "hurt" of their health. mimic: "chests" closed
+      // chests, "mimics" of them are mimics (hp × / damage × a floor's enemy): a real one holds "loot" rolls, a
+      // mimic fights you (beat it for a charm or rich loot). A Worker with the Lucky trait in the party spots the
+      // mimics. lost: from floor "from", at most once a run: a lost miner asks to come along; get out alive with
+      // them and they join you as a Worker with a rare trait (buffs at least "rarity").
+      puzzle:   {name: 'Torch puzzle',  weight: 1, torches: 4, loot: 2, hurt: 0.1, desc: 'Light the torches in the order they flash for extra loot. A wrong one burns.'},
+      mimic:    {name: 'Chests',        weight: 1, chests: 3, mimics: 1, loot: 2, hp: 2.5, dmg: 1.3, desc: 'Closed chests. Some hold loot, some are mimics that bite.'},
+      lost:     {name: 'Cries for help', weight: 0.3, from: 6, rarity: 'rare', desc: 'Someone is lost down here. Bring them home and they join you.'},
     },
     // Every "every" floors: a boss (one big enemy: hp ×, damage ×). Every slamEvery-th of its attacks is a slam
     // that hits the whole party (slam × its damage each). Beating it: double loot, plus a relic you haven't found
     // (else a charm you don't have, else an epic ticket).
+    // (name: the old single boss; each floor theme now has its own, see bosses.)
     boss: {every: 5, name: 'Slime King', hp: 6, dmg: 1.6, slamEvery: 4, slam: 0.6},
+    // A boss for each floor theme (a theme's "boss"; see DGBOSS). Every slamEvery-th attack is its special move:
+    //   slam: hits the whole party for "slam" × its damage (CFG.dungeon.boss.slam).
+    //   sprout: "sprouts" little slimes grow out of the floor (each "sproutHp" of the boss's full health).
+    //   freeze: an icy breath on the front row: "hit" × its damage, and they skip their next go.
+    //   carpet: the carpet catches fire: everyone burns ("burn" of their health on each of their next "turns" goes).
+    //   split: once, at "at" of its health, it splits in two (each with half of what's left); both must be beaten.
+    //   shards: "shards" crystal shards each hit a random one of the party for "hit" × its damage.
+    //   steal: a slam ("slam" × its damage) that grabs "steal" of the bag's gold; beat it to get it back, doubled.
+    // drop: its own material (CFG.treasures), "drops" of them [min, max] for the bag, used in Anvil recipes.
+    // slime: the slime it's drawn as (CFG.slime.kinds), bigger; hat: what it wears, in its colour "tint" (placeholders).
+    bosses: [
+      {id: 'slimeKing',    name: 'Slime King',    move: 'slam',   slime: 2, hat: 'crown',  tint: null,      drop: 'kingJelly',     desc: 'Slams the whole party'},
+      {id: 'mossMother',   name: 'Moss Mother',   move: 'sprout', slime: 1, hat: 'leaves', tint: '#6fb04f', drop: 'mossHeart',     sprouts: 2, sproutHp: 0.12, desc: 'Grows little slimes out of the floor'},
+      {id: 'frostWarden',  name: 'Frost Warden',  move: 'freeze', slime: 0, hat: 'icicle', tint: '#9fd8ff', drop: 'frostCore',     hit: 0.5, desc: 'Freezes the front row solid'},
+      {id: 'magmaTyrant',  name: 'Magma Tyrant',  move: 'carpet', slime: 4, hat: 'horns',  tint: '#ff6a2a', drop: 'magmaCore',     burn: 0.05, turns: 3, desc: 'Sets the carpet on fire: everyone burns'},
+      {id: 'umbralShade',  name: 'Umbral Shade',  move: 'split',  slime: 6, hat: 'hood',   tint: '#8a6ad0', drop: 'shadowEssence', at: 0.5, desc: 'Splits in two when hurt'},
+      {id: 'crystalGolem', name: 'Crystal Golem', move: 'shards', slime: 5, hat: 'prism',  tint: '#5fe0d0', drop: 'golemShard',    shards: 3, hit: 0.45, desc: 'Fires crystal shards'},
+      {id: 'vaultKeeper',  name: 'Vault Keeper',  move: 'steal',  slime: 2, hat: 'tophat', tint: '#ffc83a', drop: 'vaultCoin',     steal: 0.05, desc: 'Slams and grabs gold from the bag'},
+    ],
+    bossDrops: [1, 2],
+    // Fight moves (see DGMOVES): once per floor, each Worker in the party can use their move (tap their head in a
+    // fight; or, with Auto moves on, they use it on their own turn when it helps). The move comes from their born
+    // trait (byTrait; a trait not listed: their role's in byRole), and is "boost" × stronger when it suits their
+    // role (roles: the kinds of move each role is good at). Kinds:
+    //   strike: one hit of "mult" × their attack (target: 'strongest' / 'random'; gold: plus that × a floor's gold)
+    //   flurry: "hits" hits of "mult" × at random enemies       cleave: "mult" × at every enemy
+    //   heal: "share" of full health (who: 'all' standing / 'worst' off / 'self')
+    //   taunt: every enemy goes for them for "turns" enemy goes, and they take "cut" less damage
+    //   shield: everyone standing shrugs off their next hit     daze: every enemy skips its next go
+    //   rally: the party hits "atk" harder for the rest of the floor (heal: and heals that much)
+    moves: {boost: 1.4, roles: {fighter: ['strike', 'flurry', 'cleave'], medic: ['heal'], guard: ['taunt', 'shield'], miner: ['cleave', 'daze']},
+      byTrait: {
+        stout:       {name: 'Stand firm',    kind: 'taunt',  turns: 4, cut: 0.4},
+        quickHands:  {name: 'Flurry',        kind: 'flurry', hits: 4, mult: 0.8},
+        brave:       {name: 'Charge',        kind: 'strike', mult: 3, target: 'strongest'},
+        steady:      {name: 'Shield wall',   kind: 'shield'},
+        mineRat:     {name: 'Cave-in',       kind: 'cleave', mult: 1.3},
+        treeHugger:  {name: 'Herb poultice', kind: 'heal',   share: 0.15, who: 'all'},
+        nightOwl:    {name: 'Smoke bomb',    kind: 'daze'},
+        earlyBird:   {name: 'Wake-up call',  kind: 'rally',  atk: 0.25},
+        careful:     {name: 'Patch up',      kind: 'heal',   share: 0.35, who: 'worst'},
+        loner:       {name: 'Lone strike',   kind: 'strike', mult: 2.5, target: 'strongest'},
+        social:      {name: 'Cheer',         kind: 'rally',  atk: 0.2, heal: 0.05},
+        clumsy:      {name: 'Wild swing',    kind: 'cleave', mult: 1.5},
+        hardy:       {name: 'Second wind',   kind: 'heal',   share: 0.5, who: 'self'},
+        greedy:      {name: 'Pickpocket',    kind: 'strike', mult: 1.5, target: 'random', gold: 0.5},
+        afraidDark:  {name: 'Panic torch',   kind: 'daze'},
+        goldenTouch: {name: 'Golden strike', kind: 'strike', mult: 2, target: 'strongest', gold: 1},
+        lucky:       {name: 'Lucky break',   kind: 'flurry', hits: 3, mult: 1.3},
+        bornLeader:  {name: 'Rally',         kind: 'rally',  atk: 0.35, heal: 0.1},
+      },
+      byRole: {
+        miner:   {name: 'Rockfall',  kind: 'cleave', mult: 1.2},
+        fighter: {name: 'Power hit', kind: 'strike', mult: 2.5, target: 'strongest'},
+        guard:   {name: 'Taunt',     kind: 'taunt',  turns: 4, cut: 0.3},
+        medic:   {name: 'Field aid', kind: 'heal',   share: 0.2, who: 'all'},
+      }},
     // Positions (tap the party to swap): the front row is hit "frontHit" times as often as the back row (while
     // anyone stands in front) and hits "frontDamage" × harder.
     rows: {frontHit: 3, frontDamage: 1.15},
@@ -83,11 +150,11 @@ Object.assign(CFG, {
     // with a random blessing.
     milestones: [
       {floor: 25,  gift: 'charmSlot', name: '4th charm slot'},
-      {floor: 50,  gift: 'theme',     name: 'New floors: Crystal depths', theme: {name: 'Crystal depths', tint: '#5fe0d0', slimes: [2, 5], trait: 'shards'}},
+      {floor: 50,  gift: 'theme',     name: 'New floors: Crystal depths', theme: {name: 'Crystal depths', tint: '#5fe0d0', slimes: [2, 5], trait: 'shards', boss: 'crystalGolem'}},
       {floor: 75,  gift: 'gold',      name: '+10% Dungeon gold', gold: 0.1},
       {floor: 100, gift: 'carpet',    name: 'Royal carpet in the hallway'},
       {floor: 125, gift: 'charmSlot', name: '5th charm slot'},
-      {floor: 150, gift: 'theme',     name: 'New floors: Golden vaults', theme: {name: 'Golden vaults', tint: '#ffc83a', slimes: [3, 6], trait: 'rich'}},
+      {floor: 150, gift: 'theme',     name: 'New floors: Golden vaults', theme: {name: 'Golden vaults', tint: '#ffc83a', slimes: [3, 6], trait: 'rich', boss: 'vaultKeeper'}},
       {floor: 200, gift: 'blessing',  name: 'Every run starts with a blessing'},
     ],
     charms: [
@@ -104,13 +171,13 @@ Object.assign(CFG, {
     // Floor themes, every themeEvery floors (then round again): a name, a colour for the blocks (null = your
     // blocks as drawn) and the slimes that live there (their kind numbers in CFG.slime.kinds).
     themeEvery: 10,
-    // trait: what the slimes there do (see traits).
+    // trait: what the slimes there do (see traits). boss: who waits on its boss floors (see bosses).
     themes: [
-      {name: 'Stone halls',   tint: null,      slimes: [0, 2], trait: 'armored'},
-      {name: 'Mossy caves',   tint: '#6fb04f', slimes: [1],    trait: 'regen'},
-      {name: 'Ice caverns',   tint: '#9fd8ff', slimes: [0, 5], trait: 'chill'},
-      {name: 'Lava depths',   tint: '#ff6a2a', slimes: [3, 4], trait: 'burn'},
-      {name: 'Shadow halls',  tint: '#8a6ad0', slimes: [6, 5], trait: 'dodge'},
+      {name: 'Stone halls',   tint: null,      slimes: [0, 2], trait: 'armored', boss: 'slimeKing'},
+      {name: 'Mossy caves',   tint: '#6fb04f', slimes: [1],    trait: 'regen', boss: 'mossMother'},
+      {name: 'Ice caverns',   tint: '#9fd8ff', slimes: [0, 5], trait: 'chill', boss: 'frostWarden'},
+      {name: 'Lava depths',   tint: '#ff6a2a', slimes: [3, 4], trait: 'burn', boss: 'magmaTyrant'},
+      {name: 'Shadow halls',  tint: '#8a6ad0', slimes: [6, 5], trait: 'dodge', boss: 'umbralShade'},
     ],
     // Slime variants, by floor theme. armored: they take "less" less damage. regen: on each of their turns they
     // heal "heal" of their health. chill: a hit has "chance" to freeze who it hits (they skip their next go).
@@ -172,3 +239,15 @@ Object.assign(CFG, {
     timer: {normal: 120, boss: 300, warn: 20},
     links: {barricade: {log: 'oakLog', logs: 60, def: 0.1}, meal: 0.3}},
 });
+
+// Each Dungeon boss's own material (CFG.dungeon.bosses' "drop"): treasures you can sell, used in the Anvil recipes
+// below.
+CFG.treasures.push(
+  {id: 'kingJelly',     name: 'King jelly',     value: 2500,  bossDrop: true},
+  {id: 'mossHeart',     name: 'Moss heart',     value: 3500,  bossDrop: true},
+  {id: 'frostCore',     name: 'Frost core',     value: 5000,  bossDrop: true},
+  {id: 'magmaCore',     name: 'Magma core',     value: 7000,  bossDrop: true},
+  {id: 'shadowEssence', name: 'Shadow essence', value: 9000,  bossDrop: true},
+  {id: 'golemShard',    name: 'Golem shard',    value: 12000, bossDrop: true},
+  {id: 'vaultCoin',     name: 'Vault coin',     value: 16000, bossDrop: true},
+);

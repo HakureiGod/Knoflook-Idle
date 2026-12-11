@@ -228,7 +228,7 @@ const SMITH_OWN = {
                  {O: '#000', A: '#777e88', B: '#626b77', C: '#90969e', D: '#a6aeb9', E: '#bfc3ca'}],
 };
 for(const item of [...CFG.smithing, ...CFG.crafting]){
-  const [dark, main, light] = CFG.bars.find(b => b.id === item.metal)?.colors || ['#444', '#888', '#ccc'];
+  const [dark, main, light] = item.colors || CFG.bars.find(b => b.id === item.metal)?.colors || ['#444', '#888', '#ccc'];   // (boss gear: its own colours)
   const own = !item.img && SMITH_OWN[item.id];
   const sprite = !item.img && SMITH_SPRITES[item.shape];
   if(own){

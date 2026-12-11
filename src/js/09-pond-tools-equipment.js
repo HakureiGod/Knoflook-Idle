@@ -122,13 +122,14 @@ export const EQUIP = {
     const shape = CFG.equipment.shapes[item.shape] || {}, tier = CFG.equipment.tiers[item.metal] || 1;
     const mods = item.socket?.mods || {};                    // (a socketed weapon: plus or minus what its gem gave)
     const out = {atk: Math.round((shape.atk || 0) * tier), def: Math.round((shape.def || 0) * tier), hp: 0, speed: 0, power: 0};
-    for(const [k, v] of Object.entries(mods)) out[k] = (out[k] || 0) + v;
+    for(const [k, v] of [...Object.entries(item.extra || {}), ...Object.entries(mods)]) out[k] = (out[k] || 0) + v;   // (boss gear: its extra stats)
     return out;
   },
   // Its numbers in pictures: its own (+ATK / +DEF), then a socket's changes with their arrows (and its rarity).
   statsHtml(item){
     const shape = CFG.equipment.shapes[item.shape] || {}, tier = CFG.equipment.tiers[item.metal] || 1, mods = item.socket?.mods || {};
-    const own = statHtml('atk', Math.round((shape.atk || 0) * tier)) + statHtml('def', Math.round((shape.def || 0) * tier));
+    const own = statHtml('atk', Math.round((shape.atk || 0) * tier) + (item.extra?.atk || 0)) + statHtml('def', Math.round((shape.def || 0) * tier) + (item.extra?.def || 0))
+      + Object.entries(item.extra || {}).filter(([k]) => k !== 'atk' && k !== 'def').map(([k, v]) => statHtml(k, v)).join('');
     const extra = Object.entries(mods).map(([k, v]) => statHtml(k, v, true)).join('');
     return `<span class="stats">${rarityPic(item.socket?.rarity)}${own}${extra}</span>`;
   },

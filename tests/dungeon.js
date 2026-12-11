@@ -1,0 +1,168 @@
+#!/usr/bin/env node
+// Dungeon check: builds the game, loads the v0.5 save with the Dungeon open, and plays through what the Dungeon has
+// beyond plain fights: every floor theme's boss (its special move and its own material), the puzzle and event rooms
+// (the torch puzzle, mimic chests, the lost miner who joins you) and every Worker fight move. Fails on any error the
+// game throws or anything that doesn't happen. Screenshots of each boss go to tests/out/ (not kept in git).
+//
+//   node tests/dungeon.js            build, then check
+//   node tests/dungeon.js --no-build check the knoflook-idle.html that is already there
+//
+// Needs the same as tests/save-loading.js (Node, Playwright with Chromium, Python 3).
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const { chromium } = require('playwright');
+
+const ROOT = path.join(__dirname, '..'), GAME = path.join(ROOT, 'knoflook-idle.html'), URL = 'http://knoflook.test/';
+const OUT = path.join(__dirname, 'out');
+
+let failures = 0, current = '';
+function expect(ok, why){ if(!ok){ failures++; console.log(`  FAIL ${current}: ${why}`); } }
+
+function hooked(){
+  const html = fs.readFileSync(GAME, 'utf8'), at = html.indexOf('// ===== START =====');
+  if(at < 0) throw new Error('knoflook-idle.html: "// ===== START =====" was not found');
+  return html.slice(0, at) + 'window.__G = code => eval(code);\n' + html.slice(at);
+}
+
+// Code run inside the game before the checks: everything open, a full party, both milestone themes.
+const SETUP = `
+  S.gold = 1e9; S.depth = Math.max(S.depth, 800);
+  for(const st of CFG.stations) S.shop[st.id] = true;
+  for(const s of CFG.shop) S.shop[s.id] = true;
+  for(const k of Object.keys(S.xp || {})) S.xp[k] = Math.max(S.xp[k], 1e6);
+  while(CREW.count('mine') < 2) CREW.add('mine', {});
+  const D = DUNGEON.data(); D.miles[50] = true; D.miles[150] = true;
+  SCREEN.message && SCREEN.close(); SCREEN.open('dungeon'); save(); 'ok'`;
+
+// Helpers kept in the page (window.T): a run standing between floors on floor f, the party kept alive, and fight
+// steps run straight away (no walking in).
+const HELPERS = `window.T = {
+  at(f, doors){ if(!DUNGEON.run) DUNGEON.enter(); const R = DUNGEON.run; R.floor = f - 1; R.phase = 'cleared'; R.enemies = []; R.doors = doors; DUNGEON.busy = 0; return R; },
+  go(room){ DUNGEON.busy = 0; DGROOM.clock += 1e6; DUNGEON.go(room); DUNGEON.busy = 0; DGROOM.clock += 1e6; return DUNGEON.run; },
+  alive(){ for(const m of DUNGEON.run.party) DUNGEON.setHp(m, DUNGEON.full(m)); },
+  steps(n, each){ const R = DUNGEON.run; for(let k = 0; k < n && R.phase === 'fight'; k++){ this.alive(); R.left = 999; R.t = 0; DUNGEON.busy = 0; DUNGEON.step(0.05); if(each && each(R)) break; } return R; },
+}; 'ok'`;
+
+const BOSSES = [  // floor, the boss, what its special move leaves behind
+  {floor: 5,  id: 'slimeKing',    check: 'R.slams >= 4'},
+  {floor: 15, id: 'mossMother',   check: 'R.enemies.some(e => e.sprout)'},
+  {floor: 25, id: 'frostWarden',  check: 'R.slams >= 4'},
+  {floor: 35, id: 'magmaTyrant',  check: 'R.burnHot > 0'},
+  {floor: 45, id: 'umbralShade',  check: 'R.split && R.enemies.filter(e => e.boss).length === 2'},
+  {floor: 55, id: 'crystalGolem', check: 'R.slams >= 4'},
+  {floor: 65, id: 'vaultKeeper',  check: 'R.stolen > 0'},
+];
+
+(async () => {
+  if(!process.argv.includes('--no-build')){
+    console.log('Building…');
+    execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['build.py'], {cwd: ROOT, stdio: 'inherit'});
+  }
+  fs.mkdirSync(OUT, {recursive: true});
+  const html = hooked(), browser = await chromium.launch();
+  const save = fs.readFileSync(path.join(__dirname, 'saves', 'v0.5.json'), 'utf8');
+  const page = await browser.newPage({viewport: {width: 420, height: 860}}), errors = [];
+  page.on('pageerror', e => errors.push(e.stack || e.message));
+  page.on('console', m => { if(m.type() === 'error') errors.push('console: ' + m.text()); });
+  await page.route(URL + '**', r => r.fulfill({contentType: 'text/html', body: html}));
+  await page.addInitScript(s => { if(!sessionStorage.seeded){ sessionStorage.seeded = 1; localStorage.setItem('knoflook-idle-v1', s); } }, save);
+  await page.goto(URL);
+  const G = code => page.evaluate(c => window.__G(c), code);
+  const flush = () => { for(const e of errors.splice(0)) expect(false, e); };
+  try{
+    if(!await page.waitForFunction(() => window.__G, null, {timeout: 15000}).then(() => true, () => false)) throw new Error('the game did not start: ' + errors.join('\n'));
+    await page.waitForTimeout(1200);
+    current = 'setup'; await G(SETUP); await G(HELPERS); flush();
+
+    // ----- A boss for each floor theme -----
+    for(const B of BOSSES){
+      current = B.id; console.log(`Boss: ${B.id} (floor ${B.floor})`);
+      const got = await G(`(() => { T.at(${B.floor}, ['boss']); const R = T.go('boss'); R.bag.gold = 5000;
+        const e = R.enemies[0]; if(!e) return 'no boss';
+        if(e.bossId !== '${B.id}') return 'got ' + e.bossId;
+        if('${B.id}' === 'umbralShade'){ e.hp = Math.floor(e.max * 0.45); }
+        T.steps(400, R => { R.enemies.filter(x => x.boss).forEach(x => x.hp = Math.max(x.hp, x.max * 0.3)); return ${B.check}; });
+        return (${B.check}) ? 'ok' : 'special move not seen: ' + R.log; })()`);
+      expect(got === 'ok', got);
+      await G('DUNGEON.fill(); DGROOM.draw()'); await page.waitForTimeout(300);
+      await page.screenshot({path: path.join(OUT, `dungeon-${B.id}.png`)});
+      const drop = await G(`(() => { const R = DUNGEON.run, drop = DGBOSS.get('${B.id}').drop; R.enemies.forEach(e => e.hp = 0); DUNGEON.decide(R);
+        return R.phase === 'cleared' && R.bag.items[drop] > 0 ? 'ok' : 'no ' + drop + ' in the bag (' + R.phase + ')'; })()`);
+      expect(drop === 'ok', drop);
+      flush();
+    }
+    current = 'boss gear'; console.log('Boss gear recipes');
+    expect(await G(`CFG.dungeon.bosses.every(b => CFG.smithing.some(r => r.inputs?.[b.drop]) && itemOf(b.drop)?.icon)`), 'a boss material without a recipe or picture');
+    expect(await G(`EQUIP.stats(itemOf('frostBlade')).speed === 8`), 'boss gear extra stats not counted');
+    await G(`T.alive(); DUNGEON.leave(); DUNGEON.done()`); flush();
+
+    // ----- Puzzle and event rooms -----
+    // (A look at each room first: tests/out/dungeon-room-*.png.)
+    for(const [room, f] of [['puzzle', 8], ['mimic', 11], ['lost', 13]]){
+      await G(`T.at(${f}, ['${room}']); T.go('${room}'); DUNGEON.fill(); 'ok'`); await page.waitForTimeout(1500);
+      await page.screenshot({path: path.join(OUT, `dungeon-room-${room}.png`)});
+    }
+    current = 'torch puzzle'; console.log('Room: torch puzzle');
+    expect(await G(`(() => { T.at(8, ['puzzle']); const R = T.go('puzzle'), E = R.event, gold = R.bag.gold;
+      for(const k of E.order) DGEVENT.torch(k); return E.state === 'won' && R.bag.gold > gold && R.phase === 'event' && R.doors.length > 0; })()`), 'solving the puzzle');
+    expect(await G(`(() => { T.at(9, ['puzzle']); const R = T.go('puzzle'), E = R.event;
+      DGEVENT.torch(E.order[1]); return E.state === 'failed'; })()`), 'a wrong torch');
+    await G('DUNGEON.fill(); DGROOM.draw()'); flush();
+
+    current = 'mimic chests'; console.log('Room: mimic chests');
+    expect(await G(`(() => { T.at(11, ['mimic']); const R = T.go('mimic'), E = R.event, k = E.mimics[0];
+      DGEVENT.chest(k); if(R.phase !== 'fight' || !R.enemies[0]?.mimic) return false;
+      T.steps(5); R.enemies.forEach(e => e.hp = 0); DUNGEON.decide(R); return R.phase === 'cleared' && R.doors.length > 0; })()`), 'a mimic fight');
+    expect(await G(`(() => { T.at(12, ['mimic']); const R = T.go('mimic'), E = R.event, gold = R.bag.gold, k = [0, 1, 2].find(i => !E.mimics.includes(i));
+      DGEVENT.chest(k); return E.state === 'open' && R.phase === 'event' && R.bag.gold > gold; })()`), 'a real chest');
+    flush();
+
+    current = 'lost miner'; console.log('Room: lost miner');
+    expect(await G(`(() => { const R = T.at(3, ['fight']); return !DUNGEON.doorsFor(4, R).includes('lost') && !DGEVENT.allowed(R, 'lost', 4); })()`), 'the lost miner turned up too early');
+    expect(await G(`(() => { T.at(13, ['lost']); const R = T.go('lost'); DGEVENT.lost(true);
+      return R.bag.lost && !DGEVENT.allowed(R, 'lost', 20); })()`), 'taking the lost miner along');
+    const joined = await G(`(() => { const name = DUNGEON.run.bag.lost.name, n = ROSTER.all().length, t = S.inv.epicTicket || 0;
+      const dest = GACHA.dest; GACHA.dest = () => 'bench';   // (room for them)
+      T.alive(); DUNGEON.leave(); DUNGEON.done(); GACHA.dest = dest;
+      const w = ROSTER.all().find(x => x.name === name && x.rescued);
+      return w && ROSTER.all().length === n + 1 && WTRAITS.of(w)?.rare ? 'ok' : 'they did not join with a rare trait'; })()`);
+    expect(joined === 'ok', joined);
+    flush();
+
+    // ----- Fight moves -----
+    current = 'fight moves'; console.log('Fight moves');
+    const moves = await G(`(() => {
+      const out = [], traits = Object.keys(CFG.dungeon.moves.byTrait);
+      for(const t of traits){
+        T.at(16, ['elite']); const R = T.go('elite'), m = R.party.find(x => x.who !== 'miner'); if(!m) return 'no Worker in the party';
+        ROSTER.byId(m.who).traits.born = t; R.enemies.forEach(e => { e.hp = e.max = 1e6; });
+        for(const x of R.party) DUNGEON.setHp(x, Math.ceil(DUNGEON.full(x) / 3));
+        if(!DGMOVES.ready(R, m)) { out.push(t + ': not ready'); continue; }
+        const before = JSON.stringify([R.enemies.map(e => [e.hp, !!e.dazed]), R.party.map(x => DUNGEON.hp(x)), R.taunt, R.shield, R.rally, R.bag.gold]);
+        DUNGEON.swapRow(m.who);   // (a tap on their head, in a fight)
+        const after = JSON.stringify([R.enemies.map(e => [e.hp, !!e.dazed]), R.party.map(x => DUNGEON.hp(x)), R.taunt, R.shield, R.rally, R.bag.gold]);
+        if(!R.moved[m.who]) out.push(t + ': not marked used');
+        if(before === after) out.push(t + ': did nothing');
+        if(DGMOVES.ready(R, m)) out.push(t + ': ready twice in a floor');
+      }
+      // Auto moves: on their own go.
+      T.at(17, ['fight']); const R = T.go('fight'); R.enemies.forEach(e => { e.hp = e.max = 1e6; }); DUNGEON.data().autoMoves = true;
+      T.steps(60, R => R.party.some(x => R.moved[x.who]));
+      if(!R.party.some(x => R.moved[x.who])) out.push('auto: nobody used a move');
+      return out.length ? out.join('; ') : 'ok'; })()`);
+    expect(moves === 'ok', moves);
+    await G('DUNGEON.fill(); DGROOM.draw()'); await page.waitForTimeout(300);
+    await page.screenshot({path: path.join(OUT, 'dungeon-moves.png')});
+    await G(`T.alive(); DUNGEON.leave(); DUNGEON.done()`);
+    flush();
+
+    // ----- Saved and loaded mid-run -----
+    current = 'reload'; console.log('Saved mid-run, loaded again');
+    await G(`T.at(15, ['boss']); T.go('boss'); save(); 'ok'`);
+    await page.reload(); await page.waitForFunction(() => window.__G, null, {timeout: 15000}); await page.waitForTimeout(1200);
+    expect(await G(`(() => { SCREEN.message && SCREEN.close(); SCREEN.open('dungeon'); const R = DUNGEON.run; return R?.enemies[0]?.bossId === 'mossMother'; })()`), 'the boss run did not come back');
+    await page.waitForTimeout(1500);
+    flush();
+  }finally{ await browser.close(); }
+  console.log(failures ? `\n${failures} problem(s).` : '\nEvery Dungeon boss, room and move works.');
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -18,7 +18,8 @@ APK builder exists in `android/`.
   file, adding a file or merging a branch, run `node tools/modules.js --fix` (needs `npm install` once); `--check`
   says what's wrong. Another file can't overwrite a name (`S = …`): give its file a setter (`setState`).
 - **Checks** (Node and Playwright): `node tests/save-loading.js` (old saves load) and `node tests/areas.js` (every
-  area opens and runs without errors; screenshots in `tests/out/`). `npm run check` runs all three. The plan for the
+  area opens and runs without errors; screenshots in `tests/out/`) and `node tests/dungeon.js` (every Dungeon boss,
+  event room and fight move). `npm run check` runs them all. The plan for the
   restructuring is `docs/overhaul.md`.
 - **Code style:**
   - Plain JavaScript with no framework and no imports.
@@ -318,7 +319,22 @@ Resets the run for ascension points, which are spent in a perk tree.
   - Random regular rooms; some have two exits, where you choose the next room.
   - A lead-up room before each boss, and a boss room with a carpet.
   - Torches, and the mine door with a gate on each exit.
-- **Room types:** fight, elite, treasure, merchant, unknown, trap, rest, boss and shrine (each has a map icon).
+- **Room types:** fight, elite, treasure, merchant, unknown, trap, rest, boss and shrine (each has a map icon), plus
+  puzzle and event rooms (`12m2-dungeon-events.js`, `DGEVENT`; placeholder map icons):
+  - Torch puzzle: the torches flash in an order; light them in that order for extra loot, a wrong one burns everyone.
+  - Chests: pick one of three; one is a mimic that fights you (beat it for a charm). A Lucky Worker spots it.
+  - Cries for help (from floor 6, once a run): take a lost miner along; get out alive and they join you as a Worker
+    with a rare trait (no room: an epic ticket).
+- **Bosses** (`CFG.dungeon.bosses`, `12m1-dungeon-bosses.js`, `DGBOSS`): each floor theme has its own (its `boss`):
+  Slime King (slams everyone), Moss Mother (grows slimes), Frost Warden (freezes the front row), Magma Tyrant (sets
+  the carpet on fire), Umbral Shade (splits in two), Crystal Golem (crystal shards), Vault Keeper (grabs the bag's
+  gold, given back doubled). Every `slamEvery`-th attack is its special move. Drawn as a big slime with its own hat
+  (placeholders). Each drops its own material (`CFG.treasures`, `bossDrop`) for a boss gear recipe at the Anvil (end of
+  `00a-settings-workshop.js`: `extra` stats on top of the metal's, its own `colors`).
+- **Fight moves** (`CFG.dungeon.moves`, `12m3-dungeon-moves.js`, `DGMOVES`): once a floor, each Worker in the party
+  has a move from their born trait (or their role's): big hits, hits on every enemy, heals, taunts, a shield wall,
+  dazing every enemy, a rally. It's stronger when it suits their role. Tap a Worker's head in a fight to use it; the
+  AUTO button (on by default) lets them use it on their own go when it helps.
 - **Extras:**
   - Run modifiers (curses), floor milestones and floor hazards.
   - A daily challenge floor and party synergies.

@@ -20,6 +20,9 @@ import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {FINDS, RELICS, itemPic} from './12e-finds-places.js';
 import {ASC} from './12j-away-daily-ascension.js';
 import {DGROOM} from './12l-dungeon-room.js';
+import {DGBOSS} from './12m1-dungeon-bosses.js';
+import {DGEVENT} from './12m2-dungeon-events.js';
+import {DGMOVES} from './12m3-dungeon-moves.js';
 import {DGMAP} from './12n-dungeon-map.js';
 import {DGHALL} from './12o-dungeon-hall.js';
 // ----- DUNGEON (see CFG.dungeon; the room itself is drawn by DGROOM) -----
@@ -50,7 +53,7 @@ export const DUNGEON = {
   get run(){
     const R = S.dungeonRun; if(!R) return null;
     // (A run saved before floor choices, charms and blessings: fill in what it's missing.)
-    R.room ||= 'fight'; R.curses ||= []; R.frozen ||= {}; R.burn ||= {}; if(R.phase === 'fight') R.left ??= this.timeFor(R.room); R.path ||= Array(R.floor).fill('fight'); R.bless ||= []; R.blocked ||= {}; R.slams ||= 0; R.bag.charms ||= [];
+    R.room ||= 'fight'; R.curses ||= []; R.moved ||= {}; R.frozen ||= {}; R.burn ||= {}; if(R.phase === 'fight') R.left ??= this.timeFor(R.room); R.path ||= Array(R.floor).fill('fight'); R.bless ||= []; R.blocked ||= {}; R.slams ||= 0; R.bag.charms ||= [];
     if(R.phase === 'cleared' && !R.doors && !R.daily) R.doors = this.doorsFor(R.floor + 1, R);
     return R;
   },
@@ -88,7 +91,7 @@ export const DUNGEON = {
   // A bonus added up (atk, def, gold, crit, heal, block) from the charms worn and this run's blessings.
   mod(kind){
     const worn = this.data().worn.map(id => this.charm(id)), blessed = (this.run?.bless || []).map(id => this.blessing(id));
-    return [...worn, ...blessed, ...this.synergies(this.run?.party), ...this.gearMods()].reduce((n, x) => n + (x?.[kind] || 0), 0)
+    return [...worn, ...blessed, ...this.synergies(this.run?.party), ...this.gearMods(), this.run?.rally].reduce((n, x) => n + (x?.[kind] || 0), 0)
       + (kind === 'atk' ? ASC.value('dgAtk') / 100 : 0);
   },
   // ----- Gear from bosses -----
@@ -193,7 +196,8 @@ export const DUNGEON = {
     const C = this.C(), R = C.rooms[room] || {}, kinds = this.theme(floor).slimes, rnd = this.rnd || Math.random, randomInt = n => Math.floor(rnd() * n);
     const hp = C.hp * C.hpGrowth ** (floor - 1) * (1 + this.cursed('hp')) * (1 + (this.trait(floor)?.hp || 0)) * (1 + ASC.value('dgHp') / 100), dmg = C.damage * C.damageGrowth ** (floor - 1) * (1 + this.cursed('dmg'));
     const one = (h, d, extra) => ({type: kinds[randomInt(kinds.length)], hp: Math.round(h), max: Math.round(h), dmg: d, ...extra});
-    if(room === 'boss') return [one(hp * C.boss.hp, dmg * C.boss.dmg, {type: kinds.at(-1), boss: true})];
+    if(room === 'boss') return [DGBOSS.make(floor, hp * C.boss.hp, dmg * C.boss.dmg)];   // (the floor theme's own boss, see DGBOSS)
+    if(room === 'mimic') return [one(hp * R.hp, dmg * R.dmg, {mimic: true})];
     if(room === 'treasure') return [one(hp * R.hp, dmg * R.dmg)];
     const n = C.enemies[0] + randomInt(C.enemies[1] - C.enemies[0] + 1) + this.cursed('more');
     return Array.from({length: n}, () => one(hp * (R.hp || 1), dmg * (R.dmg || 1)));
@@ -217,7 +221,7 @@ export const DUNGEON = {
   exits(id){ return DGROOM.openings(this.C().layouts[id][0]).length; },
   doorsFor(floor, R = this.run){
     if(this.isBoss(floor)) return ['boss'];
-    const rooms = Object.entries(this.C().rooms).filter(([, r]) => r.weight > 0), pick = [], n = Math.min(2, Math.max(1, this.exits(this.layout(R))));
+    const rooms = Object.entries(this.C().rooms).filter(([id, r]) => r.weight > 0 && DGEVENT.allowed(R, id, floor)), pick = [], n = Math.min(2, Math.max(1, this.exits(this.layout(R))));
     while(pick.length < n){
       let roll = Math.random() * rooms.reduce((n, [id, r]) => n + (pick.includes(id) ? 0 : r.weight), 0);
       for(const [id, r] of rooms){ if(pick.includes(id)) continue; if((roll -= r.weight) <= 0){ pick.push(id); break; } }
@@ -243,7 +247,7 @@ export const DUNGEON = {
   // Front or back (tap someone in the party): only between floors, not mid-fight.
   swapRow(who){
     const D = this.data(), R = this.run;
-    if(R && R.phase === 'fight') return;
+    if(R && R.phase === 'fight') return DGMOVES.use(who);   // (in a fight: their fight move)
     D.rows[who] = D.rows[who] === 'back' ? 'front' : 'back';
     const m = R?.party.find(x => x.who === who); if(m) m.row = D.rows[who];
     save(); this.fill();
@@ -335,9 +339,10 @@ export const DUNGEON = {
     DGMAP.moved(R.floor, chest ? DGROOM.goneTime * 1000 : 0);   // (the map's marker hops on as the party walks out)
     R.exitAt = Math.max(0, R.doors.indexOf(room));   // (which way out the party takes)
     R.floor++; R.layout = this.layoutFor(R.floor); R.room = room; R.path[R.floor - 1] = room; R.doors = null; R.offer = null; R.blocked = {}; R.frozen = {}; R.burn = {}; R.slams = 0; R.secret = null; R.gearDone = false;
+    R.burnHot = null; R.split = false; R.bossDone = false; R.stolen = 0; R.event = null; DGMOVES.newFloor(R);   // (bosses, event rooms and fight moves: see DGBOSS, DGEVENT, DGMOVES)
     R.hazard = ['fight', 'elite'].includes(room) && Math.random() < this.C().hazards.chance ? Object.keys(this.C().hazards.kinds)[randomInt(3)] : null; R.side = 'party'; R.next = 0;
     R.enemies = this.fights(room) ? this.enemiesFor(R.floor, room) : [];
-    if(this.fights(room)){ R.phase = 'fight'; R.left = this.timeFor(room); R.log = room === 'boss' ? `The ${C.boss.name}!` : room === 'fight' ? 'Enemies!' : `${info.name}!`; }
+    if(this.fights(room)){ R.phase = 'fight'; R.left = this.timeFor(room); R.log = room === 'boss' ? `The ${DGBOSS.of(R.floor).name}!` : room === 'fight' ? 'Enemies!' : `${info.name}!`; }
     else {
       // A room without a fight: what happens there.
       R.phase = 'event'; R.doors = this.doorsFor(R.floor + 1, R);
@@ -350,6 +355,7 @@ export const DUNGEON = {
       }
       if(room === 'shrine'){ const left = C.blessings.filter(b => !R.bless.includes(b.id)); R.offer = left.length ? left[randomInt(left.length)].id : null; R.log = R.offer ? 'A blessing is offered' : 'It\'s quiet'; }
       if(room === 'merchant'){ const left = C.charms.filter(c => !this.data().charms[c.id] && !R.bag.charms.includes(c.id)); R.offer = left.length ? left[randomInt(left.length)].id : null; R.log = 'A merchant!'; }
+      DGEVENT.enter(R, room);   // (puzzle and event rooms)
     }
     this.busy = DGROOM.nextFloor(R, chest);
     save(); this.fill();
@@ -361,6 +367,7 @@ export const DUNGEON = {
       for(const [id, n] of Object.entries(R.bag.items)) gain(id, n);
       for(const id of R.bag.relics) RELICS.give(id);
       for(const id of R.bag.charms || []) this.data().charms[id] = true;
+      DGEVENT.home(R);   // (a lost miner who came along joins you)
       const G = this.data().gear ||= {}; for(const id of R.bag.gear || []) G[id] = Math.min(this.C().gear.maxLevel, (G[id] || 0) + 1);   // (boss gear: new, or a level up)
       const Mk = this.C().marks;
       if(R.floor >= Mk.medalFloor) for(const m of R.party) if(this.hp(m) > 0){ const k = this.marks(m); k.medals = Math.min(Mk.medals, (k.medals || 0) + 1); }   // (got out alive, deep: a medal)
@@ -390,6 +397,7 @@ export const DUNGEON = {
     const roll = p => Math.random() < Math.min(0.95, p * more);   // (curses: every item more likely)
     B.gold += Math.round(C.gold * C.goldGrowth ** (f - 1) * this.bagMult(f) * (1 + this.mod('gold') + this.gifts('gold').reduce((n, m) => n + m.gold, 0) + (this.trait(f)?.gold || 0) + ASC.value('dgGold') / 100) * times * more);
     if(R.room === 'boss' && !R.gearDone){ const P = this.C().gear.pieces; (B.gear ||= []).push(P[randomInt(P.length)].id); R.gearDone = true; }   // (boss gear)
+    if(R.room === 'boss') DGBOSS.beaten(R);   // (its own material)
     for(let k = 0; k < times; k++){
       if(roll(C.gemChance)) add(FINDS.gem().id);
       if(roll(C.gemChance / 2)) add(FINDS.gem().id);
@@ -402,7 +410,8 @@ export const DUNGEON = {
     }
     const newCharm = () => { const left = C.charms.filter(c => !this.data().charms[c.id] && !B.charms.includes(c.id)); if(!left.length) return false; B.charms.push(left[randomInt(left.length)].id); return true; };
     if(R.room === 'boss' && !this.relic() && !newCharm()) add('epicTicket');
-    if(R.room === 'treasure' && !newCharm()){ B.gold += Math.round(C.gold * C.goldGrowth ** (f - 1) * this.bagMult(f)); add(FINDS.gem().id); }
+    // (A beaten mimic: like a treasure room's guard.)
+    if((R.room === 'treasure' || (R.room === 'mimic' && R.event?.state === 'fight')) && !newCharm()){ B.gold += Math.round(C.gold * C.goldGrowth ** (f - 1) * this.bagMult(f)); add(FINDS.gem().id); }
   },
   relic(){ const B = this.run.bag, left = RELICS.unfound().filter(r => !B.relics.includes(r.id)); if(!left.length) return false; B.relics.push(left[randomInt(left.length)].id); return true; },
 
@@ -473,11 +482,12 @@ export const DUNGEON = {
     R.next = k + 1;
     if(party){
       const m = list[k];
-      if(R.burn[m.who] > 0){ R.burn[m.who]--; const n = Math.max(1, Math.round(this.full(m) * this.C().traits.burn.burn)); this.setHp(m, Math.max(0, this.hp(m) - n)); DGROOM.pop(m, fmt(n), 'hurt'); }
+      if(R.burn[m.who] > 0){ R.burn[m.who]--; const n = Math.max(1, Math.round(this.full(m) * (R.burnHot || this.C().traits.burn.burn))); this.setHp(m, Math.max(0, this.hp(m) - n)); DGROOM.pop(m, fmt(n), 'hurt'); }   // (burnHot: a burning carpet)
       if(R.frozen[m.who]){ delete R.frozen[m.who]; DGROOM.pop(m, 'FROZEN', 'block'); }
-      else if(this.hp(m) > 0) this.hit(m);
+      else if(this.hp(m) > 0 && !DGMOVES.auto(R, m)) this.hit(m);   // (Auto moves: their fight move on their go, when it helps)
     } else {
       const e = list[k];
+      if(e.dazed){ e.dazed = false; DGROOM.pop(e, 'DAZED', 'block'); this.decide(R); this.fill(); return; }   // (a fight move dazed it: it skips this go)
       if(this.is('regen') && e.hp < e.max){ const n = Math.round(e.max * this.trait().heal); e.hp = Math.min(e.max, e.hp + n); if(n) DGROOM.pop(e, '+' + fmt(n), 'heal'); }
       this.attack(e);
     }
@@ -499,6 +509,7 @@ export const DUNGEON = {
     const dmg = base * (1 + this.mod('atk') + this.medals(m) * Mk.medalAtk) * (m.row === 'back' ? 1 : this.C().rows.frontDamage) * (crit ? Cc.mult : 1) * (this.is('armored') ? 1 - this.trait().less : 1);
     const was = e.hp;
     e.hp -= dmg; DGROOM.dash(m, e, crit); DGROOM.pop(e, fmt(Math.max(1, Math.round(dmg))) + (crit ? '!' : ''), crit ? 'crit' : 'hit');
+    if(e.boss) DGBOSS.hurt(R, e);   // (a boss may split)
     if(was > 0 && e.hp <= 0 && this.is('shards')){   // (a crystal slime bursts)
       const up = R.party.filter(x => this.hp(x) > 0), who = up[randomInt(up.length)];
       if(who) this.hurt(who, e.dmg * this.trait().hit);
@@ -507,15 +518,11 @@ export const DUNGEON = {
   // An enemy hits one of the party (the front row more often), or the boss slams everyone now and then.
   attack(e){
     const R = this.run, C = this.C(), alive = R.party.filter(m => this.hp(m) > 0); if(!alive.length) return;
-    if(e.boss && ++R.slams % C.boss.slamEvery === 0){
-      DGROOM.slam(e);
-      for(const m of alive) this.hurt(m, e.dmg * C.boss.slam);
-      R.log = `The ${C.boss.name} slams everyone!`;
-      return;
-    }
+    if(e.boss && ++R.slams % C.boss.slamEvery === 0) return DGBOSS.special(R, e, alive);   // (its own special move)
     const front = alive.filter(m => m.row !== 'back'), w = m => front.length && m.row !== 'back' ? C.rows.frontHit : 1;
     let roll = Math.random() * alive.reduce((n, m) => n + w(m), 0), m = alive[0];
     for(const x of alive){ if((roll -= w(x)) <= 0){ m = x; break; } }
+    m = DGMOVES.taunted(R, m);   // (someone taunting: they take it)
     DGROOM.dash(e, m);
     this.hurt(m, e.dmg);
     if(this.hp(m) > 0 && this.is('chill') && Math.random() < this.trait().chance) R.frozen[m.who] = true;
@@ -524,7 +531,8 @@ export const DUNGEON = {
   hurt(m, raw){
     const R = this.run, i = this.at(m);
     if(this.mod('block') && !R.blocked[m.who]){ R.blocked[m.who] = true; return DGROOM.pop(m, 'BLOCK', 'block'); }   // (the shield charm)
-    const n = Math.max(1, Math.round(raw * (1 + this.scars(m) * this.C().marks.scarHurt) * (1 - EQUIP.defence(i)) * (1 - Math.min(0.8, this.mod('def') + (R.barricade ? this.C().links.barricade.def : 0)))));
+    if(R.shield?.[m.who]){ delete R.shield[m.who]; return DGROOM.pop(m, 'BLOCK', 'block'); }   // (a Shield wall move)
+    const n = Math.max(1, Math.round(raw * DGMOVES.cut(R, m) * (1 + this.scars(m) * this.C().marks.scarHurt) * (1 - EQUIP.defence(i)) * (1 - Math.min(0.8, this.mod('def') + (R.barricade ? this.C().links.barricade.def : 0)))));
     this.setHp(m, Math.max(0, this.hp(m) - n)); DGROOM.pop(m, fmt(n), 'hurt');
     if(this.hp(m) > 0) BOSS.eat(i === 'miner' ? 'miner' : {get hp(){ return DUNGEON.hp(m); }, set hp(v){ DUNGEON.setHp(m, v); }}, this.full(m));
   },
@@ -535,7 +543,7 @@ export const DUNGEON = {
       for(const id of this.ids()) WTRAITS.count(ROSTER.byId(id), 'floors');   // (see Dungeon diver)
       const h = this.mod('heal'); if(h) R.party.forEach(m => this.heal(m, Math.ceil(this.full(m) * h)));   // (the bandage charm)
       R.doors = this.doorsFor(R.floor + 1, R);
-      R.log = R.room === 'boss' ? `The ${this.C().boss.name} is beaten!` : 'Cleared!';
+      R.log = R.room === 'boss' ? `The ${DGBOSS.name()} is beaten!` : R.room === 'mimic' ? 'The mimic is beaten!' : 'Cleared!';
       // (The forest camp's campfire: a hot meal after each boss.)
       if(R.room === 'boss' && FWORLD.level() >= 2){ const h = this.C().links.meal; R.party.forEach(m => this.heal(m, Math.ceil(this.full(m) * h))); R.log += ' A hot meal from the camp!'; }
       if(R.daily) this.dailyDone(R);
@@ -557,7 +565,8 @@ export const DUNGEON = {
     const face = m => { const i = this.at(m); return i === 'miner' ? '<span class="dminer"></span>' : i >= 0 ? EXPED.icon(i) : '<span class="noimg"></span>'; };
     // A party member's head on the room (bottom right): their picture, rarity and health. Tap one between floors
     // to move them to the front / back row (the back row sits a little lower).
-    const head = m => `<button class="dhd${this.hp(m) <= 0 ? ' down' : ''}${m.row === 'back' ? ' back' : ''}" data-dgrow="${m.who}" data-info="dgmark:${m.who}"${R?.phase === 'fight' ? ' disabled' : ''}>${face(m)}${bar(this.hp(m), this.full(m))}${this.medals(m) ? `<i class="dmedal">${this.medals(m)}</i>` : ''}</button>`;
+    // In a fight, a Worker whose fight move is ready glows: tap to use it (see DGMOVES).
+    const head = m => { const ready = DGMOVES.ready(R, m); return `<button class="dhd${this.hp(m) <= 0 ? ' down' : ''}${m.row === 'back' ? ' back' : ''}${ready ? ' ready' : ''}" data-dgrow="${m.who}" data-info="dgmark:${m.who}"${R?.phase === 'fight' && !ready ? ' disabled' : ''}>${face(m)}${bar(this.hp(m), this.full(m))}${this.medals(m) ? `<i class="dmedal">${this.medals(m)}</i>` : ''}</button>`; };
     // (The window's text is only redrawn when it changes; the room is one canvas that stays, see DGROOM.)
     const put = html => {
       if(html !== this.shown || !screenBody().querySelector('.dungeonwin')){ screenBody().innerHTML = html; this.shown = html; }
@@ -609,6 +618,7 @@ export const DUNGEON = {
         between += `<div class="dshop">${offers.map(([kind, id, name, pic]) => { const cost = this.price(kind, id);
           return `<button class="buy dbuy" data-dgbuy="${kind}:${id}"${R.bag.gold < cost ? ' disabled' : ''} data-info="${kind === 'charm' ? 'charm' : 'item'}:${id}" aria-label="${esc(name)}">${pic}<small>${coin}${money(cost)}</small></button>`; }).join('')}</div>`;
       }
+      between += DGEVENT.html(R);   // (puzzle and event rooms)
       if(R.secret === 'closed') between += `<button class="buy wide dsecret" data-dgsecret="1" data-info="dgsecret"><span>Break the cracked wall</span></button>`;
       between += `<div class="ddoors">${(R.doors || []).map(id => `<button class="buy ddoor${id === 'boss' ? ' bossdoor' : ''}" data-dgdoor="${id}" data-info="dgroom:${id}"><span>${esc(C.rooms[id].name)}</span></button>`).join('')}</div>
         ${UI.buy('dungeon', 'Leave', {value: 'leave', wide: true})}`;
@@ -618,8 +628,9 @@ export const DUNGEON = {
     // party's heads and the loot chest (bottom right).
     put(`<div class="furnace dungeonwin">
       <div class="dscene">
-        <p class="dhead">${R.daily ? 'Daily<br>' : ''}${esc(this.theme().name)}${this.trait() ? ` <span data-info="trait:${this.trait().id}">(${esc(this.trait().name)})</span>` : ''}${this.hazard() ? `<br><span class="dhazard" data-info="hazard:${R.hazard}">${esc(this.hazard().name)}!</span>` : ''}<br><span class="dtimer"></span></p>
+        <p class="dhead">${R.daily ? 'Daily<br>' : ''}${esc(this.theme().name)}${this.trait() ? ` <span data-info="trait:${this.trait().id}">(${esc(this.trait().name)})</span>` : ''}${this.hazard() ? `<br><span class="dhazard" data-info="hazard:${R.hazard}">${esc(this.hazard().name)}!</span>` : ''}${R.room === 'boss' ? `<br><span class="dbossname" data-info="dgboss:${DGBOSS.now().id}">${esc(DGBOSS.now().name)}</span>` : ''}<br><span class="dtimer"></span></p>
         ${R.daily ? '' : '<button class="dmapbtn" data-dgmap="1" data-info="dgmap">MAP</button>'}<button class="dspeed" data-dgspeed="1" data-info="dgspeed" aria-label="Speed: ${this.speedNames[sp]}">x${this.speeds[sp]}</button>
+        ${R.party.some(m => DGMOVES.of(m)) ? `<button class="dauto${DGMOVES.autoOn() ? ' on' : ''}" data-dgmoves="1" data-info="dgauto" aria-label="Auto moves">AUTO</button>` : ''}
         <div class="dbottom"><p class="dlog">${esc(R.log)}</p><div class="dheads">${R.party.map(head).join('')}</div>
           <button class="dbag" data-dgbag="1" data-info="dgbag" aria-label="Loot"><img alt="" src="${SPRITES.chestClosed}"></button></div>
       </div>
