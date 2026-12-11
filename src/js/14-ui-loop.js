@@ -228,6 +228,7 @@ const TAPS = [
   ['raidheal', v => RAID.heal(v)],
   ['boatjob', v => POND.setJob(v)],
   ['ftrade', v => POND.trade(v)],                                           // the lake's fishing shop: trade fish for a ticket
+  ['ftank', v => POND.tankClick(v)], ['fbench', v => POND.benchMake(v)],   // the fish log's aquarium; the Tackle window's bait bench
   ['fshop', v => POND.buy(v)],                                              // the lake's fishing shop: buy                                         // the lake: a boat's job
   ['raidsup', (v, el) => RAID.openSupplies(el)],                          //   the supply chest
   ['raidstock', v => RAID.stock(v)], ['raidtake', v => RAID.take(v)],      //     put in, take back

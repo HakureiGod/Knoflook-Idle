@@ -335,7 +335,7 @@ const CFG = {
   // oddChance of bites are something odd instead of a fish (see oddCatches).
   // you, youColor: you on the cliff, a square this big in this colour (a placeholder).
   // min / max: fish in a lake of about lakeSize water squares; a bigger lake holds more, up to 4 times as many.
-  fishing: {min: 4, max: 7, lakeSize: 350, respawnSeconds: 4, speed: 10, approachSpeed: 20, you: 8, youColor: '#f2c230',
+  fishing: {min: 7, max: 11, lakeSize: 350, respawnSeconds: 2, speed: 10, approachSpeed: 20, you: 8, youColor: '#f2c230',
             waterAlpha: 0.8, fishAlpha: 0.85, cliffCols: 2, skyMin: 92, sky: '#8ccfee',
             biteWait: [2, 5], nibbleSeconds: [0.5, 1.4], biteWindow: 0.9,
             reel: 0.3, slip: 0.1, tensionUp: 0.3, tensionDown: 0.7, pullTension: 0.45,
@@ -351,15 +351,17 @@ const CFG = {
             // camEye, camBack: the camera's height and how far behind you; nearHalf: how much of the shore either side
             // of you fits on the screen; fog: how far until things fade into the haze.
             lake: {walk: 40, near: 4, pitDepth: 8,   // (walk: on the ice; near: how close to the shore fish come)
-                   camBack: 40, camEye: 64, nearHalf: 34, fog: 1000,   // (from behind: close to you)
+                   camBack: 32, camEye: 50, nearHalf: 25, fog: 1000,   // (from behind: close to you)
+                   meSize: 1.375,   // (you and your own boat, from behind: drawn this much bigger, with more pixels)
                    // You're in a boat (in winter: on the ice, on foot). First person (the camera button switches to
                    // the view from behind): fpEye: eye height over the water, fpFov: how wide you see (radians),
                    // fpPitch: how far you look down. row: rowing speed (walk: on the ice), turn: how fast the boat
                    // turns. You see fish shadows within "see" (seePer more per pair of Polarised glasses; from
                    // behind × 1.5); further out a fish shows itself by rings (signs a second) and leaps. A pulling
                    // fish turns your boat (pullTurn) and drags it (pullDrift).
-                   // The boat has weight: each oar stroke (every strokeEvery seconds while rowing) pushes it on by
-                   // strokePush, and the water slows it (waterDrag a second; iceDrag: you sliding on the ice). row:
+                   // The boat glides: while you row it eases up to speed (boatStart: how quickly, a second) and the
+                   // water slows it when you stop (waterDrag a second; iceDrag: you sliding on the ice). The oars
+                   // sweep round once every strokeEvery seconds, leaving ripples (just for show). row:
                    // its top speed. Drag on the lake to steer: sideways to turn (up to "turn" a second), up to row.
                    // Hold still on the water for longPress seconds to row there by yourself.
                    fpEye: 22, fpFov: 1.25, fpPitch: 0.42, start: {x: 0, d: 22}, row: 40, turn: 1.6,
@@ -367,8 +369,8 @@ const CFG = {
                    // on foot: how quickly you get going (footStart) and stop (footStop); dragTurn / dragWalk: the part of the
                    // screen's width / height a drag needs for a full turn / full speed.
                    camTurn: 12, camKeep: 16, footStart: 14, footStop: 14, dragTurn: 0.14, dragWalk: 0.06,
-                   strokeEvery: 0.8, strokePush: 20, waterDrag: 0.9, iceDrag: 0.6, longPress: 0.45,
-                   see: 55, seePer: 30, signs: 0.15, leaps: 0.02, pullTurn: 0.6, pullDrift: 3},
+                   strokeEvery: 0.8, boatStart: 1.6, waterDrag: 0.7, iceDrag: 0.6, longPress: 0.45,
+                   see: 80, seePer: 30, signs: 0.3, leaps: 0.035, pullTurn: 0.6, pullDrift: 3},
             reach: 90, perRod: 25,
             // ---- The lake's map (your drawing): ~ water, . grass, B the wooden bridge (walk on it; board and leave
             // your boat there), S the fishing shop. Each cell is "cell" art pixels; beyond the map, thick forest.
@@ -754,6 +756,66 @@ const CFG = {
                         "....y.....y..y.y......g.ygy...u....r..yyy..yu.......c..y..",
                         "yy......y........yuy.....pc...y.uyg.....y.........rc..yc.."]}},
             ],
+            // ---- The fish market (see POND.market): each day "hot" kinds sell (and trade for tickets) for hotMult ×,
+            // and "glut" kinds for glutMult × (picked the same for everyone that day, from fish you can reach).
+            market: {hot: 2, hotMult: 2, glut: 1, glutMult: 0.5},
+            // ---- Fish moods (see POND.mood): how much more often a kind bites when (dawn: dawn and dusk; night;
+            // day; rain; fog; wind; calm: a clear, still day; storm: rain and wind together). The fish log's
+            // forecast lists who's biting now. Kinds not listed keep their normal pace.
+            moods: {
+              fish:   {day: 1.4, calm: 1.3},   bream: {rain: 1.8, fog: 1.4},   trout: {wind: 2, dawn: 1.6},
+              pike:   {dawn: 2.6, fog: 1.5},   eel:   {night: 1.6, storm: 2.2}, carp: {rain: 2.5, calm: 1.3},
+              glowfin: {night: 1.8},          goldenCarp: {calm: 2, day: 1.3}, icePerch: {day: 1.5},
+              burbot: {night: 2, storm: 1.5}, arcticChar: {wind: 1.8, dawn: 1.5},
+              grayling: {calm: 1.8, day: 1.3}, barbel: {rain: 2, night: 1.4}, salmon: {rain: 2.2, dawn: 1.6},
+              caveFish: {}, crystalEel: {},  brookTrout: {wind: 1.7, dawn: 1.5}, lakeTrout: {fog: 1.8, storm: 1.6},
+            },
+            // ---- The aquarium (a Base part): slots fish can live in; each kind adds its bonus (bonusKinds) while
+            // it's in the tank. A kind not listed adds "other". Putting one in uses one from your inventory; taking
+            // it out gives it back.
+            tank: {slots: 4, other: {fish: 1},
+              bonus: {fish: {coins: 2}, bream: {sell: 2}, trout: {xp: 1}, pike: {atk: 3}, eel: {speed: 2}, carp: {coins: 4},
+                      glowfin: {gems: 3}, goldenCarp: {sell: 6}, icePerch: {def: 2}, burbot: {hp: 6}, arcticChar: {xp: 2},
+                      grayling: {workers: 2}, barbel: {power: 2}, salmon: {power: 4}, caveFish: {gems: 2}, crystalEel: {gems: 5},
+                      brookTrout: {speed: 2}, lakeTrout: {def: 4}}},
+            // ---- Legendary fish quests: a trophy only turns up once you've found its clues (clues of them). Clues
+            // come from bottles (bottle: the chance one holds a clue), old crates (crate), your boats' catches (boat,
+            // each), and finishing a day's tasks (task). A clue goes to an unfinished trophy, the first ones first.
+            quest: {clues: 3, bottle: 0.6, crate: 0.35, boat: 0.004, task: 1},
+            // ---- The bait bench (in the Tackle window): make bait from what you catch and gather. inputs: what one
+            // batch takes; n: how many it makes. The baits themselves are in CFG.bait (made: never at the shop).
+            baitBench: [
+              {item: 'scalePaste', inputs: {fishScale: 3, berries: 2},  n: 5},
+              {item: 'roeBait',    inputs: {fish: 2, seaweed: 3},      n: 5},
+              {item: 'oilBall',    inputs: {fishOil: 1, mushroom: 2},  n: 4},
+            ],
+            // ---- Water events: now and then (every, seconds, while you fish) something happens at the water you're
+            // at, for "seconds": bite (bites × as soon), rare (rare fish × as often), boost (those kinds × as often),
+            // more (extra fish swim in). waters: where it can happen (none: anywhere).
+            events: {every: [240, 540],
+              list: [
+                {id: 'frenzy', name: 'Feeding frenzy', says: 'The fish are biting like mad!', seconds: 60, bite: 3, more: 5},
+                {id: 'golden', name: 'Golden hour', says: 'Rare fish are about', seconds: 75, rare: 3, more: 2, waters: ['lake', 'mountain']},
+                {id: 'run', name: 'Salmon run', says: 'Salmon are swimming up the river!', seconds: 90, boost: {salmon: 8, barbel: 2}, more: 6, waters: ['river']},
+                {id: 'glow', name: 'Glowing pool', says: 'The pool lights up: glowfins and crystal eels', seconds: 90, boost: {glowfin: 6, crystalEel: 3}, rare: 2, more: 4, waters: ['cave']},
+                {id: 'shoal', name: 'A big shoal', says: 'A shoal of small fish comes in', seconds: 70, boost: {fish: 4, grayling: 3, icePerch: 3, brookTrout: 3}, bite: 1.6, more: 8},
+              ]},
+            // ---- The fishing journal (the fish log): a kind's page is finished with "catches" of it and a gold
+            // medal; each finished page adds pageBonus (bonusKinds) for good. Achievements pay fish tickets once.
+            journal: {catches: 10, pageBonus: {fish: 1}},
+            achievements: [
+              {id: 'catch100',  name: 'Busy angler',    says: 'Catch 100 fish',                  stat: 'caught', n: 100,  pay: 5},
+              {id: 'catch1000', name: 'Old salt',       says: 'Catch 1,000 fish',                stat: 'caught', n: 1000, pay: 20},
+              {id: 'night25',   name: 'Night owl',      says: 'Catch 25 fish at night',          stat: 'night',  n: 25,   pay: 5},
+              {id: 'release20', name: 'Catch and release', says: 'Let 20 fish go',               stat: 'released', n: 20, pay: 5},
+              {id: 'event10',   name: 'Right on time',  says: 'Catch 10 fish during water events', stat: 'event', n: 10,  pay: 6},
+              {id: 'waters',    name: 'Wanderer',       says: 'Catch a fish at every water',     stat: 'waters', n: 4,    pay: 8},
+              {id: 'big20',     name: 'A real whopper', says: 'Land a fish of 20 kg or more',    stat: 'big',    n: 20,   pay: 6},
+              {id: 'trophy3',   name: 'Legend hunter',  says: 'Catch 3 trophy fish',             stat: 'trophies', n: 3,  pay: 10},
+              {id: 'pages5',    name: 'Journal keeper', says: 'Finish 5 journal pages',          stat: 'pages',  n: 5,    pay: 10},
+              {id: 'tank',      name: 'Fish keeper',    says: 'Fill the aquarium',               stat: 'tank',   n: 4,    pay: 6},
+              {id: 'bench10',   name: 'Bait maker',     says: 'Make bait 10 times',              stat: 'bench',  n: 10,   pay: 4},
+            ],
             buzz: {tell: [18, 40, 18], jump: 30, tense: 0.8, tight: [45, 30, 45], snap: [70, 40, 140], gone: 45, trophy: [30, 60, 30, 60, 30]},
             // Trophy fish: now and then (every [from, to] seconds while you're at the lake) a big shadow swims in far
             // out: one named fish of a kind you can catch, much stronger (power ×). Each can be caught once; it
@@ -834,6 +896,11 @@ const CFG = {
     // (live: never sold at the shop; trophy: trophy fish turn up that much sooner)
     {item: 'fish',     bite: 0.8,  rare: 1,   big: 1.3,  boost: {pike: 4, eel: 3}, live: true, trophy: 1.6, says: 'live bait: Pike and Eel love it, trophies come sooner'},
     {item: 'icePerch', bite: 0.8,  rare: 1,   big: 1.3,  boost: {burbot: 4, arcticChar: 2}, live: true, trophy: 1.6, says: 'live bait: Burbot and Arctic char love it, trophies come sooner'},
+
+    // Made at the bait bench (CFG.fishing.baitBench; made: never at the shop).
+    {item: 'scalePaste', bite: 0.5, rare: 1,  big: 1.1,  made: true, says: 'bites much sooner'},
+    {item: 'roeBait',    bite: 0.65, rare: 1, big: 1.15, boost: {trout: 3, salmon: 3, brookTrout: 3, lakeTrout: 2, grayling: 2}, made: true, says: 'trout and salmon love it'},
+    {item: 'oilBall',    bite: 0.7, rare: 2.5, big: 1.2, trophy: 1.5, made: true, says: 'rare fish, and trophies sooner'},
   ],
 
   // ---- Cooking ----
@@ -907,6 +974,9 @@ const CFG = {
     // Materials from fish (see fishing.materials): scales for tackle at the fishing shop, oil for the Herbalist.
     {id:'fishScale', name:'Fish scale',        value:6},
     {id:'fishOil',   name:'Fish oil',          value:20},
+    {id:'scalePaste', name:'Scale paste',      value:4},
+    {id:'roeBait',   name:'Roe bait',          value:6},
+    {id:'oilBall',   name:'Oil ball',          value:10},
   ],
   oddCatches: [['seaweed', 35], ['oldBoot', 25], ['tinCan', 20], ['bottle', 8], ['emerald', 6], ['chest', 4], ['workerTicket', 2], ['oldCrate', 12]],
 
@@ -1371,7 +1441,7 @@ const CFG = {
       {id: 'barracks',     name: 'Barracks',      levels: {mining: 40, smithing: 20},  needs: {silverBar: 60, willowBeam: 60, ironChestplate: 5}, hours: 4, bonus: {mineRoom: 2}},
       {id: 'canteen',      name: 'Canteen',       levels: {cooking: 25, fishing: 20},  needs: {cookedFish: 150, cookedMeat: 100, maplePlank: 80}, hours: 4, bonus: {bossHp: 10}},
       {id: 'trainingHall', name: 'Training hall', levels: {mining: 50, crafting: 30},  needs: {goldBar: 60, yewBeam: 60, ironSword: 10},         hours: 8, bonus: {upgradeCost: 25}},
-      // The aquarium: your record fish swim in it (shown at the top of the fish log).
+      // The aquarium: fish you put in it live there, each kind adding a bonus (CFG.fishing.tank; in the fish log).
       {id: 'aquarium',     name: 'Aquarium',      levels: {fishing: 30, crafting: 20}, needs: {pike: 30, carp: 20, glowfin: 10, mapleBeam: 40},     hours: 4, bonus: {fish: 5}},
     ],
   },

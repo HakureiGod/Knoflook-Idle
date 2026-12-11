@@ -9,14 +9,14 @@ const BONUS = {
     for(const st of CFG.collection.sets) if(st.bonus[kind] && COLLECTION.complete(st.id)) v += st.bonus[kind];
     for(const r of CFG.relics) if(r.bonus[kind] && RELICS.found(r.id)) v += r.bonus[kind];
     for(const p of CFG.base.parts) if(p.bonus[kind] && BASE.built(p.id)) v += p.bonus[kind];
-    v += POND.medalBonus(kind);                                // (the fish log's medals)
+    v += POND.medalBonus(kind) + POND.tankBonus(kind) + POND.journalBonus(kind);   // (the fish log's medals, the aquarium, journal pages)
     return v;
   },
   // Where a kind comes from: [[source, amount], ...] (only those that give some), for "hold for details" (INFO).
   sources(kind){
     const add = (name, list, has) => [name, list.reduce((s, x) => s + (x.bonus?.[kind] && has(x) ? x.bonus[kind] : 0), 0)];
     return [['Trophies', TROPHIES.bonus(kind)], add('Collection', CFG.collection.sets, st => COLLECTION.complete(st.id)), add('Relics', CFG.relics, r => RELICS.found(r.id)),
-            add('Base', CFG.base.parts, p => BASE.built(p.id)), ['Ascension', ASC.bonus(kind)], ['Fish medals', POND.medalBonus(kind)]].filter(([, n]) => n);
+            add('Base', CFG.base.parts, p => BASE.built(p.id)), ['Ascension', ASC.bonus(kind)], ['Fish medals', POND.medalBonus(kind)], ['Aquarium', POND.tankBonus(kind)], ['Fishing journal', POND.journalBonus(kind)]].filter(([, n]) => n);
   },
   // As a multiplier: 1 + the % (for "10% more" kinds).
   mult(kind){ return 1 + this.of(kind) / 100; },

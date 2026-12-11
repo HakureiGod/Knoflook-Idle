@@ -116,6 +116,9 @@ const oddShapes = {
 Object.assign(oddShapes, {
   fishScale: [['...OOOO....', '..OLLLWO...', '.OLSSSLWO..', 'OLSSSSSLO..', 'OSSLSSSSO..', 'OSSSSLSSO..', '.OSSSSSO...', '..OSSSO....', '...OOO.....'], {O: '#000', W: '#fff', L: '#d0f0ff', S: '#8ab8d0'}],
   fishOil:   [['....OO.....', '...OCCO....', '...OOOO....', '..OYYYYO...', '.OYWYYYYO..', '.OYYYYYYO..', '.OYYYYYYO..', '.ODDDDDDO..', '..OOOOOO...'], {O: '#000', C: '#a8703f', Y: '#e8c84a', W: '#fff8c0', D: '#b8962a'}],
+  scalePaste: [['...........', '...OOOOO...', '..OLLLLLO..', '.OLSSWSSLO.', '.OSSSSSSSO.', '.OSSWSSSSO.', '..OSSSSSO..', '...OOOOO...', '...........'], {O: '#000', W: '#fff', L: '#e0f4ff', S: '#9ac4c8'}],
+  roeBait:    [['...........', '..OO.OO....', '.ORROWRO...', '.ORRRRRROO.', '..ORWRRRRO.', '.ORRRRWRO..', '.ORRORRRO..', '..OO.OOO...', '...........'], {O: '#000', W: '#ffe0d0', R: '#f08040'}],
+  oilBall:    [['...........', '....OOO....', '...OYYYO...', '..OYWYYDO..', '..OYYYYDO..', '..OYYYDDO..', '...ODDDO...', '....OOO....', '...........'], {O: '#000', W: '#fff8c0', Y: '#d8b84a', D: '#9a7a2a'}],
 });
 for(const it of CFG.oddItems){ const [shape, colours] = oddShapes[it.id]; it.icon = pixelIcon(shape, colours); }
 // Fish meals (boosts with meal: true): a bowl with the meal in its colours (placeholders until there's art).

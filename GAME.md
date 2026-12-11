@@ -217,10 +217,26 @@ Resets the run for ascension points, which are spent in a perk tree.
   night, dark, no weather) and Mountain lake (frozen except in summer). Each has its own map (made with the map
   maker's letters) and fish (a kind's `waters`; none means the lake only). The map maker's test maps only apply to
   the lake. Boats fish the lake only, and keep catching while you're at another water.
+- **Boats** are a small low-poly 3D model (`BOAT3D`, `12r2-lowpoly-boat.js`, drawn like the low-poly blob): they
+  turn to face the way they row, with the rower sitting inside. You and your own boat are drawn bigger
+  (`CFG.fishing.lake.meSize`), with more pixels, so the camera feels closer.
 - **Boat rowers' traits** (`CFG.fishing.boatTraits`, `S.boatTraits`): each boat's rower has one (Patient, Night
   angler, Lucky, Chatty, Sleepy, Strong rower), shown when you tap the boat.
 - **Phone buzzes** in fights (`CFG.fishing.buzz`): pull warnings, jumps, high tension, a snapped line, a lost fish, a
   trophy turning up.
+- **Rowing** is a steady glide: the boat eases up to speed while you row (`lake.boatStart`) and drifts to a stop.
+- **More fishing** (`08c2-pond-extras.js`, numbers in `CFG.fishing`):
+  - **Fish market** (`market`): each day two kinds sell and trade for 2×, one for 0.5× (shop and fish log).
+  - **Fish moods** (`moods`): kinds bite more often at dawn, at night, in rain, fog, wind, storms or on calm days.
+    The fish log opens with a forecast: the weather now and who's biting well here.
+  - **Aquarium** (`tank`, once the Base part is built): 4 slots for live fish; each kind adds a lasting bonus.
+  - **Legendary fish quests** (`quest`): a trophy only turns up after its 3 clues are found (bottles, old crates,
+    boats' catches, finishing the day's tasks). Clues go to the inbox and the fish log.
+  - **Bait bench** (`baitBench`, in the Tackle window): scale paste, roe bait and oil balls from scales, fish oil and
+    forest finds.
+  - **Water events** (`events`): feeding frenzy, golden hour, salmon run (river), glowing pool (cave), a big shoal.
+  - **Journal and achievements** (`journal`, `achievements`): a kind's page is finished with 10 catches and a gold
+    medal (+1% extra fish each, for good); 11 achievements pay fish tickets.
 - **Back to mine** closes the lake.
 - **Moving:** drag to steer (sideways turns, up walks or rows), hold a spot to go there by yourself (a path round
   the water or the land, a buoy marks it). The lake canvas has `touch-action:none` (class `fcanvas`) and captures the finger,
@@ -319,6 +335,7 @@ Resets the run for ascension points, which are spent in a perk tree.
 | Bosses & health | `03-boss.js`, `12d-health-layers-goals-collection.js` |
 | Windows, full screen | `07-windows.js` (`SCREEN`, `FULL`, `SLOTPOP`) |
 | Items, smithing, equipment | `09-pond-tools-equipment.js`, `10-items-pictures.js` |
+| Fishing extras | `08c2-pond-extras.js` (market, moods, aquarium, quests, bait bench, events, journal) |
 | Workers / crew | `12a-crew.js`, `12a2-traits.js`, `12g-crew-window.js`, `12-workers-expeditions.js` |
 | Combat, bounties | `12f-combat.js` |
 | Ascension, away, daily | `12j-away-daily-ascension.js` |

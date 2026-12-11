@@ -397,7 +397,7 @@ function fitInvNames(ids){
 
 // What one of an item sells for (more with the Base's Storehouse).
 // (and with relics and the collection book's sets)
-const sellValue = it => Math.round(it.value * BONUS.mult('sell'));
+const sellValue = it => Math.round(it.value * BONUS.mult('sell') * POND.marketMult(it.id));   // (fish: today's market)
 
 // Sell one of an item. "later" = don't save yet (while holding the button).
 function sellOne(id, later){
