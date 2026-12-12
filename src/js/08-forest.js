@@ -1,5 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, ROSTER, S, esc, gain, money, owned, randomInt, save, seededRng} from './01-basics.js';
+import {$, ROSTER, S, esc, faceOf, gain, money, owned, randomInt, save, seededRng} from './01-basics.js';
 import {WORLD} from './01d-world.js';
 import {M} from './02-mine.js';
 import {BOSS} from './03-boss.js';
@@ -655,7 +655,7 @@ export const FOREST = {
   workerPic(w){
     const S2 = CFG.workerSprite, padX = 12, padY = 10, c = w.pic ||= Object.assign(document.createElement('canvas'), {width: S2.w + padX * 2, height: S2.h + padY});
     const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false;
-    w.color = EXPED.rec(w.wi ?? 0, 'forest').look ?? 0;
+    const rec = EXPED.rec(w.wi ?? 0, 'forest'); w.color = rec.look ?? 0; w.face = faceOf(rec);   // (their colour and face)
     const body = this.pics['w_' + w.facing + w.color], face = this.pics.faces?.[w.face], x = padX, y = padY;
     if(body?.complete) g.drawImage(body, x, y);
     const [fx, fy] = S2.faceAt[w.facing] || S2.faceAt.stand;
@@ -803,9 +803,9 @@ export const FOREST = {
   workers: [],         // {x, y (feet), z (hop), mode: 'roam' | 'chop' | 'log' | 'talk' | 'leave', t, route, target, chop, shake, face, faceT, facing}
 
   stepWorkers(dt){
-    const info = CFG.woodUpgrades[0], want = owned(info.id) - CREW.away('forest'), S2 = CFG.workerSprite;
+    const info = CFG.woodUpgrades[0], want = owned(info.id) - CREW.away('forest');
     while(this.workers.length < want) this.workers.push({mode: 'roam', t: 0, placed: false, chop: 0, shake: 0,
-                                                         face: randomInt(S2.faces.length), faceT: 2, facing: 'stand'});
+                                                         facing: 'stand'});
     while(this.workers.length > want){ const w = this.workers.pop(); if(w.target) this.unclaim(w.target, w); if(w.log) w.log.by = null; }
     const home = CREW.home('forest');
     this.workers.forEach((w, k) => { w.wi = home[k] ?? k; });   // (which forest Worker each one is: for their axe)
@@ -815,8 +815,6 @@ export const FOREST = {
       w.shake -= dt;
       w.chatCool = (w.chatCool || 0) - dt;
       if(w.vz || w.z > 0){ w.vz -= CFG.bench.gravity * dt; w.z = Math.max(0, (w.z || 0) + w.vz * dt); if(!w.z) w.vz = 0; }   // (a hop: up and back down)
-      w.faceT -= dt;
-      if(w.faceT <= 0){ w.face = randomInt(S2.faces.length); w.faceT = S2.faceEvery[0] + Math.random() * (S2.faceEvery[1] - S2.faceEvery[0]); }
       const x0 = w.x;
       FWORLD.regroup(w, dt);                                    // (wandered off too far from the others: back to them)
       if(w.mode === 'roam' && FWORLD.pick(w)){}                // (something else to do: see FWORLD.pick)

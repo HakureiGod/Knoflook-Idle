@@ -15,6 +15,13 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.7.5 (alpha)
+
+- New Worker art: the bodies are your new faceless sprites, and every Worker gets their own face from your eyes and
+  mouths sheets (8 eyes × 6 mouths: 48 faces). Each Worker's face is picked at random once and kept for good, in
+  the mine, forest, bench, crew window, quarry, raids and dungeon (it's saved with them).
+- The 3D Worker model wears the same faces: the miner in Hunting and the Quarry, and the Workers rowing on the lake.
+
 ## 0.7.4 (alpha)
 
 - Smoother 3D, drawing less: the mine isn't drawn while the lake, farm or dungeon covers the whole screen; the

@@ -1,6 +1,6 @@
 # Knoflook Idle: game description (for AI assistants)
 
-Version 0.7.4, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
+Version 0.7.5, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
 (`index.html` in the project folder, built from `src/`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
 APK builder exists in `android/`.
 
@@ -114,6 +114,10 @@ APK builder exists in `android/`.
 - **Workers:**
   - Hired in Upgrades, they wander the shaft and mine. Each has a name, colour look, stats, equipment and a job
     (`ROSTER`).
+  - **Faces:** the body sprites are faceless; each Worker gets one of 48 faces (8 eyes × 6 mouths, from the
+    `workerEyes` and `workerMouths` sheets, put together in `workerFaces`) when first seen, kept in their record
+    (`faceOf`, `01-basics.js`), drawn on top at `CFG.workerSprite.faceAt`. The 3D model (`BLOB3D`, `face`) wears the
+    same face, each face pixel a little tile on its front.
   - Jobs: `mine`, `forest`, `bench`.
   - **Traits** (`WTRAITS`, `12a2-traits.js`; numbers in `CFG.workerTraits`): every Worker is born with one
     (`traits.born` in their record; a legendary ticket roll may give a rare one) and earns up to two more

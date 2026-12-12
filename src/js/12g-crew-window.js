@@ -1,8 +1,7 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, GOLD, ROSTER, S, WORKER, esc, fmt, money, owned, save} from './01-basics.js';
+import {$, GOLD, ROSTER, S, WORKER, esc, faceOf, fmt, money, owned, save} from './01-basics.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
-import {WORKERS} from './05-mine-helpers.js';
 import {capOf, minerOf, nextCap, roomFor, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
@@ -72,7 +71,7 @@ export const CREWWIN = {
     const job = w.job, i = CREW.index(w), busy = CREW.busy(job).has(i), doing = CREW.doing(job, i), U = CFG.expeditions.workerUpgrade;
     const lv = w.up || 0, cost = this.upCost(w), maxed = lv >= U.max;
     const st = STATS.ids.map(k => statHtml(k, k === 'def' ? Math.min(CFG.equipment.defMax, this.stat(w, k)) : this.stat(w, k))).join('');
-    const face = WORKERS.list.find(x => x.id === w.id)?.face ?? 0;
+    const face = faceOf(w);
     // On the left: their gear in the mine (tap: their page in Equipment, once it's open), their axe in the forest.
     let left = '', extra = '';
     if(job === 'mine'){

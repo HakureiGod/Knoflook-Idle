@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="1844d02503be">
+<meta name="build" content="de32512ee13c">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1708,7 +1708,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.7.4',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.7.5',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2508,9 +2508,12 @@ const CFG = {
     // Every worker gets one of these colours at random (its bodies standing, walking left, walking right).
     colors: ['', 'Blue2', 'Green', 'Green2', 'Red', 'Red2', 'Orange', 'Orange2'].map(c => ({
       stand: SPRITES['workerStand' + c], left: SPRITES['workerLeft' + c], right: SPRITES['workerRight' + c]})),
-    faces: SPRITES.workerFaces,                          // 8×8 faces drawn on top of the body
-    faceAt: {stand: [7, 10], left: [4, 10], right: [7, 10]},   // where the face goes on each body (art pixels)
-    faceEvery: [2, 8],                                   // a new random face every 2 to 8 seconds
+    // Faces: your eyes and mouths, every pair of eyes with every mouth (face number = eyes × 6 + mouth), drawn on
+    // top of the faceless body. Each Worker gets one at random the first time it's needed and keeps it for good
+    // (their record's "face": see faceOf). downFace: knocked out (closed eyes, a flat mouth).
+    faces: SPRITES.workerFaces, faceW: 8, faceH: 10,
+    faceAt: {stand: [7, 8], left: [4, 8], right: [7, 8]},   // where the face goes on each body (art pixels)
+    mouths: 6, downFace: 4 * 6 + 5,
     // the lowest pixel in each column of the standing body: a worker rests on whichever part of its
     // outline touches the ground first
     feet: [10, 10, 10, 14, 16, 17, 18, 19, 19, 20, 20, 20, 20, 19, 19, 18, 17, 16, 14],
@@ -4979,6 +4982,15 @@ function setState(state){ S = state; }
 const ROSTER_JOBS = {worker: 'mine', woodWorker: 'forest', bench: 'bench'};
 const owned = id => ROSTER_JOBS[id] ? ROSTER.list(ROSTER_JOBS[id]).length : S.miners[id] || 0;
 
+// A Worker's face (which of CFG.workerSprite.faces: their eyes and mouth): picked at random the first time it's
+// needed, then kept in their record for good. Not a Worker (no record): the first face.
+const faceOf = rec => {
+  const n = CFG.workerSprite.faces.length;
+  if(!rec?.id) return 0;
+  if(!(rec.face >= 0 && rec.face < n)) rec.face = randomInt(n);
+  return rec.face;
+};
+
 // ===== THE ROSTER: every Worker =====
 // Each Worker is one record in S.workers, in the order they joined:
 //   {id, job, name, look, perks, traits, up, role, equip, hp, injured, axe}
@@ -6887,17 +6899,11 @@ const WORKERS = {
   blockX(c){ return 6 + c * M.cell + (M.cell - this.width()) / 2; },            // standing in the middle of block c
   randomX(){ return 6 + Math.random() * (M.cell * CFG.cols - this.width()); },   // anywhere along the shaft
 
-  // Draw the right body (standing, walking left or right) with its face on top. Now and then the face changes.
+  // Draw the right body (standing, walking left or right) with their own face on top.
   drawLook(w, dt){
     const P = CFG.workerSprite;
     const body = w.tx < w.x ? 'left' : w.tx > w.x ? 'right' : 'stand';
-    w.faceTimer = (w.faceTimer ?? 0) - dt;
-    if(w.face == null || w.faceTimer <= 0){                  // time for a new random face (never the same one twice)
-      let n = randomInt(P.faces.length);
-      if(P.faces.length > 1 && n === w.face) n = (n + 1) % P.faces.length;
-      w.face = n;
-      w.faceTimer = P.faceEvery[0] + Math.random() * (P.faceEvery[1] - P.faceEvery[0]);
-    }
+    w.face = faceOf(ROSTER.byId(w.id));
     if(w.color == null) w.color = randomInt(P.colors.length);  // (normally set by sync: the Worker's own colour)
     const look = body + w.face + ':' + w.color + ':' + M.px;
     if(w.look === look) return;                              // nothing changed since last time
@@ -6906,7 +6912,7 @@ const WORKERS = {
     Object.assign(w.el.style, {                              // two pictures: the face on top of the body
       backgroundImage: `url(${P.faces[w.face]}), url(${P.colors[w.color][body]})`,
       backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`,
-      backgroundSize: `${8 * px}px ${8 * px}px, 100% 100%`,
+      backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, 100% 100%`,
       backgroundRepeat: 'no-repeat',
     });
   },
@@ -7782,7 +7788,7 @@ const DRILLS = {
 
   // The rider on top: their whole standing picture, feet 3 art pixels down into the Drill and 2 to the left of
   // it (they're wider). The Drill's picture is drawn again in front of them (.drill::after), so only what the
-  // Drill really covers is hidden. Their face changes now and then, like a walking Worker's.
+  // Drill really covers is hidden. Their own face, as when walking.
   drawRider(d, i, dt){
     if(i == null){ d.rider?.remove(); d.rider = null; return; }
     const P = CFG.workerSprite, px = M.px, [fx, fy] = P.faceAt.stand;
@@ -7791,14 +7797,13 @@ const DRILLS = {
       if(d.hopOn) d.rider.animate([{translate: `0 ${6 * M.px}px`}, {translate: `0 ${-8 * M.px}px`, offset: 0.45}, {translate: '0 0'}], {duration: 320, easing: 'ease-out'});   // (just got on: a little hop)
     }
     d.hopOn = false;
-    d.faceTimer = (d.faceTimer ?? 0) - dt;
-    if(d.face == null || d.faceTimer <= 0){ d.face = randomInt(P.faces.length); d.faceTimer = P.faceEvery[0] + Math.random() * (P.faceEvery[1] - P.faceEvery[0]); }
+    d.face = faceOf(EXPED.rec(i));
     const look = i + ':' + EXPED.color(i) + ':' + d.face + ':' + px;
     if(d.riderLook === look) return;
     d.riderLook = look;
     Object.assign(d.rider.style, {left: -2 * px + 'px', top: -18 * px + 'px', width: P.w * px + 'px', height: P.h * px + 'px',
       backgroundImage: `url(${P.faces[d.face]}), url(${P.colors[EXPED.color(i)].stand})`,
-      backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${8 * px}px ${8 * px}px, ${P.w * px}px ${P.h * px}px`});
+      backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, ${P.w * px}px ${P.h * px}px`});
   },
 
   reset(){ this.list.forEach(d => d.el.remove()); this.list = []; this.hiddenTimer = 0; },
@@ -9316,7 +9321,7 @@ const FOREST = {
   workerPic(w){
     const S2 = CFG.workerSprite, padX = 12, padY = 10, c = w.pic ||= Object.assign(document.createElement('canvas'), {width: S2.w + padX * 2, height: S2.h + padY});
     const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false;
-    w.color = EXPED.rec(w.wi ?? 0, 'forest').look ?? 0;
+    const rec = EXPED.rec(w.wi ?? 0, 'forest'); w.color = rec.look ?? 0; w.face = faceOf(rec);   // (their colour and face)
     const body = this.pics['w_' + w.facing + w.color], face = this.pics.faces?.[w.face], x = padX, y = padY;
     if(body?.complete) g.drawImage(body, x, y);
     const [fx, fy] = S2.faceAt[w.facing] || S2.faceAt.stand;
@@ -9464,9 +9469,9 @@ const FOREST = {
   workers: [],         // {x, y (feet), z (hop), mode: 'roam' | 'chop' | 'log' | 'talk' | 'leave', t, route, target, chop, shake, face, faceT, facing}
 
   stepWorkers(dt){
-    const info = CFG.woodUpgrades[0], want = owned(info.id) - CREW.away('forest'), S2 = CFG.workerSprite;
+    const info = CFG.woodUpgrades[0], want = owned(info.id) - CREW.away('forest');
     while(this.workers.length < want) this.workers.push({mode: 'roam', t: 0, placed: false, chop: 0, shake: 0,
-                                                         face: randomInt(S2.faces.length), faceT: 2, facing: 'stand'});
+                                                         facing: 'stand'});
     while(this.workers.length > want){ const w = this.workers.pop(); if(w.target) this.unclaim(w.target, w); if(w.log) w.log.by = null; }
     const home = CREW.home('forest');
     this.workers.forEach((w, k) => { w.wi = home[k] ?? k; });   // (which forest Worker each one is: for their axe)
@@ -9476,8 +9481,6 @@ const FOREST = {
       w.shake -= dt;
       w.chatCool = (w.chatCool || 0) - dt;
       if(w.vz || w.z > 0){ w.vz -= CFG.bench.gravity * dt; w.z = Math.max(0, (w.z || 0) + w.vz * dt); if(!w.z) w.vz = 0; }   // (a hop: up and back down)
-      w.faceT -= dt;
-      if(w.faceT <= 0){ w.face = randomInt(S2.faces.length); w.faceT = S2.faceEvery[0] + Math.random() * (S2.faceEvery[1] - S2.faceEvery[0]); }
       const x0 = w.x;
       FWORLD.regroup(w, dt);                                    // (wandered off too far from the others: back to them)
       if(w.mode === 'roam' && FWORLD.pick(w)){}                // (something else to do: see FWORLD.pick)
@@ -11054,7 +11057,7 @@ const POND = {
       const pic = size && this.boatPic({empty: true, size, angle: Math.PI - (this.moor.heading - this.yaw)}); if(pic) add(this.moor.x, -this.moor.d, h, pic, {keep: true}); }
     for(const b of this.boats){
       const bob = winter ? 0 : Math.floor((performance.now() / 600 + b.look) % 2), h = (winter ? -D : -D - 8) + bob, size = this.sizeAt(b.x, -b.d, h); if(!size) continue;
-      const pic = this.boatPic({look: b.look, size, angle: Math.PI - ((b.h || 0) - this.yaw)}); if(!pic) continue;   // (facing the way it rows)
+      const pic = this.boatPic({look: b.look, face: b.face, size, angle: Math.PI - ((b.h || 0) - this.yaw)}); if(!pic) continue;   // (facing the way it rows)
       add(b.x, -b.d, h, pic, {boat: b, keep: true});
     }
     // You (from behind): the low-poly blob, turned the way you face as the camera sees it, hopping as you walk;
@@ -11271,9 +11274,9 @@ const POND = {
   },
   // A boat rower's colour (not your blue): one of the low-poly blob's tints, by their look.
   tintOf(look){ const T = BLOB3D.TINTS; return T[look % T.length]; },
-  blobBack(crown, size = 1, angle = Math.PI, tint = null){
-    const key = 'blobBack' + (crown ? 'c' : '') + size + (tint ? tint + angle.toFixed(2) : ''); if(this.pics[key]) return this.pics[key];
-    const src = BLOB3D.pic(angle, {crown, flat: true, size, tint}), g0 = src.getContext('2d'), d = g0.getImageData(0, 0, src.width, src.height).data;
+  blobBack(crown, size = 1, angle = Math.PI, tint = null, face){
+    const key = 'blobBack' + (crown ? 'c' : '') + size + (tint ? tint + angle.toFixed(2) : '') + (face ?? ''); if(this.pics[key]) return this.pics[key];
+    const src = BLOB3D.pic(angle, {crown, flat: true, size, tint, face}), g0 = src.getContext('2d'), d = g0.getImageData(0, 0, src.width, src.height).data;
     let x0 = src.width, y0 = src.height, x1 = 0, y1 = 0;
     for(let y = 0; y < src.height; y++) for(let x = 0; x < src.width; x++) if(d[(y * src.width + x) * 4 + 3]){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(src, -x0, -y0);
@@ -11287,10 +11290,10 @@ const POND = {
     const winter = this.winter();
     const size = Math.round((o.size || 1) * 8) / 8, k = BOAT3D.turn(o.angle || 0), ang = k / BOAT3D.TURNS * Math.PI * 2, cache = this.pics.boats ||= {};
     // (a Worker rows facing the way their boat goes, in their own colour; on the ice they stand, the whole blob)
-    if(winter && !o.empty && !o.me) return BLOB3D.pic(ang, {flat: true, size, tint: this.tintOf(o.look)});
-    const key = (o.empty ? 'empty' : o.me ? 'me' + (RAID.owns('crown') ? 'c' : '') : 'bt' + o.look) + (winter ? 'i' : '@' + k) + 'x' + size;
+    if(winter && !o.empty && !o.me) return BLOB3D.pic(ang, {flat: true, size, tint: this.tintOf(o.look), face: o.face});
+    const key = (o.empty ? 'empty' : o.me ? 'me' + (RAID.owns('crown') ? 'c' : '') : 'bt' + o.look + 'f' + (o.face ?? '')) + (winter ? 'i' : '@' + k) + 'x' + size;
     if(cache[key]) return cache[key];
-    const body = o.empty ? null : o.me ? this.blobBack(RAID.owns('crown'), size) : this.blobBack(false, size, ang, this.tintOf(o.look));
+    const body = o.empty ? null : o.me ? this.blobBack(RAID.owns('crown'), size) : this.blobBack(false, size, ang, this.tintOf(o.look), o.face);
     const bwid = body ? body.naturalWidth || body.width : 0, bhei = body ? body.naturalHeight || body.height : 0;
     if(winter){ if(!body) return null; return cache[key] = body; }
     const B = BOAT3D.pic(ang, false, size), N = BOAT3D.pic(ang, true, size), BW = B.pic.width, BH = B.pic.height;
@@ -13627,10 +13630,10 @@ const BENCH = {
   // ---- Every frame (only while the Bench is showing) ----
   step(dt){
     if(!this.open() || !this.w) return;
-    const B = CFG.bench, n = CREW.count('bench'), floor = B.floorTop, P = CFG.workerSprite, range = ([a, b]) => a + Math.random() * (b - a);
-    while(this.people.length < n) this.people.push({x: 10 + Math.random() * (this.w - 20), y: floor, vy: 0, tx: null, facing: 'stand', face: randomInt(P.faces.length), faceT: range(P.faceEvery), mode: 'idle', t: range([0.5, 2])});
+    const B = CFG.bench, n = CREW.count('bench'), floor = B.floorTop, range = ([a, b]) => a + Math.random() * (b - a);
+    while(this.people.length < n) this.people.push({x: 10 + Math.random() * (this.w - 20), y: floor, vy: 0, tx: null, facing: 'stand', mode: 'idle', t: range([0.5, 2])});
     this.people.length = Math.min(this.people.length, n);
-    this.people.forEach((p, i) => { p.look = EXPED.rec(i, 'bench').look ?? 0; });
+    this.people.forEach((p, i) => { const rec = EXPED.rec(i, 'bench'); p.look = rec.look ?? 0; p.face = faceOf(rec); });   // (their colour and face)
     // Now and then two who are just standing about walk up to each other for a chat.
     if((this.chatIn -= dt) <= 0){
       this.chatIn = range(B.chatEvery);
@@ -13642,8 +13645,6 @@ const BENCH = {
       }
     }
     for(const p of this.people){
-      p.faceT -= dt;
-      if(p.faceT <= 0){ p.face = randomInt(P.faces.length); p.faceT = range(P.faceEvery); }
       // Hopping (any time): up, and back down onto the floor.
       if(p.vy || p.y < floor){ p.vy += B.gravity * dt; p.y += p.vy * dt; if(p.y >= floor){ p.y = floor; p.vy = 0; } }
       const hop = () => { if(p.y >= floor) p.vy = -Math.sqrt(2 * B.gravity * B.hop); };
@@ -14818,7 +14819,7 @@ function openNest(anchor, all = false){
 // WORKER TICKETS: 10 tickets (CFG.workerTicket.cost) roll a new Worker with starting buffs. The window: one
 // reel spinning through Workers in every colour, slowing down, then a flash on the new Worker with its name,
 // rarity and buffs. They join straight away (and keep their buffs; see EQUIP.total).
-// A Worker standing (body in colour look, with face), drawn as one picture (made once per colour and face).
+// A Worker standing (body in colour look, with face number face), drawn as one picture (made once per colour and face).
 const WORKER_PICS = new Map();
 function workerPicture(look, face = 0){
   const key = look + ':' + face;
@@ -14878,13 +14879,13 @@ const GACHA = {
       <button class="buy wide" id="gachaDone" hidden><span>${this.canPay(id) && this.room() ? 'Recruit again' : 'Nice!'}</span></button>`, look, EXPED.name(area, i), perks.rarity, () => {
       $('gachaRes').innerHTML = `${this.perksHtml(perks, true)}${WTRAITS.html(w, false)}${WTRAITS.of(w)?.rare ? '<p class="sockinfo wtrare">A rare trait!</p>' : ''}<p class="sockinfo">${area === 'mine' ? 'Joined the mine' : 'Waiting on the bench'}</p>`;
       $('gachaDone').hidden = false;
-    });
+    }, faceOf(w));
   },
 
   // The ticket window: your roll window with Workers (every colour) rolling down through it like a slot machine,
   // slowing down and stopping on look; then a flash, sparkles on the Worker, their name above the window and
   // their rarity under it, and done() fills in the rest.
-  show(title, html, look, name, rarity, done){
+  show(title, html, look, name, rarity, done, face = 0){   // (face: the new Worker's)
     SCREEN.panel(title, `<div class="chestwin gachawin">
       <p class="gname" id="gachaName">&nbsp;</p>
       <div class="rollwin" id="gachaReel" style="background-image:url(${SPRITES.rollWindow})"><div class="rollclip"><div class="rollstrip" id="gachaStrip"></div></div></div>
@@ -14895,11 +14896,11 @@ const GACHA = {
     // The strip: Workers in random colours one under the other (every pitch art pixels), the new one last. It
     // slides up through the window, slowing down, until the new one stands in the middle.
     const C = this.T().roll, n = C.workers, P = CFG.workerSprite, colors = P.colors.length;
-    const looks = Array.from({length: n - 1}, () => randomInt(colors)).concat(look);
+    const looks = Array.from({length: n - 1}, () => randomInt(colors)).concat(look), faces = looks.map((_, k) => k === n - 1 ? face : randomInt(P.faces.length));
     const strip = $('gachaStrip');
     strip.innerHTML = looks.map((lk, k) => `<img alt="" style="top:calc(${k * C.pitch}*var(--sp));width:calc(${P.w}*var(--sp));height:calc(${P.h}*var(--sp))">`).join('');
     const imgs = [...strip.children];
-    Promise.all(looks.map((lk, k) => workerPicture(lk).then(src => { imgs[k].src = src; }))).catch(() => {});
+    Promise.all(looks.map((lk, k) => workerPicture(lk, faces[k]).then(src => { imgs[k].src = src; }))).catch(() => {});
     const start = performance.now(), dist = (n - 1) * C.pitch;   // (how far it slides, art pixels)
     const tick = now => {
       if(!$('gachaStrip')){ this.spinning = false; return; }   // (the window was closed)
@@ -15076,7 +15077,7 @@ const EXPED = {
   bigPic(look, face = 0){
     const P = CFG.workerSprite, [fx, fy] = P.faceAt.stand;
     return `<div class="wbig" style="width:calc(${P.w}*var(--sp));height:calc(${P.h}*var(--sp));background-image:url(${P.faces[face]}), url(${P.colors[look].stand});
-      background-position:calc(${fx}*var(--sp)) calc(${fy}*var(--sp)), 0 0;background-size:calc(8*var(--sp)) calc(8*var(--sp)), 100% 100%"></div>`;
+      background-position:calc(${fx}*var(--sp)) calc(${fy}*var(--sp)), 0 0;background-size:calc(${P.faceW}*var(--sp)) calc(${P.faceH}*var(--sp)), 100% 100%"></div>`;
   },
   // A mine Worker's colour (picked once, kept in the save), buffs from a ticket roll, name with "+level", and
   // its small picture with the "+level" on it.
@@ -15164,10 +15165,10 @@ const EXPED = {
     requestAnimationFrame(() => {
       const scene = $('expScene'), W = scene.clientWidth, n = party.length, gap = 44 * px, w = P.w * px, h = P.h * px;
       party.forEach((f, i) => {
-        const color = this.rec(f.i, area).look ?? 0, face = randomInt(P.faces.length);
+        const rec = this.rec(f.i, area), color = rec.look ?? 0, face = faceOf(rec);
         const el = document.createElement('div'); el.className = 'expw';
         const look = body => { const [fx, fy] = P.faceAt[body]; Object.assign(el.style, {backgroundImage: `url(${P.faces[face]}), url(${P.colors[color][body]})`,
-          backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${8 * px}px ${8 * px}px, 100% 100%`}); };
+          backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, 100% 100%`}); };
         look('left');
         const x = W / 2 + (i - (n - 1) / 2) * gap - w / 2;
         Object.assign(el.style, {width: w + 'px', height: h + 'px', left: W + i * gap + 'px'});
@@ -16667,7 +16668,7 @@ const CREWWIN = {
     const job = w.job, i = CREW.index(w), busy = CREW.busy(job).has(i), doing = CREW.doing(job, i), U = CFG.expeditions.workerUpgrade;
     const lv = w.up || 0, cost = this.upCost(w), maxed = lv >= U.max;
     const st = STATS.ids.map(k => statHtml(k, k === 'def' ? Math.min(CFG.equipment.defMax, this.stat(w, k)) : this.stat(w, k))).join('');
-    const face = WORKERS.list.find(x => x.id === w.id)?.face ?? 0;
+    const face = faceOf(w);
     // On the left: their gear in the mine (tap: their page in Equipment, once it's open), their axe in the forest.
     let left = '', extra = '';
     if(job === 'mine'){
@@ -17359,9 +17360,9 @@ const DGROOM = {
     const i = this.pics.get(src); return i.complete && i.naturalWidth ? i : null;
   },
   // A Worker's standing picture (body and face), once it's been made.
-  workerImg(look){
-    const key = 'w' + look;
-    if(!this.pics.has(key)){ this.pics.set(key, null); workerPicture(look).then(src => { const i = new Image(); i.src = src; this.pics.set(key, i); }); }
+  workerImg(look, face = 0){
+    const key = 'w' + look + ':' + face;
+    if(!this.pics.has(key)){ this.pics.set(key, null); workerPicture(look, face).then(src => { const i = new Image(); i.src = src; this.pics.set(key, i); }); }
     const i = this.pics.get(key); return i && i.complete && i.naturalWidth ? i : null;
   },
 
@@ -17764,7 +17765,7 @@ const DGROOM = {
     const g = this.g, D = DUNGEON;
     const hp = party ? D.hp(a) : a.hp, max = party ? D.full(a) : a.max, down = hp <= 0;
     let img = null, w = 12, h = 12;
-    if(party){ if(a.who !== 'miner'){ img = this.workerImg(ROSTER.byId(a.who)?.look ?? 0); w = 19; h = 21; } }   // (a Worker, even one who has since left the mine)
+    if(party){ if(a.who !== 'miner'){ const rec = ROSTER.byId(a.who); img = this.workerImg(rec?.look ?? 0, faceOf(rec)); w = 19; h = 21; } }   // (a Worker, even one who has since left the mine)
     else { img = this.img(SLIMES.look(a.type, 'ground')); w = 19; h = 11; }
     const SC = this.SC || 1, big = !party && DGBOSS.big(a) ? 2 : 1; w *= SC * big; h *= SC * big;   // (the close view: twice the size, whole pixels; a boss: twice again)
     const x = Math.round(foot.x - w / 2), y = Math.round(foot.y - h + 1);
@@ -18160,7 +18161,7 @@ const DUNGEON = {
       this.remember(R, false);
       // The window shows them coming home with it (see homeFill): who's still standing, each carrying a chest,
       // and the loot shared out over the chests.
-      const people = R.party.filter(m => this.hp(m) > 0).map(m => ({who: m.who, look: ROSTER.byId(m.who)?.look ?? 0}));
+      const people = R.party.filter(m => this.hp(m) > 0).map(m => ({who: m.who, look: ROSTER.byId(m.who)?.look ?? 0, face: faceOf(ROSTER.byId(m.who))}));
       const loot = [{gold: R.bag.gold}, ...Object.entries(R.bag.items).map(([id, n]) => ({id, n})), ...R.bag.relics.map(relic => ({relic})), ...(R.bag.charms || []).map(charm => ({charm})), ...(R.bag.gear || []).map(gear => ({gear}))];
       const chests = people.map(() => []);
       loot.forEach((x, i) => chests[i % chests.length].push(x));
@@ -18453,7 +18454,7 @@ const DUNGEON = {
       : x.gear ? (p => p ? `<span class="tpic" title="${esc(p.name)}"><img alt="${esc(p.name)}" src="${this.gearIcon(p)}" style="width:calc(11*var(--sp));height:auto;image-rendering:pixelated"></span>` : '')(this.C().gear.pieces.find(p => p.id === x.gear))
       : itemPic(x.id, x.n);
     const person = (p, i) => `<div class="dret" style="--x:${(i + 1) / (n + 1) * 100}%;--d:${i * 0.25}s">
-        <div class="dbody"><img class="dchest" alt="" src="${SPRITES.chestClosed}">${p.who === 'miner' ? '<span class="dminer small"></span>' : `<img class="dworker" alt="" data-look="${p.look}">`}</div>
+        <div class="dbody"><img class="dchest" alt="" src="${SPRITES.chestClosed}">${p.who === 'miner' ? '<span class="dminer small"></span>' : `<img class="dworker" alt="" data-look="${p.look}" data-face="${p.face ?? 0}">`}</div>
         <div class="dloot">${H.chests[i].map(x => `<span class="dl">${lootPic(x)}</span>`).join('')}</div></div>`;
     put(`<div class="furnace dungeonwin"><p class="sockinfo wcap"><b>Back from floor ${H.floor}</b></p>
       <div class="dhome" style="height:calc(${62 + Math.max(...H.chests.map(c => c.length), 1) * 15}*var(--sp))">${H.people.map(person).join('')}</div>
@@ -18461,7 +18462,7 @@ const DUNGEON = {
     const box = screenBody().querySelector('.dhome');
     if(!box || box.dataset.on) return;
     box.dataset.on = 1;
-    for(const img of box.querySelectorAll('.dworker')) workerPicture(+img.dataset.look).then(src => { img.src = src; });
+    for(const img of box.querySelectorAll('.dworker')) workerPicture(+img.dataset.look, +img.dataset.face || 0).then(src => { img.src = src; });
     const rets = [...box.querySelectorAll('.dret')];
     const opened = r => { const c = r.querySelector('.dchest'); c.src = SPRITES.chestOpen; c.classList.add('open'); return c; };
     if(H.started){   // (seen before: straight to the end)
@@ -18628,7 +18629,7 @@ const DGEVENT = {
     if(room === 'lost'){
       const rare = CFG.workerTraits.rare;
       R.lostSeen = true;
-      R.event = {kind: 'lost', look: randomInt(CFG.workerSprite.colors.length), name: ROSTER.freshName(), trait: rare[randomInt(rare.length)].id, state: 'ask'};
+      R.event = {kind: 'lost', look: randomInt(CFG.workerSprite.colors.length), face: randomInt(CFG.workerSprite.faces.length), name: ROSTER.freshName(), trait: rare[randomInt(rare.length)].id, state: 'ask'};
       R.log = 'Someone is lost down here!';
     }
   },
@@ -18678,7 +18679,7 @@ const DGEVENT = {
   lost(yes){
     const R = DUNGEON.run, E = R?.event; if(E?.kind !== 'lost' || E.state !== 'ask') return;
     E.state = yes ? 'joined' : 'left';
-    if(yes){ R.bag.lost = {look: E.look, name: E.name, trait: E.trait}; R.log = `${E.name} follows you. Get out alive!`; }
+    if(yes){ R.bag.lost = {look: E.look, face: E.face, name: E.name, trait: E.trait}; R.log = `${E.name} follows you. Get out alive!`; }
     else R.log = `${E.name} waves you on`;
     save(); DUNGEON.fill();
   },
@@ -18689,7 +18690,7 @@ const DGEVENT = {
     const area = GACHA.dest();
     if(!area){ gain('epicTicket', 1); BOSS.note(`${L.name} went home`, 'No room for them: they left you an epic ticket'); return; }
     const perks = GACHA.rollPerks({least: this.C('lost').rarity, pity: false});
-    const w = CREW.add(area, {rec: {perks, look: L.look, name: L.name, traits: {born: L.trait}, rescued: true}});
+    const w = CREW.add(area, {rec: {perks, look: L.look, face: L.face, name: L.name, traits: {born: L.trait}, rescued: true}});   // (the face you met them with)
     (S.found ||= {})['rarity:' + perks.rarity] = 1;
     BOSS.note(`${w.name} joins you!`, `A rare trait: ${WTRAITS.get(L.trait)?.name || L.trait}`);
     renderInventory();
@@ -18742,7 +18743,7 @@ const DGEVENT = {
           g.drawImage(img, Math.round(foot.x - 8.5 * SC), Math.round(foot.y - 16 * SC), 17 * SC, 17 * SC);
           if(E.seen && E.mimics.includes(k) && E.opened == null){ g.fillStyle = '#ff4a4a'; g.fillRect(Math.round(foot.x - SC), Math.round(foot.y - 24 * SC), 2 * SC, 4 * SC); g.fillRect(Math.round(foot.x - SC), Math.round(foot.y - 19 * SC), 2 * SC, SC * 1); }
         } else if(E.kind === 'lost' && E.state !== 'joined'){
-          const img = DGROOM.workerImg(E.look); if(!img) return;
+          const img = DGROOM.workerImg(E.look, E.face ?? 0); if(!img) return;
           if(E.state === 'left') g.globalAlpha *= 0.4;
           g.drawImage(img, Math.round(foot.x - 9.5 * SC), Math.round(foot.y - 20 * SC), 19 * SC, 21 * SC);
         }
@@ -19997,10 +19998,10 @@ const RAID = {
     return this.tilePx = new Uint32Array(x.getImageData(0, 0, 16, 16).data.buffer);
   },
   // A crew member's picture (Workers keep their own pixel size): the miner, or a Worker in their colours.
-  // (Their face: one of yours, the same each time; knocked out, the dizzy one.)
+  // (Their own face; knocked out, closed eyes.)
   memberPic(m, down){
     if(m.kind === 'miner') return (this.owns('crown') ? HUNT_PICS.crowned : HUNT_PICS.miner)[0];
-    const nf = FOREST.pics.faces?.length || 1, fi = down ? 0 : 1 + ((m.wi ?? 0) * 3 + (m.look ?? 0)) % Math.max(1, nf - 1);
+    const fi = down ? CFG.workerSprite.downFace : faceOf(ROSTER.byId(m.id));
     const key = 'm' + m.look + (m.axe ? 'a' + (EXPED.forestAxe(m.wi)?.id || '') : '') + 'f' + fi, cache = this.mpics ||= {};
     if(cache[key]) return cache[key];
     const S2 = CFG.workerSprite, body = FOREST.pics['w_stand' + (m.look ?? 0)], face = FOREST.pics.faces?.[fi];
@@ -20134,19 +20135,22 @@ AREAS.add({id: 'raid', station: 'raid', show: () => RAID.show(), step: dt => RAI
 // facing right); pose: {hop: 0..1 (the hop's height), squash (1: none), lean (forward tilt), crown (the raid
 // crown on), size (bigger, with more pixels: never scaled up, so its pixels stay the size of all the others),
 // flat (one flat blue, no shading: the outline, eyes and antenna stay), tint (another colour instead of the blues: a
-// name in BLOB3D.TINTS, e.g. the lake's boat rowers)}.
-// Pictures are kept, so each pose is drawn once.
+// name in BLOB3D.TINTS, e.g. the lake's boat rowers), face (which of the Workers' faces: CFG.workerSprite.faces;
+// left out: the miner's own, open eyes and a smile)}.
+// The face is your eyes and mouth: each of their pixels a little tile on the front of the body, in their colours
+// (read from the face pictures once they've loaded). Pictures are kept, so each pose is drawn once.
 
 const BLOB3D = (() => {
   const W0 = 32, H0 = 34, PITCH = 0.3;   // (the canvas at size 1, its feet 2 pixels up from the bottom; seen from a little above)
-  const C = {light: [86, 140, 232], base: [40, 92, 196], mid: [32, 76, 166], dark: [26, 62, 136], line: [20, 52, 100], eye: [18, 32, 32], gold: [255, 216, 74], goldD: [196, 140, 34]};
+  const C = {light: [86, 140, 232], base: [40, 92, 196], mid: [32, 76, 166], dark: [26, 62, 136], line: [20, 52, 100], gold: [255, 216, 74], goldD: [196, 140, 34]};
+  const MINER_FACE = 1 * 6 + 0;   // (the miner's face: the 2nd eyes, the 1st mouth)
   // Other colours (tint): each the body's main colour; its lighter, darker and outline shades are worked out from it.
   const TINTS = {green: [52, 150, 70], red: [196, 56, 52], orange: [222, 120, 36], purple: [128, 72, 186], teal: [32, 150, 150], pink: [214, 92, 150], yellow: [214, 176, 40], brown: [140, 92, 52]};
   const shade = (c, m) => c.map(v => Math.max(0, Math.min(255, Math.round(v * m))));
   const palette = tint => { const b = TINTS[tint]; return b ? {...C, light: shade(b, 1.45), base: b, mid: shade(b, 0.82), dark: shade(b, 0.66), line: shade(b, 0.45)} : C; };
 
   // ---- The model (y up, the face toward +z; one unit is one art pixel) ----
-  const tris = [];   // {p: [a, b, c], col: 'body' | 'eye' | 'gold', two: two-sided}
+  const tris = [];   // {p: [a, b, c], col: 'body' | 'gold' | [r, g, b] (a face pixel), two: two-sided}
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   // A face, turned so it faces away from "inside" (and dropped if it has no size).
@@ -20170,10 +20174,27 @@ const BLOB3D = (() => {
   { const tip = [-10.4, 10.6, 0.6], base = [-6.4, 5.6, 0.3], ax = sub(tip, base), l = Math.hypot(...ax), u = [-ax[1] / l * 2.4, ax[0] / l * 2.4, 0], w = [0, 0, 2.4];
     const cs = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([s, t]) => [base[0] + u[0] * s + w[0] * t, base[1] + u[1] * s + w[1] * t, base[2] + u[2] * s + w[2] * t]);
     for(let k = 0; k < 4; k++) face(tip, cs[k], cs[(k + 1) % 4], 'body', [base[0] + ax[0] * 0.3, base[1] + ax[1] * 0.3, 0]); }
-  // The face: two eyes and a little mouth, just in front of the surface.
-  const quad = (x0, y0, x1, y1, col) => { const p = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, front(x, y)]); face(p[0], p[1], p[2], col, [0, 0, 0]); face(p[0], p[2], p[3], col, [0, 0, 0]); };
-  quad(-3.6, 1.4, -1.3, -1.4, 'eye'); quad(1.3, 1.4, 3.6, -1.4, 'eye');
-  quad(-1.4, -3.4, 1.4, -4.5, 'eye');
+  const body = tris.splice(0);   // (the body and ear: the same for everyone; each face is added to it, below)
+  // A face (8 × 10, as on the sprite: eyes in rows 0-3, the mouth in rows 8-9), each pixel a little square just in
+  // front of the surface: one unit (one art pixel, as on the sprite), the eyes from 2 up top, the mouth from 3 below the
+  // middle; a little darker than on the sprite, so they still show on the lighter, shaded body. Kept per face; null
+  // until its picture has loaded.
+  const faces = new Map(), FACE_PX = 1, FACE_DARK = 0.6;
+  const faceTris = n => {
+    if(faces.has(n)) return faces.get(n);
+    const src = CFG.workerSprite.faces[n]; if(!src) return [];
+    const img = faceTris.imgs?.[n] || ((faceTris.imgs ||= {})[n] = Object.assign(new Image(), {src}));
+    if(!img.complete || !img.naturalWidth) return null;
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+    for(let r = 0; r < c.height; r++) for(let k = 0; k < c.width; k++){
+      const i = (r * c.width + k) * 4; if(!d[i + 3]) continue;
+      const x0 = (k - c.width / 2) * FACE_PX, x1 = x0 + FACE_PX, y0 = r < 6 ? 2 - r * FACE_PX : -3 - (r - 8) * FACE_PX, y1 = y0 - FACE_PX;
+      const p = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, front(x, y)]), col = shade([d[i], d[i + 1], d[i + 2]], FACE_DARK);
+      face(p[0], p[1], p[2], col, [0, 0, 0]); face(p[0], p[2], p[3], col, [0, 0, 0]);
+    }
+    const out = tris.splice(0); faces.set(n, out); return out;
+  };
   // The curled antenna on top (drawn as a line), rising from the back right and hooking over.
   const antenna = [[4.6, 7.4, -2.4], [6.4, 9.2, -2.6], [7.4, 11.2, -2.6], [7.2, 13, -2.2], [6, 14.1, -1.8], [4.6, 13.6, -1.4]];
   // The raid crown: a gold band with five points, sitting on top.
@@ -20185,7 +20206,7 @@ const BLOB3D = (() => {
   const L = (() => { const v = [-0.45, 0.8, 0.45], l = Math.hypot(...v); return v.map(x => x / l); })();   // (light from above, front left)
   const cache = new Map();
   function render(angle, pose){
-    const {hop = 0, squash = 1, lean = 0, crown: crowned = false, size = 1, flat = false, tint = null} = pose, C = palette(tint);
+    const {hop = 0, squash = 1, lean = 0, crown: crowned = false, size = 1, flat = false, tint = null, faceTris: ft = []} = pose, C = palette(tint);
     const W = Math.ceil(W0 * size), H = Math.ceil(H0 * size), CX = Math.round(W / 2), GROUND = H - 2;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'), img = g.createImageData(W, H), px = img.data, zb = new Float32Array(W * H).fill(Infinity);
@@ -20200,12 +20221,13 @@ const BLOB3D = (() => {
     const toScreen = ([x, y, z]) => [CX + x, GROUND - hop - ((y * cp - z * sp) - feet), -y * sp - z * cp];
     const view = [0, sp, cp];
     const put = (x, y, z, rgb) => { if(x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if(z >= zb[i]) return; zb[i] = z; px[i * 4] = rgb[0]; px[i * 4 + 1] = rgb[1]; px[i * 4 + 2] = rgb[2]; px[i * 4 + 3] = 255; };
-    for(const t of crowned ? tris.concat(crown) : tris){
+    for(const t of [...body, ...ft, ...(crowned ? crown : [])]){
       const w = t.p.map(toWorld), n0 = cross(sub(w[1], w[0]), sub(w[2], w[0])), nl = Math.hypot(...n0); if(nl < 1e-6) continue;
       let n = n0.map(v => v / nl);
       if(dot(n, view) <= 0){ if(!t.two && t.col !== 'gold') continue; n = n.map(v => -v); }   // (facing away: hidden)
-      const b = dot(n, L), rgb = t.col === 'eye' ? C.eye : t.col === 'gold' ? (flat || b > 0.3 ? C.gold : C.goldD) : flat ? C.base : b > 0.8 ? C.light : b > 0.2 ? C.base : b > -0.25 ? C.mid : C.dark;
-      const s = w.map(toScreen), bias = t.col === 'eye' ? -0.3 : 0;
+      const isFace = Array.isArray(t.col), b = dot(n, L);
+      const rgb = isFace ? t.col : t.col === 'gold' ? (flat || b > 0.3 ? C.gold : C.goldD) : flat ? C.base : b > 0.8 ? C.light : b > 0.2 ? C.base : b > -0.25 ? C.mid : C.dark;
+      const s = w.map(toScreen), bias = isFace ? -0.3 : 0;
       const x0 = Math.max(0, Math.floor(Math.min(s[0][0], s[1][0], s[2][0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(s[0][0], s[1][0], s[2][0])));
       const y0 = Math.max(0, Math.floor(Math.min(s[0][1], s[1][1], s[2][1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(s[0][1], s[1][1], s[2][1])));
       const area = (s[1][0] - s[0][0]) * (s[2][1] - s[0][1]) - (s[2][0] - s[0][0]) * (s[1][1] - s[0][1]); if(Math.abs(area) < 1e-6) continue;
@@ -20235,9 +20257,11 @@ const BLOB3D = (() => {
     pic(angle, pose = {}){
       const k = ((Math.round(angle / (Math.PI * 2) * TURNS) % TURNS) + TURNS) % TURNS;
       const size = Math.round((pose.size || 1) * 8) / 8;   // (in eighths, so few pictures are kept)
-      const key = `${k}|${Math.round((pose.hop || 0) * 4)}|${Math.round((pose.squash || 1) * 20)}|${Math.round((pose.lean || 0) * 10)}|${pose.crown ? 1 : 0}|${size}|${pose.flat ? 1 : 0}|${pose.tint || ''}`;
+      const faceN = pose.face ?? MINER_FACE, ft = faceTris(faceN);   // (null: its face picture is still loading)
+      const key = `${k}|${Math.round((pose.hop || 0) * 4)}|${Math.round((pose.squash || 1) * 20)}|${Math.round((pose.lean || 0) * 10)}|${pose.crown ? 1 : 0}|${size}|${pose.flat ? 1 : 0}|${pose.tint || ''}|${faceN}`;
       let c = cache.get(key);
-      if(!c){ c = render(k / TURNS * Math.PI * 2, {...pose, size, hop: Math.round((pose.hop || 0) * 4) / 4 * 3 * size, squash: Math.round((pose.squash || 1) * 20) / 20, lean: Math.round((pose.lean || 0) * 10) / 10}); cache.set(key, c); }
+      if(!c){ c = render(k / TURNS * Math.PI * 2, {...pose, size, faceTris: ft || [], hop: Math.round((pose.hop || 0) * 4) / 4 * 3 * size, squash: Math.round((pose.squash || 1) * 20) / 20, lean: Math.round((pose.lean || 0) * 10) / 10});
+        if(ft) cache.set(key, c); }                          // (kept once it has its face)
       return c;
     },
   };
@@ -20977,7 +21001,7 @@ const QUARRY = {
     }
   },
   img_(key, src){ const i = this.pics[key] ||= Object.assign(new Image(), {src}); return i.complete && i.naturalWidth ? i : null; },
-  workerImg(look){ if(!this.workerImgs.has(look)){ const i = new Image(); this.workerImgs.set(look, i); workerPicture(look).then(src => { i.src = src; }); } const i = this.workerImgs.get(look); return i.complete && i.naturalWidth ? i : null; },
+  workerImg(look, face = 0){ const key = look + ':' + face; if(!this.workerImgs.has(key)){ const i = new Image(); this.workerImgs.set(key, i); workerPicture(look, face).then(src => { i.src = src; }); } const i = this.workerImgs.get(key); return i.complete && i.naturalWidth ? i : null; },
   bossPic(){ const L = this.ledge(), key = 'boss_' + L.id; return this.pics[key] ||= QUARRY_PICS.golem(L.boss.colors); },
   draw(){
     if(!this.canvas?.isConnected || !this.cam || OFFLINE.quiet) return;
@@ -21005,7 +21029,7 @@ const QUARRY = {
       add(x, y, 0, QUARRY_PICS[id], {yard: id, scale: 1.3 + lv * 0.15}); }
     // The cart, with the crew swinging their picks beside it.
     add(this.cartAt.x, this.cartAt.y, 0, D.cart ? QUARRY_PICS.cartFull : QUARRY_PICS.cart, {cart: true, scale: 1.4});
-    this.crew().forEach((c, k) => { const w = CREW.at(c.area, c.i), pic = this.workerImg(w?.look ?? 0), now = performance.now() / 1000 + k * 0.37;
+    this.crew().forEach((c, k) => { const w = CREW.at(c.area, c.i), pic = this.workerImg(w?.look ?? 0, faceOf(w)), now = performance.now() / 1000 + k * 0.37;
       const sx = this.cartAt.x - 6 + (k % 2) * 18, sy = this.cartAt.y - 22 - Math.floor(k / 2) * 14;   // (behind the cart)
       add(sx, sy, Math.abs(Math.sin(now * 3)) * 2, pic, {keep: true, fixed: true});
       add(sx + 9, sy + 1, 6 + Math.round(Math.sin(now * 6) * 3), QUARRY_PICS.pick, {keep: true, fixed: true, flip: Math.sin(now * 6) < 0}); });
@@ -24243,27 +24267,27 @@ window.SPRITES = {
   coinSilver: 'data:image/gif;base64,R0lGODlhBQAFAIcAAAAAANbd5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQJFAAAACwAAAAABQAFAAAIDwABBBgocKDBgwgLBgAQEAAh+QQJFAAAACwBAAAAAwAFAIcAAADW3eQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDQABBBAYoKDBggIBBAQAIfkECRQAAAAsAgAAAAEABQCHAAAA1t3kAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAYAAwgUGBAAIfkECRQAAAAsAQAAAAMABQCHAAAA1t3kAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA0AAQQQGKCgwYICAQQEADs=',   // silver coin (the gold coin recoloured)
   coinCopper: 'data:image/gif;base64,R0lGODlhBQAFAIcAAAAAANl3OgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQJFAAAACwAAAAABQAFAAAIDwABBBgocKDBgwgLBgAQEAAh+QQJFAAAACwBAAAAAwAFAIcAAADZdzoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDQABBBAYoKDBggIBBAQAIfkECRQAAAAsAgAAAAEABQCHAAAA2Xc6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAYAAwgUGBAAIfkECRQAAAAsAQAAAAMABQCHAAAA2Xc6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA0AAQQQGKCgwYICAQQEADs=',   // copper coin
   // Workers in other colours (the blue worker recoloured): a second blue, two greens, two reds, two oranges.
-  workerStandBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR42rWU0RHDIAiGgXOTjJN54hA6D+Mwi32i1UqVaMpL7v4zH78gAGzEcV7lOK8CT4YCyRJXgdRajlvA0GeIAABvoHBGLwz7gsbmgHDqfqoT6E2EM4Z5LaIllxqqXxy5moVwalzSKkhd1w2jVZAFpI/dtP14h92sE6huaaqHu50clYSenNH/wYQzrjRC3xt5D4/Gy+ymZ0YtvRsnD3A2TujZoL9cfq8nvLOWZzvuBbuubv45ZvfuAAAAAElFTkSuQmCC',
-  workerStandGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAqklEQVR42rWUwQ2AMAhFgXQKr87klMzElTXqCYOKLbbKxeSnPn6hADARy7bWZVsrfBkGpEgcBdLF8hSwBBkAAA6gsmAWhkFBTweU5faTT2A3URYsiVpEcvVQ+2LLVS+U5eSSRkHm2jeMRkERkJzd6cfb7KZPYHqkmV7edrJVEvpyRv+DKQuONMLeG2UPt8Yr7GZmRiP9Nk4ZYG+cMLNBn1xe1xO+Wcu9HbcDcoRr0Utk070AAAAASUVORK5CYII=',
-  workerStandGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR42rWUURKFIAhFgXEdrqT11JpyPa6Ejfg+XjiWpGh1f5xh6nAFAeCBltWnZfUJ3pQASQvOAulkefOPgK7KsHkAgAyMgdEKw6qgf1hW3Ln6qUwgN4mB0XVrcYEfSiVUTmy56inufHJJsyBxXTaMZkEakLJdpdCjanazTCBxLSZxN9rJVknozRn9DhYD40wj5L2R9ePWeKndtMyoFq/GyQLsjRNaNuidy+t6wpG13NtxPwSobaAGLK0MAAAAAElFTkSuQmCC',
-  workerStandRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAr0lEQVR42rWU3RGEMAiEgUkVtKjlmBa3jdyLOFzk8qe3L447+rEGgeiBNtWyqRZ6UwaUyFwFir/ZVR8BU23sqkREFzADPArjOuoJu3QAt5d8AfuSDHDqVavhp4qH2pVbqXo6gK+Usgqy1L5hsgqKgGJxo4OeVbObvoD5kWd+mu1k60jkzRn9HywDvNII+99k9OHWeIXdHJnRyL+N0wiwN048skF/pazXE8+s5d6O+wDK52xW7IXE1AAAAABJRU5ErkJggg==',
-  workerStandRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR42rWU0RGEMAhEgUkxKSJtaRGmLYpIN7kfcbjIJSR6++O4o481CAAPtMVUt5gqvCkBkmWuAknf7DE9AobW2GMCALiAuTB6YdhGPWGXjsK3l3QB+ZJcGMOoWgs/VTVUrthLNdJR+CslrYIktW4YrYIsIElc66Bn1e2mLiC+5YkfZjvZOxJ6c0b/B8uFcaUR8r+R9+HeeJnd9Myo5d/GyQMcjRN6NuivlO16wpm1PNpxH0J2bprqq1ZQAAAAAElFTkSuQmCC',
-  workerStandOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAqklEQVR42rWUwQ2AMAhFgXQAR3IsR2AsRmKDesKgYoutcjH5qY9fKABMxLYudVuXCl+GASkSR4F0sTwFLEEGAIADyKKYhWFQ0NMBFr395BPYTVgUS6IWkVw91L7YctULFj25pFGQufYNo1FQBCRnd/rxNrvpE5geaaaXt51slYS+nNH/YCyKI42w90bZw63xCruZmdFIv41TBtgbJ8xs0CeX1/WEb9Zyb8ft7+Nt7edFbKEAAAAASUVORK5CYII=',
-  workerStandOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR42rWUwRGEMAhFgUkNWprWomdTiynNNJG9iMNGNiHR/RfHP/r4BgHggZZpSMs0JHhTDCTN7AWSvFnn8RHQ5cY6jwAAF9CHiFYY5lFP2KVtP24vyQL8JT5EdLVqOfxUklC+YilVTdt+fKWkXhCnlg2jXpAGJI6rHXSrit2UBdjXPPZdaydLR0Jvzuj/YD5E7GkE/29kfbg0Xmo3LTOq+bdxsgBr44SWDforZb6esGUt13bcB+9obywE7c1IAAAAAElFTkSuQmCC',
-  workerLeftBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR42rWUwRHEIAhFgUknKSf1xCK0HsqhFnNiV6Oi0YSLM44+vgIfYCH244z7cUZ4MxRItc1ZIOWS3RJwKzM4AIAfUDjgKAzLD3XZAWFfXEoT6EuEA279v3C17ZhCdUVLVS+EfaaSZkGqOi0YzYJqQPrL9cvNi1bTquI0UesVwr7ZZyMVLYLenNHvYMIBZwqh/UbWAWukutW8T4NCrAKkU4C2i7pH44QjDtpykrs94RNb7nncBZ82a/5HGDacAAAAAElFTkSuQmCC',
-  workerLeftGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR42rWUQQ7EIAhFgfQU3fZMPSVnYss17IoJtYhWO2xMjD6+Ah9gIfbzKPt5FPgyDEjR5iyQKslLwC3IAADwAyoLjsIw+NDbAWV5XPIJ7CXKgtvAX0TbxUNtxUxVL5TlppJmQabaF4xmQRGQnNzl5sWsaU2xT9R6hbI0+2ykoo+gL2f0fzBlwZlCWL9RdiAbqW4162kwSFYAPwXYcdFX44QjDtpyktqe8I0t9zzuAlYMaNEM5gioAAAAAElFTkSuQmCC',
-  workerLeftGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAvUlEQVR42rWU3RGEIAyEk4x1UIn1aE1QTypJI9zDXRjkJyB6++KMox9LNgnAA+2Hi/vhIrwpBVLr5SqQLpZP9wi4VSecDgAgATkIzsKwKugXlsReqp/yA/QmHAS3YS0K+E8xh+oTLVcjsZeLS1oFqes8MFoFtYCU7DYKfVdoNa06zg/q3YK9dPtsJtFK9OaM/g/GQXAlCO03sj6wRmqYZjkNCrECyKcAzS06SLEcJ5zZoL1NUq4nvLOWRzvuA+ghaqBnD0YBAAAAAElFTkSuQmCC',
-  workerLeftRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtklEQVR42rWU2xGFMAhEgbEKWtRykha3jdwfcRDz0OjdH8eMHjYhLNELraplVS30pQwotcVZoPiXTfUVcIkLmyoR0QHMAN+FcbS6ww4l4PKTL2A7yQAvo2oRvqt4qD2552qkBJxcyizIXPuGySyoBhSzWzvop+LepTXHvlBrFwlo3rM7Hb1IvpzR/8EywDONsPsmvQ96IzXsZpwGg/Qa4KeAe/k06mIcJ76ToK0kifHET2J5lHE/rm9pVr8tFu4AAAAASUVORK5CYII=',
-  workerLeftRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAu0lEQVR42rWUwRGFIAxEk4zFUARtaRHQVoqgG//FODFCQPTvxZHRl4WQBXihNcR9DXGHLyVAqi3OAkm/bCG+Ai52YQsRAOAE5sI4CkNr9YCdSoVvP+kCspNcGJdeNQs/tGuoPNFz1VMqfHFJsyBxrRtGs6AakMRu7aCfCr1LK451odYuUuHmPRvp6E305Yz+D5YL40wj5L6R94E3Ut1u2mkQiNcAPQXo5VOvi3accCRBW0li4wmfxHIv434l/muaOIThnAAAAABJRU5ErkJggg==',
-  workerLeftOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR42rWU0Q3FIAhFgXSAjtSxOgJjMRIb2C9eqEW02sePidHDVeACLMR57OU89gJfhgEp2pwFUiV5CbgFGQAAfkAWxVEYBh96O8Cij0s+gb2ERXEb+Itou3iorZip6gWL3lTSLMhU+4LRLCgCkpO73LyYNa0p9olar2DRZp+NVPQR9OWM/g/GojhTCOs3yg5kI9WtZj0NBskK4KcAOy76apxwxEFbTlLbE76x5Z7HXdNrau3sVTnPAAAAAElFTkSuQmCC',
-  workerLeftOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAvklEQVR42rWUwRGFIAxEk4w1aGlai56hFigNmuBfjMOPGBB1L46MviyELMADrfOY1nlM8KYYSKXFXiDlL9syPQIOcmFbJgCAA2h9xFYYSqs77JBx4fRTXoB3Yn3EoVZNwnelHMpP1FzVZFz4c0m9IHadN4x6QSUgsd3SQd8VapeWHeeFrnZhXLi8Zy0dPYnenNHvYNZH7GkE3zfSPtBGqtpNOQ0M0RqQTwFq+VTrohwnbEnQqySR8YR3YrmWcT/S8GwsPcjdIgAAAABJRU5ErkJggg==',
-  workerRightBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAArklEQVR42q2UwRHEIAhFwbETyqGeWERSj+VYS/ayTAhRdg3+izMKzw+DAnxFvJ3E2wlRLYEAQIqAbG6KgIjLDZjfOiEuj3PUQa0e6PXRAlrdbzlZIJJ8rWW6dOz1YUbaXYqApAKpBiMg6zBHB7XV/eqZ50oHSozesxOQf/XD27PgBAu1Ftbqgdbu7HxNOdOXeRfjv0MrEOLSdfXqOY1AD5j30MXZCNSFjb4gDyL6APJrbN9qLWh4AAAAAElFTkSuQmCC',
-  workerRightGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAqklEQVR42q2UQQ7EIAhFwXgKtpzJU3omt16j3QwZSpXW4t+YKDw/BAX4iQofVPiAqLZAACBFQDY3RUBU+ALMX51Q4ds56qBeG3p9tIBe2yUnC0SS1bpcOo76sCLtLkVAUoFUgxGQdZijg9pr+/fMc6UDJUbv2QnIT/3w9iw4wUbthfXa0Npdna8lZ/oy72J8O7QCocJDV5+e0wx0g3kPXZzNQEPY7AvyIKITN+xpY3xSqK8AAAAASUVORK5CYII=',
-  workerRightGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAArklEQVR42q2UwRHEIAhFwbEOKqGeWFNSj5XYSPayJIYoicF/cUbh8WVQgL94oZ0X2sGrKRAACB6Qzg0eECe6AONXJ5zodo51UN4KWn3UgLyWS04UiCQfa6Pyk7DVhxHV7oIHJDeQ26AHpB1G76DmtZw9s1zVgRJT7+kJiE/9sPY0OMBEzYXlraC2OzpfQ87qYlZhfDu0AuFETVefnlMPdINZD12c9UBNWO8LsiCiH7w2a177/9ByAAAAAElFTkSuQmCC',
-  workerRightRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAqUlEQVR42q2UUQ7EIAhEwXiKuWI9TntFrtH9WbKUKl2L82Oi8BgJSvTVBpwbcFJWSyBEVDIgn1syoAZcgPWtkwbcztkGHSIc9dEDdpFLTlWIJuvaq/wk7vVhRtZdyYD0BnobzoC8w5od1F3k17PIlQ3UGLvnJ6A+9SPa8+BCC7UWdoiwtzs7X1PObLGoMP87tAppQNfVq+c0At1g0UNXZyNQFzb6giKI6gMZEWnzNMie8AAAAABJRU5ErkJggg==',
-  workerRightRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAArklEQVR42q2UwRHEIAhFwbEYiqCtWETSlkXYTfayzBKiZA3+izMKjy+DAny1EZ8b8QlRLYEAQIqAbG6KgArxBZjfOinEt3PUQUer6PXRAvZWLzlZIJIsa6/yk7DXhxlpdykCkhvIbTACsg5zdFD3Vn8981zpQInRe3YC8lM/vD0LTrBQa2FHq2jtzs7XlDNdzCuM/w6tQApx19Wr5zQC3WDeQxdnI1AXNvqCPIjoAwwobHEHCz2TAAAAAElFTkSuQmCC',
-  workerRightOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAq0lEQVR42q2U0Q3FIAhFwTgAIzGWIziWI7lB+/PIo1RpLd4fE4XjhaAAPxWmozAdENUWCACkCMjmpgioMF2A+auTwnQ7Rx1UW0evjxZQW7/kZIFIslqXS8dRH1ak3aUISCqQajACsg5zdFBr6/+eea50oMToPTsB+akf3p4FJ9iovbDaOlq7q/O15Exf5l2Mb4dWIIVp6OrTc5qBbjDvoYuzGWgIm31BHkR0AgWXa7UpVf5DAAAAAElFTkSuQmCC',
-  workerRightOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsElEQVR42q2UQRKAIAhFwfEMebQ8S67rLHW0ukRtYiJSyvBvnFF4fBkU4NTQd/vQdztY1QQCAM4CkrnOAkox3ID+r5MUw+McedC0bKj1UQLGeb3leIJQMq25ym/CXB9qxN05C4huQLdBC0g69NZBHef16pnmigdSDN+TE+Df+qHtSbCDhmoLm5YNpd3a+apyxotphfHr0BIkxZB19es5lUAPmPbQyVkJlIWVviANQjoARpBtDeDJ+joAAAAASUVORK5CYII=',
+  workerStandBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4XtWU2w2AIAxFq3ETx3EeHULncRxn0RS8WIoPpPHDmxgTlcOxQIkMabt+5cuASANgLV9ZZuGxAeaVBxOw0dIMJKJQh2WeqtyaRB/CTmaZx4QlJ0Bp+FlidmGq48wBxT2YnVk9ha2lpVuAEpAfFy9YXQpCJNCZed200G/zuJq5YZnoBFjzExjvmZKFwH779jff2slTcGqWC9TH6ba9oCPsbSkEddXt6RZ2HJm4z2sIsgFXomLmGnmEJgAAAABJRU5ErkJggg==',
+  workerStandGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR4XtWUSw6AIAxE1XgKtp7JU3Imt15DU8OQtqBFGhdOYkxQhkd/w+BQWJeDHodFKRhO/JPnFNqbzRKyy3DW0GFdaCnHYY/b2BoT8SPouPa4FV78AISG1gqyG1KtixymeGeyGpUlouaUVwJ6jNI+kbCp1wiihIk6S7jWrUyZ2WwVAYkO8OonZlQztYq3hHr79ppv6XgXVMlaDXU7PY4XVHYaS1mIqx5Pj2asZcSc1ybQCTszYkV2mQ8CAAAAAElFTkSuQmCC',
+  workerStandGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR4XtWU0Q2DMAwFDeocTMI87UxlHibJIq1s9VmOk4YQiw+ehJCAXA4nMVEg63P58BVAlAFwtq8is/BYhYnyawkBH16agUSkddi3NPXWJPsQdjb7OxUsOwFKw88Ksz+mPmIOKO5qVrM6CltbS1mAEZCMcws2j4IQCxQz0a0U+mwOV7M3LJOdgGhuAuM9M7IQ2G/X/uZZO3sKqma9QH+cmu0FHeHXljSoq29PTZgeGdfnPQT5AvqMYqC4kDsfAAAAAElFTkSuQmCC',
+  workerStandRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR4XtWU7Q3DIAxEHdQpWLEZp12RNVIdyiFjaAJY/dGToihfjxcDFnHkGeOBw4FoQ2DQjzyj4NsCw8Ueowv4sNIAikipwzulbbQm1Yu003ml1LD0ACwN7jVmX0xtsjmhPBezntVdYK0t8wSsgBA7YWEVxGhgNoNur9CzuZ3N0UCm2gHe/AkMa2ZlIrjefvubs3Z6F3TNRoF2O122F3aEsy2VsK62PV3CGNuBLYT5AAjYYl6oSap3AAAAAElFTkSuQmCC',
+  workerStandRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4XtWU7Q2DMAxEXcQwDMFa7RBlLYbINq0u4iLHSUOI1R+chBBfLw8nsYgjz2X94HAgyhA46UeeUfBtguHitawu4GylARSRVIct7I/emmQv0k7nHfaCpQdgaXCvMPthahPNCeU5mdWszgJrbRknYASE2AmbRkGMBkYz6NYKfTWns9kbyGQ7wJubwLBmRiaC6+2/v3nVTu+Cqlkv0G6nZnthRzjaUgrrattTE8bYDmwhzBc94mLSACpDtAAAAABJRU5ErkJggg==',
+  workerStandOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR4XtWU3Q2AIAyE1TgAIzmWIzCWI7mBpoYjbUGLND54iTFBOT76NwwOrUs46HFYlILhxD95TqG92SwhuwxnDb0ugZZyHOK2j60xET+Cjitue+HFD0BoaK0guyHVushhincmq1FZImpOeSWgxyjtEwmbeo0gSpios4Rr3cqUmc1WEZDoAK9+YkY1U6t4S6i3b6/5lo53QZWs1VC30+N4QWWnsZSFuOrx9GjGWkbMeW0CnZnEYrEu44kuAAAAAElFTkSuQmCC',
+  workerStandOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR4XtWUWw6CMBBFR8IaZGm6FvzWteDScBOa23ib6bSW0gkf3oQQXqeHaTsijsyX8xuHA5GHwEE/8oyCbyMMF7fr5AKOVhpAEYl1eDxfp9aaJC/STue+rBlLD8DS4F5m9sPUJpgTynM0K1ltBdbaMkxADwixEzb0ghgNDGbQLRV6bzZnszWQSXaAN38Cw5rpmQiut2N/c6+d3gVFs1ag3U7V9sKO8G1LMayrbU9VGGM7sIUwH1F8YuwYs7kMAAAAAElFTkSuQmCC',
+  workerLeftBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4XtWU2w2AIAxFq3ETx3EeHULncRxn0RS8WIoPpPHDmxgTlcOxQIkMabt+5cuASANgLV9ZZuGxAeaVBxOw0dIMJKJQh2WeqtyaRB/CTmaZx4QlJ0Bp+FlidmGq48wBxT2YnVk9ha2lpVuAEpAfFy9YXQpCJNCZed200G/zuJq5YZnoBFjzExjvmZKFwH779jff2slTcGqWC9TH6ba9oCPsbSkEddXt6RZ2HJm4z2sIsgFXomLmGnmEJgAAAABJRU5ErkJggg==',
+  workerLeftGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR4XtWUSw6AIAxE1XgKtp7JU3Imt15DU8OQtqBFGhdOYkxQhkd/w+BQWJeDHodFKRhO/JPnFNqbzRKyy3DW0GFdaCnHYY/b2BoT8SPouPa4FV78AISG1gqyG1KtixymeGeyGpUlouaUVwJ6jNI+kbCp1wiihIk6S7jWrUyZ2WwVAYkO8OonZlQztYq3hHr79ppv6XgXVMlaDXU7PY4XVHYaS1mIqx5Pj2asZcSc1ybQCTszYkV2mQ8CAAAAAElFTkSuQmCC',
+  workerLeftGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR4XtWU0Q2DMAwFDeocTMI87UxlHibJIq1s9VmOk4YQiw+ehJCAXA4nMVEg63P58BVAlAFwtq8is/BYhYnyawkBH16agUSkddi3NPXWJPsQdjb7OxUsOwFKw88Ksz+mPmIOKO5qVrM6CltbS1mAEZCMcws2j4IQCxQz0a0U+mwOV7M3LJOdgGhuAuM9M7IQ2G/X/uZZO3sKqma9QH+cmu0FHeHXljSoq29PTZgeGdfnPQT5AvqMYqC4kDsfAAAAAElFTkSuQmCC',
+  workerLeftRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR4XtWU7Q3DIAxEHdQpWLEZp12RNVIdyiFjaAJY/dGToihfjxcDFnHkGeOBw4FoQ2DQjzyj4NsCw8Ueowv4sNIAikipwzulbbQm1Yu003ml1LD0ACwN7jVmX0xtsjmhPBezntVdYK0t8wSsgBA7YWEVxGhgNoNur9CzuZ3N0UCm2gHe/AkMa2ZlIrjefvubs3Z6F3TNRoF2O122F3aEsy2VsK62PV3CGNuBLYT5AAjYYl6oSap3AAAAAElFTkSuQmCC',
+  workerLeftRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4XtWU7Q2DMAxEXcQwDMFa7RBlLYbINq0u4iLHSUOI1R+chBBfLw8nsYgjz2X94HAgyhA46UeeUfBtguHitawu4GylARSRVIct7I/emmQv0k7nHfaCpQdgaXCvMPthahPNCeU5mdWszgJrbRknYASE2AmbRkGMBkYz6NYKfTWns9kbyGQ7wJubwLBmRiaC6+2/v3nVTu+Cqlkv0G6nZnthRzjaUgrrattTE8bYDmwhzBc94mLSACpDtAAAAABJRU5ErkJggg==',
+  workerLeftOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR4XtWU3Q2AIAyE1TgAIzmWIzCWI7mBpoYjbUGLND54iTFBOT76NwwOrUs46HFYlILhxD95TqG92SwhuwxnDb0ugZZyHOK2j60xET+Cjitue+HFD0BoaK0guyHVushhincmq1FZImpOeSWgxyjtEwmbeo0gSpios4Rr3cqUmc1WEZDoAK9+YkY1U6t4S6i3b6/5lo53QZWs1VC30+N4QWWnsZSFuOrx9GjGWkbMeW0CnZnEYrEu44kuAAAAAElFTkSuQmCC',
+  workerLeftOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR4XtWUWw6CMBBFR8IaZGm6FvzWteDScBOa23ib6bSW0gkf3oQQXqeHaTsijsyX8xuHA5GHwEE/8oyCbyMMF7fr5AKOVhpAEYl1eDxfp9aaJC/STue+rBlLD8DS4F5m9sPUJpgTynM0K1ltBdbaMkxADwixEzb0ghgNDGbQLRV6bzZnszWQSXaAN38Cw5rpmQiut2N/c6+d3gVFs1ag3U7V9sKO8G1LMayrbU9VGGM7sIUwH1F8YuwYs7kMAAAAAElFTkSuQmCC',
+  workerRightBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4Xs2U0Q2DMAxEDeomjNN5yhBlHsZhFqpLcXCM3cZpPvokhBLIcTkHEx1M98eOi8fNdBEhovEXIb12bN3OO5a5ELxFxKQTCGkGTPBL27qksZyTaIFtfRZrkjOIsOB5v375G9kJu7Hsf0K6ywXgQKPIIuTMoo40cBiqpgVEmBR8qytdzeZDa/HHYjiwMsRadF6g/zaj7ixXhbNaQU8IFP+m7BZWh+Cm4OXqPtBdVLYnjxfKFWGrCE0/iwAAAABJRU5ErkJggg==',
+  workerRightGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsklEQVR4Xs2UwQ2AIAxFK3EKr87ElMzE1TU0bSgptRiKHvyJMaB8H79YgKIt7idePJ7WJyYAEN4Y6bVhdjsllsZw9ZhJki3ut6ULzvBLR8o0lnNS2uBIuVlDZGjChuLugSZVEqax8J8k6WoBOFCv8OO8m5qZl0gLCV3VtIQmLAp+lkpXc/rQWvqxGR5YGeKodF6o77fppbOoGrJRw57R7d+U3cLqENwUerl2H+guKttTTxeQ/mBprLydFwAAAABJRU5ErkJggg==',
+  workerRightGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4Xs2UYQ6AIAiFyXUOT9J56kx1Hk/iRWqwcMhwifWjb2tNi9cDDICbZY0nXrwe5hMRAAhvhHRsGE2HyrLFSnD2iEknKKSZcINfSkemtdyTaIG05yqGnKEIC5a78eUnihN24xWR7koDuKBeZBNKzbyONOjQ1U0LFGGo8KOudDeHD63Fj8XwwMoi9qLrRVOjN7gHEvO6s1xVznoFW0JI9W/KaWFNCM6ilXLzgZ6icjy1uAClK2Ef+2aInQAAAABJRU5ErkJggg==',
+  workerRightRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR4Xs2U0Q2AMAhE0ThFV9RxdMWuoTkiDSU0luqHlxjTKs8DKkS31pROXLIe1icQIprfgGzsPJoOQFtKFXCJwLQTgKwmbMhLR8681ntaFrDnXMWwM0AEKHfvy08qTsRNFKLdlQZIQaPSTSg1izqygsNQNz0BIuLCj7qy3Rw+tJ5+DMOB1UXsla0XT43e4B4xLOrOc1U56wW2QFD1b+pp4U0IyaKVcvOBnaJ6PLV0AQUyYJt9zdWHAAAAAElFTkSuQmCC',
+  workerRightRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR4Xs2U0Q2AMAhE0TiMQ7iWDqFrOYTbaI5IQwmNpfrhJca0yvOACtGteZxOXLJu1icQIurfgGxs35oOQMs4ZcAhAtNOALLqsCEvbcfOa72nZQHrsWcx7AwQAcrd+/KTkhNxE4Vod6kBUtCodBNSzaKOrOAw1E1PgIi48K2ubDebD62nH8NwYHURa2XrxVOjNrhGDIu681xlzmqBJRCU/Zt6WngTQrIopVx8YKeoHk8lXS7xYYM6wWVbAAAAAElFTkSuQmCC',
+  workerRightOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAs0lEQVR4Xs2U0Q2AIAxEK3EAR3IsRmAsRnIDTRtKSi2Goh9eYgwo5+OKBSiK+3bixeNpfWICAOGNkV4bZrdTYmkMV4+ZJIn7dlu64Ay/lPJBYzknpQ1SPpo1RIYmbCjuHmhSJWEaC/9Jkq4WgAP1Cj/Ou6mZeYm0kNBVTUtowqLgZ6l0NacPraUfm+GBlSGOSueF+n6bXjqLqiEbNewZ3f5N2S2sDsFNoZdr94HuorI99XQBsSZhQUcV77UAAAAASUVORK5CYII=',
+  workerRightOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAuUlEQVR4Xs2U0Q2DMAxEXdQZymgwS/tdZoHRYAmqs+rIsRwRBz44CaEE/DjbwUR/vYfXjkvWzboEQkTdGZCN7VrTAegz9hnwGYFpJwBZPbAhL03Lxmu9p2UB33nNYtgZIAKUu/flIyUn4iYK0e5SA6SgUekmpJpFHVnBYaibngARceFbXdluNh9aTzeG4cDqItbK1ounRm1wjRgWdee5ypzVAksgKPs39bTwJoRkUUq5+MBOUT2eSvoB8exhtxgz8/sAAAAASUVORK5CYII=',
   tabShop: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAiCAYAAAA3WXuFAAABt0lEQVR42r2YsW6DMBBA75AV+I2qn5ApS0kGxNCPycRXMPVjMiAGoAsTn1D1N0gUyR2QqR1sbGNjSxb44sTP57uL7xDkjUKYhjoBBQCgz3MYGtIuOHggGgpEAYY8kADDke/aJGsikdEeT5dAmmkW5oG8dlQwQ99If9AH+ND/QyFpgZh+sS7yhSwrK69wAGAOpIPMysoLVGQy6Xi6CNrYs0WmE3VQdZErbW0XIJXtyMZBgIa+mW2mLnLIykoAYe+uWnI+sqys4Pfjfe7BvYyH4gHevn8E7W31OCsgfpGhb2aI1xDgAuUtDqnszhYq2hrudTB1kW8KBcQHzOdXJ4xv1zRMHFLB3LtR6DygrZacbIjBxGkiyCdZt0lTxJfd3LsxbKQ2ba/aCur2PkG8AN2uKcRptziuOE1m+7ENkM7/ZRNUInQXtyeuVw+TOTYR2+r6MeVLlEvkqFLG3tnYNBZZeRmlFBBRWFT3+dp8b26PiLveqZFlqvR5XlWtbLe63TOtmeRkAICbUmn+aEyeNqm0cbEBSWsNMj81RQy+2ECEEyHtajlGt2sTrdiUY3YrWB0OCTweo1HB6g/u4Cc+gMxieAAAAABJRU5ErkJggg==',
   menuWindow: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAhCAYAAADdy1suAAAAkUlEQVR42mNkYGD4z0ADwMLAwMAg5NdJVUPfbSpnYGKgERg1eNTgUYOHlcEsyJwvrx5SZBiPmDymwV9ePWT4dWIaRQZ/sciCGz4aeaMGjxo8ajBJBvOIyTOwWWSRbRAbUgEEM5jx3aZyigxHNhRqFiMjkvx/WOOQ1HIZ3VA4gWw4Oa1PmI+RzWPEoZbUNjOGOQC0aSIGVkTfSgAAAABJRU5ErkJggg==',
   buttonOn: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAZklEQVR42pWSyw0AIQhEH/TgfRuw/0K2Ae8WwV40YQUPvMTEhJkBP5BjawUkETLfB4DWR9B5g23hyTIKgGbi1odP3x3NG860sPcjWTLzD19XiiggOzk79NFd9Ca4BZSvtfxwVL/GB+6pLwv3UrN5AAAAAElFTkSuQmCC',
@@ -24326,18 +24350,62 @@ window.SPRITES = {
   oreGoldBig: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAMCAYAAAC0qUeeAAABC0lEQVR42m2Rv0rDUBTGf4kZAhZsLYVbaiBQWimk0CVOXRwEfY2+gOAi4tyhi+Dm1MfQUQcX00WwmwhClFyoYoYUFVvi0lxuaD4423fO9+dAHulqCmHoxP0dAcDtmyzkmDoxWSzptZr4okYwqnN9VkZXMvUT/U4bAM9p4O9ucXR4kFswdXkdg6ENX09rntNo7CK2bU4uqzw+v9BrNYmTOdPwnZK1kWUwTIBw9guVLhfHnySLJQDl0ib9Thu3LlgppxZg7J1GaTC65yP+xnNcJRsncwB1IKsl9UUNz2ko4vj8h8HQ5jWSyoaVeZ/ImaoouKpCpcs0vMsFtPSw2cLNwx8gmci46HlrKHz7P+GuW/mFpDonAAAAAElFTkSuQmCC',
   oreGold: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAKCAYAAABmBXS+AAAAcUlEQVR42nWQsQ2AMAwEzwixTEagyj40MAg07OOKEViGJhQkwSThJVd+++yHVyFWpc4YmP1ozXlAkikaAFj34Wk6BZCuhVimq8aF0wOw6ZEbcUvGhWQSp1hsGuwBEaf28N/vaB0e8SJFTlh0kcBHVag3mPcm3+wjh18AAAAASUVORK5CYII=',
   cardWorker: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAiCAYAAAA3WXuFAAAB2ElEQVR42s2YMU8CMRTH/623HYOfgASMg3FzZJIZJycWFgYS44CDk4txEBcGNSFsLi7MKqMJH8HFxAQ9k1MTJ7kPYFIHUix3Pa7t3RXe0vbdu+uv7/VRXgnkwmBHSJKCAQBjdngIIREOEYjZAokBIyLQHIxAnqtI5iSOjJb97lrzTDgqRPSOTZgZgDOCOD/Na6LN2xuj93IDGjeaRlA075DoQtFFHzJ1expxslzhuNFMDUSzDg9fAG91IRemfZqQqYJopX2aEOSS9svY1DRPGP6Nbr+Nbr9tDpSlZ2r1Mnzfg+97SlDaWRb0Ogh6HWW9KCpQiYer6K2g18H64YlynydGrV7GRml7pisWyzg+uJJmmRaQafq3KgG+ijtSKGunPZdWJUDBdbH29Ii39+f0R0ecXJ7tzY2PTh8iNtX+Pgqui9ePT9y9lAB4qNWnz64v7s02temPYxRmKsOBh+HAs/v3Y+u8CgARmMwOV5mXxBCFw/U5CfD9M9GGkaa9LeHZrJRl3CDcyvqyZ2Ir2oh94ozS7yHGWKR0kZUy4VJH9HySPcWKSaRy5StQbcW9pzuW6AjNuvqUjePsZaGj/3ZkeWESLhuceT1hcWEL63UvFGTvJF3HrMSF1R+5+zQP5Ub4XQAAAABJRU5ErkJggg==',
-  workerStand: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAu0lEQVR42rWUwRGEIAxFkwwlWIQFWJAHy+JgQRRgEekBD7thULIQ0P0XZjL68klIAB5oWrY4LVuENyVA0oKjQLpYntdHQFdkmFcAgATk4NEKw6KgH1gSH3vxU55AbsLBo2vW4gb/KuZQObHmqiU+9otLGgWJ67xhNArSgJTsKoXuVbWbeQKJazGJu95O1kpCb87o/2AcPI40Qt4bWT+ujZfaTcuMavFinCzA1jihZYP+cnlfT9izlls77gSDU2ylaDBC1QAAAABJRU5ErkJggg==',
-  workerLeft: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAw0lEQVR42rWUzRGEIAyFk4wlWIQFWJAHy+JAQRRAEemBPeyGQX4Covsuzjj68chLAvBA636GdT8DvCkBUu3lLJAulrfjEXApTtgOAIAIZGdwFIZFQb+wKPa2+Ck9QG7CzuDSrUUG/ymkUHmi5qon9vbikmZB4joNjGZBNSBFu5VC3xVqTSuO04Nat2Bvm302kmghenNG/wdjZ3AmCOk30j7QRqqbZj4NAtECSKcA1S3aSTEfJxzZoK1Nkq8nvLOWezvuA2bbaaWL/eJGAAAAAElFTkSuQmCC',
-  workerRight: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR42q2UwRHEIAhFwbEEirCAFOQhZeWQglJAirCH5LLsEqJkDf6LMwqPL4MCfETTfNA0H+DVEAgABA9I5wYPiFK+AONbJ5Ty7RxlUNkWtPqoAWVfLzmRIZz8XSuVn4S1PvRIugseEN+Ab4MekHYYvYNa9vXXM8uVDOQYuacnID71w9rT4AADNRZWtgW13d756nImi1mF8d+hZQilXHX16jm1QDeY9dDZWQtUhbW+IAvCOgHGvWpxTpxpIAAAAABJRU5ErkJggg==',
+  workerStand: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAvElEQVR4XtWUwQ2DMAxFXdQROgQDMFAPjNVDB+oADMEOIFt8yziBhFgc+iWEBOTl4SQmCuQ1jAtfAUQaADv7KjILj1WYKPfvEPDppRlIRFqH+fd51NZk9yHsbObpm7DsBCgNP0vMDkx9xBxQ3NUsZ1UKW1tLWYAWkIxzC9a1ghALFDPRzRT6aoqrWRuW2Z2AaP4ExnumZSGw3+79zat29hRkzWqB/jidthd0hK0taVBX355OYXpkXJ/3EGQFrGNiiQxIrW0AAAAASUVORK5CYII=',
+  workerLeft: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAvElEQVR4XtWUwQ2DMAxFXdQROgQDMFAPjNVDB+oADMEOIFt8yziBhFgc+iWEBOTl4SQmCuQ1jAtfAUQaADv7KjILj1WYKPfvEPDppRlIRFqH+fd51NZk9yHsbObpm7DsBCgNP0vMDkx9xBxQ3NUsZ1UKW1tLWYAWkIxzC9a1ghALFDPRzRT6aoqrWRuW2Z2AaP4ExnumZSGw3+79zat29hRkzWqB/jidthd0hK0taVBX355OYXpkXJ/3EGQFrGNiiQxIrW0AAAAASUVORK5CYII=',
+  workerRight: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAuklEQVR4Xs2UwQ2AMAhFsXEEh3AAB/LgWB4cyAEcojtoINJQQmOpHnyJMa3y/UAF4GaYlhMvXjfziQgAhDdCOja0pkNlGedMsPeISScopOlwg1+K+0pruSfRAvHYshhyhiIsmO7Gl59ITtiNV0S6Sw3ggnqRTUg18zrSoENXNy1QhKHCt7rS3Ww+tBY/FsMDK4tYi64XTY3a4BpIzOvOcpU5qxUsCSHZvymnhTUhOItSysUHeorK8VTiApHiYPEf5Hk5AAAAAElFTkSuQmCC',
+  // Your worker faces: every pair of eyes (workerEyes, left to right) with every mouth (workerMouths): face number
+  // = eyes × 6 + mouth. 8 × 10 each, laid on the faceless body (see CFG.workerSprite.faceAt). Made from your two sheets.
+  workerEyes: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAAAECAYAAAAzvknjAAAAiElEQVR4XmNgYGBgEPLr/A+i0dkjGbCAAkXk7m6Gd9BQALEZ/Dr/v9tUzogtsGDiyIEJEkPnowcysnnIcujmoaujFVDTdgEnhltX98D9CQIwcTADzoFKIPNhgBh1uPShew4WiOj2kptiCbkNmz0wPdj8DhJjeaPsCnH31T1gCp0/kIDUVEhNAADpYWMDWgG9wwAAAABJRU5ErkJggg==',
+  workerMouths: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAACCAYAAABL0bx/AAAANklEQVR4XmMQ8uv8zwAFMDaIRsYgaRgfphYbIEYNI8wwEP1uUzmYj00M5hiYGmx8ZDl0dTAAALOhLPqeRvHhAAAAAElFTkSuQmCC',
   workerFaces: [
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAJklEQVR42mNgoAoQMUn5j1MMxkBWhE2MfMCIyx1vzsxhxOpYdIUAIekRWvcRZ+oAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAP0lEQVR42mNgIAAYRUxS/sM4b87MYWRgYGBAFmNgYGBgEFJQ+C+koPAfG5+JgeaAEcZAdxjMwShAxCTlP7pCAHdFEkr1Gdk0AAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAOUlEQVR42mNgIAAYRUxS/sM4b87MYWRgYGBAFmNgYGBgEFJQ+C+koPAfG5+JgX4A2WEYjkSWQJcEAGCDEZ9WIWvsAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAANklEQVR42mNgIAAYRUxS/sM4b87MYWRgYGBAFmNgYGBgEFJQ+C+koPAfG5+JYWAAhiORJdAlAQVpD/TSH7ShAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAOElEQVR42mNgIAAYRUxS/sM4b87MYWRgYGBAFmNgYGBgEFJQ+C+koPAfG5+Jgb5AxCTlP4YDCQEALGkOSTBd6TUAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAOklEQVR42mNgIAAYRUxS/sM4b87MYWRgYGBAFmNgYGBgEFJQ+C+koPAfG5+Jgb5AxCTlP4YDkSWxsQFggxGfzF91JAAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAKUlEQVR42mNgoDlgFDFJ+Q/jvDkzh5GBgYEBWYzKQMQk5T9O45ElkNkAMm4MWaJ7/zAAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAM0lEQVR42mMUMUn5zwAFb87MYWRgYGBAFiMOCCko/BdSUPiPjc/EQF8gYpLyH90HBN0AAOfXDkumFfx6AAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQUlEQVR4XmNggAIhv87/2NhMIEGQpMjd3TB5BhAbpgGsAFkSBmBiLCCBN8quEPGre8AUOn/QAFzhgAJAipAVggAAh/cbwzjsnT0AAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAASUlEQVR4XmNggAIhv87/2NhMIEGQpMjd3TB5BhAbpgGsAFkSBmBiLCCBN8quEPGre8AUOn+gASM2v4PAu03lcDk4APkdOcBAAACLAxv08mkmUQAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQUlEQVR4XmNggAIhv87/2NhMIEGQpMjd3TB5BhAbpgGsAFkSBmBiLCCBN8quEPGre8AUOn9QAZDXkMMDBMDexAcATFMX9QWHsl8AAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAPUlEQVR4XmNggAIhv87/2NhMIEGQpMjd3TB5BhAbpgGsAFkSBmBiLCCBN8quEPGre8AUOn9oAZDfkQMMBADOMhfz1cGgXwAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQElEQVR4XmNggAIhv87/2NhMIEGQpMjd3TB5BhAbpgGsAFkSBmBiLCCBN8quEPGre8AUOn9QAZDXkMMDBeAKKACH9xvD6jMmDQAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQUlEQVR4XmNggAIhv87/2NhMIEGQpMjd3TB5BhAbpgGsAFkSBmBiLCCBN8quEPGre8AUOn/QA0ZsgQMC7zaVg+UAyu0YJLDu07gAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANUlEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2y38QhilE5jMRsmJQAWSvYXgTBkAS6JIAmlMT3PLjHT0AAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAOUlEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2y38QhilE5jMRsmIwALC3sHkN5mUUAPI/ehgAAJ1fFA30xdzxAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMklEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2y38QhilE5jMRsmLQAZD30L1I0BcAXq8QDnKMzWwAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2y38QhilE5jMRsmLoAZD/0cMAAOCOEAwTc3Y6AAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANUlEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2y38QhilE5jMRsmLQAZD3MLwIA8gSyGwAmlMT3E9yKvgAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMklEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2y38QhilE5jMRsmJIALC/sfkdFiYA3UkQPSAdkIwAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2C1wRDMDEmAhZMagAstcwvAkDIAl0SQCPnhC0g9CIegAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAN0lEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2C1wRDMDEmAhZMRgA2FvYvAbzMgoA+R89DACSqhDl5TZylgAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMUlEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2C1wRDMDEmAhZMegAyHvoXiToCwBT+gzmRRXLvgAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAL0lEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2C1wRDMDEmAhZMfQAyP/oYQAA1dkM5CMMcMQAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2C1wRDMDEmAhZMegAyHsYXoQBZAlkNgCPnhC0MKCQuAAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMUlEQVR4XmNgIAAYhfw6/8PUvNtUzghiI4uBgZq2C1wRDMDEmAhZMSQA2N/Y/A4LEwDSlA0V3U+plQAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALklEQVR4XmNgIAYI+XX+B2GYWhQ+TEJN2wWuAMYGyTERY8OgAejexOow9PAAAQAFjhY7o/t3ZgAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANklEQVR4XmNgIAYI+XX+B2GYWhQ+TEJN2wWuAMYGyTERY8NAA0ZkryE75t2mcrgcHKCHBwgAAAiaFmzv8jbxAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALElEQVR4XmNgIAYI+XX+B2GYWhQ+TEJN2wWuAMYGyTERY8OgAujeBQGCvgAAydsSbV11m2gAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKUlEQVR4XmNgIAYI+XX+B2GYWhQ+TEJN2wWuAMYGyTERY8PQAujhAQIAS8kSa4rBdG4AAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALklEQVR4XmNgIAYI+XX+B2GYWhQ+TEJN2wWuAMYGyTERY8OgAujeRQHo4QCTBAAFjhY7luc7qAAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgIAYI+XX+B2GYWhQ+TEJN2wWuAMYGyTERY8OgB4zIfkd27btN5WA5AEiEEpzo1OtcAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJklEQVR4XmNgoDlgFPLr/A+z5d2mckYQG1lsUAFkh+F0JEgCXRIA/OsNimXnN1gAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKklEQVR4XmNgoDlgFPLr/A+z5d2mckYQG1lsMACwo7A5DOZgFAByPboPAAAGDbsNV3wdAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgoDlgFPLr/A+z5d2mckYQG1ls0AGQ49AdyETIlQDBRwm88Om08wAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIklEQVR4XmNgoDlgFPLr/A+z5d2mckYQG1ls6AGQ69F9AABDNQm6+M1fOwAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJklEQVR4XmNgoDlgFPLr/A+z5d2mckYQG1ls0AGQ43A6EFkCmQ0A/OsNiuTVOuQAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgoDlgFPLr/A+z5d2mckYQG1lsSACwq7G5HOYjAD/wCeuLjTPEAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKElEQVR4XmNgoApQ03b5D8Iww5D5TFSxgV5AyK8T7gtkNgoASaBLAgAOLQ3znLR+jwAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgoApQ03b5D8Iww5D5TFSxgcaAEWa+kF8n3Bcg8G5TOVwODkCK0BUCABE5DiTki0IpAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgoApQ03b5D8Iww5D5TFSxgZ5AyK/zPwgj20nQFwDSegolFP0YDwAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAI0lEQVR4XmNgoApQ03b5D8Iww5D5TFSxYVABIb/O/yCM7CgAVGgKIw+V9HMAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJ0lEQVR4XmNgoApQ03b5D8Iww5D5TFSxgZ5AyK/zPwhjtRNZApkNAA4tDfONRmnwAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKklEQVR4XmNgoApQ03b5D8Iww5D5TFSxYaABI8wBQn6dcG+CwLtN5WA5AFEjClRzmNOgAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJklEQVR4XmNgoBpQ03b5DzMMmc1ENRvoAYT8OuG+QGajAJAEuiQAA3gKy8uFgLsAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALklEQVR4XmNgoBpQ03b5DzMMmc1ENRtoCBhhZgv5dcJ9AQLvNpXD5eAApAhdIQAGhAr8Zb0r2QAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgoBpQ03b5DzMMmc1ENRvoBYT8Ov+DMLJ9BH0BAMfFBv3E5T5xAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIklEQVR4XmNgoBpQ03b5DzMMmc1ENRsGDRDy6/wPwsgOAgBJswb7hKbkowAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgoBpQ03b5DzMMmc1ENRvoBYT8Ov+DMFb7kCWQ2QADeArL5TCFXQAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKUlEQVR4XmNgoBpQ03b5DzMMmc1ENRsGEjDCLBfy64R7EwTebSoHywEARm4HLL7i2icAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANUlEQVR4XmNgIAAY1bRd/oPU3Lq6hxFZLUycCSYIEwABZDZcwZAAQn6dYO+CADIbBYAk0CUBNzsQYvbvukYAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAPElEQVR4XmNgIAAY1bRd/oPU3Lq6hxFZLUycCSYIEwABZDZcwWAGcK8J+XWCvQsD7zaVo3gbDECK0BUCADpHEJPEU7nCAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMklEQVR4XmNgIAAY1bRd/oPU3Lq6hxFZLUycCSYIEwABZDZcwZABQn6d/0EY2cEEfQEA+4gMlD/R6qkAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAL0lEQVR4XmNgIAAY1bRd/oPU3Lq6hxFZLUycCSYIEwABZDZcwfABQn6d/0EY2UcAfXYMkj6y4qQAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAM0lEQVR4XmNgIAAY1bRd/oPU3Lq6hxFZLUycCSYIEwABZDZcwZABQn6d/0EYq4ORJZDZADc7EGKc+1dHAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANklEQVR4XmNgIAAY1bRd/oPU3Lq6hxFZLUycCSYIEwABZDZcwZAGcL8L+XWCwwMG3m0qB8sBAHoxDMP47rZtAAAAAElFTkSuQmCC',
   ],
   // Your sheet: the Dungeon map icons (top row) and the hall of fame banners, 1st to 5th (cut up by spriteCut)
   dungeonIcons: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAH0AAAApCAYAAAAYnybEAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAY6SURBVHhe7ZtPSFxHHMe/uz1seypsDxIaKaiHNWDTigsuPWwIpQ1FpJUeeqyCpxxKwNij9Fb/QPDQk2A8epJQllAllC4lKCitwdJ4iEVJjEirxJPsoU4P++a3v/ntzLy365+u2feBhzO/+c28ee87M++92Z8JVFAsnWBpSVS/mAYlyTOTMwVMzhQghOUo5nNZUJ7raUoM0TUO4dUlExsA1Eg+h3ymG0z8ph8Ecnk2hL073IfAx2UPQ97cKHXOEjWSzxmG1f0Sipu/4f/oS/D3os9bha0DVQLLvKMeR6GyYhBBXTjqywESFVtbGhXMcmRbUpgqLmu7r855oY5H2/DWxF+4oPMr13msRpfwUQWXYksc7aiTvUEkr9zHz59dF0UmNx8+gfa1tKNRP33zOWVuTT+Ax/eioGu09MW2EkS1SXznsT/TASTYrDxTweF+ZzhLVD7TjVvTD+iI0PfzIvI7xMlCD5ivOtkbxMneoGkr+/hQQR1Zl5Ci6w4qJjRgChV6EXeH++jw2c4BheA5nm1JYSSfg3iRk/DrsR1nwvFoGyK1l+si4bm4hi3XxSoArj4nUtecPnL004vPVHGZZrj+y8scM8c1WKpslpWDL0mhWJYvlc90I9uSMh0DHH12rkyW/iG4adLmtR+PtiF1J4/SvSJSvemyNdcl+w59/VGw1mUDIpG6BqQ+BEq/Q5X+LHssbyA5sAYACTnTE/plZySfowuPKDjhupEIKUMgJlvWrGnXzdGCT8xnMDGfMcpcs52vQCGrkB4gsg2X3SDVm0bii1VpNhje/gdjr96k/Msvn+PfkTcon1z4Hu//Ok15RiI5sAYsb0h7GSY4bMv7SD7H33INporLWnzvBcLc6LHmbSSv3DcOiaec3tI1o19tGnnHCpDQNyJK/+qldK9YWZarl2eDl69eGPn97W0j/8ffx0aeURYeKM9uNsu54DyhEMxuNpO1sFVpMTDkrFewLOsyb6tne2u/+fAJAFjf6IMy6hNnYj5jCB/yfU7LvJjtdH/4gGBLv8vOUcEzHQCQupMHKks0+P2l57hrYAQzWYsrzuV9PPBHgnHDoizdAVHqVD0vHTdFYxXdBxfd9zwPERxsUGukn0tcl11D7Wrhg+/0qglmvKRVlmPCUU6DkgQXdXk9LfzrIjpswjOxuZ8NOdMN4eR1IPBz2bWQfPXh70rCRv3XdteMFY80o48nCz3OFQCB+HqgJPjJQm6MJKyenD0amy88/mFUXaDAdT6OrHcWokMKD/Ze5JkssPRHE+bvKkdEn5jXFTnT6yVux09Dza6EbQnS8E+3EJ+4Hb9PQ4mO4KJUMKKN43i0jQ5ZJup525mcKdAhy2pppzDUSocsq6Wd2UyWDllWSzvp/nE6ZJmlnYaBli/jW5JtFxLBN2Jp5ZBM+vODt8NfbrIfmLtinNX1yje0+HZXAFAYaqXy9vfepbRka2eX0n2zz3WS2pnNZKn8k3feprRk6eCI0kObtHNG7aT7x6n88NOvKS1JL85R+vDHb3WyoWa67oz5602uq7Kl50pbdnoAqF9Wn7FshXxPO4prW9IMALiR7YBs5+l3vSxboaPzOp49LW/YSDrHViDbefHRxywbjauPH0G2gx/2WTYit1vQaIKjahuWffwTtrRrx0iQ72mnNBec22vFJXhMdEzRXRv2koh+rpntssdcDPIHl5gmIBa9CYlFb0Ji0ZuQhha9ozPar25R/WLKNLToUT/PovrFlGlo0WPOh1j0JiQWvQmJRW9C7HvvYUT1Y5xmvz3mbLHvvXNRbemIe+8aLXgsfGNgX96l+HWKDYvQMl8r8Tf56bGLrlneqBx1UlzbqjpOQ/xNfnq8opdWDpEcWDOiZephdX0TN7IdRrRMPWzt7KJzbMWIlqmHpYMjXH38yIiWqYf04hxwu8WIlrkMVEXOlFYOeRiU9qE4r+PRNgqn8kXOrK5v2v5FiNqZnClQOJUvcmZrZ5eHQUG2UxhqpXAqX+TM0sERD4OCbGc2k6VwKl/kTHpxjodBQbaT7h+vhFM1aOSMRgY/+lDC3ygTwY8+lPA3ykTwow8l/I0yEfzoQwl/o0wEP/pQwr+hqbWDLn+X3YXL32V34fJ32V24/F12F7X6Xxj/AYut2UTiR89fAAAAAElFTkSuQmCC',

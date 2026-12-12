@@ -1,5 +1,5 @@
 import {CFG, SPRITES, spriteCut} from './00-settings.js';
-import {ROSTER, randomInt} from './01-basics.js';
+import {ROSTER, faceOf, randomInt} from './01-basics.js';
 import {SLIMES} from './05-mine-helpers.js';
 import {make} from './10-items-pictures.js';
 import {workerPicture} from './12-gacha.js';
@@ -78,9 +78,9 @@ export const DGROOM = {
     const i = this.pics.get(src); return i.complete && i.naturalWidth ? i : null;
   },
   // A Worker's standing picture (body and face), once it's been made.
-  workerImg(look){
-    const key = 'w' + look;
-    if(!this.pics.has(key)){ this.pics.set(key, null); workerPicture(look).then(src => { const i = new Image(); i.src = src; this.pics.set(key, i); }); }
+  workerImg(look, face = 0){
+    const key = 'w' + look + ':' + face;
+    if(!this.pics.has(key)){ this.pics.set(key, null); workerPicture(look, face).then(src => { const i = new Image(); i.src = src; this.pics.set(key, i); }); }
     const i = this.pics.get(key); return i && i.complete && i.naturalWidth ? i : null;
   },
 
@@ -483,7 +483,7 @@ export const DGROOM = {
     const g = this.g, D = DUNGEON;
     const hp = party ? D.hp(a) : a.hp, max = party ? D.full(a) : a.max, down = hp <= 0;
     let img = null, w = 12, h = 12;
-    if(party){ if(a.who !== 'miner'){ img = this.workerImg(ROSTER.byId(a.who)?.look ?? 0); w = 19; h = 21; } }   // (a Worker, even one who has since left the mine)
+    if(party){ if(a.who !== 'miner'){ const rec = ROSTER.byId(a.who); img = this.workerImg(rec?.look ?? 0, faceOf(rec)); w = 19; h = 21; } }   // (a Worker, even one who has since left the mine)
     else { img = this.img(SLIMES.look(a.type, 'ground')); w = 19; h = 11; }
     const SC = this.SC || 1, big = !party && DGBOSS.big(a) ? 2 : 1; w *= SC * big; h *= SC * big;   // (the close view: twice the size, whole pixels; a boss: twice again)
     const x = Math.round(foot.x - w / 2), y = Math.round(foot.y - h + 1);

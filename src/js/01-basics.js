@@ -180,6 +180,15 @@ export function setState(state){ S = state; }
 export const ROSTER_JOBS = {worker: 'mine', woodWorker: 'forest', bench: 'bench'};
 export const owned = id => ROSTER_JOBS[id] ? ROSTER.list(ROSTER_JOBS[id]).length : S.miners[id] || 0;
 
+// A Worker's face (which of CFG.workerSprite.faces: their eyes and mouth): picked at random the first time it's
+// needed, then kept in their record for good. Not a Worker (no record): the first face.
+export const faceOf = rec => {
+  const n = CFG.workerSprite.faces.length;
+  if(!rec?.id) return 0;
+  if(!(rec.face >= 0 && rec.face < n)) rec.face = randomInt(n);
+  return rec.face;
+};
+
 // ===== THE ROSTER: every Worker =====
 // Each Worker is one record in S.workers, in the order they joined:
 //   {id, job, name, look, perks, traits, up, role, equip, hp, injured, axe}

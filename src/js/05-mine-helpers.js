@@ -1,5 +1,5 @@
 import {CFG} from './00-settings.js';
-import {$, ROSTER, S, esc, fmt, gain, hslToRgb, owned, randomInt, rgbToHsl, save, setSize, setTransform, tally} from './01-basics.js';
+import {$, ROSTER, S, esc, faceOf, fmt, gain, hslToRgb, owned, randomInt, rgbToHsl, save, setSize, setTransform, tally} from './01-basics.js';
 import {COINS, DRILL_FLASH, M, ORE_FLY, buzz, chipsFly, chipsOf, freshLine, goDown, hit, hitBelow, paintLine, rand, rollCoins, rollOres, standingBlocks, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {MOVE, inShaft, layout, settle, snapPx, surfaceAt} from './04-movement.js';
@@ -43,17 +43,11 @@ export const WORKERS = {
   blockX(c){ return 6 + c * M.cell + (M.cell - this.width()) / 2; },            // standing in the middle of block c
   randomX(){ return 6 + Math.random() * (M.cell * CFG.cols - this.width()); },   // anywhere along the shaft
 
-  // Draw the right body (standing, walking left or right) with its face on top. Now and then the face changes.
+  // Draw the right body (standing, walking left or right) with their own face on top.
   drawLook(w, dt){
     const P = CFG.workerSprite;
     const body = w.tx < w.x ? 'left' : w.tx > w.x ? 'right' : 'stand';
-    w.faceTimer = (w.faceTimer ?? 0) - dt;
-    if(w.face == null || w.faceTimer <= 0){                  // time for a new random face (never the same one twice)
-      let n = randomInt(P.faces.length);
-      if(P.faces.length > 1 && n === w.face) n = (n + 1) % P.faces.length;
-      w.face = n;
-      w.faceTimer = P.faceEvery[0] + Math.random() * (P.faceEvery[1] - P.faceEvery[0]);
-    }
+    w.face = faceOf(ROSTER.byId(w.id));
     if(w.color == null) w.color = randomInt(P.colors.length);  // (normally set by sync: the Worker's own colour)
     const look = body + w.face + ':' + w.color + ':' + M.px;
     if(w.look === look) return;                              // nothing changed since last time
@@ -62,7 +56,7 @@ export const WORKERS = {
     Object.assign(w.el.style, {                              // two pictures: the face on top of the body
       backgroundImage: `url(${P.faces[w.face]}), url(${P.colors[w.color][body]})`,
       backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`,
-      backgroundSize: `${8 * px}px ${8 * px}px, 100% 100%`,
+      backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, 100% 100%`,
       backgroundRepeat: 'no-repeat',
     });
   },
@@ -938,7 +932,7 @@ export const DRILLS = {
 
   // The rider on top: their whole standing picture, feet 3 art pixels down into the Drill and 2 to the left of
   // it (they're wider). The Drill's picture is drawn again in front of them (.drill::after), so only what the
-  // Drill really covers is hidden. Their face changes now and then, like a walking Worker's.
+  // Drill really covers is hidden. Their own face, as when walking.
   drawRider(d, i, dt){
     if(i == null){ d.rider?.remove(); d.rider = null; return; }
     const P = CFG.workerSprite, px = M.px, [fx, fy] = P.faceAt.stand;
@@ -947,14 +941,13 @@ export const DRILLS = {
       if(d.hopOn) d.rider.animate([{translate: `0 ${6 * M.px}px`}, {translate: `0 ${-8 * M.px}px`, offset: 0.45}, {translate: '0 0'}], {duration: 320, easing: 'ease-out'});   // (just got on: a little hop)
     }
     d.hopOn = false;
-    d.faceTimer = (d.faceTimer ?? 0) - dt;
-    if(d.face == null || d.faceTimer <= 0){ d.face = randomInt(P.faces.length); d.faceTimer = P.faceEvery[0] + Math.random() * (P.faceEvery[1] - P.faceEvery[0]); }
+    d.face = faceOf(EXPED.rec(i));
     const look = i + ':' + EXPED.color(i) + ':' + d.face + ':' + px;
     if(d.riderLook === look) return;
     d.riderLook = look;
     Object.assign(d.rider.style, {left: -2 * px + 'px', top: -18 * px + 'px', width: P.w * px + 'px', height: P.h * px + 'px',
       backgroundImage: `url(${P.faces[d.face]}), url(${P.colors[EXPED.color(i)].stand})`,
-      backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${8 * px}px ${8 * px}px, ${P.w * px}px ${P.h * px}px`});
+      backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, ${P.w * px}px ${P.h * px}px`});
   },
 
   reset(){ this.list.forEach(d => d.el.remove()); this.list = []; this.hiddenTimer = 0; },

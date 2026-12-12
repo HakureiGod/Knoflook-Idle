@@ -1315,7 +1315,7 @@ export const POND = {
       const pic = size && this.boatPic({empty: true, size, angle: Math.PI - (this.moor.heading - this.yaw)}); if(pic) add(this.moor.x, -this.moor.d, h, pic, {keep: true}); }
     for(const b of this.boats){
       const bob = winter ? 0 : Math.floor((performance.now() / 600 + b.look) % 2), h = (winter ? -D : -D - 8) + bob, size = this.sizeAt(b.x, -b.d, h); if(!size) continue;
-      const pic = this.boatPic({look: b.look, size, angle: Math.PI - ((b.h || 0) - this.yaw)}); if(!pic) continue;   // (facing the way it rows)
+      const pic = this.boatPic({look: b.look, face: b.face, size, angle: Math.PI - ((b.h || 0) - this.yaw)}); if(!pic) continue;   // (facing the way it rows)
       add(b.x, -b.d, h, pic, {boat: b, keep: true});
     }
     // You (from behind): the low-poly blob, turned the way you face as the camera sees it, hopping as you walk;
@@ -1532,9 +1532,9 @@ export const POND = {
   },
   // A boat rower's colour (not your blue): one of the low-poly blob's tints, by their look.
   tintOf(look){ const T = BLOB3D.TINTS; return T[look % T.length]; },
-  blobBack(crown, size = 1, angle = Math.PI, tint = null){
-    const key = 'blobBack' + (crown ? 'c' : '') + size + (tint ? tint + angle.toFixed(2) : ''); if(this.pics[key]) return this.pics[key];
-    const src = BLOB3D.pic(angle, {crown, flat: true, size, tint}), g0 = src.getContext('2d'), d = g0.getImageData(0, 0, src.width, src.height).data;
+  blobBack(crown, size = 1, angle = Math.PI, tint = null, face){
+    const key = 'blobBack' + (crown ? 'c' : '') + size + (tint ? tint + angle.toFixed(2) : '') + (face ?? ''); if(this.pics[key]) return this.pics[key];
+    const src = BLOB3D.pic(angle, {crown, flat: true, size, tint, face}), g0 = src.getContext('2d'), d = g0.getImageData(0, 0, src.width, src.height).data;
     let x0 = src.width, y0 = src.height, x1 = 0, y1 = 0;
     for(let y = 0; y < src.height; y++) for(let x = 0; x < src.width; x++) if(d[(y * src.width + x) * 4 + 3]){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(src, -x0, -y0);
@@ -1548,10 +1548,10 @@ export const POND = {
     const winter = this.winter();
     const size = Math.round((o.size || 1) * 8) / 8, k = BOAT3D.turn(o.angle || 0), ang = k / BOAT3D.TURNS * Math.PI * 2, cache = this.pics.boats ||= {};
     // (a Worker rows facing the way their boat goes, in their own colour; on the ice they stand, the whole blob)
-    if(winter && !o.empty && !o.me) return BLOB3D.pic(ang, {flat: true, size, tint: this.tintOf(o.look)});
-    const key = (o.empty ? 'empty' : o.me ? 'me' + (RAID.owns('crown') ? 'c' : '') : 'bt' + o.look) + (winter ? 'i' : '@' + k) + 'x' + size;
+    if(winter && !o.empty && !o.me) return BLOB3D.pic(ang, {flat: true, size, tint: this.tintOf(o.look), face: o.face});
+    const key = (o.empty ? 'empty' : o.me ? 'me' + (RAID.owns('crown') ? 'c' : '') : 'bt' + o.look + 'f' + (o.face ?? '')) + (winter ? 'i' : '@' + k) + 'x' + size;
     if(cache[key]) return cache[key];
-    const body = o.empty ? null : o.me ? this.blobBack(RAID.owns('crown'), size) : this.blobBack(false, size, ang, this.tintOf(o.look));
+    const body = o.empty ? null : o.me ? this.blobBack(RAID.owns('crown'), size) : this.blobBack(false, size, ang, this.tintOf(o.look), o.face);
     const bwid = body ? body.naturalWidth || body.width : 0, bhei = body ? body.naturalHeight || body.height : 0;
     if(winter){ if(!body) return null; return cache[key] = body; }
     const B = BOAT3D.pic(ang, false, size), N = BOAT3D.pic(ang, true, size), BW = B.pic.width, BH = B.pic.height;

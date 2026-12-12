@@ -1,5 +1,5 @@
 import {CFG} from './00-settings.js';
-import {$, WORKER, esc, onNextFrame, randomInt, save, setHTML} from './01-basics.js';
+import {$, WORKER, esc, faceOf, onNextFrame, randomInt, save, setHTML} from './01-basics.js';
 import {M} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {minerOf, roomFor, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
@@ -83,10 +83,10 @@ export const BENCH = {
   // ---- Every frame (only while the Bench is showing) ----
   step(dt){
     if(!this.open() || !this.w) return;
-    const B = CFG.bench, n = CREW.count('bench'), floor = B.floorTop, P = CFG.workerSprite, range = ([a, b]) => a + Math.random() * (b - a);
-    while(this.people.length < n) this.people.push({x: 10 + Math.random() * (this.w - 20), y: floor, vy: 0, tx: null, facing: 'stand', face: randomInt(P.faces.length), faceT: range(P.faceEvery), mode: 'idle', t: range([0.5, 2])});
+    const B = CFG.bench, n = CREW.count('bench'), floor = B.floorTop, range = ([a, b]) => a + Math.random() * (b - a);
+    while(this.people.length < n) this.people.push({x: 10 + Math.random() * (this.w - 20), y: floor, vy: 0, tx: null, facing: 'stand', mode: 'idle', t: range([0.5, 2])});
     this.people.length = Math.min(this.people.length, n);
-    this.people.forEach((p, i) => { p.look = EXPED.rec(i, 'bench').look ?? 0; });
+    this.people.forEach((p, i) => { const rec = EXPED.rec(i, 'bench'); p.look = rec.look ?? 0; p.face = faceOf(rec); });   // (their colour and face)
     // Now and then two who are just standing about walk up to each other for a chat.
     if((this.chatIn -= dt) <= 0){
       this.chatIn = range(B.chatEvery);
@@ -98,8 +98,6 @@ export const BENCH = {
       }
     }
     for(const p of this.people){
-      p.faceT -= dt;
-      if(p.faceT <= 0){ p.face = randomInt(P.faces.length); p.faceT = range(P.faceEvery); }
       // Hopping (any time): up, and back down onto the floor.
       if(p.vy || p.y < floor){ p.vy += B.gravity * dt; p.y += p.vy * dt; if(p.y >= floor){ p.y = floor; p.vy = 0; } }
       const hop = () => { if(p.y >= floor) p.vy = -Math.sqrt(2 * B.gravity * B.hop); };

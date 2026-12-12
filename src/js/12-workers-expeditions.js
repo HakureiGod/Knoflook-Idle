@@ -1,5 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, ROSTER, S, WORKER, esc, fmt, gain, owned, randomInt, save} from './01-basics.js';
+import {$, ROSTER, S, WORKER, esc, faceOf, fmt, gain, owned, randomInt, save} from './01-basics.js';
 import {M, buzz} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {WORKERS} from './05-mine-helpers.js';
@@ -120,7 +120,7 @@ export const EXPED = {
   bigPic(look, face = 0){
     const P = CFG.workerSprite, [fx, fy] = P.faceAt.stand;
     return `<div class="wbig" style="width:calc(${P.w}*var(--sp));height:calc(${P.h}*var(--sp));background-image:url(${P.faces[face]}), url(${P.colors[look].stand});
-      background-position:calc(${fx}*var(--sp)) calc(${fy}*var(--sp)), 0 0;background-size:calc(8*var(--sp)) calc(8*var(--sp)), 100% 100%"></div>`;
+      background-position:calc(${fx}*var(--sp)) calc(${fy}*var(--sp)), 0 0;background-size:calc(${P.faceW}*var(--sp)) calc(${P.faceH}*var(--sp)), 100% 100%"></div>`;
   },
   // A mine Worker's colour (picked once, kept in the save), buffs from a ticket roll, name with "+level", and
   // its small picture with the "+level" on it.
@@ -208,10 +208,10 @@ export const EXPED = {
     requestAnimationFrame(() => {
       const scene = $('expScene'), W = scene.clientWidth, n = party.length, gap = 44 * px, w = P.w * px, h = P.h * px;
       party.forEach((f, i) => {
-        const color = this.rec(f.i, area).look ?? 0, face = randomInt(P.faces.length);
+        const rec = this.rec(f.i, area), color = rec.look ?? 0, face = faceOf(rec);
         const el = document.createElement('div'); el.className = 'expw';
         const look = body => { const [fx, fy] = P.faceAt[body]; Object.assign(el.style, {backgroundImage: `url(${P.faces[face]}), url(${P.colors[color][body]})`,
-          backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${8 * px}px ${8 * px}px, 100% 100%`}); };
+          backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, 100% 100%`}); };
         look('left');
         const x = W / 2 + (i - (n - 1) / 2) * gap - w / 2;
         Object.assign(el.style, {width: w + 'px', height: h + 'px', left: W + i * gap + 'px'});

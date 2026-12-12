@@ -1,5 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, S, randomInt, save, tally} from './01-basics.js';
+import {$, S, faceOf, randomInt, save, tally} from './01-basics.js';
 import {M, buzz} from './02-mine.js';
 import {minerOf, renderInventory, roomFor} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
@@ -13,7 +13,7 @@ import {render} from './14-ui-loop.js';
 // WORKER TICKETS: 10 tickets (CFG.workerTicket.cost) roll a new Worker with starting buffs. The window: one
 // reel spinning through Workers in every colour, slowing down, then a flash on the new Worker with its name,
 // rarity and buffs. They join straight away (and keep their buffs; see EQUIP.total).
-// A Worker standing (body in colour look, with face), drawn as one picture (made once per colour and face).
+// A Worker standing (body in colour look, with face number face), drawn as one picture (made once per colour and face).
 const WORKER_PICS = new Map();
 export function workerPicture(look, face = 0){
   const key = look + ':' + face;
@@ -73,13 +73,13 @@ export const GACHA = {
       <button class="buy wide" id="gachaDone" hidden><span>${this.canPay(id) && this.room() ? 'Recruit again' : 'Nice!'}</span></button>`, look, EXPED.name(area, i), perks.rarity, () => {
       $('gachaRes').innerHTML = `${this.perksHtml(perks, true)}${WTRAITS.html(w, false)}${WTRAITS.of(w)?.rare ? '<p class="sockinfo wtrare">A rare trait!</p>' : ''}<p class="sockinfo">${area === 'mine' ? 'Joined the mine' : 'Waiting on the bench'}</p>`;
       $('gachaDone').hidden = false;
-    });
+    }, faceOf(w));
   },
 
   // The ticket window: your roll window with Workers (every colour) rolling down through it like a slot machine,
   // slowing down and stopping on look; then a flash, sparkles on the Worker, their name above the window and
   // their rarity under it, and done() fills in the rest.
-  show(title, html, look, name, rarity, done){
+  show(title, html, look, name, rarity, done, face = 0){   // (face: the new Worker's)
     SCREEN.panel(title, `<div class="chestwin gachawin">
       <p class="gname" id="gachaName">&nbsp;</p>
       <div class="rollwin" id="gachaReel" style="background-image:url(${SPRITES.rollWindow})"><div class="rollclip"><div class="rollstrip" id="gachaStrip"></div></div></div>
@@ -90,11 +90,11 @@ export const GACHA = {
     // The strip: Workers in random colours one under the other (every pitch art pixels), the new one last. It
     // slides up through the window, slowing down, until the new one stands in the middle.
     const C = this.T().roll, n = C.workers, P = CFG.workerSprite, colors = P.colors.length;
-    const looks = Array.from({length: n - 1}, () => randomInt(colors)).concat(look);
+    const looks = Array.from({length: n - 1}, () => randomInt(colors)).concat(look), faces = looks.map((_, k) => k === n - 1 ? face : randomInt(P.faces.length));
     const strip = $('gachaStrip');
     strip.innerHTML = looks.map((lk, k) => `<img alt="" style="top:calc(${k * C.pitch}*var(--sp));width:calc(${P.w}*var(--sp));height:calc(${P.h}*var(--sp))">`).join('');
     const imgs = [...strip.children];
-    Promise.all(looks.map((lk, k) => workerPicture(lk).then(src => { imgs[k].src = src; }))).catch(() => {});
+    Promise.all(looks.map((lk, k) => workerPicture(lk, faces[k]).then(src => { imgs[k].src = src; }))).catch(() => {});
     const start = performance.now(), dist = (n - 1) * C.pitch;   // (how far it slides, art pixels)
     const tick = now => {
       if(!$('gachaStrip')){ this.spinning = false; return; }   // (the window was closed)
