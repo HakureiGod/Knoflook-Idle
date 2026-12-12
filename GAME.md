@@ -444,6 +444,33 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Saved:** `S.quarry` = {ledge, beaten, bar, crew, cart, cartClock, cartPart}. Ascension keeps `ledge` and `beaten`.
 - Rocks, cart, golems, pick and the Surface card are placeholder art in `QUARRY_PICS`.
 
+## Dev tools (Settings → Developer)
+
+For the developer: look at any part of the game without playing up to it. `14b-dev.js` (`DEV`) and `00c-dev-mode.js`
+(`DEVMODE`). Check: `node tests/dev.js` (in `npm run check`).
+- **Password:** Settings has a Developer box. Only a salted SHA-256 hash of the password is in the code
+  (`DEVMODE.hash`, checked with a small SHA-256 in `14b-dev.js`): never put the password itself in the code, commits
+  or docs. To change it, put the new hash of `'knoflook-dev|' + password` in `DEVMODE.hash`. Once unlocked it stays
+  unlocked on that device (Mode tab: Lock). `node tests/dev.js` checks the box itself only when `KNOFLOOK_DEV_PASS`
+  is set.
+- **Dev mode = its own save slot:** every tool but the Mode tab only works in dev mode, which plays on
+  `localStorage` `knoflook-idle-dev` (`CFG.saveKey` is swapped at start-up, before `load()`), so the real save is
+  never touched. Turning it on copies the real save in (or starts a new game, or keeps the dev save); turning it off
+  goes back to the real save. Switching reloads the page (`DEVMODE.leaving` stops `save()` on the way out). A red DEV
+  badge shows while it's on. What the tools remember (on, tweaks, switches, speeds) is in `localStorage`
+  `knoflook-dev`, never in a save.
+- **Tabs:** Unlock (everything at once; each shop item and play area on/off; mine depth with the bosses above it
+  beaten; skill levels; Farm pens; shore buildings; Base parts; ascension points), Go to (open any area; start a
+  Dungeon run on any floor or at any Dungeon boss: `DUNGEON.enter(false, floor)`; forest regions and their bosses;
+  quarry ledges and their bosses; hunting grounds; fishing waters; fill the raid horn / summon), Items (gold; any
+  item group), Crew (new Workers with a chosen rarity and born trait; change anyone's born and earned traits; heal;
+  max upgrades), World (time of day, weather, season override, skip time: every timestamp in the save moves back and
+  the away catch-up runs; game speed: the loop's `dt` × `DEVMODE.speed()`; xp ×), Tweaks (key numbers, and a browser
+  for every number and true/false in `CFG`; changes are applied at start-up by `DEVMODE.start()`), Toggles (nobody
+  gets hurt, no mine bosses, no Dungeon timer, stop the clock, keep the weather, no layer rules, fps counter).
+- The switches wrap `BOSS.active`, `DUNGEON.timeFor`, `LAYERRULE.rule`, `WORLD.season` / `step` and `SKILLS.add`,
+  only in dev mode. A new area or feature: add its jump or switch to `DEV` (`tab_go`, `TOGGLES`) and to `tests/dev.js`.
+
 ## Where to look
 
 | What | File |
@@ -463,6 +490,7 @@ Resets the run for ascension points, which are spent in a perk tree.
 | Combat, bounties | `12f-combat.js` |
 | Ascension, away, daily | `12j-away-daily-ascension.js` |
 | Main loop & input | `14-ui-loop.js` |
+| Dev tools (password, dev save slot) | `00c-dev-mode.js`, `14b-dev.js` |
 
 **Tests** are Playwright scripts outside the repo. They load the built HTML with a test hook (`window.__G`) and check
 each feature.

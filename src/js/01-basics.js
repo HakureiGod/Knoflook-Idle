@@ -1,5 +1,6 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {SAVE_VERSION, upgradeSave} from './00b-save-upgrades.js';
+import {DEVMODE} from './00c-dev-mode.js';
 import {COINS, ORE_FLY, maxHp, tierCache} from './02-mine.js';
 import {WORKERS} from './05-mine-helpers.js';
 import {ALL_UPGRADES, minerOf} from './06-upgrades-inventory-shop.js';
@@ -263,6 +264,7 @@ export const ROSTER = {
 // The game is saved in the browser's storage on this device.
 
 export function save(){
+  if(DEVMODE.leaving) return;                                // (the Dev tools are switching save slots: the page is reloading)
   S.lastSeen = Date.now();
   try{ localStorage.setItem(CFG.saveKey, JSON.stringify(S)); }catch(_){}   // storage can be unavailable: then just skip
 }

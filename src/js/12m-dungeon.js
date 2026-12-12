@@ -312,18 +312,19 @@ export const DUNGEON = {
   },
 
   // ----- A run -----
-  enter(daily = false){
+  // (from: the floor to start on; only the Dev tools start anywhere but floor 1)
+  enter(daily = false, from = 1){
     if(this.run) return;
     SLOTPOP.close(); DGHALL.look(null);
     if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
     const day = daily ? this.today() : null; if(daily && this.data().daily === day.key) return;
-    const floor = daily ? day.floor : 1, curses = daily ? day.curses : [...this.data().curses];
+    const floor = daily ? day.floor : Math.max(1, Math.floor(from) || 1), first = !daily && this.isBoss(floor) ? 'boss' : 'fight', curses = daily ? day.curses : [...this.data().curses];
     this.data().cursesNow = curses;   // (so the enemies below are made with them)
     if(daily) this.rnd = day.rnd;
-    const enemies = this.enemiesFor(floor);
+    const enemies = this.enemiesFor(floor, first);
     this.rnd = null; delete this.data().cursesNow;
-    this.run = {floor, room: 'fight', path: Array(floor).fill('fight'), party: this.partyFor(), enemies, bag: {gold: 0, items: {}, relics: [], charms: []},
-                phase: 'fight', t: 0, left: this.timeFor('fight'), log: daily ? 'The daily challenge!' : 'Enemies!', bless: [], blocked: {}, frozen: {}, burn: {}, slams: 0, curses, daily: daily ? day.key : null,
+    this.run = {floor, room: first, path: Array(floor).fill('fight'), party: this.partyFor(), enemies, bag: {gold: 0, items: {}, relics: [], charms: []},
+                phase: 'fight', t: 0, left: this.timeFor(first), log: daily ? 'The daily challenge!' : first === 'boss' ? `The ${DGBOSS.of(floor).name}!` : 'Enemies!', bless: [], blocked: {}, frozen: {}, burn: {}, slams: 0, curses, daily: daily ? day.key : null,
                 barricade: !daily && this.useBarricade(), layout: this.layoutFor(floor)};
     if(this.gifts('blessing').length){ const B = this.C().blessings, b = B[randomInt(B.length)]; this.run.bless.push(b.id); this.run.log = `Blessed: ${b.name}`; }
     // The first room comes in like the later ones (fading in, turning into place), then everyone walks in.
