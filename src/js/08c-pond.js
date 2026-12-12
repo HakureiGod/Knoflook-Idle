@@ -1288,16 +1288,27 @@ export const POND = {
     // Standing up, farthest first: trees, bushes, boats and their Workers, your boat (from behind), leaps, splashes.
     const list = [], add = (x, y, h, pic, o = {}) => { if(!pic) return; const p = this.proj(x, y, h, o.lift); if(!p || p.d > fog * 1.15 || Math.abs(p.x - W / 2) > W || (o.near && p.d < 30)) return; list.push({p, pic, rz: (x - C.x) * sY - (y - C.y) * cY, ...o}); };
     const tree = FWORLD.seasonPic(FOREST.pics.tree, true), bits = {}, far2 = (fog * 1.15) ** 2;
-    const hilly = !!this._map?.hilly;
-    for(const s of this.sceneryList()){
+    // The scenery. It never moves, so while the camera stands still too (see drawHills) last frame's trees, bushes,
+    // rocks and things are used again (the shop and the shore buildings are always looked at afresh: their pictures
+    // can change). Something to the side, out of the picture, is skipped before its place on screen is worked out
+    // (the same test as add's).
+    const hilly = !!this._map?.hilly, camLift = this.camEye + (this.camZ || 0);
+    const still = hilly && this.groundStill && this._sceneryAt === tree && this._scenery;
+    const scenery = still ? this._sceneryLive : this.sceneryList(), live = [];
+    if(still) list.push(...this._scenery);
+    let ready = true;                                        // (every picture there: what's drawn can be kept)
+    for(const s of scenery){
       const ex = s.x - C.x, ey = s.y - C.y; if(ex * ex + ey * ey > far2 || ex * sY - ey * cY < 8) continue;   // (too far, or behind the camera)
-      const lift = s.lift ??= hilly ? this.liftAt(s.x, -s.y) : 0;   // (the scenery never moves: its ground height is worked out once)
-      if(s.kind === 'shop'){ add(s.x, s.y, 0, this.shopPic, {shop: true, scale: 2.4, lift}); continue; }
-      if(s.kind === 'shore'){ add(s.x, s.y, 0, SHORE.pic(s.id), {shore: s.id, scale: 2.2, lift}); continue; }
-      if(s.kind === 'thing'){ const pic = this.thingPic(s.ch); if(pic) add(s.x, s.y, 0, pic, {near: !this.THING_INFO[s.ch].block, lift}); continue; }
+      const lift = s.lift ??= hilly ? this.liftAt(s.x, -s.y) : 0;   // (its ground height: worked out once)
+      const rx = ex * cY + ey * sY, zc = -(lift - camLift) * sp + (ex * sY - ey * cY) * cp;
+      if(zc > 1 && Math.abs(rx) * f > W * zc * 1.01 + 2 * f) continue;
+      if(s.kind === 'shop'){ live.push(s); add(s.x, s.y, 0, this.shopPic, {shop: true, scale: 2.4, lift}); continue; }
+      if(s.kind === 'shore'){ live.push(s); add(s.x, s.y, 0, SHORE.pic(s.id), {shore: s.id, scale: 2.2, lift}); continue; }
+      if(s.kind === 'thing'){ const pic = this.thingPic(s.ch); if(pic) add(s.x, s.y, 0, pic, {near: !this.THING_INFO[s.ch].block, lift}); else ready = false; continue; }
       const pic = s.kind === 'tree' ? tree : bits[s.kind] ||= (s.kind === 'rock' || s.kind.startsWith('bit') ? FOREST.bit(s.kind) : FWORLD.seasonPic(FOREST.bit(s.kind), true));
-      if(pic && pic.complete !== false) add(s.x, s.y, 0, pic, {near: true, lift});
+      if(pic && pic.complete !== false) add(s.x, s.y, 0, pic, {near: true, lift}); else ready = false;
     }
+    if(!still){ this._scenery = hilly && ready ? list.filter(o => !o.shop && !o.shore) : null; this._sceneryLive = live; this._sceneryAt = tree; }
     // Your boat, waiting at its mooring while you're on foot.
     // (it and the Workers' boats are as big as yours would be there: smaller further off, drawn with fewer pixels)
     if(this.hasBoat() && m.mode !== 'boat' && !winter){ const h = -D - 8 + Math.floor(performance.now() / 900 % 2), size = this.sizeAt(this.moor.x, -this.moor.d, h);
@@ -1427,13 +1438,15 @@ export const POND = {
         if(mix > 0) p = shade(p, mix, hr, hg, hb);
         const x = WS.x[i]; for(let y = WS.top[i], end = WS.end[i]; y < end; y++) px[y * W + x] = p;
       }
+      this.groundStill = true;                               // (draw can keep its scenery too: nothing's moved)
       return;
     }
     // (otherwise drawn in full, noting each bit of water: which column, which rows, where on the ground)
     const cap = W * N;
     if(this._waterSpans?.cap !== cap) this._waterSpans = {cap, n: 0, x: new Int32Array(cap), top: new Int32Array(cap), end: new Int32Array(cap), ci: new Int32Array(cap), k: new Int32Array(cap), X: new Float64Array(cap), Yw: new Float64Array(cap)};
     const WS = this._waterSpans; WS.n = 0;
-    let keepable = true;                                     // (water with a face under it, which never happens on a real map: not kept)
+    let keepable = true;
+    this.groundStill = false;                                     // (water with a face under it, which never happens on a real map: not kept)
     for(let x = 0; x < W; x++){
       const ax = (x - W / 2) / f; let ybuf = H, lastH = NaN, k = 0;   // (lastH: the step before's ground height; NaN: none yet (a number either way, so it stays fast))
       for(; k < N; k++){
