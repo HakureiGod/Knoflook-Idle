@@ -73,6 +73,13 @@ const BOSSES = [  // floor, the boss, what its special move leaves behind
     await page.waitForTimeout(1200);
     current = 'setup'; await G(SETUP); await G(HELPERS); flush();
 
+    // ----- The start screen: four loadout tiles; the Curses tile's window picks curses -----
+    current = 'start screen'; console.log('Start screen tiles');
+    expect(await G(`(() => { DUNGEON.fill(); const b = screenBody(); if(b.querySelectorAll('.dtile').length !== 4) return false;
+      DUNGEON.openCurses(); DUNGEON.toggleCurse('tough'); const on = DUNGEON.data().curses.includes('tough') && !!SLOTPOP.el?.querySelector('.dcurse.on');
+      DUNGEON.toggleCurse('tough'); SLOTPOP.close(); DUNGEON.openCharms(); const ok = !!SLOTPOP.el?.querySelector('.dcharm'); SLOTPOP.close(); return on && ok; })()`), 'the loadout tiles');
+    flush();
+
     // ----- A boss for each floor theme -----
     for(const B of BOSSES){
       current = B.id; console.log(`Boss: ${B.id} (floor ${B.floor})`);

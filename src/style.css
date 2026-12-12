@@ -1283,3 +1283,17 @@ span.rmember{cursor:default;color:#ffd84a}
 .devwarn{color:#ff7a6a}
 .devnote{margin:0 0 8px;color:#9fe8a0}
 #devBadge{position:fixed;left:0;top:45%;z-index:9999;min-height:0;padding:3px 8px;border-radius:8px;background:#c8321e;color:#fff;font:bold 12px/1.2 sans-serif;opacity:.85}
+/* The Dungeon start screen's loadout tiles (see DUNGEON.fill): charms, boss gear, curses, barricade */
+.dtiles{display:flex;justify-content:center;gap:calc(3*var(--sp));margin:calc(3*var(--sp)) 0 calc(1*var(--sp))}
+.dtile{position:relative;width:calc(36*var(--sp));height:calc(30*var(--sp));min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp);
+  padding:0;background:rgba(0,0,0,.45);border:var(--sp) solid #777;border-radius:0;color:#ccc;font:inherit;font-size:calc(6*var(--fp))}
+.dtile.on{border-color:var(--gold);color:#fff}
+.dtile:disabled{opacity:.45}
+.dtic{display:flex;align-items:center;justify-content:center;gap:1px;height:calc(13*var(--sp))}
+.dtic img{image-rendering:pixelated;height:auto}
+.dtic b{font-size:calc(8*var(--fp));color:#ff6a6a;margin-left:var(--sp)}
+.dtnone{color:#666}
+.dtbadge{position:absolute;right:calc(-2*var(--sp));top:calc(-4*var(--sp));background:#c03a3a;color:#fff;font-style:normal;font-size:calc(6*var(--fp));padding:0 var(--sp);line-height:1.3}
+.dsynline{margin:calc(1*var(--sp)) 0 calc(2*var(--sp))}
+.dmile{position:absolute;top:calc(14*var(--sp));left:calc(30*var(--sp));right:calc(30*var(--sp));z-index:1;background:none;border:0;padding:0;min-height:0;font:inherit;
+  font-size:calc(6*var(--fp));color:#ffd84a;text-shadow:0 0 calc(2*var(--sp)) #000,0 0 calc(2*var(--sp)) #000}   /* the next milestone: tap for them all */

@@ -1339,6 +1339,20 @@ span.rmember{cursor:default;color:#ffd84a}
 .devwarn{color:#ff7a6a}
 .devnote{margin:0 0 8px;color:#9fe8a0}
 #devBadge{position:fixed;left:0;top:45%;z-index:9999;min-height:0;padding:3px 8px;border-radius:8px;background:#c8321e;color:#fff;font:bold 12px/1.2 sans-serif;opacity:.85}
+/* The Dungeon start screen's loadout tiles (see DUNGEON.fill): charms, boss gear, curses, barricade */
+.dtiles{display:flex;justify-content:center;gap:calc(3*var(--sp));margin:calc(3*var(--sp)) 0 calc(1*var(--sp))}
+.dtile{position:relative;width:calc(36*var(--sp));height:calc(30*var(--sp));min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp);
+  padding:0;background:rgba(0,0,0,.45);border:var(--sp) solid #777;border-radius:0;color:#ccc;font:inherit;font-size:calc(6*var(--fp))}
+.dtile.on{border-color:var(--gold);color:#fff}
+.dtile:disabled{opacity:.45}
+.dtic{display:flex;align-items:center;justify-content:center;gap:1px;height:calc(13*var(--sp))}
+.dtic img{image-rendering:pixelated;height:auto}
+.dtic b{font-size:calc(8*var(--fp));color:#ff6a6a;margin-left:var(--sp)}
+.dtnone{color:#666}
+.dtbadge{position:absolute;right:calc(-2*var(--sp));top:calc(-4*var(--sp));background:#c03a3a;color:#fff;font-style:normal;font-size:calc(6*var(--fp));padding:0 var(--sp);line-height:1.3}
+.dsynline{margin:calc(1*var(--sp)) 0 calc(2*var(--sp))}
+.dmile{position:absolute;top:calc(14*var(--sp));left:calc(30*var(--sp));right:calc(30*var(--sp));z-index:1;background:none;border:0;padding:0;min-height:0;font:inherit;
+  font-size:calc(6*var(--fp));color:#ffd84a;text-shadow:0 0 calc(2*var(--sp)) #000,0 0 calc(2*var(--sp)) #000}   /* the next milestone: tap for them all */
 </style>
 </head>
 
@@ -17250,11 +17264,30 @@ const DUNGEON = {
     SLOTPOP.custom(anchor, 'Milestones', `<div class="poplist popin">${this.C().milestones.map(m => `<div class="poprow dmile${D.miles[m.floor] ? ' on' : ''}"><span class="rtext"><b>Floor ${m.floor}</b><small>${esc(m.name)}${D.miles[m.floor] ? ' (yours)' : ''}</small></span></div>`).join('')}</div>`);
   },
 
+  // ----- The start screen's tiles: charms and curses in little windows (gear: openGear) -----
+  tileEl(kind){ return screenBody()?.querySelector(`[data-dg${kind}]`); },
+  openCharms(anchor = this.tileEl('charms')){
+    if(!anchor) return;
+    const D = this.data(), slots = Array.from({length: this.slots()}, (_, k) => { const c = this.charm(D.worn[k]);
+      return `<button class="dcharm" data-dgcharm="${k}"${c ? ` data-info="charm:${c.id}"` : ''}>${c ? `<img alt="${esc(c.name)}" src="${c.icon}"${iconSize(c)}>` : ''}</button>`; }).join('');
+    const owned = Object.keys(D.charms).length;
+    SLOTPOP.custom(anchor, 'Charms', `<div class="poplist popin"><div class="dcharms">${slots}</div>
+      <p class="placenote">${owned ? 'Tap a slot to wear a charm (Dungeon only).' : 'Find charms in treasure rooms, from bosses and at merchants.'}</p></div>`);
+  },
+  openCurses(anchor = this.tileEl('curses')){
+    if(!anchor) return;
+    const D = this.data(), bonus = this.cursed('loot');
+    SLOTPOP.custom(anchor, 'Curses', `<div class="poplist popin"><div class="dcurses">${this.C().curses.map(c => `<button class="dcurse${D.curses.includes(c.id) ? ' on' : ''}" data-dgcurse="${c.id}" data-info="curse:${c.id}">${esc(c.name)}</button>`).join('')}</div>
+      <p class="placenote">Harder runs, more loot${bonus ? `: <b>loot +${Math.round(bonus * 100)}%</b>` : '. Tap to pick them for the next run.'}</p></div>`);
+  },
+  // The Curses tile's picture (a placeholder): a little skull.
+  skullIcon(){ return this.skull ||= pixelIcon(['.OOOOO.', 'OWWWWWO', 'OWOWOWO', 'OWWWWWO', '.OWOWO.', '..OOO..'], {O: '#000', W: '#e8e0d0'}, true); },
+
   // ----- Run modifiers (curses) -----
   curse(id){ return this.C().curses.find(c => c.id === id); },
   // A curse effect added up (this run's, or the ones picked for the next run).
   cursed(kind){ return (this.run?.curses || this.data().cursesNow || this.data().curses).reduce((n, id) => n + (this.curse(id)?.[kind] || 0), 0); },
-  toggleCurse(id){ const D = this.data(); if(this.run || !this.curse(id)) return; D.curses = D.curses.includes(id) ? D.curses.filter(x => x !== id) : [...D.curses, id]; save(); this.fill(); },
+  toggleCurse(id){ const D = this.data(); if(this.run || !this.curse(id)) return; D.curses = D.curses.includes(id) ? D.curses.filter(x => x !== id) : [...D.curses, id]; save(); this.fill(); if(SLOTPOP.el) this.openCurses(); },   // (its window stays open, redrawn)
   bagMult(floor = this.run?.floor || 1){ return 1 + this.C().bagGrowth * (floor - 1); },
   isBoss(floor){ return floor % this.C().boss.every === 0; },
 
@@ -17515,7 +17548,7 @@ const DUNGEON = {
     SLOTPOP.custom(anchor, 'Charm', `<div class="poplist popin">${row(null)}${owned.map(row).join('')}
       ${owned.length ? '' : '<div class="stub">Find charms in treasure rooms, from bosses and at merchants.</div>'}</div>`);
   },
-  setCharm(v){ const [slot, id] = v.split(':'); if(this.run) return; this.data().worn[+slot] = id || null; SLOTPOP.close(); save(); this.fill(); },
+  setCharm(v){ const [slot, id] = v.split(':'); if(this.run) return; this.data().worn[+slot] = id || null; SLOTPOP.close(); save(); this.fill(); this.openCharms(); },   // (back to the charm slots)
 
   // ----- The fight -----
   // A fight goes on only while the window is open (closed: paused, right where it was). One attack at a time,
@@ -17646,24 +17679,28 @@ const DUNGEON = {
     if(FULL.on) FULL.fit();   // (full screen: the room fits what's under it now)
     if(!R && this.home) return this.homeFill(put);
     if(!R){
-      const slots = Array.from({length: this.slots()}, (_, k) => { const c = this.charm(D.worn[k]);
-        return `<button class="dcharm" data-dgcharm="${k}"${c ? ` data-info="charm:${c.id}"` : ''}>${c ? `<img alt="${esc(c.name)}" src="${c.icon}"${iconSize(c)}>` : ''}</button>`; }).join('');
-      const curses = C.curses.map(c => `<button class="dcurse${D.curses.includes(c.id) ? ' on' : ''}" data-dgcurse="${c.id}" data-info="curse:${c.id}">${esc(c.name)}</button>`).join('');
-      // The hallway's top: the best floor, or (looking at the hall of fame) that run, with arrows either side.
-      const FR = DGHALL.fame && (D.fame || [])[DGHALL.fame.place];
+      // The start screen (compact): the hallway, then one row of loadout tiles (charms, boss gear, curses: each
+      // opens its own little window; the barricade switches on / off), the synergies, and Enter / Daily.
+      // The hallway's top: the best floor and the next milestone (tap it for them all), or (looking at the hall of
+      // fame) that run, with arrows either side.
+      const FR = DGHALL.fame && (D.fame || [])[DGHALL.fame.place], next = this.nextMile();
       const fame = FR ? `<p class="dhead">#${DGHALL.fame.place + 1} · Floor ${FR.floor}${FR.lost ? ' (fell)' : ''}</p>
           <p class="dfameinfo">${esc(FR.names.join(', '))}${FR.curses ? `<br>${FR.curses} curse${FR.curses > 1 ? 's' : ''}` : ''}</p>
           <button class="darrow left" data-dgfame="-1" aria-label="Previous">&lt;</button><button class="darrow right" data-dgfame="1" aria-label="Next">&gt;</button>`
-        : `<p class="dhead">Best floor ${D.best}</p>`;
-      const bonus = this.cursed('loot'), next = this.nextMile(), day = this.today(), done = D.daily === day.key, B = C.links.barricade;
+        : `<p class="dhead">Best floor ${D.best}</p><button class="dmile" data-dgmiles="1">${next ? `Next: F${next.floor} ${esc(next.name)}` : 'Every milestone reached'}</button>`;
+      const bonus = this.cursed('loot'), day = this.today(), done = D.daily === day.key, B = C.links.barricade;
+      const worn = D.worn.slice(0, this.slots()).map(id => this.charm(id)).filter(Boolean), gear = C.gear.pieces.filter(p => this.gearOf(p.id));
+      const pic = (src, w = 9) => `<img alt="" src="${src}" style="width:calc(${w}*var(--sp))">`;
+      const tile = (attrs, on, icons, label, badge = '') => `<button class="dtile${on ? ' on' : ''}" ${attrs}>${badge ? `<i class="dtbadge">${badge}</i>` : ''}<span class="dtic">${icons}</span><span>${label}</span></button>`;
       put(`<div class="furnace dungeonwin">
         <div class="dhall">${fame}<button class="dfame${DGHALL.fame ? ' on' : ''}" data-dungeon="fame" aria-label="Hall of fame">FAME</button></div>
-        <p class="sockinfo">Synergies: ${this.synLine(this.partyFor())}</p>
-        <p class="sockinfo">Charms</p><div class="dcharms">${slots}</div>
-        <button class="dgearrow" data-dggear="1" aria-label="Boss gear">${C.gear.pieces.map(p => `<span class="dgear${this.gearOf(p.id) ? '' : ' none'}"><img alt="" src="${this.gearIcon(p)}">${this.gearOf(p.id) ? `<small>${this.gearOf(p.id)}</small>` : ''}</span>`).join('')}</button>
-        <p class="sockinfo">Curses${bonus ? ` <b>loot +${Math.round(bonus * 100)}%</b>` : ''}</p><div class="dcurses">${curses}</div>
-        <button class="dcurse dbarr${D.barricade ? ' on' : ''}" data-dgbarr="1" data-info="dgbarr"${this.canBarricade() || D.barricade ? '' : ' disabled'}>Barricade (${B.logs} logs)</button>
-        <button class="dnext" data-dgmiles="1">${next ? `Next: floor ${next.floor} · ${esc(next.name)}` : 'Every milestone reached'}</button>
+        <div class="dtiles">
+          ${tile('data-dgcharms="1" aria-label="Charms"', worn.length, worn.map(c => pic(c.icon)).join('') || '<span class="dtnone">-</span>', `Charms ${worn.length}/${this.slots()}`)}
+          ${tile('data-dggear="1" aria-label="Boss gear"', gear.length, gear.slice(0, 3).map(p => pic(this.gearIcon(p))).join('') || '<span class="dtnone">-</span>', `Gear ${gear.length}/${C.gear.pieces.length}`)}
+          ${tile('data-dgcurses="1" aria-label="Curses"', D.curses.length, pic(this.skullIcon(), 9) + (D.curses.length ? `<b>${D.curses.length}</b>` : ''), 'Curses', bonus ? `+${Math.round(bonus * 100)}%` : '')}
+          ${tile(`data-dgbarr="1" data-info="dgbarr"${this.canBarricade() || D.barricade ? '' : ' disabled'}`, D.barricade, pic(itemOf(B.log)?.icon || ''), 'Barricade', D.barricade ? 'ON' : '')}
+        </div>
+        <p class="sockinfo dsynline">Synergies: ${this.synLine(this.partyFor())}</p>
         <div class="ddoors">${UI.buy('dungeon', 'Enter', {value: 'enter', off: !(HEALTH.now('miner') > 0)})}
         <button class="buy" data-dungeon="daily" data-info="dgdaily"${HEALTH.now('miner') > 0 && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
       return;
@@ -21099,7 +21136,8 @@ const TAPS = [
   ['dgsecret', () => DUNGEON.openSecret()],                       // a cracked wall: the miner breaks it open                          // the hall of fame's arrows: next / previous banner
   ['dgbarr', () => DUNGEON.toggleBarricade()],                   // the barricade (forest logs) for the next run                     // a curse on the Dungeon's start screen: picked / not
   ['dgmiles', (v, el) => DUNGEON.openMiles(el)],                 // the next milestone: the list of them all
-  ['dgcharm', (v, el) => DUNGEON.pickCharm(el, +v)],
+  ['dgcharm', (v, el) => DUNGEON.pickCharm(DUNGEON.tileEl('charms') || el, +v)],   // (shown from the Charms tile)
+  ['dgcharms', (v, el) => DUNGEON.openCharms(el)], ['dgcurses', (v, el) => DUNGEON.openCurses(el)],   // the start screen's Charms / Curses tiles
   ['dungeon', (v, el) => v === 'enter' ? DUNGEON.enter() : v === 'daily' ? DUNGEON.enter(true) : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
   ['heal', v => HEALTH.feed(v === 'miner' ? 'miner' : +v)],                // a Heal button (cooked food): the miner, or a Worker
   ['wequip', v => { SLOTPOP.close(); EQUIP.tab = 'workers'; EQUIP.wi = +v; EQUIP.open(); }],   // a Worker's window: their equipment, tapped

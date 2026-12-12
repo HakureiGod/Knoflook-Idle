@@ -394,7 +394,9 @@ Resets the run for ascension points, which are spent in a perk tree.
   - Secret rooms behind a cracked wall.
   - Worker medals and scars.
   - A fight timer: 2 minutes, bosses 5 minutes.
-- **The start screen** is a hallway: the top 5 runs hang as hall of fame banners on the pillars, and raid banners hang
+- **The start screen** is compact: the hallway (best floor, the next milestone: tap for them all), one row of loadout
+  tiles (Charms, Gear and Curses each open a little window; Barricade switches on and off), the synergies, and Enter / Daily.
+  The hallway: the top 5 runs hang as hall of fame banners on the pillars, and raid banners hang
   on the walls.
 
 **Raid, `12q-raid.js`**
