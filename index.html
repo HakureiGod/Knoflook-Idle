@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="6687d2370e9a">
+<meta name="build" content="867ae496aefa">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1561,8 +1561,9 @@ span.rmember{cursor:default;color:#ffd84a}
         </div>
         <div class="box"><h2>Account</h2><p id="acctTxt"></p>   <!-- filled in by ACCOUNT (12v-account.js) -->
           <div class="btns" id="acctBtns"></div><div class="note" id="acctNote"></div></div>
-        <div class="box"><h2>Online</h2><p>Leaderboards: see how far other players got. Needs a connection; nothing is sent until you join.</p>
-          <div class="btns"><button class="ghost" id="lbBtn">Leaderboard</button></div></div>
+        <div class="box"><h2>Online</h2><p>Leaderboards and friends. Needs a connection and signing in.</p>
+          <div class="btns"><button class="ghost" id="lbBtn">Leaderboard &amp; friends</button></div>
+          <p>Players at the lake: see up to 5 others fishing with you (friends first).</p><div class="btns"><button class="ghost" id="lakeBtn">On</button></div></div>
         <div class="box"><h2>Vibration</h2>
           <p>Taps: a tiny buzz with every tap.</p><div class="btns"><button class="ghost" id="vibBtn">On</button></div>
           <p>Drops: a buzz every time a dropped item lands or bounces.</p><div class="btns"><button class="ghost" id="vibDropBtn">On</button></div></div>
@@ -4107,6 +4108,11 @@ Object.assign(CFG, {
     // Saves online (saves/<account id>, zipped): sent every "cloudEvery" seconds while playing and when you leave
     // the game, never sooner than "cloudGap" after the last one (the rules refuse within 10 s).
     cloudEvery: 180, cloudGap: 15,
+    // Players at the lake: the Realtime Database (fast, for moving about). Up to lakeMax players fish together
+    // (friends first, then anyone); you send where you are about sendEvery seconds while moving (every beat seconds
+    // standing still). Someone not heard from in "gone" seconds isn't shown.
+    rtdb: 'https://knoflook-idle-default-rtdb.europe-west1.firebasedatabase.app',
+    lakeMax: 6, sendEvery: 0.33, beat: 5, gone: 15,
     top: 50,              // how many players each board shows
     every: 180,           // seconds between automatic score updates while playing (only when a best went up)
     minGap: 30,           // never sooner than this after the last update (the rules refuse updates within 20 s)
@@ -10983,6 +10989,7 @@ const POND = {
     if(c?.fish && c.phase === 'jump'){ const u = c.pt / c.fs.jump, at = this.reelAt(c), it = this.pic('fish_' + c.fish.kind.id, c.fish.kind.icon); if(it.complete) add(at.x, -at.d, -D + Math.sin(Math.PI * Math.min(1, u)) * 26, it, {scale: c.fish.trophy ? 2 : 1, flip: (at.x - m.x) * cY < 0}); }
     if(!first && c?.state === 'land' && c.fish){ const u = 1 - c.t / 0.6, it = this.pic('fish_' + c.fish.kind.id, c.fish.kind.icon); if(it.complete) add(m.x, -m.d - 2, -D + 6 + u * 12, it, {keep: true}); }
     for(const s of this.splashes) add(s.x, -s.d, -D + s.h, this.dot ||= fwArt(['W'], {W: '#e8f4ff'}), {keep: true});
+    LAKE.draw(add);                                          // (other players fishing here: see LAKE)
     list.sort((a, b) => b.p.d - a.p.d);
     let you = null;
     for(const o of list){
@@ -11000,6 +11007,7 @@ const POND = {
       g.globalAlpha = 1;
       if(o.me) you = {x0, y0, w: sw, h: sh};
       if(o.show) this.drawShowcase(g, {x0, y0, w: sw, h: sh}, o.show.size);
+      if(o.mate) LAKE.label(g, o.mate, x0, y0, sw);
       if(o.shop) this.hits.push({shop: true, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40});
       if(o.shore) this.hits.push({shore: o.shore, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40});
       if(o.boat){ this.hits.push({boat: o.boat, x0: x0 - 3, y0: y0 - 3, x1: x0 + sw + 3, y1: y0 + sh + 3, d: p.d - 30});
@@ -16978,7 +16986,7 @@ const ASC = {
     // (The lake's shore keeps its buildings; the Smokery's racks are emptied.)
     const shore = S.shore ? {...S.shore, racks: []} : undefined;
     const keep = {found: S.found, shop, dungeon, forestWorld, raid, quarry, shore, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
-                  inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
+                  inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noLakeMates: S.noLakeMates, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
                   started: S.started, ascendedAt: Date.now()};
     setState(Object.assign(freshState(), keep));
     S.gold = this.value('gold');
@@ -21272,7 +21280,7 @@ DUNGEON.leave = function(){
 // Around the pens: the slime pen's time passes with the animals'.
 const ranchUpdate = RANCH.update;
 RANCH.update = function(){ ranchUpdate.call(this); SLIMEPEN.update(); };
-// ===== ONLINE: THE LEADERBOARDS (Settings → Online → Leaderboard) =====
+// ===== ONLINE: YOUR NAME, THE LEADERBOARDS AND THE ONLINE WINDOW (Settings → Online) =====
 // Talks to Firebase over plain web requests (no Firebase code to load, so the game stays one file and still works
 // offline: online parts just say they can't connect).
 //   - The account: Firebase Authentication, Google or guest ("Anonymous"), made in the sign-in window (see ACCOUNT
@@ -21283,11 +21291,13 @@ RANCH.update = function(){ ranchUpdate.call(this); SLIMEPEN.update(); };
 //     level, times ascended, heaviest fish. Sent when you join, when you open the window, every few minutes while
 //     a best has gone up, and when you leave the game.
 // No scores are sent until you join; Leave deletes your record (the account stays: it holds your save online).
+// Your player name (S.online.name) is shared by the leaderboards, friends (FRIENDS) and the lake (LAKE); being on the
+// leaderboards is S.online.board. The window has two tabs: Leaderboard and Friends.
 const ONLINE = {
   C: () => CFG.online,
-  data(){ return S.online ||= {}; },          // {uid, refresh, name, best, sentKey, sentAt}
-  joined(){ const D = this.data(); return !!(D.uid && D.name); },
-  board: 'depth', rows: null, rank: null, busy: false, error: '', token: null, tokenUntil: 0,
+  data(){ const D = S.online ||= {}; if(D.name && D.board === undefined) D.board = !!D.sentKey; return D; },   // {uid, refresh, name, board, code, best, sentKey, sentAt, friends}
+  joined(){ const D = this.data(); return !!(D.uid && D.name && D.board); },
+  board: 'depth', tab: 'board', rows: null, rank: null, busy: false, error: '', token: null, tokenUntil: 0,
 
   // ---- Talking to Firebase ----
   async call(url, body, {method = 'POST', auth = true, form = false} = {}){
@@ -21314,7 +21324,7 @@ const ONLINE = {
       D.uid = r.user_id; D.refresh = r.refresh_token; return keep(r.id_token, r.expires_in);
     } catch(e){
       if(!/TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID/.test(e.message)) throw e;   // (offline and such: try again later)
-      D.refresh = D.uid = D.google = D.cloudAt = null; D.sentKey = null;             // (the account is gone: make a new (guest) one)
+      D.refresh = D.uid = D.google = D.cloudAt = D.code = D.profileName = D.friends = null; D.sentKey = null;   // (the account is gone: make a new (guest) one)
     }
     const r = await this.call(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${key}`, {returnSecureToken: true}, {auth: false});
     D.uid = r.localId; D.refresh = r.refreshToken; return keep(r.idToken, r.expiresIn);
@@ -21345,7 +21355,7 @@ const ONLINE = {
   // ---- Sending your scores ----
   // auto: the timer (waits "every" seconds); otherwise "minGap". Only when something changed since the last send.
   async send(auto = false){
-    if(!this.data().name || this.sending || DEVMODE.on) return;          // (a name means joined; the account is made just below if need be)
+    if(!this.data().name || !this.data().board || this.sending || DEVMODE.on) return;
     const D = this.data(), B = this.best(), key = JSON.stringify([D.name, B]);
     if(key === D.sentKey || Date.now() - (D.sentAt || 0) < (auto ? this.C().every : this.C().minGap) * 1000) return;
     this.sending = true;
@@ -21375,59 +21385,83 @@ const ONLINE = {
   },
 
   // ---- The window ----
-  open(){ SCREEN.panel('Leaderboard', ''); SCREEN.current = 'leaderboard'; $('screen').classList.add('compact'); this.rows = null; this.fill(); this.refresh(); },
+  open(){ SCREEN.panel('Online', ''); SCREEN.current = 'online'; $('screen').classList.add('compact'); this.rows = null; this.error = ''; this.fill(); this.refresh(); },
   async refresh(){
     if(this.busy) return;
     this.busy = true; this.error = ''; this.fill();
-    try{ await this.send(); await this.fetchBoard(); } catch(e){ this.error = this.say(e); }
+    try{
+      if(ACCOUNT.signedIn()){ await FRIENDS.loadProfile(); if(this.data().name) await FRIENDS.ensureProfile(); }
+      if(this.tab === 'friends'){ if(this.data().name) await FRIENDS.load(); }
+      else { await this.send(); await this.fetchBoard(); }
+    } catch(e){ this.error = this.say(e); }
     this.busy = false; this.fill();
   },
+  pickTab(t){ if(t === this.tab || this.busy) return; this.tab = t; this.error = ''; this.refresh(); },
   pick(b){ if(b === this.board || this.busy) return; this.board = b; this.rows = null; this.refresh(); },
-  async join(){
+  // Your player name: set (or changed) here; the profile friends see and your leaderboard record get it too.
+  async setName(){
     const C = this.C().name, name = ($('lbName')?.value || '').trim().replace(/\s+/g, ' ');
     if(name.length < C.min || name.length > C.max || !/^[A-Za-z0-9 _.-]+$/.test(name)){
       this.error = `A name of ${C.min} to ${C.max} letters or digits (spaces, _ . - are fine too).`; return this.fill(); }
     const D = this.data(), was = D.name; D.name = name; D.sentAt = 0; D.sentKey = null; save();
     this.busy = true; this.error = ''; this.fill();
-    try{ await this.send(); await this.fetchBoard(); this.renaming = false; }
-    catch(e){ this.error = this.say(e); if(!D.sentKey) D.name = was || null; save(); }
+    try{ await FRIENDS.ensureProfile(); await this.send(); this.renaming = false; if(this.tab === 'board') await this.fetchBoard(); else await FRIENDS.load(); }
+    catch(e){ this.error = this.say(e); D.name = was || null; save(); }
+    this.busy = false; this.fill();
+  },
+  async join(){
+    const D = this.data(); D.board = true; D.sentAt = 0; D.sentKey = null; save();
+    this.busy = true; this.error = ''; this.fill();
+    try{ await this.send(); await this.fetchBoard(); } catch(e){ this.error = this.say(e); if(!D.sentKey) D.board = false; save(); }
     this.busy = false; this.fill();
   },
   rename(){ this.renaming = !this.renaming; this.error = ''; this.fill(); },
-  // Leave: your record is deleted (asks first: tap twice). The account stays: it keeps your save online.
+  // Leave: your record is deleted (asks first: tap twice). The account and your name stay.
   async leave(){
     if(!this.leaving){ this.leaving = true; this.fill(); return; }
     this.leaving = false; this.busy = true; this.error = ''; this.fill();
     const D = this.data();
     try{
       await this.call(`${this.docs()}/scores/${D.uid}`, undefined, {method: 'DELETE'});
-      D.name = null; D.sentKey = null; D.sentAt = 0; save();
+      D.board = false; D.sentKey = null; D.sentAt = 0; save();
       await this.fetchBoard();
     } catch(e){ this.error = this.say(e); }
     this.busy = false; this.fill();
   },
   fill(){
-    if(SCREEN.current !== 'leaderboard') return;
-    const C = this.C(), D = this.data(), board = C.boards.find(b => b.id === this.board), unit = board.unit || '';
+    if(SCREEN.current !== 'online') return;
+    const C = this.C(), D = this.data(), off = this.busy;
+    const typed = $('lbName')?.value;                        // (what's being typed survives the window filling in again)
+    const nameBox = label => `<div class="lbjoin"><input id="lbName" maxlength="${C.name.max}" autocomplete="off" placeholder="Your name" value="${esc(typed ?? D.name ?? '')}">${UI.buy('lbname', label, {off})}</div>`;
+    const err = this.error ? `<div class="note lberr">${esc(this.error)}</div>` : '';
+    if(!ACCOUNT.signedIn()){
+      screenBody().innerHTML = `<div class="furnace lbwin">${UI.list('Online', [`<div class="brow noico"><span class="rtext"><small>Sign in to use the leaderboards, friends and the shared lake.</small></span></div>`,
+        `<div class="brow noico">${UI.buy('acctgoogle', 'Sign in', {wide: true})}</div>`])}</div>`; return; }
+    if(!D.name){
+      screenBody().innerHTML = `<div class="furnace lbwin">${err}${UI.list('Your name', [`<div class="brow noico"><span class="rtext"><small>Pick the name other players see: on the leaderboards, in friends lists and over your head at the lake.</small></span></div>`,
+        `<div class="brow noico">${nameBox('Save')}</div>`])}${this.busy ? '<div class="stub">Loading…</div>' : ''}</div>`; return; }
+    const tabs = `<div class="seg lbtabs">${[['board', 'Scores'], ['friends', 'Friends']].map(([id, n]) => `<button class="${id === this.tab ? 'on' : ''}" data-ontab="${id}">${n}</button>`).join('')}</div>`;
+    const you = UI.list('', [UI.row({name: esc(D.name), sub: D.code ? `Friend code: <b>${esc(D.code)}</b>` : '', right: UI.buy('lbrename', this.renaming ? 'Cancel' : 'Rename', {off})}),
+      this.renaming ? `<div class="brow noico">${nameBox('Save')}</div>` : '']);
+    screenBody().innerHTML = `<div class="furnace lbwin">${tabs}${err}${you}${this.tab === 'friends' ? FRIENDS.html() : this.boardHtml()}
+      <div class="btns">${UI.buy('lbrefresh', this.busy ? 'Loading…' : 'Refresh', {off, wide: true})}</div></div>`;
+  },
+  boardHtml(){
+    const C = this.C(), D = this.data(), off = this.busy, board = C.boards.find(b => b.id === this.board), unit = board.unit || '';
     const value = v => (board.id === 'fish' ? (+v || 0).toFixed(1) : fmt(v || 0)) + unit;
     const tabs = `<div class="seg lbtabs">${C.boards.map(b => `<button class="${b.id === this.board ? 'on' : ''}" data-lbboard="${b.id}">${b.name}</button>`).join('')}</div>`;
-    const typed = $('lbName')?.value;                        // (what's being typed survives the window filling in again)
-    const nameBox = (label, action) => `<div class="lbjoin"><input id="lbName" maxlength="${C.name.max}" autocomplete="off" placeholder="Your name" value="${esc(typed ?? D.name ?? '')}">
-      ${UI.buy(action, label, {off: this.busy})}</div>`;
-    const me = this.joined() ? UI.list('You', [UI.row({name: esc(D.name), sub: `${board.says}: ${value(this.best()[board.id])}${this.rank ? ` · #${fmt(this.rank)}` : ''}`,
-        right: UI.buy('lbrename', this.renaming ? 'Cancel' : 'Rename', {off: this.busy})}), this.renaming ? `<div class="brow noico">${nameBox('Save', 'lbjoin')}</div>` : '',
-        `<div class="brow noico">${UI.buy('lbleave', this.leaving ? 'Tap again to delete' : 'Leave the leaderboard', {off: this.busy, wide: true,
-          note: this.leaving ? 'Deletes your name and scores online' : undefined})}</div>`])
-      : UI.list('Join', `<div class="brow noico"><span class="rtext"><small>Pick a name to show up on the leaderboards. Joining sends your name and your bests (depth, level, ascensions, heaviest fish) to the game's Firebase database, where other players can see them. Leave takes you off again.</small></span></div><div class="brow noico">${nameBox('Join', 'lbjoin')}</div>`);
+    const me = this.joined() ? UI.list('', [UI.row({name: 'You', sub: `${board.says}: ${value(this.best()[board.id])}${this.rank ? ` · #${fmt(this.rank)}` : ''}`}),
+        `<div class="brow noico">${UI.buy('lbleave', this.leaving ? 'Tap again to leave' : 'Leave the leaderboard', {off, wide: true, note: this.leaving ? 'Deletes your scores online' : undefined})}</div>`])
+      : UI.list('', [`<div class="brow noico"><span class="rtext"><small>Joining sends your name and your bests (depth, level, ascensions, heaviest fish) to the game's Firebase database, where other players can see them. Leave takes you off again.</small></span></div>`,
+        `<div class="brow noico">${UI.buy('lbjoin', 'Join the leaderboard', {off, wide: true})}</div>`]);
     const list = !this.rows ? `<div class="stub">${this.busy ? 'Loading…' : ''}</div>`
       : !this.rows.length ? '<div class="stub">Nobody here yet. Be the first!</div>'
       : UI.list(board.says, this.rows.map((r, i) => UI.row({name: `#${i + 1} ${esc(r.name || '?')}`, right: `<b>${value(r[board.id])}</b>`, cls: r.uid === D.uid ? 'lbme' : ''})));
-    screenBody().innerHTML = `<div class="furnace lbwin">${tabs}${this.error ? `<div class="note lberr">${esc(this.error)}</div>` : ''}${me}${list}
-      <div class="btns">${UI.buy('lbrefresh', this.busy ? 'Loading…' : 'Refresh', {off: this.busy, wide: true})}</div></div>`;
+    return tabs + me + list;
   },
 };
 
-// Settings → Online → Leaderboard.
+// Settings → Online → Online (the window).
 $('lbBtn').addEventListener('click', () => ONLINE.open());
 // While playing: an update every few minutes if a best went up, and one when you leave the game (or switch away).
 setInterval(() => { if(navigator.onLine) ONLINE.send(true).catch(() => {}); }, 60000);
@@ -21515,7 +21549,7 @@ const ACCOUNT = {
       if(D.refresh && !D.google) try{ r = await ONLINE.call(url, {...body, idToken: await ONLINE.idToken()}, {auth: false}); }
         catch(e){ if(e instanceof TypeError || !/ALREADY_LINKED|EMAIL_EXISTS|CREDENTIAL|ID_TOKEN|TOKEN_EXPIRED|USER_NOT_FOUND/.test(e.message)) throw e; }
       r ||= await ONLINE.call(url, body, {auth: false});
-      if(r.localId !== D.uid){ D.cloudAt = null; D.name = null; D.sentKey = null; D.sentAt = 0; this.synced = false; }   // (another account: its own save and name)
+      if(r.localId !== D.uid){ D.cloudAt = D.name = D.code = D.profileName = D.friends = D.sentKey = null; D.board = false; D.sentAt = 0; this.synced = false; }   // (another account: its own save, name and friends)
       D.uid = r.localId; D.refresh = r.refreshToken; D.google = r.email || 'Google';
       ONLINE.token = r.idToken; ONLINE.tokenUntil = Date.now() + (+r.expiresIn - 120) * 1000;
       save(); this.busy = false; this.hide(); this.paint(); this.sync();
@@ -21532,7 +21566,7 @@ const ACCOUNT = {
   async signOut(){
     if(!this.sure){ this.sure = true; this.paint(); return; }
     this.sure = false; await this.upload(true);
-    const D = this.D(); D.refresh = D.uid = D.google = D.cloudAt = D.name = D.sentKey = null; D.sentAt = 0;
+    LAKE.leave(); const D = this.D(); D.refresh = D.uid = D.google = D.cloudAt = D.name = D.code = D.profileName = D.friends = D.sentKey = null; D.board = false; D.sentAt = 0;
     ONLINE.token = null; this.synced = false; this.upAt = 0; save(); this.paint(); this.show('start');
   },
 
@@ -21625,6 +21659,283 @@ setInterval(tick, 30000);
 addEventListener('online', tick);
 addEventListener('visibilitychange', () => { if(document.hidden && navigator.onLine) ACCOUNT.upload(true); });
 setTimeout(() => ACCOUNT.start());
+// ===== FRIENDS (the Online window's Friends tab) =====
+// Everyone with a name gets a friend code (6 letters and digits). Adding someone's code sends them a request; once
+// they accept (or add your code too) you're friends: both lists have each other. Friends get first pick of your
+// lake (see LAKE), and the list shows who's fishing right now.
+// In Firestore (the rules are in firebase/firestore.rules):
+//   profiles/<id>        {name, code}     your name and code (anyone signed in can read it)
+//   codes/<code>         {uid}            which player a code belongs to (made once, never changed)
+//   friends/<id>/list/<friend id> {name}  who you've added (yours to change; others can only check one entry)
+//   requests/<id>/from/<their id> {name, code}  asking to be friends (they make it; you accept or decline)
+// The ids of your friends (both ways) are kept in S.online.friends, for the lake.
+const FRIENDS = {
+  list: null, requests: null, sure: null,
+  D: () => ONLINE.data(),
+  doc(path){ return `projects/${CFG.online.firebase.projectId}/databases/(default)/documents/${path}`; },
+  url(path){ return `${ONLINE.docs()}/${path}`; },
+  newCode(){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for(let k = 0; k < 6; k++) c += A[Math.floor(Math.random() * A.length)]; return c; },
+  async get(path){ try{ const d = await ONLINE.call(this.url(path), undefined, {method: 'GET'}); return ONLINE.decode(d.fields); } catch(e){ if(e.status === 404) return null; throw e; } },
+  async docsIn(path){ const r = await ONLINE.call(this.url(path) + '?pageSize=300', undefined, {method: 'GET'}); return (r.documents || []).map(d => ({id: d.name.split('/').pop(), ...ONLINE.decode(d.fields)})); },
+  commit(writes){ return ONLINE.call(`${ONLINE.docs()}:commit`, {writes}); },
+
+  // ---- Your profile and code ----
+  // An account that already has a profile (made on another phone): take its code, and its name if you have none.
+  async loadProfile(){
+    const D = this.D(); if(D.code) return;
+    const p = await this.get(`profiles/${D.uid}`); if(!p) return;
+    D.code = p.code; D.profileName = p.name; if(!D.name) D.name = p.name; save();
+  },
+  // Make sure your profile has your name (and you have a code: a new one is tried again if it's taken).
+  async ensureProfile(){
+    const D = this.D(); if(!D.name || (D.code && D.profileName === D.name)) return;
+    for(let tries = 0; ; tries++){
+      const code = D.code || this.newCode(), writes = [];
+      if(!D.code) writes.push({update: {name: this.doc('codes/' + code), fields: ONLINE.encode({uid: D.uid})}, currentDocument: {exists: false}});
+      writes.push({update: {name: this.doc('profiles/' + D.uid), fields: ONLINE.encode({name: D.name, code})}});
+      try{ await this.commit(writes); D.code = code; D.profileName = D.name; save(); return; }
+      catch(e){ if(D.code || tries >= 3 || e instanceof TypeError) throw e; }
+    }
+  },
+
+  // ---- The lists ----
+  async load(){
+    const D = this.D(), me = D.uid;
+    const [mine, asked] = await Promise.all([this.docsIn(`friends/${me}/list`), this.docsIn(`requests/${me}/from`), LAKE.scan().catch(() => {})]);
+    const ids = mine.map(f => f.id), names = [...ids.map(f => this.doc(`friends/${f}/list/${me}`)), ...ids.map(f => this.doc(`profiles/${f}`))];
+    const got = names.length ? await ONLINE.call(`${ONLINE.docs()}:batchGet`, {documents: names}) : [];
+    const found = new Set(got.filter(r => r.found).map(r => r.found.name)), prof = {};
+    for(const r of got) if(r.found?.name.includes('/profiles/')) prof[r.found.name.split('/').pop()] = ONLINE.decode(r.found.fields);
+    this.list = mine.map(f => ({uid: f.id, name: prof[f.id]?.name || f.name, mutual: found.has(this.doc(`friends/${f.id}/list/${me}`))}))
+      .sort((a, b) => b.mutual - a.mutual || a.name.localeCompare(b.name));
+    // (a request from someone you've added already: you're friends now, it can go)
+    const done = asked.filter(r => ids.includes(r.id));
+    if(done.length) await this.commit(done.map(r => ({delete: this.doc(`requests/${me}/from/${r.id}`)}))).catch(() => {});
+    this.requests = asked.filter(r => !ids.includes(r.id));
+    D.friends = this.list.filter(f => f.mutual).map(f => f.uid); save();
+  },
+  // Add a friend by their code (or accept them, if they asked you first).
+  async add(){
+    const D = this.D(), code = ($('frCode')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const fail = text => { ONLINE.error = text; ONLINE.fill(); };
+    if(code.length !== 6) return fail('A friend code has 6 letters and digits.');
+    if(code === D.code) return fail("That's your own code.");
+    ONLINE.busy = true; ONLINE.error = ''; ONLINE.fill();
+    try{
+      const c = await this.get(`codes/${code}`);
+      if(!c) throw new Error('No player has that code.');
+      if(this.list?.some(f => f.uid === c.uid)) throw new Error("You've added them already.");
+      if(this.requests?.some(r => r.id === c.uid)){ ONLINE.busy = false; return this.accept(c.uid); }
+      const p = await this.get(`profiles/${c.uid}`);
+      await this.commit([{update: {name: this.doc(`friends/${D.uid}/list/${c.uid}`), fields: ONLINE.encode({name: p?.name || '?'})}},
+                         {update: {name: this.doc(`requests/${c.uid}/from/${D.uid}`), fields: ONLINE.encode({name: D.name, code: D.code})}}]);
+      if($('frCode')) $('frCode').value = '';
+      await this.load();
+    } catch(e){ ONLINE.error = e.status || e instanceof TypeError ? ONLINE.say(e) : e.message; }
+    ONLINE.busy = false; ONLINE.fill();
+  },
+  async act(fn){
+    if(ONLINE.busy) return;
+    ONLINE.busy = true; ONLINE.error = ''; ONLINE.fill();
+    try{ await fn(); await this.load(); } catch(e){ ONLINE.error = ONLINE.say(e); }
+    ONLINE.busy = false; ONLINE.fill();
+  },
+  accept(id){ const D = this.D(), r = this.requests?.find(x => x.id === id);
+    return this.act(() => this.commit([{update: {name: this.doc(`friends/${D.uid}/list/${id}`), fields: ONLINE.encode({name: r?.name || '?'})}}, {delete: this.doc(`requests/${D.uid}/from/${id}`)}])); },
+  decline(id){ return this.act(() => this.commit([{delete: this.doc(`requests/${this.D().uid}/from/${id}`)}])); },
+  // Remove (tap twice): off your list, and your request to them goes too.
+  remove(id){
+    if(this.sure !== id){ this.sure = id; return ONLINE.fill(); }
+    this.sure = null; const me = this.D().uid;
+    return this.act(() => this.commit([{delete: this.doc(`friends/${me}/list/${id}`)}, {delete: this.doc(`requests/${id}/from/${me}`)}]));
+  },
+  // Your code, to send to someone (the phone's share menu, or copied).
+  async share(){
+    const code = this.D().code; if(!code) return;
+    const text = `Add me in Knoflook Idle! My friend code: ${code}`;
+    try{ if(navigator.share) await navigator.share({text}); else { await navigator.clipboard.writeText(code); ONLINE.error = 'Code copied.'; ONLINE.fill(); } } catch(_){}
+  },
+
+  // ---- The tab ----
+  html(){
+    const off = ONLINE.busy, D = this.D(), here = LAKE.friendsHere();
+    const add = UI.list('Add a friend', [`<div class="brow noico"><div class="lbjoin"><input id="frCode" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="Their code">${UI.buy('fradd', 'Add', {off})}</div></div>`,
+      D.code ? `<div class="brow noico">${UI.buy('frshare', `Share your code: ${esc(D.code)}`, {off, wide: true})}</div>` : '']);
+    const reqs = (this.requests || []).map(r => UI.row({name: esc(r.name || '?'), sub: 'Wants to be friends', right: UI.buy('fryes', 'Accept', {value: r.id, off}) + UI.buy('frno', 'No', {value: r.id, off})}));
+    const rows = (this.list || []).map(f => UI.row({name: esc(f.name), sub: !f.mutual ? 'Waiting for them to accept' : here.has(f.uid) ? 'Fishing right now' : 'Friends',
+      right: UI.buy('frdel', this.sure === f.uid ? 'Sure?' : 'Remove', {value: f.uid, off}), cls: f.mutual && here.has(f.uid) ? 'lbme' : ''}));
+    return add + (reqs.length ? UI.list('Asking you', reqs) : '')
+      + (!this.list ? `<div class="stub">${off ? 'Loading…' : ''}</div>` : rows.length ? UI.list('Friends', rows) : '<p class="lhead">Friends</p><div class="stub">No friends yet. Share your code!</div>');
+  },
+};
+
+addEventListener('click', e => { if(FRIENDS.sure && !e.target.closest('[data-frdel]')){ FRIENDS.sure = null; ONLINE.fill(); } }, true);
+// ===== PLAYERS AT THE LAKE =====
+// Signed in with a name (and "Players at the lake" on in Settings), you fish together with up to lakeMax players:
+// you see them walk, row, cast and hold up their catches, with their name over them (friends in gold). Each keeps
+// their own fish: the others are company. It works through Firebase's Realtime Database (rules:
+// firebase/database.rules.json), over plain web requests:
+//   lakes/<room>/<player id>  {n: name, x, d: where, h: facing, m: 'f' on foot / 'b' in the boat, mv: moving,
+//                              k: colour, cx, cd: where their line is, f: the fish they're holding up, t: when}
+//   stamps/<player id>        the server's clock (to tell who's still there, whatever this phone's clock says)
+// A room is one water (lake~abc123). Going to the water, you join the room with the most friends in it that has
+// space, else the fullest one with space, else a new one. You say where you are a few times a second while moving
+// (every few seconds standing still) and hear the others live; someone not heard from in "gone" seconds isn't shown.
+// Leaving the water (or the game) takes you out. Alone for a minute, it looks again for others.
+const LAKE = {
+  C: () => CFG.online,
+  room: null, raw: {}, mates: {}, es: null, offset: 0, sentAt: 0, lastSent: '', pickAt: 0, retryAt: 0, picking: false, sending: false,
+  status: '', fishing: new Set(),
+  on(){ return !S.noLakeMates; },
+  ready(){ return this.on() && ACCOUNT.signedIn() && !!ONLINE.data().name && !DEVMODE.on && navigator.onLine; },
+  uid(){ return ONLINE.data().uid; },
+  now(){ return Date.now() + this.offset; },                  // (the server's clock)
+  fresh(o){ return !!o && typeof o.t === 'number' && this.now() - o.t < this.C().gone * 1000; },
+  look(id){ let h = 0; for(const ch of id || '') h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % BLOB3D.TINTS.length; },
+  async rt(method, path, body){
+    const t = await ONLINE.idToken();
+    const r = await fetch(`${this.C().rtdb}/${path}.json?auth=${encodeURIComponent(t)}`, {method, keepalive: true,
+      headers: body === undefined ? {} : {'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)});
+    const o = await r.json().catch(() => null);
+    if(!r.ok){ const e = new Error(o?.error || 'HTTP ' + r.status); e.status = r.status; throw e; }
+    return o;
+  },
+  async clock(){ const t = await this.rt('PUT', `stamps/${this.uid()}`, {'.sv': 'timestamp'}); if(typeof t === 'number') this.offset = t - Date.now(); },
+
+  // ---- Joining a room ----
+  async join(){
+    this.picking = true;
+    try{
+      await this.clock();
+      const water = POND.waterId(), me = this.uid(), all = await this.rt('GET', 'lakes') || {}, friends = new Set(ONLINE.data().friends || []), stale = [];
+      let best = null;
+      for(const [room, people] of Object.entries(all)){
+        if(!room.startsWith(water + '~')) continue;
+        let n = 0, f = 0;
+        for(const [id, o] of Object.entries(people || {})){
+          if(id === me) continue;
+          if(this.fresh(o)){ n++; if(friends.has(id)) f++; } else if(this.now() - (o?.t || 0) > 120000) stale.push(`lakes/${room}/${id}`);
+        }
+        if(n === 0 || n >= this.C().lakeMax) continue;
+        const score = f * 100 + n; if(!best || score > best.score) best = {room, score};
+      }
+      for(const path of stale.slice(0, 8)) this.rt('DELETE', path).catch(() => {});   // (tidying up after players long gone)
+      if(!POND.open() || !this.ready()) return;
+      this.room = best ? best.room : `${water}~${Math.random().toString(36).slice(2, 8)}`;
+      this.raw = {}; this.mates = {}; this.sentAt = 0; this.lastSent = ''; this.pickAt = Date.now(); this.status = '';
+      this.listen();
+    } catch(e){ this.fail(e); }
+    this.picking = false;
+  },
+  listen(){
+    this.close();
+    const room = this.room;
+    ONLINE.idToken().then(t => {
+      if(room !== this.room) return;
+      const es = this.es = new EventSource(`${this.C().rtdb}/lakes/${room}.json?auth=${encodeURIComponent(t)}`);
+      es.addEventListener('put', e => this.apply(JSON.parse(e.data), false));
+      es.addEventListener('patch', e => this.apply(JSON.parse(e.data), true));
+      for(const ev of ['auth_revoked', 'cancel']) es.addEventListener(ev, () => { ONLINE.token = null; setTimeout(() => { if(this.room === room) this.listen(); }, 500); });
+    }).catch(e => this.fail(e));
+  },
+  // What the database says changed (path: '/', '/<id>' or '/<id>/<field>').
+  apply({path, data}, merge){
+    const parts = String(path).split('/').filter(Boolean), R = this.raw;
+    if(!parts.length){ if(merge) Object.assign(R, data); else this.raw = data || {}; }
+    else if(parts.length === 1){ if(data === null) delete R[parts[0]]; else R[parts[0]] = merge ? {...R[parts[0]], ...data} : data; }
+    else { const o = R[parts[0]] ||= {}; if(data === null) delete o[parts[1]]; else o[parts[1]] = data; }
+  },
+  close(){ if(this.es){ this.es.close(); this.es = null; } },
+  leave(){
+    const room = this.room; this.close(); this.room = null; this.raw = {}; this.mates = {};
+    if(room && this.uid()) this.rt('DELETE', `lakes/${room}/${this.uid()}`).catch(() => {});
+  },
+  fail(e){ this.close(); this.room = null; this.status = ONLINE.say(e); this.retryAt = Date.now() + 20000; },
+
+  // ---- Every quarter second: join, say where you are, leave ----
+  state(){
+    const m = POND.me, c = POND.line, sc = POND.showcase, r = v => Math.round(v * 2) / 2;
+    const o = {n: ONLINE.data().name, x: r(m.x), d: r(m.d), h: Math.round((m.heading || 0) * 20) / 20, m: m.mode === 'boat' ? 'b' : 'f', mv: m.moving ? 1 : 0, k: this.look(this.uid())};
+    if(c && c.state !== 'fly'){ const at = c.state === 'reel' ? POND.reelAt(c) : c; o.cx = r(at.x); o.cd = r(at.d); }
+    if(sc?.kind?.id) o.f = sc.kind.id;
+    return o;
+  },
+  tick(){
+    const want = POND.open() && POND.me && this.ready() && !document.hidden;
+    if(!want){ if(this.room) this.leave(); return; }
+    if(this.room && !this.room.startsWith(POND.waterId() + '~')) this.leave();   // (gone to another water)
+    if(!this.room){ if(!this.picking && Date.now() > this.retryAt) this.join(); return; }
+    const now = Date.now(), s = this.state(), key = JSON.stringify(s);
+    if(!this.sending && ((key !== this.lastSent && now - this.sentAt > this.C().sendEvery * 1000) || now - this.sentAt > this.C().beat * 1000)){
+      this.sending = true; this.sentAt = now; this.lastSent = key;
+      this.rt('PUT', `lakes/${this.room}/${this.uid()}`, {...s, t: {'.sv': 'timestamp'}}).catch(e => this.fail(e)).finally(() => { this.sending = false; });
+    }
+    if(now - this.pickAt > 60000 && !Object.keys(this.mates).length){ this.pickAt = now; this.leave(); }   // (alone: look again)
+  },
+  // Who's fishing anywhere right now (for the Friends tab).
+  async scan(){
+    if(!this.on() || !ACCOUNT.signedIn()) return;
+    await this.clock();
+    const all = await this.rt('GET', 'lakes') || {}, out = new Set();
+    for(const people of Object.values(all)) for(const [id, o] of Object.entries(people || {})) if(this.fresh(o)) out.add(id);
+    this.fishing = out;
+  },
+  friendsHere(){ return new Set([...this.fishing, ...Object.keys(this.mates)]); },
+
+  // ---- Drawing them (from POND.draw) ----
+  // Each frame they glide towards where they last said they were.
+  frame(){
+    const t = performance.now(), dt = Math.min(0.2, (t - (this.lastFrame || t)) / 1000), me = this.uid(), seen = new Set();
+    this.lastFrame = t;
+    for(const [id, o] of Object.entries(this.raw)){
+      if(id === me || !this.fresh(o) || typeof o.x !== 'number' || typeof o.d !== 'number') continue;
+      if(seen.size >= this.C().lakeMax - 1) break;
+      seen.add(id);
+      const M = this.mates[id] ||= {x: o.x, d: o.d, h: o.h || 0, walk: 0}, k = Math.min(1, dt * 6), dx = o.x - M.x, dd = o.d - M.d;
+      if(Math.hypot(dx, dd) > 80){ M.x = o.x; M.d = o.d; } else { M.x += dx * k; M.d += dd * k; }
+      M.h += Math.atan2(Math.sin((o.h || 0) - M.h), Math.cos((o.h || 0) - M.h)) * k;
+      M.o = o; if(o.mv) M.walk += dt;
+    }
+    for(const id in this.mates) if(!seen.has(id)) delete this.mates[id];
+    return this.mates;
+  },
+  // Into the scene's list of things standing up (add: POND.draw's), as big as a Worker would be there.
+  draw(add){
+    if(!this.room) return;
+    const P = POND, D = P.L.pitDepth, winter = P.winter(), friends = new Set(ONLINE.data().friends || []), now = performance.now();
+    for(const [id, M] of Object.entries(this.frame())){
+      const o = M.o, boat = o.m === 'b', look = Number.isInteger(o.k) ? o.k : this.look(id);
+      const h = boat ? (winter ? -D : -D - 8 + Math.floor((now / 700 + look) % 2)) : P.at(M.x, M.d) === 2 ? -D : 0;
+      const size = P.sizeAt(M.x, -M.d, h); if(!size) continue;
+      const rel = Math.PI - (M.h - P.yaw), hop = !boat && o.mv ? Math.abs(Math.sin(M.walk * 7)) : 0;
+      const pic = boat ? P.boatPic({look, size, angle: rel}) : BLOB3D.pic(rel, {hop, flat: true, size, tint: P.tintOf(look)});
+      if(pic) add(M.x, -M.d, h, pic, {mate: {id, o, size, friend: friends.has(id)}, keep: true});
+      if(o.f){ const k = CFG.fishItems.find(x => x.id === o.f); if(k){ const it = P.pic('fish_' + k.id, k.icon); if(it.complete) add(M.x, -M.d - 1, h + 22 * size, it, {keep: true}); } }
+    }
+  },
+  // Their line and their name, once they're drawn (x0, y0, w: where).
+  label(g, m, x0, y0, w){
+    const P = POND, o = m.o;
+    if(typeof o.cx === 'number' && typeof o.cd === 'number'){
+      const end = P.proj(o.cx, -o.cd, -P.L.pitDepth);
+      if(end){ const hand = {x: Math.round(x0 + w / 2 + 6 * m.size), y: Math.round(y0 + 6 * m.size)}; P.pixLine(g, hand, {x: end.x, y: end.y}, 'rgba(30,25,20,.6)', 2);
+        g.fillStyle = '#e83a3a'; g.fillRect(Math.round(end.x), Math.round(end.y), 1, 1); }
+    }
+    if(m.size < 0.45) return;                               // (too far off for a name)
+    const pic = DGROOM.popPic(String(o.n || '?').toUpperCase(), m.friend ? '#ffd84a' : '#ffffff'); if(!pic) return;
+    g.drawImage(pic, Math.round(x0 + w / 2 - pic.width / 2), y0 - pic.height);
+  },
+
+  // ---- Settings → Online → Players at the lake ----
+  paint(){ $('lakeBtn').textContent = this.on() ? 'On' : 'Off'; },
+  toggle(){ S.noLakeMates = !S.noLakeMates; if(S.noLakeMates) this.leave(); this.paint(); save(); },
+};
+
+$('lakeBtn').addEventListener('click', () => LAKE.toggle());
+LAKE.paint();
+setInterval(() => LAKE.tick(), 250);
+addEventListener('visibilitychange', () => { if(document.hidden && LAKE.room) LAKE.leave(); });
+addEventListener('pagehide', () => { if(LAKE.room) LAKE.leave(); });
 const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
                         title: 'Smelting', verb: 'Smelt', activeWord: 'smelting', skill: 'smelting'}),
@@ -22131,6 +22442,13 @@ const TAPS = [
   ['openchest', v => CHEST.open(v || 'chest')],
   ['lbboard', v => ONLINE.pick(v)],                                         // the Leaderboard window (12u-online.js)
   ['lbjoin', () => ONLINE.join()],
+  ['lbname', () => ONLINE.setName()],
+  ['ontab', v => ONLINE.pickTab(v)],
+  ['fradd', () => FRIENDS.add()],                                            // friends (12w-friends.js)
+  ['fryes', v => FRIENDS.accept(v)],
+  ['frno', v => FRIENDS.decline(v)],
+  ['frdel', v => FRIENDS.remove(v)],
+  ['frshare', () => FRIENDS.share()],
   ['lbrename', () => ONLINE.rename()],
   ['lbleave', () => ONLINE.leave()],
   ['lbrefresh', () => ONLINE.refresh()],

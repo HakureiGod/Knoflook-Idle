@@ -55,6 +55,14 @@ APK builder exists in `android/`.
   (anonymous). Signed in, the save is also kept online, zipped, in `saves/<uid>` and kept up to date; when the save
   online came from another phone since (`S.online.cloudAt` and the `knoflook-device` id differ) it asks which save
   to keep. Not shown in dev mode or to the automatic checks (`navigator.webdriver`).
+  **Friends** (`FRIENDS`, `12w-friends.js`): a player name (`S.online.name`, shared with the leaderboards) and a
+  6-character friend code (`profiles/`, `codes/`); adding a code writes `friends/<you>/list/<them>` and
+  `requests/<them>/from/<you>`; friends = both lists have each other (ids kept in `S.online.friends`). The Online
+  window (Settings → Online) has Scores and Friends tabs.
+  **Players at the lake** (`LAKE`, `12x-lake.js`): Realtime Database (`CFG.online.rtdb`, rules
+  `firebase/database.rules.json`, pasted by hand too): rooms `lakes/<water>~<id>/<uid>` of up to 6 (friends' room
+  first), positions sent a few times a second, heard live (EventSource); drawn in `POND.draw` like the boat Workers
+  (`LAKE.draw`, `LAKE.label`), each player keeps their own fish. Off with Settings → Online (`S.noLakeMates`).
   `node tests/online.js` checks it all against a pretend Firebase and a pretend Google button.
 - **Input:** one click dispatcher (`14-ui-loop.js`) maps `data-*` attributes on buttons to actions.
 - **Drops and bonuses:** where extra items (bombs, fish tickets) turn up is one table, `CFG.drops` (chests, slimes,
