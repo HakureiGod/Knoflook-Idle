@@ -172,10 +172,14 @@ export const RAID = {
     if(B?.phase) f *= 1 + Rl.fighter.phase * share('fighter');
     if(B?.phase === 'burrow' && c.id === 'mine') f *= 1 + Rl.miner.burrow * share('miner');
     if(this.potionOn()) f *= 1 + this.C().supplies.potionHit;
+    if(this.fedOn()) f *= 1 + this.C().fed.hit;
     return f;
   },
   boost(c){ return this.mult(c) * this.roleMult(c); },
   potionOn(){ return (S.raid?.potionUntil || 0) > Date.now(); },
+  // Well fed: a farm meal with "fed" (CFG.cooking) eaten from the supply chest, one after another.
+  fedOn(){ return (S.raid?.fedUntil || 0) > Date.now(); },
+  fedMeals(){ return CFG.cooking.filter(d => d.fed); },
   // How much a slam on this crew is cut by its Guards.
   guardCut(c){ const G = this.C().roles.guard; return Math.min(G.most, (c.roles?.guard || 0) * G.slamCut); },
 
@@ -220,6 +224,7 @@ export const RAID = {
       const P = DUNGEON.C().gear.pieces, p = P[randomInt(P.length)], D = DUNGEON.data(); (D.gear ||= {})[p.id] = (D.gear[p.id] || 0) + W.gear; got.push(p.name);
     }
     const gold = Math.round(W.gold * f); S.gold += gold; got.push(`${fmt(gold)} gold`);
+    const [g0, g1] = this.C().goldenSeeds; give('goldenSeed', (g0 + randomInt(g1 - g0 + 1)) * f);   // (for the Farm)
     const tokens = W.tokens * B.tier; R.tokens += tokens; got.push(`${tokens} raid token${tokens > 1 ? 's' : ''}`);
     let first = false;
     if(B.tier > (R.best || 0)){ first = true; R.best = B.tier; R.kills.push({tier: B.tier, name: B.name, t: Date.now()}); const A = S.asc ||= {count: 0, points: 0, perks: {}}; A.points = (A.points || 0) + W.ascPoints; got.push(`${W.ascPoints} ascension points`); DGHALL.raidBanners = null; }
@@ -274,6 +279,8 @@ export const RAID = {
     const B = this.boss(), R = this.data(), ch = R.chest, Sp = this.C().supplies; if(!B) return;
     if((this.eatT = (this.eatT ?? Sp.eatGap) - dt) <= 0){ this.eatT = Sp.eatGap;
       for(const c of this.crews()) if(this.hpOf(c) < this.crewHp(c) * Sp.eatBelow && this.chestFeed(c, 1) && this.open()) this.pop(c.id, 'Ate', '#ffd08a', true); }
+    if(!this.fedOn()){ const d = this.fedMeals().find(m => ch[m.id] > 0);
+      if(d){ ch[d.id]--; R.fedUntil = Date.now() + d.fed * 1000; if(this.open()) this.pop(0, 'Well fed!', '#ffd08a'); } }
     if(!this.potionOn()){ const id = this.potionIds().find(p => ch[p] > 0);
       if(id){ ch[id]--; R.potionUntil = Date.now() + Sp.potionSeconds * 1000; if(this.open()) this.pop(0, 'Brew!', '#7fe07f'); } }
     if((this.bombT = (this.bombT ?? Sp.bombEvery) - dt) <= 0){ this.bombT = Sp.bombEvery;
@@ -287,7 +294,7 @@ export const RAID = {
     const ch = this.data().chest, Sp = this.C().supplies, items = this.supplyItems().filter(it => S.inv[it.id] > 0 || ch[it.id] > 0);
     const rows = items.map(it => `<div class="poprow rsup"><img alt="" src="${it.icon}"${iconSize(it, true)}><span class="rtext"><b>${esc(it.name)}</b><small>In chest ${fmt(ch[it.id] || 0)} · have ${fmt(S.inv[it.id] || 0)}</small></span>
       <span class="rsupbtns"><button class="sell" data-raidstock="${it.id}:10"${S.inv[it.id] > 0 && (ch[it.id] || 0) < Sp.cap ? '' : ' disabled'}>+10</button><button class="sell" data-raidstock="${it.id}:all"${S.inv[it.id] > 0 && (ch[it.id] || 0) < Sp.cap ? '' : ' disabled'}>All</button><button class="sell" data-raidtake="${it.id}"${ch[it.id] > 0 ? '' : ' disabled'}>Back</button></span></div>`).join('');
-    SLOTPOP.custom(anchor, 'Supply chest', `<div class="poplist popin"><p class="placenote">Used by itself, also while you're away. Food heals a crew that's low (or knocked out), a bomb is thrown every ${Sp.bombEvery} seconds, and a potion makes every crew hit ${Math.round(Sp.potionHit * 100)}% harder for ${Sp.potionSeconds} seconds.</p>
+    SLOTPOP.custom(anchor, 'Supply chest', `<div class="poplist popin"><p class="placenote">Used by itself, also while you're away. Food heals a crew that's low (or knocked out), a bomb is thrown every ${Sp.bombEvery} seconds, and a potion makes every crew hit ${Math.round(Sp.potionHit * 100)}% harder for ${Sp.potionSeconds} seconds. A farmhouse breakfast or prize pie leaves every crew Well fed: ${Math.round(this.C().fed.hit * 100)}% harder.</p>
       ${rows || '<div class="stub">Cook food, brew potions or find bombs to stock it.</div>'}</div>`);
   },
   stock(v){
@@ -366,13 +373,16 @@ export const RAID = {
       const sec = away / 1000, left = Math.max(0, ((R.potionUntil || 0) - from) / 1000);
       let brews = 0; while(left + brews * Sp.potionSeconds < sec){ const id = this.potionIds().find(p => ch[p] > 0); if(!id) break; ch[id]--; brews++; }
       const covered = Math.min(sec, left + brews * Sp.potionSeconds); if(brews) R.potionUntil = from + covered * 1000;
+      let fedS = Math.max(0, ((R.fedUntil || 0) - from) / 1000), meals = 0;   // (Well fed: farm meals one after another too)
+      while(fedS < sec){ const d = this.fedMeals().find(m => ch[m.id] > 0); if(!d) break; ch[d.id]--; fedS += d.fed; meals++; }
+      const fedCovered = Math.min(sec, fedS); if(meals) R.fedUntil = from + fedS * 1000;
       const bombs = Math.min(ch.bomb || 0, Math.floor(sec / Sp.bombAwayEvery));
       if(bombs){ ch.bomb -= bombs; const b = bombs * B.max * Sp.bomb; B.dmg.you = (B.dmg.you || 0) + b; B.hp = Math.max(0, B.hp - b); }
-      if(brews) note.push(brews + ' potion' + (brews > 1 ? 's' : '')); if(bombs) note.push(bombs + ' bomb' + (bombs > 1 ? 's' : ''));
+      if(meals) note.push(meals + ' farm meal' + (meals > 1 ? 's' : '')); if(brews) note.push(brews + ' potion' + (brews > 1 ? 's' : '')); if(bombs) note.push(bombs + ' bomb' + (bombs > 1 ? 's' : ''));
       if(note.length) this.awayNote = {text: 'While away: ' + note.join(', '), until: now + 15000};
       if(B.hp <= 0) return this.win();
       let n = 0; for(const c of this.crews()) if(this.up(c)) n += c.hit * c.members.length * (c.id === 'mine' || !R.boss.phase ? 1 : 0.5);
-      const dmg = n / this.C().hitEvery * (away / 1000) * this.C().awayRate * (1 + Sp.potionHit * covered / sec);
+      const dmg = n / this.C().hitEvery * (away / 1000) * this.C().awayRate * (1 + Sp.potionHit * covered / sec) * (1 + this.C().fed.hit * fedCovered / sec);
       if(dmg > 0){ for(const c of this.crews()) if(this.up(c)) R.boss.dmg[c.id] = (R.boss.dmg[c.id] || 0) + dmg * c.hit * c.members.length / n; R.boss.hp = Math.max(0, R.boss.hp - dmg); if(R.boss.hp <= 0) return this.win(); }
     }
     if(now >= R.boss.until) this.lose();
@@ -413,6 +423,7 @@ export const RAID = {
     const t = B ? `<p class="rtitle">${esc(B.name)} · Tier ${B.tier}</p><span class="cbar"><i style="width:${B.hp / B.max * 100}%"></i></span>
       <p class="rline">${fmt(Math.ceil(B.hp))} / ${fmt(B.max)} · ${clock(Math.max(0, Math.round((B.until - Date.now()) / 1000)))} left</p>
       ${phase ? `<p class="rphase">${esc(phase.name)}: ${esc(phase.text)}${B.adds.length ? ` (${B.adds.length} left)` : ''}</p>` : ''}
+      ${this.fedOn() ? `<p class="rline">Well fed: crews hit ${Math.round(this.C().fed.hit * 100)}% harder · ${clock(Math.ceil((S.raid.fedUntil - Date.now()) / 1000))}</p>` : ''}
       ${this.potionOn() ? `<p class="rline">Potion: crews hit ${Math.round(this.C().supplies.potionHit * 100)}% harder · ${clock(Math.ceil((S.raid.potionUntil - Date.now()) / 1000))}</p>` : ''}
       ${this.awayNote?.until > Date.now() ? `<p class="rline">${esc(this.awayNote.text)}</p>` : ''}` : '';
     if(top.dataset.h !== t){ top.dataset.h = t; top.innerHTML = t; }

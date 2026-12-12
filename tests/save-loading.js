@@ -11,6 +11,8 @@
 // The saves:
 //   v0.5.json                made by the v0.5 build (commit cdcab10): two mine Workers from before traits, a
 //                            Workshop, some ores and xp
+//   ranch-before-farm.json   the v0.5 save with the Farm and the Ranch bought from before the Ranch became the Farm's
+//                            pens: chickens and a cow with products waiting (the old "stock"), a growing plot
 //   crystal-idle-legacy.json a very old save under the old name "crystal-idle-v1": "gens" for miners, ticket
 //                            shards, the woodcutter's axe, Mining Power from before 60 levels, no Surface shop entry
 // To add a save: copy it from the browser (localStorage, key knoflook-idle-v1) into tests/saves/ and add it to SAVES.
@@ -32,6 +34,14 @@ const SAVES = [
     for(const w of S.workers) expect(w.traits && Object.keys(w.traits).length, `${w.name} got no trait`);
     expect(S.saveVersion >= 7, `the save upgrades did not all run (saveVersion ${S.saveVersion})`);
     expect(S.operators && S.ridersFilled, 'the station and Drill Worker upgrades did not run');
+  }},
+  {file: 'ranch-before-farm.json', key: 'knoflook-idle-v1', check(S, saved){
+    expect(S.shop.ranch && S.shop.farm, 'the Farm or its pens were lost');
+    expect(S.ranch.chicken.n === 2 && S.ranch.cow.n === 1, 'animals were lost');
+    expect(S.ranch.chicken.stock === undefined && S.ranch.chicken.goods?.egg >= 3, `the waiting eggs did not move into goods (${JSON.stringify(S.ranch.chicken)})`);
+    expect(S.ranch.cow.goods?.milk >= 1, 'the waiting milk was lost');
+    expect(S.ranch.chicken.happy >= 0 && S.ranch.chicken.happy <= 100, 'no happiness');
+    expect(S.farm.plots['0:0:0']?.seed === 'wheatSeed', 'the growing plot was lost');
   }},
   {file: 'crystal-idle-legacy.json', key: 'crystal-idle-v1', check(S, saved){
     expect(S.depth >= saved.depth, `depth went down: ${S.depth} < ${saved.depth}`);   // (time away can dig deeper)

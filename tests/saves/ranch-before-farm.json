@@ -1,0 +1,216 @@
+{
+ "depth": 700,
+ "col": 2,
+ "line": null,
+ "below": null,
+ "deeper": {},
+ "miners": {
+  "automine": 3,
+  "power": 10,
+  "worker": 2
+ },
+ "speedUps": {},
+ "bought": {
+  "automine": 0,
+  "power": 10,
+  "worker": 0,
+  "drill": 0
+ },
+ "inv": {
+  "copper": 250,
+  "iron": 80,
+  "wheat": 40,
+  "carrot": 12
+ },
+ "gold": 123456,
+ "shop": {
+  "furnace": 1,
+  "surface": true,
+  "farm": true,
+  "ranch": true
+ },
+ "taps": 0,
+ "started": 1797027275077,
+ "lastSeen": 1797027276801,
+ "smelts": [],
+ "cooks": [],
+ "smiths": [],
+ "crafts": [],
+ "rod": null,
+ "bit": null,
+ "bitWear": {},
+ "cookFuel": 0,
+ "cookClock": 1797027275078,
+ "cookLast": 1797027276735,
+ "seed": 178.97646125376477,
+ "hasSurfaceShop": true,
+ "xp": {
+  "mining": 5000,
+  "fishing": 300
+ },
+ "statsV": 2,
+ "workers": [
+  {
+   "up": 0,
+   "perks": null,
+   "role": "miner",
+   "equip": {},
+   "hp": null,
+   "injured": 0,
+   "name": "Old Bert",
+   "id": 1,
+   "job": "mine",
+   "look": 7
+  },
+  {
+   "up": 0,
+   "perks": null,
+   "role": "miner",
+   "equip": {},
+   "hp": null,
+   "injured": 0,
+   "id": 2,
+   "job": "mine",
+   "look": 5,
+   "name": "Zoe"
+  }
+ ],
+ "rosterV": 1,
+ "power60": true,
+ "operators": {},
+ "saws": [],
+ "brews": [],
+ "ridersFilled": true,
+ "riders": [],
+ "found": {},
+ "expeds": {
+  "mine": [
+   null,
+   null,
+   null
+  ],
+  "forest": [
+   null,
+   null,
+   null
+  ]
+ },
+ "goals": [
+  {
+   "kind": "ore",
+   "text": "Find 20 Copper",
+   "keys": [
+    "item:copper"
+   ],
+   "target": 20,
+   "icon": "copper",
+   "base": 0,
+   "reward": {
+    "gold": 50
+   }
+  },
+  {
+   "kind": "blocks",
+   "text": "Break 55 blocks",
+   "keys": [
+    "blocks"
+   ],
+   "target": 55,
+   "base": 0,
+   "reward": {
+    "gold": 60
+   }
+  },
+  {
+   "kind": "depth",
+   "text": "Reach depth 20",
+   "target": 20,
+   "base": 0,
+   "reward": {
+    "gold": 50,
+    "token": 1
+   }
+  }
+ ],
+ "hunt": {
+  "traps": 0,
+  "trapClock": 1797027275122,
+  "stock": 0,
+  "ground": "meadow"
+ },
+ "ranch": {
+  "chicken": {
+   "n": 2,
+   "clock": 1797027276734,
+   "stock": 3
+  },
+  "cow": {
+   "n": 1,
+   "clock": 1797027276734,
+   "stock": 1
+  },
+  "sheep": {
+   "n": 0,
+   "clock": 1797027276734,
+   "stock": 0
+  }
+ },
+ "daily": {
+  "last": null,
+  "step": 0
+ },
+ "asc": {
+  "count": 0,
+  "points": 0,
+  "perks": {}
+ },
+ "drillBits": [],
+ "forestWorld": {
+  "time": 60,
+  "camp": 0,
+  "friends": [],
+  "bosses": {},
+  "bossBar": {},
+  "tools": {},
+  "bossInit": true,
+  "weather": {
+   "kind": "clear",
+   "left": 90
+  },
+  "claimed": {
+   "keys": []
+  }
+ },
+ "base": {
+  "part": 0,
+  "delivered": {},
+  "work": 0,
+  "builders": [],
+  "last": 1797027276735
+ },
+ "opIdle": {
+  "furnace": 1797027276735,
+  "cooking": 1797027276735,
+  "anvil": 1797027276735,
+  "sawmill": 1797027276735,
+  "crafting": 1797027276735,
+  "herbalist": 1797027276735
+ },
+ "layer": 1,
+ "layerTop": 0,
+ "hurt": {
+  "miner": null
+ },
+ "nextWorker": 2,
+ "farm": {
+  "plots": {
+   "0:0:0": {
+    "seed": "wheatSeed",
+    "end": 1797027376734
+   },
+   "0:1:0": {
+    "dirty": true
+   }
+  }
+ }
+}

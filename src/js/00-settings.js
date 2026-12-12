@@ -39,7 +39,7 @@ export const CFG = {
     attackEvery: 4, attackSpeedUp: 0.15, attackEveryMin: 1.6, warn: 1,
     damage: {slam: 3, rocks: 2, wave: 1}, damageGrowth: 1.15,
     koSeconds: 30, eatBelow: 0.5,
-    heal: {cookedFish: 3, cookedMeat: 5, omelette: 7, smokedFish: 6},
+    heal: {cookedFish: 3, cookedMeat: 5, bread: 5, smokedFish: 6, omelette: 7, cheese: 8, veggieStew: 10, berriesCream: 12, pumpkinPie: 14, applePie: 14, breakfast: 18, prizePie: 25},
     bombDamage: 20,                     // a bomb going off during a fight
     // Losing (out of time, or the miner knocked out): everyone falls away in lostFall seconds, the view pans
     // lostPan lines up in lostPanTime seconds, and a tap after lostTapAfter seconds starts the fight over.
@@ -314,11 +314,11 @@ export const CFG = {
     // cost: bought right there on the Surface tab (once its req is met), instead of just opening.
     {id:'sawmill', name:'Sawmill', desc:'Saw logs into planks and beams.', tab:'work', skill:'crafting', req:{shop:['surface']}},
     {id:'fishing', name:'Fishing', desc:'Catch fish at the pond.', tab:'out', skill:'fishing', cost:4500, req:{depth:450}},
-    {id:'farm', name:'Farm', desc:'Your farm (nothing growing yet).', tab:'out', cost:5000, req:{depth:600}},   // (a blank play area for now)
+    {id:'farm', name:'Farm', desc:'Grow crops by the seasons, and keep animals in pens beside them.', tab:'out', cost:5000, req:{depth:600}},
     {id:'herbalist', name:'Herbalist', desc:'Brew forest finds into potions.', tab:'work', skill:'herblore', req:{levels:{woodcutting:10}}},
     // New play areas (see PLACES2): bought on the Surface tab once their req is met.
     {id:'hunting', name:'Hunting grounds', label:'Hunting', desc:'Hunt wild creatures for meat, leather and bone.', tab:'out', cost:7500, req:{depth:250}},
-    {id:'ranch',   name:'Ranch', desc:'Animals that give eggs, milk and wool.', tab:'out', cost:12000, req:{depth:650, shop:['farm']}},
+    // (The Ranch is part of the Farm now: its pens are bought there, see CFG.ranch.unlock. S.shop.ranch = bought.)
     {id:'dungeon', name:'Dungeon', desc:'Fight down its floors for loot and relics.', tab:'out', cost:25000, req:{depth:300, bosses:3}},
     {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{depth:400, shop:['dungeon']}},
     {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, bosses:2}},   // (see QUARRY)
