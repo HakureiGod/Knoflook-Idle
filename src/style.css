@@ -793,6 +793,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   /* The menu's rounded top sticks up 14 pixels over the play area, so anything pinned to the bottom of the
      play area is lifted above it (food counter, Back and axe buttons, the "+1 item" windows) */
   .foodc{bottom:calc(8px + 14*var(--sp))}
+  .blockbtn{bottom:calc(8px + 14*var(--sp))}   /* (the shield button: above the menu's top; the Inbox button's at the end) */
   .forestback,#pond .pondbtns{bottom:calc(12px + 14*var(--sp))}
   .farmnav{bottom:calc(12px + 40*var(--sp))}
   /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
@@ -1411,4 +1412,8 @@ span.rmember{cursor:default;color:#ffd84a}
 .dailywin .dday.today small{color:#fff}
 .dailywin .dday.done{opacity:.55}
 .dailywin .dday i{position:absolute;right:calc(1*var(--sp));top:0;font-style:normal;color:#7fe07f}
+@media(max-width:759px){   /* (phones: the menu's rounded top sticks up over the play area, so these sit above it) */
+  .equipbtn.mineinbox{bottom:calc(8px + 14*var(--sp))}
+  .boosthud{bottom:calc(8px + 44*var(--sp))}
+}
 
