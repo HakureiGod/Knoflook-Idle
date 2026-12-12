@@ -451,11 +451,18 @@ Resets the run for ascension points, which are spent in a perk tree.
   quarry has its own health (`QUARRY.hp()`, as much as the miner's full health; the mine's fights don't touch it):
   only boss slams hurt it, it refills by `heal` × full a second out of fights, and the boss needs full health to be
   called. Losing (it runs out): the boss leaves, the bar stays full. Bosses are stone golems recoloured per ledge.
+- **Active play:** every rock (and the boss) has a twinkling **weak spot**. A tap right on it hits `weak.mult` × as
+  hard, moves the spot and builds a **combo** (+`weak.combo` per weak hit in a row, up to `comboMax`, gone after
+  `comboTime` s). Finishing a rock on its weak spot is a **clean cut** (`weak.clean` × drops). Breaking rocks fills
+  **blasting charges** (`blast`: one per `every` rocks, at most `max`; the BLAST button): a blast breaks every rock in
+  view, or hits the boss for `blast.boss` × your strike. The boss **winds up** each slam (`slam.windup` s, a red ring
+  where you stand): tap the ground to step out of the ring (`slam.radius`) and you dodge it. Idle play (auto swings)
+  never hits weak spots or dodges.
 - **Quarry crew** (`crew`): up to 4 mine or forest Workers sent here (busy everywhere else: `CREW.busy`, "At the
   quarry"). Each cuts a stone into the cart every `every` seconds (faster with power), also while away; tap the cart
   to empty it. Each stone they cut fills the boss bar by `crew.barPer`. They also hit the boss.
 - **Uses:** stone sells, makes quarry picks, and builds the **Stone keep** (the last Base part).
-- **Saved:** `S.quarry` = {ledge, beaten, bar, crew, cart, cartClock, cartPart, hp (null: full), hpAt}. Ascension keeps `ledge` and `beaten`.
+- **Saved:** `S.quarry` = {ledge, beaten, bar, crew, cart, cartClock, cartPart, hp (null: full), hpAt, blast, blastPart}. Ascension keeps `ledge` and `beaten`.
 - Rocks, cart, golems, pick and the Surface card are placeholder art in `QUARRY_PICS`.
 
 ## Dev tools (Settings → Developer)
