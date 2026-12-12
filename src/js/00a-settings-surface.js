@@ -180,5 +180,20 @@ Object.assign(CFG, {
     // The boss winds up before each slam (windup seconds, a red ring where you stand): out of the ring (radius) when
     // it lands, you dodge it.
     slam: {windup: 1, radius: 18},
+    // The quarry yard: buildings beside the cart, each built up a level at a time (needs: the Quarrying level and the
+    // stone, minerals and logs for it). per = what each level adds:
+    //   rails: the cart holds per × more (at its last level the cart also empties itself when full);
+    //   crane: the crew cuts per × faster; shed: +per blasting charges and every −drop rocks a charge;
+    //   bunk: +per crew Workers. at: where it stands (beside the cart).
+    yard: {
+      rails: {name: 'Rail line', says: 'A bigger cart on rails', per: 0.5, at: [-52, 30],
+        levels: [{level: 5,  needs: {rock: 80, granite: 40}}, {level: 15, needs: {granite: 150, slate: 80}}, {level: 30, needs: {marble: 150, basalt: 80, amber: 10}}]},
+      crane: {name: 'Crane', says: 'The crew cuts stone faster', per: 0.3, at: [-84, 14],
+        levels: [{level: 8,  needs: {granite: 60, oakLog: 40}}, {level: 20, needs: {slate: 120, marble: 60, willowLog: 60}}, {level: 35, needs: {basalt: 150, jade: 8, yewLog: 80}}]},
+      shed:  {name: 'Blasting shed', says: 'More blasting charges, sooner', per: 1, drop: 3, at: [-100, -26],
+        levels: [{level: 10, needs: {granite: 80, quartz: 10}}, {level: 25, needs: {marble: 100, amber: 12}}]},
+      bunk:  {name: 'Bunkhouse', says: 'Room for more crew', per: 1, at: [-92, -76],
+        levels: [{level: 12, needs: {rock: 150, oakLog: 80}}, {level: 28, needs: {marble: 120, willowLog: 120}}]},
+    },
   },
 });

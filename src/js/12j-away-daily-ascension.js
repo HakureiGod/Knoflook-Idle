@@ -290,8 +290,8 @@ export const ASC = {
                       dungeon: S.dungeon?.runBest || 0, forest: FWORLD.bossesThisRun(), twist: this.twist()?.name || null}, ...(A.history || [])].slice(0, this.C().memorial);
     // (Raids: the horn, tier, tokens, shop and trophies stay; a raid going on doesn't.)
     const raid = S.raid ? {...S.raid, boss: null} : undefined;
-    // (The quarry remembers its beaten bosses; the crew and cart don't come along.)
-    const quarry = S.quarry ? {ledge: S.quarry.ledge, beaten: [...(S.quarry.beaten || [])]} : undefined;
+    // (The quarry remembers its beaten bosses and keeps its yard; the crew and cart don't come along.)
+    const quarry = S.quarry ? {ledge: S.quarry.ledge, beaten: [...(S.quarry.beaten || [])], yard: {...(S.quarry.yard || {})}} : undefined;
     // (The lake's shore keeps its buildings; the Smokery's racks are emptied.)
     const shore = S.shore ? {...S.shore, racks: []} : undefined;
     const keep = {found: S.found, shop, dungeon, forestWorld, raid, quarry, shore, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
