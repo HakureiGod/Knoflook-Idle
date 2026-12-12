@@ -11,6 +11,19 @@ The game's version (bottom of Settings) has three numbers: **big.update.fix**, f
 
 Your save always carries over between versions.
 
+**Alpha:** the game is in its **alpha build**: still being made, so things can change, be rebalanced or break now and
+then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
+parts are in, being polished), then 1.0.0.
+
+## 0.7.0: The deep (alpha)
+
+- Mystery doors: now and then a door appears in the shaft. Tap it before it scrolls away: a treasure vault, a cursed
+  shrine or an abandoned camp, each with a choice.
+- Milestones: every 500 m, a big moment with the depth and the layer's name, and a burst of loot.
+- Friends in the shaft: a flag at each friend's deepest depth, and a note when you pass it.
+- Weekly dig race (side menu): the same shaft for everyone all week, 3 minutes to dig as deep as you can, with its
+  own leaderboard and a daily reward.
+
 ## 0.6.0: Online
 
 - Sign in with Google, or play as a guest. Your game is saved online too, and you can carry on on another phone.

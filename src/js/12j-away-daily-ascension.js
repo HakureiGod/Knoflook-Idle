@@ -295,7 +295,7 @@ export const ASC = {
     // (The lake's shore keeps its buildings; the Smokery's racks are emptied.)
     const shore = S.shore ? {...S.shore, racks: []} : undefined;
     const keep = {found: S.found, shop, dungeon, forestWorld, raid, quarry, shore, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
-                  inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noLakeMates: S.noLakeMates, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
+                  inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noLakeMates: S.noLakeMates, race: S.race, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
                   started: S.started, ascendedAt: Date.now()};
     setState(Object.assign(freshState(), keep));
     S.gold = this.value('gold');

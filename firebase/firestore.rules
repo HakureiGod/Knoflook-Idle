@@ -29,8 +29,9 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow read: if request.auth != null;
       allow create, update: if mine(uid)
-        && request.resource.data.keys().hasOnly(['name', 'code']) && request.resource.data.keys().hasAll(['name', 'code'])
+        && request.resource.data.keys().hasOnly(['name', 'code', 'depth']) && request.resource.data.keys().hasAll(['name', 'code'])
         && goodName(request.resource.data.name) && request.resource.data.code is string
+        && (!('depth' in request.resource.data) || (request.resource.data.depth is int && request.resource.data.depth >= 0 && request.resource.data.depth <= 1000000))
         && getAfter(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == uid;
     }
     match /codes/{code} {
@@ -50,6 +51,17 @@ service cloud.firestore {
       allow create, update: if mine(fid) && fid != uid
         && request.resource.data.keys().hasOnly(['name', 'code']) && goodName(request.resource.data.name) && request.resource.data.code is string;
       allow delete: if mine(uid) || mine(fid);
+    }
+
+    // The weekly dig race: races/w<week>/runs/<id>, your best run of that week. Anyone can read; only you write
+    // yours, a whole number of metres, at most once every 10 seconds.
+    match /races/{week}/runs/{uid} {
+      allow read: if true;
+      allow create, update: if mine(uid)
+        && request.resource.data.keys().hasOnly(['name', 'depth', 'updated']) && request.resource.data.keys().hasAll(['name', 'depth', 'updated'])
+        && goodName(request.resource.data.name) && request.resource.data.depth is int
+        && request.resource.data.depth >= 0 && request.resource.data.depth <= 5000 && request.resource.data.updated == request.time
+        && (resource == null || request.time > resource.data.updated + duration.value(10, 's'));
     }
 
     function goodName(n) {

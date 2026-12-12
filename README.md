@@ -3,7 +3,7 @@
 A pixel-art idle mining game in a single HTML file. Dig down, hire Workers, smelt and smith gear, fight bosses,
 chop wood, fish, farm, and ascend from depth 1500.
 
-Version 0.6.0. What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+Version 0.7.0 (alpha build). What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Play
 

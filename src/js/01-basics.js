@@ -292,7 +292,7 @@ function oldShards(){
 export const TALLY_HOOKS = [];   // (also told about everything counted: e.g. the raid horn, see RAID)
 export function tally(what, n = 1){ const T = S.tally ||= {}; T[what] = (T[what] || 0) + n; for(const f of TALLY_HOOKS) f(what, n); }
 
-$('version').textContent = 'Version ' + CFG.version;
+$('version').textContent = `Version ${CFG.version}${CFG.stage ? ` (${CFG.stage})` : ''}`;
 
 export function load(){
   COINS.clear(); ORE_FLY.clear();                            // (coins and ores still flying belong to the old game)

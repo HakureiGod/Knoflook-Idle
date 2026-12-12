@@ -8,7 +8,7 @@ import {LAKE} from './12x-lake.js';
 // they accept (or add your code too) you're friends: both lists have each other. Friends get first pick of your
 // lake (see LAKE), and the list shows who's fishing right now.
 // In Firestore (the rules are in firebase/firestore.rules):
-//   profiles/<id>        {name, code}     your name and code (anyone signed in can read it)
+//   profiles/<id>        {name, code, depth}  your name, code and deepest depth (anyone signed in can read it)
 //   codes/<code>         {uid}            which player a code belongs to (made once, never changed)
 //   friends/<id>/list/<friend id> {name}  who you've added (yours to change; others can only check one entry)
 //   requests/<id>/from/<their id> {name, code}  asking to be friends (they make it; you accept or decline)
@@ -31,12 +31,13 @@ export const FRIENDS = {
     D.code = p.code; D.profileName = p.name; if(!D.name) D.name = p.name; save();
   },
   // Make sure your profile has your name (and you have a code: a new one is tried again if it's taken).
-  async ensureProfile(){
-    const D = this.D(); if(!D.name || (D.code && D.profileName === D.name)) return;
+  // force: write it anyway (your deepest depth has grown: see FLAGS).
+  async ensureProfile(force = false){
+    const D = this.D(); if(!D.name || (!force && D.code && D.profileName === D.name)) return;
     for(let tries = 0; ; tries++){
       const code = D.code || this.newCode(), writes = [];
       if(!D.code) writes.push({update: {name: this.doc('codes/' + code), fields: ONLINE.encode({uid: D.uid})}, currentDocument: {exists: false}});
-      writes.push({update: {name: this.doc('profiles/' + D.uid), fields: ONLINE.encode({name: D.name, code})}});
+      writes.push({update: {name: this.doc('profiles/' + D.uid), fields: ONLINE.encode({name: D.name, code, depth: Math.floor(ONLINE.best().depth)})}});   // (depth: your deepest, for friends' flags)
       try{ await this.commit(writes); D.code = code; D.profileName = D.name; save(); return; }
       catch(e){ if(D.code || tries >= 3 || e instanceof TypeError) throw e; }
     }

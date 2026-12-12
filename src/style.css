@@ -1374,4 +1374,24 @@ span.rmember{cursor:default;color:#ffd84a}
 .signbody .signerr{color:#ff9a8a}
 .signbody .pick{display:flex;flex-direction:column;gap:calc(3*var(--sp));width:100%}
 .signbody .pick .buy{width:100%}
+/* The mine's extras (12y-mine-extras.js): mystery doors, milestones, friends' flags */
+.door.mdoor{z-index:3;filter:drop-shadow(0 0 calc(2*var(--sp)) rgba(255,216,74,.7));animation:mdglow 1.2s ease-in-out infinite}
+.door.mdoor .mdq{position:absolute;image-rendering:pixelated;animation:mdbob 0.9s ease-in-out infinite}
+@keyframes mdglow{50%{filter:drop-shadow(0 0 calc(4*var(--sp)) rgba(255,216,74,1))}}
+@keyframes mdbob{50%{transform:translateY(calc(-2*var(--sp)))}}
+.fflag{position:absolute;image-rendering:pixelated;z-index:2;pointer-events:none}
+.milestone{position:absolute;left:0;right:0;top:30%;z-index:20;pointer-events:none;overflow:hidden}
+.milestone .msband{display:flex;flex-direction:column;align-items:center;padding:calc(4*var(--sp)) 0;background:linear-gradient(90deg,transparent,rgba(10,6,2,.85) 15%,rgba(10,6,2,.85) 85%,transparent);
+  border-top:calc(1*var(--sp)) solid #ffd84a;border-bottom:calc(1*var(--sp)) solid #ffd84a;animation:mssweep 3.4s cubic-bezier(.2,.8,.2,1) forwards}
+.milestone b{font-family:BigFont,SmallFont,sans-serif;font-size:calc(24*var(--fp));color:#ffd84a;letter-spacing:calc(1*var(--fp));text-shadow:0 calc(2*var(--fp)) 0 #6a3a00;animation:mspop 3.4s ease-out forwards}
+.milestone span{font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--fp));color:#fff;margin-top:calc(2*var(--sp))}
+@keyframes mssweep{0%{transform:translateX(-110%)}14%{transform:translateX(0)}82%{transform:translateX(0);opacity:1}100%{transform:translateX(110%);opacity:0}}
+@keyframes mspop{0%,12%{transform:scale(.6)}20%{transform:scale(1.25)}28%,100%{transform:scale(1)}}
+/* The weekly dig race (12z-dig-race.js) */
+.racerun{display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--sp))}
+.racehud{display:flex;justify-content:space-between;width:100%;font-family:BigFont,SmallFont,sans-serif;font-size:calc(12*var(--fp));color:#fff;padding:0 calc(2*var(--sp))}
+.racehud .low{color:#ff6a5a;animation:mdbob .5s infinite}
+#raceCanvas{width:100%;max-width:calc(204*var(--sp));image-rendering:pixelated;touch-action:none;border:calc(1*var(--sp)) solid #000}
+.racewin .brow.racefriend{background:rgba(242,194,48,.10)}
+.racewin .racelast{color:#ffd84a;text-align:center;margin:calc(2*var(--sp)) 0}
 

@@ -1,0 +1,134 @@
+#!/usr/bin/env node
+// The mine's extras check: builds the game, loads the v0.5 save and tries each new thing in the mine:
+//   - mystery doors: one appears, a tap opens it (the bars rise), every room and every choice gives what it says,
+//     walking away, and a door that scrolls away goes
+//   - milestones: reaching 500 m celebrates once (banner, loot), not again; an old save deeper down doesn't
+//     catch up on all of them at once
+//   - friends' flags: a flag shows at a friend's depth with their name, and passing it says so (once)
+//   - the dig race: the week's shaft is the same every time, a run digs, gold adds time, dynamite clears a line,
+//     the run ends and keeps your best, the daily reward comes once a day
+//   - the version shows as alpha
+// Fails on any error the game throws. Screenshots go to tests/out/.
+//
+//   node tests/mine-extras.js            build, then check
+//   node tests/mine-extras.js --no-build check the index.html that is already there
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const { chromium } = require('playwright');
+
+const ROOT = path.join(__dirname, '..'), GAME = path.join(ROOT, 'index.html'), PAGE = 'http://knoflook.test/';
+const OUT = path.join(__dirname, 'out');
+let failures = 0, current = '';
+function expect(ok, why){ if(!ok){ failures++; console.log(`  FAIL ${current}: ${why}`); } else console.log(`  ok   ${current}: ${why}`); }
+function hooked(){
+  const html = fs.readFileSync(GAME, 'utf8'), at = html.indexOf('// ===== START =====');
+  if(at < 0) throw new Error('index.html: "// ===== START =====" was not found');
+  return html.slice(0, at) + 'window.__G = code => eval(code);\n' + html.slice(at);
+}
+
+(async () => {
+  if(!process.argv.includes('--no-build')) execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['build.py'], {cwd: ROOT, stdio: 'inherit'});
+  fs.mkdirSync(OUT, {recursive: true});
+  const html = hooked(), save = fs.readFileSync(path.join(__dirname, 'saves', 'v0.5.json'), 'utf8');
+  const browser = await chromium.launch(), page = await browser.newPage({viewport: {width: 420, height: 860}}), errors = [];
+  page.on('pageerror', e => errors.push(current + ': ' + (e.stack || e.message)));
+  await page.route(PAGE + '**', r => r.fulfill({contentType: 'text/html', body: html}));
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await page.route(/googleapis\.com|firebasedatabase\.app/, r => r.abort());
+  await page.addInitScript(s => { if(!sessionStorage.seeded){ sessionStorage.seeded = 1; localStorage.clear(); localStorage.setItem('knoflook-idle-v1', s); } }, save);
+  const G = code => page.evaluate(c => window.__G(c), code);
+  const shot = name => page.screenshot({path: path.join(OUT, 'mine-' + name + '.png')});
+  const text = () => page.textContent('#screenBody');
+  try{
+    await page.goto(PAGE); await page.waitForFunction(() => window.__G, null, {timeout: 15000}); await page.waitForTimeout(1200);
+    await G('SCREEN.message && SCREEN.close()'); await page.waitForTimeout(300);
+
+    current = 'version';
+    expect(/^Version \d+\.\d+\.\d+ \(alpha\)$/.test(await page.textContent('#version')), `shows "${await page.textContent('#version')}"`);
+
+    current = 'milestone';
+    expect(await G('S.milestone') === 0, 'an old save at 100 m starts counting from its last 500 (0)');
+    await G('S.depth = 120; S.line = freshLine(120); S.milestone = 0; layout(true)'); await page.waitForTimeout(200);   // (wherever time away left it)
+    const chests0 = await G('S.inv.chest || 0');
+    await G('S.depth = 501; S.line = freshLine(501); layout(true)');   // (just past the boss at 500)
+    await page.waitForFunction(() => window.__G('S.milestone') === 500, null, {timeout: 3000}).catch(() => {});
+    expect(await G('S.milestone') === 500, 'reaching 500 m celebrates');
+    expect(await page.$('.milestone'), 'the banner shows');
+    await page.waitForTimeout(500); await shot('1-milestone');
+    await page.waitForTimeout(800);
+    expect(await G('S.inv.chest || 0') > chests0 && await G("S.inbox.some(e => /500 m reached/.test(e.title) && /gold/.test(e.text))"), 'loot: chests and gold (in the Inbox too)');
+    const inboxN = await G('S.inbox.length'); await page.waitForTimeout(400);
+    expect(await G('S.inbox.length') === inboxN, 'only once');
+    await page.waitForTimeout(2500);
+    expect(!(await page.$('.milestone')), 'the banner goes');
+
+    current = 'mystery door';
+    await G('MYSTERY.spawn(S.depth, 0)'); await page.waitForTimeout(400);
+    expect(await page.$('.mdoor'), 'a door appears');
+    await page.waitForFunction(() => { const r = document.querySelector('.mdoor').getBoundingClientRect(); return r.bottom < innerHeight - 120; }, null, {timeout: 8000}).catch(() => {});   // (the view pans back down after Welcome back)
+    await shot('2-door');
+    const box = await page.locator('.mdoor').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForFunction(() => window.__G("SCREEN.current === 'mystery'"), null, {timeout: 3000}).catch(() => {});
+    expect(await G("SCREEN.current") === 'mystery' && !(await page.$('.mdoor')), 'tapping opens it (and the door goes)');
+    await page.waitForTimeout(400); await shot('3-room');
+    const rooms = await G('CFG.mystery.rooms.map(r => r.id)');
+    for(const room of rooms) for(const choice of [...await G(`CFG.mystery.rooms.find(r => r.id === '${room}').choices.map(c => c.id)`), 'away']){
+      await G(`MYSTERY.room = CFG.mystery.rooms.find(r => r.id === '${room}'); MYSTERY.result = null; SCREEN.panel('Mystery door', ''); SCREEN.current = 'mystery'; MYSTERY.fill()`);
+      const before = await G('({gold: S.gold, inv: {...S.inv}, boosts: {...(S.boosts || {})}})');
+      await page.click(`[data-mdpick="${choice}"]`); await page.waitForTimeout(100);
+      const after = await G('({gold: S.gold, inv: {...S.inv}, boosts: {...(S.boosts || {})}})'), t = await text();
+      const more = id => (after.inv[id] || 0) > (before.inv[id] || 0), boosted = e => (after.boosts[e] || 0) > (before.boosts[e] || 0);
+      const ok = choice === 'away' ? after.gold === before.gold && /walk away/i.test(t)
+        : room === 'vault' && choice === 'take' ? after.gold > before.gold && more('chest')
+        : room === 'vault' ? (after.gold > before.gold && more('chest')) || (after.gold < before.gold && /CAVE-IN/.test(t))
+        : room === 'shrine' && choice === 'bless' ? boosted('tap') && boosted('coins') && after.gold < before.gold
+        : room === 'shrine' ? boosted('luck') && after.gold < before.gold
+        : room === 'camp' && choice === 'help' ? more('workerTicket') : more('bomb') && more('geode');
+      expect(ok, `${room} → ${choice}: ${t.replace(/\s+/g, ' ').slice(0, 90)}`);
+    }
+    await page.click('[data-mdclose]'); await page.waitForTimeout(500);
+    expect(await G('SCREEN.current') !== 'mystery', 'Back to digging closes it');
+    await G('MYSTERY.spawn(S.depth, 5); S.depth += 12; S.line = freshLine(S.depth); layout(true)'); await page.waitForTimeout(300);
+    expect(!(await page.$('.mdoor')), 'a door left behind goes when it scrolls away');
+    let spawned = 0; await G('S.doorLast = -1e9'); for(let k = 0; k < 400 && !spawned; k++){ await G('MYSTERY.maybe()'); spawned = await G('MYSTERY.door ? 1 : 0'); }
+    expect(spawned, 'doors turn up by chance while digging'); await G('MYSTERY.remove()');
+
+    current = 'friend flags';
+    await G(`S.online = {...(S.online || {}), flags: [{uid: 'mira', name: 'Mira', depth: S.depth + 3}]}; S.flagsPassed = {}`); await page.waitForTimeout(300);
+    expect(await page.$('.fflag'), "a flag at Mira's depth"); await shot('4-flag');
+    await G('S.depth += 5; S.line = freshLine(S.depth); layout(true)'); await page.waitForTimeout(300);
+    expect(await G("!!S.flagsPassed.mira"), 'passing it is noticed');
+    expect(await page.evaluate(() => [...document.querySelectorAll('.levelup'), ...window.__G('LEVEL_NOTES.queue')].some(n => /Passed.Mira/i.test(n.textContent))), 'and says so');
+
+    current = 'dig race';
+    const a = await G('JSON.stringify(RACE.line(40))'), b = await G('JSON.stringify(RACE.line(40))');
+    expect(a === b, "the week's shaft is the same every time");
+    const kinds = await G("(() => { const n = {}; for(let r = 0; r < 300; r++) for(const x of RACE.line(r)) n[x.kind] = (n[x.kind] || 0) + 1; return n; })()");
+    expect(kinds.gold && kinds.dynamite && kinds.stone && kinds.dirt, `special blocks turn up (${JSON.stringify(kinds)})`);
+    await G('SIDEMENU.set(true)'); await page.waitForTimeout(300); await page.click('#raceBtn'); await page.waitForTimeout(400);
+    expect(await G("SCREEN.current") === 'race' && /Start digging/.test(await text()), 'the window opens');
+    expect(/Sign in to be on the leaderboard/.test(await text()), 'not signed in: says so');
+    await shot('5-race');
+    await page.click('[data-racego]'); await page.waitForTimeout(200);
+    const cv = await page.locator('#raceCanvas').boundingBox();
+    for(let k = 0; k < 120; k++){ const c = k % 6; await page.mouse.click(cv.x + (6 + c * 32 + 16) / 204 * cv.width, cv.y + cv.height * 0.45); }
+    const dug = await G('RACE.run.row');
+    expect(dug > 0, `taps dig down (${dug} m)`);
+    await shot('6-racing');
+    const t0 = await G('RACE.run.t'); await G("RACE.run.line = RACE.run.line.map(() => ({kind: 'gold', hp: 1, max: 1}))"); await G('RACE.tap(22)');
+    expect(await G('RACE.run.t') > t0 + 2, 'a gold block adds time');
+    const row0 = await G('RACE.run.row'); await G("RACE.run.line[0] = {kind: 'dynamite', hp: 1, max: 1}"); await G('RACE.tap(22)');
+    expect(await G('RACE.run.row') === row0 + 1, 'dynamite clears the line');
+    const c0 = await G('S.inv.chest || 0'); await G('RACE.run.t = 0'); await page.waitForTimeout(300);
+    expect(!(await G('RACE.run')) && await G('S.race.best') >= dug, 'time up: the run ends and keeps your best');
+    expect(await G('S.inv.chest || 0') === c0 + 1 && /reward/.test(await text()), "today's first run: a chest and coins");
+    await page.click('[data-racego]'); await page.waitForTimeout(100); await G('RACE.run.row = 1; RACE.run.t = 0'); await page.waitForTimeout(300);
+    expect(await G('S.inv.chest || 0') === c0 + 1, 'the reward only once a day');
+    expect(await G('S.race.best') >= dug, 'a worse run keeps the best');
+    await shot('7-race-done');
+  } catch(e){ failures++; console.log('  FAIL ' + current + ': ' + (e.stack || e.message)); }
+  for(const e of errors){ failures++; console.log('  ERROR ' + e); }
+  await browser.close();
+  console.log(failures ? `${failures} problem(s).` : "The mine's extras work.");
+  process.exit(failures ? 1 : 0);
+})();
