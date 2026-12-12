@@ -9,6 +9,7 @@ import {AUTO, CAM, MOVE, drawCounters, layout} from './04-movement.js';
 import {DRILLPOP, DRILLS, LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
 import {INVUI, SELL_HOLD, buildMiners, buildShop, buildWorkshop, buyMiner, buyShop, buySpeed, fitInvNames, invSeen, invToggle, openShop, renderInventory, renderMiners, renderShop, sellAll, sellOne, setBuyAmount, shopNeeds, showWorkshopTab, stationForSale, stationInfo, stationReady} from './06-upgrades-inventory-shop.js';
 import {FULL, SCREEN, SIDEMENU, WIN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {REGION, forestHud} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
@@ -190,6 +191,7 @@ const TAPS = [
   ['usemap', () => MAPS.use()],
   ['daily', () => DAILY.claim()],
   ['#ascBtn', () => ASC.open()],
+  ['lhelp', (v, el) => UI.toggleHelp(el)],                                   // a list window's ? button: its help (see UI.top)
   ['ascend', () => ASC.ascend()],
   ['ascperk', v => ASC.buy(v)],
   ['ascfriend', v => ASC.pickFriend(+v)],
@@ -307,7 +309,8 @@ const TAPS = [
   ['dgsecret', () => DUNGEON.openSecret()],                       // a cracked wall: the miner breaks it open                          // the hall of fame's arrows: next / previous banner
   ['dgbarr', () => DUNGEON.toggleBarricade()],                   // the barricade (forest logs) for the next run                     // a curse on the Dungeon's start screen: picked / not
   ['dgmiles', (v, el) => DUNGEON.openMiles(el)],                 // the next milestone: the list of them all
-  ['dgcharm', (v, el) => DUNGEON.pickCharm(el, +v)],
+  ['dgcharm', (v, el) => DUNGEON.pickCharm(DUNGEON.tileEl('charms') || el, +v)],   // (shown from the Charms tile)
+  ['dgcharms', (v, el) => DUNGEON.openCharms(el)], ['dgcurses', (v, el) => DUNGEON.openCurses(el)],   // the start screen's Charms / Curses tiles
   ['dungeon', (v, el) => v === 'enter' ? DUNGEON.enter() : v === 'daily' ? DUNGEON.enter(true) : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
   ['heal', v => HEALTH.feed(v === 'miner' ? 'miner' : +v)],                // a Heal button (cooked food): the miner, or a Worker
   ['wequip', v => { SLOTPOP.close(); EQUIP.tab = 'workers'; EQUIP.wi = +v; EQUIP.open(); }],   // a Worker's window: their equipment, tapped

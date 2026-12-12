@@ -454,10 +454,6 @@ body.atbase .tabs > *, body.atbase main > *{visibility:hidden}
 .srow .sbin .ds{padding-top:calc(3*var(--sp));text-align:center}
 .srow .sbin .buy{width:70%}
 #levelsIcon{width:calc(14*var(--sp));height:calc(15*var(--sp));left:calc(6*var(--sp));top:calc(5*var(--sp))}
-.lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(64*var(--sp)),1fr));gap:calc(3*var(--sp));width:100%}
-.lvbox{display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:calc(3*var(--sp)) calc(2*var(--sp));background:var(--card);border:var(--sp) solid var(--line);text-align:center}
-.lvbox b{font-size:calc(9*var(--sp))}.lvbox .xpbar{width:90%}
-.lvtotal{margin-top:calc(5*var(--sp));font-family:BigFont,SmallFont,sans-serif}
 .nestbtns{display:flex;gap:calc(3*var(--sp))}.nestbtns .buy{flex:1}
 .opbtn{display:flex;align-items:center;gap:calc(3*var(--sp));margin:calc(2*var(--sp)) auto 0;padding:calc(2*var(--sp)) calc(5*var(--sp))}   /* a station's worker: under the middle slot */
 .opbtn small{opacity:.8}
@@ -961,8 +957,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .dhall{position:relative}
 .dfame{position:absolute;top:calc(2*var(--sp));right:calc(2*var(--sp));z-index:1;font-family:BiggerNumbers,sans-serif;font-size:calc(9*var(--fp));line-height:1;
   padding:calc(2*var(--sp)) calc(3*var(--sp));background:rgba(0,0,0,.55);color:var(--gold);border:var(--sp) solid var(--gold);border-radius:0}   /* the hall of fame */
-.ascwin .abranch{margin-top:calc(4*var(--sp));color:var(--gold)}
-.ascwin .aperk.deep{margin-left:calc(6*var(--sp))}.ascwin .aperk.locked{opacity:.45}.ascwin .aperk.unlock b{color:#9fd8ff}
+.ascwin .aperk.unlock b{font-palette:--cyan;color:#9fd8ff}.ledger .rtext b small.alv{display:inline;font-palette:--grey}
 .dfame.on{background:var(--gold);color:#000}
 .darrow{position:absolute;top:50%;transform:translateY(-50%);z-index:1;font-family:BiggerNumbers,sans-serif;font-size:calc(11*var(--fp));line-height:1;
   padding:calc(4*var(--sp)) calc(3*var(--sp));background:rgba(0,0,0,.55);color:#fff;border:var(--sp) solid #fff;border-radius:0;min-height:0}   /* the hall of fame: previous / next */
@@ -1287,3 +1282,60 @@ span.rmember{cursor:default;color:#ffd84a}
 .devwarn{color:#ff7a6a}
 .devnote{margin:0 0 8px;color:#9fe8a0}
 #devBadge{position:fixed;left:0;top:45%;z-index:9999;min-height:0;padding:3px 8px;border-radius:8px;background:#c8321e;color:#fff;font:bold 12px/1.2 sans-serif;opacity:.85}
+/* The Dungeon start screen's loadout tiles (see DUNGEON.fill): charms, boss gear, curses, barricade */
+.dtiles{display:flex;justify-content:center;gap:calc(3*var(--sp));margin:calc(3*var(--sp)) 0 calc(1*var(--sp))}
+.dtile{position:relative;width:calc(36*var(--sp));height:calc(30*var(--sp));min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp);
+  padding:0;background:rgba(0,0,0,.45);border:var(--sp) solid #777;border-radius:0;color:#ccc;font:inherit;font-size:calc(6*var(--fp))}
+.dtile.on{border-color:var(--gold);color:#fff}
+.dtile:disabled{opacity:.45}
+.dtic{display:flex;align-items:center;justify-content:center;gap:1px;height:calc(13*var(--sp))}
+.dtic img{image-rendering:pixelated;height:auto}
+.dtic b{font-size:calc(8*var(--fp));color:#ff6a6a;margin-left:var(--sp)}
+.dtnone{color:#666}
+.dtbadge{position:absolute;right:calc(-2*var(--sp));top:calc(-4*var(--sp));background:#c03a3a;color:#fff;font-style:normal;font-size:calc(6*var(--fp));padding:0 var(--sp);line-height:1.3}
+.dsynline{margin:calc(1*var(--sp)) 0 calc(2*var(--sp))}
+.dmile{position:absolute;top:calc(14*var(--sp));left:calc(30*var(--sp));right:calc(30*var(--sp));z-index:1;background:none;border:0;padding:0;min-height:0;font:inherit;
+  font-size:calc(6*var(--fp));color:#ffd84a;text-shadow:0 0 calc(2*var(--sp)) #000,0 0 calc(2*var(--sp)) #000}   /* the next milestone: tap for them all */
+
+/* ---------- The ledger: every list window (see UI.list, UI.row and UI.top in 07a-ui-kit.js) ----------
+   A section is a gold heading and one black panel in the roll-window frame; its rows sit in it with dashed lines
+   between them: a small picture, the name (big font) with a grey line under it, and a button or value on the right. */
+.lhead{align-self:stretch;margin:calc(4*var(--sp)) 0 calc(-1*var(--sp)) calc(2*var(--sp));text-align:left;
+  font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));font-palette:--yellow;color:var(--gold)}
+.ledger{align-self:stretch;display:flex;flex-direction:column;box-sizing:border-box;width:100%;padding:0 var(--sp);
+  border:calc(5*var(--sp)) solid;border-image:var(--img-roll-window) 6 fill/calc(5*var(--sp)) stretch;image-rendering:pixelated}
+.ledger .brow{grid-template-columns:auto minmax(0,1fr) auto;gap:calc(3*var(--sp));padding:calc(2*var(--sp)) 0;margin:0;
+  background:none;border:0;border-top:var(--sp) dashed #2f3b46;text-align:left}
+.ledger .brow:first-child{border-top:0}
+.ledger .brow.noico{grid-template-columns:minmax(0,1fr) auto}
+.ledger .brow:not(.noico) > .rtext:first-child{grid-column:1/3}   /* (a row without a picture: its text takes the picture's room too) */
+.ledger .brow > img,.ledger .brow > .lico img{image-rendering:pixelated;justify-self:center}
+.ledger .lico{display:grid;place-items:center;width:calc(11*var(--sp))}
+.ledger .rtext b{display:block;font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(11*var(--sp));font-weight:normal;color:#fff}
+.ledger .rtext small{display:block;white-space:normal;font-palette:--grey;color:var(--mute);line-height:calc(10*var(--sp))}
+.ledger .bbtns{grid-column:auto;justify-content:flex-end}
+.ledger .lright{justify-self:end;white-space:nowrap;font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));color:#fff}
+.ledger .lright.g{font-palette:--yellow;color:var(--gold)}
+.ledger .buy{border-width:calc(4*var(--sp));padding:0 calc(2*var(--sp))}
+.ledger .eqoff .rtext b,.ledger .locked .rtext b{font-palette:--grey;color:#6c7a86;opacity:.7}
+.ledger .eqoff > img,.ledger .locked > img{opacity:.5}
+.ledger .done .rtext b{font-palette:--grey;opacity:.7;color:#6c7a86;text-decoration:line-through}
+.ledger .lright .bar{width:calc(30*var(--sp))}
+.ledger .bar{display:block;height:calc(3*var(--sp));margin-top:var(--sp);background:#000;border:var(--sp) solid #fff}
+.ledger .bar i{display:block;height:100%;background:var(--gold)}
+.ledger + .stub,.lhead + .stub{align-self:stretch}
+/* The bar on top: framed counters, then the ? button for the window's help text. */
+.ltop{align-self:stretch;display:flex;align-items:center;gap:calc(3*var(--sp))}
+.ltop .lgap{flex:1}
+.lchip{display:inline-flex;align-items:center;gap:calc(2*var(--sp));padding:var(--sp) calc(3*var(--sp));white-space:nowrap;
+  font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;
+  border:calc(5*var(--sp)) solid;border-image:var(--img-roll-window) 6 fill/calc(5*var(--sp)) stretch}
+.lchip img{image-rendering:pixelated}
+.lchip.wide{flex:1;min-width:0;white-space:normal}.lchip small{font-family:SmallFont,sans-serif;line-height:1.3}
+.lhelpbtn{flex:none;width:calc(16*var(--sp));height:calc(16*var(--sp));min-height:0;padding:0;border-radius:0;color:#fff;
+  font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:1;background:none;
+  border:calc(4*var(--sp)) solid;border-image:var(--img-roll-window) 6 fill/calc(4*var(--sp)) stretch}
+.lhelpbtn.on{border-image-source:var(--img-button-on)}
+.lhelp{align-self:stretch;margin:calc(1*var(--sp)) calc(2*var(--sp));text-align:left;font-palette:--grey;color:var(--mute);line-height:1.4;white-space:normal}
+.lhelp b{color:#fff;font-weight:normal}
+.ledger .lico{width:calc(12*var(--sp))}.ledger .lico img{max-width:calc(12*var(--sp));max-height:calc(12*var(--sp));object-fit:contain}
