@@ -170,5 +170,15 @@ Object.assign(CFG, {
     // you're away. Tap the cart (or Collect) to empty it. They also help hit the boss (crewHit × your strike each),
     // and each stone they cut fills the boss bar by barPer.
     crew: {max: 4, every: 60, cap: 120, xp: 0.5, crewHit: 0.4, barPer: 0.01},
+    // Weak spots: every rock (and the boss) shows a glint. A tap right on it hits mult × as hard and moves it; weak
+    // hits in a row build a combo (+combo × each, up to comboMax, gone after comboTime seconds without one). A rock
+    // finished on its weak spot is a clean cut: clean × its drops.
+    weak: {mult: 2, combo: 0.1, comboMax: 10, comboTime: 3, clean: 1.5},
+    // Blasting charges: one for every "every" rocks you break (at most max). A blast breaks every rock in view (no
+    // charge back for those), or hits the boss for boss × your strike.
+    blast: {every: 12, max: 3, boss: 15},
+    // The boss winds up before each slam (windup seconds, a red ring where you stand): out of the ring (radius) when
+    // it lands, you dodge it.
+    slam: {windup: 1, radius: 18},
   },
 });

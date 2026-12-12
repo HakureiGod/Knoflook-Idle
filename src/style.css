@@ -1248,6 +1248,13 @@ span.rmember{cursor:default;color:#ffd84a}
 .qview .qcartbtn img{width:calc(16*var(--sp));height:calc(10*var(--sp));left:calc(5*var(--sp));top:calc(7*var(--sp))}
 .qview .qpick{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));z-index:3;font-size:calc(7*var(--sp));color:#fff;text-shadow:0 1px 0 #000}
 .qview .qpick img{display:block}
+.qview .qblastbtn{position:absolute;left:50%;bottom:calc(2*var(--sp));transform:translateX(-50%);z-index:3;font-size:calc(7*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp));overflow:hidden}
+.qview .qblastbtn span{position:relative;z-index:1}
+.qview .qblastbtn i{position:absolute;left:0;bottom:0;height:calc(1*var(--sp));background:#ff9a4a}
+.qview .qcombo{position:absolute;left:calc(3*var(--sp));top:calc(24*var(--sp));z-index:3;font-size:calc(7*var(--sp));color:#7affff;text-shadow:0 1px 0 #000;pointer-events:none}
+.qview .qmsg{position:absolute;left:0;right:0;top:38%;text-align:center;z-index:3;font-size:calc(9*var(--sp));text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000;pointer-events:none;opacity:0}
+.qview .qmsg.on{animation:qmsg 1.1s ease-out forwards}
+@keyframes qmsg{0%{opacity:0;transform:translateY(calc(3*var(--sp))) scale(.8)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(calc(-4*var(--sp)))}}
 /* Dungeon fight moves, puzzle and event rooms (see DGMOVES, DGEVENT) */
 .dhd.ready .cbar{outline:var(--sp) solid var(--gold);animation:dready .6s steps(2) infinite alternate}   /* a Worker's fight move is ready: tap */
 @keyframes dready{to{outline-color:#fff}}
