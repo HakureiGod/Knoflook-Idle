@@ -7,6 +7,8 @@ import {WTRAITS} from './12a2-traits.js';
 import {COMBAT, STAT_NAMES} from './12f-combat.js';
 import {BONUS} from './12h-bonus.js';
 import {DUNGEON} from './12m-dungeon.js';
+import {DGBOSS} from './12m1-dungeon-bosses.js';
+import {DGMOVES} from './12m3-dungeon-moves.js';
 import {QUARRY} from './12s-quarry.js';
 // ===== HOLD FOR DETAILS =====
 // Hold anything with a data-info key (a stat, a role, a rarity, Rested and the other effects at the bottom, the
@@ -27,6 +29,9 @@ const INFO = {
     if(kind === 'role'){ const r = COMBAT().roles[id]; return r ? [r.name, r.does] : null; }
     if(kind === 'boost'){ const b = CFG.boosts.find(x => x.id === id); return b ? [b.name, b.desc.replace('{m}', b.mult)] : null; }
     if(kind === 'dgroom'){ const r = CFG.dungeon.rooms[id]; return r ? [r.name, r.desc] : null; }
+    if(kind === 'dgboss'){ const b = DGBOSS.get(id); return b ? [b.name, `${b.desc}. Beat it for its own material (${itemOf(b.drop)?.name || b.drop}), used for boss gear at the Anvil.`] : null; }
+    if(kind === 'dgmove') return DGMOVES.info(id);
+    if(kind === 'dgauto') return ['Auto moves', `${DUNGEON.data().autoMoves === false ? 'Off' : 'On'}. On: each Worker uses their fight move on their own turn when it helps. Off: only when you tap their head. Tap to switch.`];
     if(kind === 'charm'){ const c = DUNGEON.charm(id); return c ? [c.name, `${c.desc} (Dungeon only)`] : null; }
     if(kind === 'fsky') return FWORLD.skyInfo();
     if(kind === 'htrap') return ['Traps', `They catch something every ${Math.round(CFG.hunt.trap.trapEvery / 60)} minutes, also while you're away. Tap a trap in the field to walk over and empty them.`];
@@ -37,7 +42,7 @@ const INFO = {
     if(kind === 'fcamp'){ const L = CFG.forestWorld.camp.levels, lv = FWORLD.level(); return ['Camp', lv ? `${L.slice(0, lv).map(l => l.name).join(', ')} built. Tap to build more.` : 'Tap to build a camp for your forest Workers.']; }
     if(kind === 'dgmark'){
       const m = DUNGEON.run?.party.find(x => String(x.who) === id) || {who: id === 'miner' ? 'miner' : +id}, Mk = CFG.dungeon.marks, md = DUNGEON.medals(m), sc = DUNGEON.scars(m);
-      return [m.name || 'Party', `Tap between floors: front row (hits harder, gets hit most) or back row.${md ? ` Medals ${md}: +${Math.round(md * Mk.medalAtk * 100)}% damage.` : ''}${sc ? ` Scars ${sc}: +${Math.round(sc * Mk.scarCrit * 100)}% crit, ${Math.round(sc * Mk.scarHurt * 100)}% more damage taken.` : ''}${md || sc ? '' : ` Get out alive from floor ${Mk.medalFloor}+ for a medal.`}`];
+      return [m.name || 'Party', `Tap between floors: front row (hits harder, gets hit most) or back row.${DGMOVES.line(m)}${md ? ` Medals ${md}: +${Math.round(md * Mk.medalAtk * 100)}% damage.` : ''}${sc ? ` Scars ${sc}: +${Math.round(sc * Mk.scarCrit * 100)}% crit, ${Math.round(sc * Mk.scarHurt * 100)}% more damage taken.` : ''}${md || sc ? '' : ` Get out alive from floor ${Mk.medalFloor}+ for a medal.`}`];
     }
     if(kind === 'hazard'){ const h = CFG.dungeon.hazards.kinds[id]; return h ? [h.name, h.desc + '.'] : null; }
     if(kind === 'dgsecret') return ['Cracked wall', `The miner breaks it open (${Math.round(CFG.dungeon.secret.cost * 100)}% of his health) for a hidden treasure room.`];

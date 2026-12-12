@@ -31,6 +31,8 @@ import {CREWCHIP, CREWWIN} from './12g-crew-window.js';
 import {INBOX} from './12i-inbox.js';
 import {ASC, AWAY, CREWTOOLS, DAILY, MAPS} from './12j-away-daily-ascension.js';
 import {DUNGEON} from './12m-dungeon.js';
+import {DGEVENT} from './12m2-dungeon-events.js';
+import {DGMOVES} from './12m3-dungeon-moves.js';
 import {HUNT} from './12p-hunt.js';
 import {RAID} from './12q-raid.js';
 import {QUARRY} from './12s-quarry.js';
@@ -292,6 +294,9 @@ const TAPS = [
   ['dgcurse', v => DUNGEON.toggleCurse(v)],
   ['dgfame', v => DUNGEON.fameStep(v)],
   ['dggear', (v, el) => DUNGEON.openGear(el)],                    // the boss gear row: the pieces and set bonuses
+  ['dgtorch', v => DGEVENT.torch(+v)], ['dgwatch', () => DGEVENT.watch()],   // the torch puzzle: a torch; watch the order again
+  ['dgchest', v => DGEVENT.chest(+v)], ['dglost', v => DGEVENT.lost(v === 'yes')],   // mimic chests: pick one; a lost miner: take along / leave
+  ['dgmoves', () => DGMOVES.toggleAuto()],                        // Auto moves on / off (Workers' fight moves)
   ['dgsecret', () => DUNGEON.openSecret()],                       // a cracked wall: the miner breaks it open                          // the hall of fame's arrows: next / previous banner
   ['dgbarr', () => DUNGEON.toggleBarricade()],                   // the barricade (forest logs) for the next run                     // a curse on the Dungeon's start screen: picked / not
   ['dgmiles', (v, el) => DUNGEON.openMiles(el)],                 // the next milestone: the list of them all

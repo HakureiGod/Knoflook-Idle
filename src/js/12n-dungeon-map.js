@@ -2,6 +2,7 @@ import {CFG, spriteCut} from './00-settings.js';
 import {make} from './10-items-pictures.js';
 import {DGROOM} from './12l-dungeon-room.js';
 import {DUNGEON} from './12m-dungeon.js';
+import {DGEVENT} from './12m2-dungeon-events.js';
 // ----- THE DUNGEON MAP (the Map button in a run opens it) -----
 // A row for each set of 5 floors (ending in a boss) so far: floors behind you show what room they were, the one
 // you're on has your party marker, the ones ahead a "?", and the boss floor (bigger, red frame) its crown. "2 to
@@ -28,7 +29,8 @@ export const DGMAP = {
     trap: [72, 8, 13, 7], rest: [86, 3, 10, 12], boss: [97, 5, 14, 10], shrine: [112, 4, 13, 11],
   },
   pics: {},
-  icon(room){ const id = this.icons[room] ? room : 'fight'; return this.pics[id] ||= spriteCut('dungeonIcons', ...this.icons[id]); },
+  icon(room){ if(!this.icons[room] && DGEVENT.icon(room)) return DGEVENT.icon(room);   // (puzzle and event rooms: placeholders)
+    const id = this.icons[room] ? room : 'fight'; return this.pics[id] ||= spriteCut('dungeonIcons', ...this.icons[id]); },
   // The 5 floors around floor f: the first one, and the boss's.
   cycle(f){ const n = CFG.dungeon.boss.every, start = f - (f - 1) % n; return {start, boss: start + n - 1}; },
   x(k){ return 12 + k * this.gap; },   // (square k's middle)

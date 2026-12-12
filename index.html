@@ -1301,6 +1301,18 @@ span.rmember{cursor:default;color:#ffd84a}
 .qview .qcartbtn img{width:calc(16*var(--sp));height:calc(10*var(--sp));left:calc(5*var(--sp));top:calc(7*var(--sp))}
 .qview .qpick{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));z-index:3;font-size:calc(7*var(--sp));color:#fff;text-shadow:0 1px 0 #000}
 .qview .qpick img{display:block}
+/* Dungeon fight moves, puzzle and event rooms (see DGMOVES, DGEVENT) */
+.dhd.ready .cbar{outline:var(--sp) solid var(--gold);animation:dready .6s steps(2) infinite alternate}   /* a Worker's fight move is ready: tap */
+@keyframes dready{to{outline-color:#fff}}
+.dauto{position:absolute;top:calc(20*var(--sp));right:calc(2*var(--sp));z-index:1;font-family:BiggerNumbers,sans-serif;font-size:calc(8*var(--fp));line-height:1;
+  padding:calc(2*var(--sp)) calc(2*var(--sp));background:rgba(0,0,0,.55);color:#888;border:var(--sp) solid #888;border-radius:0}   /* Auto moves on / off */
+.dauto.on{color:#fff;border-color:var(--gold)}
+.dtorches{display:flex;justify-content:center;gap:calc(4*var(--sp));margin-bottom:calc(2*var(--sp))}
+.dtorch{display:flex;align-items:center;justify-content:center;width:calc(26*var(--sp));height:calc(26*var(--sp));padding:0}
+.dtorch img{width:calc(17*var(--sp));height:calc(17*var(--sp));image-rendering:pixelated}
+.dtorch.dmimic{border-color:#ff4a4a}
+.dflame{display:block;width:calc(6*var(--sp));height:calc(10*var(--sp));background:var(--c);border:var(--sp) solid #000;border-radius:50% 50% 20% 20%}
+.dbossname{color:#ff8a6a}
 </style>
 </head>
 
@@ -2376,11 +2388,78 @@ Object.assign(CFG, {
       trap:     {name: 'Trap',          weight: 1, hurt: 0.2, bag: 1.25, desc: 'Spikes hurt everyone (20%), but the bag\'s gold grows by 25%.'},
       merchant: {name: 'Merchant',      weight: 1, desc: 'Spend the bag\'s gold on food and charms.'},
       boss:     {name: 'Boss',          weight: 0, desc: 'The floor\'s boss. A relic, a charm or a rare ticket for sure.'},
+      // Puzzle and event rooms (see DGEVENT). puzzle: the torches flash in an order; light them in that order for
+      // "loot" extra rolls of loot, a wrong one burns everyone for "hurt" of their health. mimic: "chests" closed
+      // chests, "mimics" of them are mimics (hp × / damage × a floor's enemy): a real one holds "loot" rolls, a
+      // mimic fights you (beat it for a charm or rich loot). A Worker with the Lucky trait in the party spots the
+      // mimics. lost: from floor "from", at most once a run: a lost miner asks to come along; get out alive with
+      // them and they join you as a Worker with a rare trait (buffs at least "rarity").
+      puzzle:   {name: 'Torch puzzle',  weight: 1, torches: 4, loot: 2, hurt: 0.1, desc: 'Light the torches in the order they flash for extra loot. A wrong one burns.'},
+      mimic:    {name: 'Chests',        weight: 1, chests: 3, mimics: 1, loot: 2, hp: 2.5, dmg: 1.3, desc: 'Closed chests. Some hold loot, some are mimics that bite.'},
+      lost:     {name: 'Cries for help', weight: 0.3, from: 6, rarity: 'rare', desc: 'Someone is lost down here. Bring them home and they join you.'},
     },
     // Every "every" floors: a boss (one big enemy: hp ×, damage ×). Every slamEvery-th of its attacks is a slam
     // that hits the whole party (slam × its damage each). Beating it: double loot, plus a relic you haven't found
     // (else a charm you don't have, else an epic ticket).
+    // (name: the old single boss; each floor theme now has its own, see bosses.)
     boss: {every: 5, name: 'Slime King', hp: 6, dmg: 1.6, slamEvery: 4, slam: 0.6},
+    // A boss for each floor theme (a theme's "boss"; see DGBOSS). Every slamEvery-th attack is its special move:
+    //   slam: hits the whole party for "slam" × its damage (CFG.dungeon.boss.slam).
+    //   sprout: "sprouts" little slimes grow out of the floor (each "sproutHp" of the boss's full health).
+    //   freeze: an icy breath on the front row: "hit" × its damage, and they skip their next go.
+    //   carpet: the carpet catches fire: everyone burns ("burn" of their health on each of their next "turns" goes).
+    //   split: once, at "at" of its health, it splits in two (each with half of what's left); both must be beaten.
+    //   shards: "shards" crystal shards each hit a random one of the party for "hit" × its damage.
+    //   steal: a slam ("slam" × its damage) that grabs "steal" of the bag's gold; beat it to get it back, doubled.
+    // drop: its own material (CFG.treasures), "drops" of them [min, max] for the bag, used in Anvil recipes.
+    // slime: the slime it's drawn as (CFG.slime.kinds), bigger; hat: what it wears, in its colour "tint" (placeholders).
+    bosses: [
+      {id: 'slimeKing',    name: 'Slime King',    move: 'slam',   slime: 2, hat: 'crown',  tint: null,      drop: 'kingJelly',     desc: 'Slams the whole party'},
+      {id: 'mossMother',   name: 'Moss Mother',   move: 'sprout', slime: 1, hat: 'leaves', tint: '#6fb04f', drop: 'mossHeart',     sprouts: 2, sproutHp: 0.12, desc: 'Grows little slimes out of the floor'},
+      {id: 'frostWarden',  name: 'Frost Warden',  move: 'freeze', slime: 0, hat: 'icicle', tint: '#9fd8ff', drop: 'frostCore',     hit: 0.5, desc: 'Freezes the front row solid'},
+      {id: 'magmaTyrant',  name: 'Magma Tyrant',  move: 'carpet', slime: 4, hat: 'horns',  tint: '#ff6a2a', drop: 'magmaCore',     burn: 0.05, turns: 3, desc: 'Sets the carpet on fire: everyone burns'},
+      {id: 'umbralShade',  name: 'Umbral Shade',  move: 'split',  slime: 6, hat: 'hood',   tint: '#8a6ad0', drop: 'shadowEssence', at: 0.5, desc: 'Splits in two when hurt'},
+      {id: 'crystalGolem', name: 'Crystal Golem', move: 'shards', slime: 5, hat: 'prism',  tint: '#5fe0d0', drop: 'golemShard',    shards: 3, hit: 0.45, desc: 'Fires crystal shards'},
+      {id: 'vaultKeeper',  name: 'Vault Keeper',  move: 'steal',  slime: 2, hat: 'tophat', tint: '#ffc83a', drop: 'vaultCoin',     steal: 0.05, desc: 'Slams and grabs gold from the bag'},
+    ],
+    bossDrops: [1, 2],
+    // Fight moves (see DGMOVES): once per floor, each Worker in the party can use their move (tap their head in a
+    // fight; or, with Auto moves on, they use it on their own turn when it helps). The move comes from their born
+    // trait (byTrait; a trait not listed: their role's in byRole), and is "boost" × stronger when it suits their
+    // role (roles: the kinds of move each role is good at). Kinds:
+    //   strike: one hit of "mult" × their attack (target: 'strongest' / 'random'; gold: plus that × a floor's gold)
+    //   flurry: "hits" hits of "mult" × at random enemies       cleave: "mult" × at every enemy
+    //   heal: "share" of full health (who: 'all' standing / 'worst' off / 'self')
+    //   taunt: every enemy goes for them for "turns" enemy goes, and they take "cut" less damage
+    //   shield: everyone standing shrugs off their next hit     daze: every enemy skips its next go
+    //   rally: the party hits "atk" harder for the rest of the floor (heal: and heals that much)
+    moves: {boost: 1.4, roles: {fighter: ['strike', 'flurry', 'cleave'], medic: ['heal'], guard: ['taunt', 'shield'], miner: ['cleave', 'daze']},
+      byTrait: {
+        stout:       {name: 'Stand firm',    kind: 'taunt',  turns: 4, cut: 0.4},
+        quickHands:  {name: 'Flurry',        kind: 'flurry', hits: 4, mult: 0.8},
+        brave:       {name: 'Charge',        kind: 'strike', mult: 3, target: 'strongest'},
+        steady:      {name: 'Shield wall',   kind: 'shield'},
+        mineRat:     {name: 'Cave-in',       kind: 'cleave', mult: 1.3},
+        treeHugger:  {name: 'Herb poultice', kind: 'heal',   share: 0.15, who: 'all'},
+        nightOwl:    {name: 'Smoke bomb',    kind: 'daze'},
+        earlyBird:   {name: 'Wake-up call',  kind: 'rally',  atk: 0.25},
+        careful:     {name: 'Patch up',      kind: 'heal',   share: 0.35, who: 'worst'},
+        loner:       {name: 'Lone strike',   kind: 'strike', mult: 2.5, target: 'strongest'},
+        social:      {name: 'Cheer',         kind: 'rally',  atk: 0.2, heal: 0.05},
+        clumsy:      {name: 'Wild swing',    kind: 'cleave', mult: 1.5},
+        hardy:       {name: 'Second wind',   kind: 'heal',   share: 0.5, who: 'self'},
+        greedy:      {name: 'Pickpocket',    kind: 'strike', mult: 1.5, target: 'random', gold: 0.5},
+        afraidDark:  {name: 'Panic torch',   kind: 'daze'},
+        goldenTouch: {name: 'Golden strike', kind: 'strike', mult: 2, target: 'strongest', gold: 1},
+        lucky:       {name: 'Lucky break',   kind: 'flurry', hits: 3, mult: 1.3},
+        bornLeader:  {name: 'Rally',         kind: 'rally',  atk: 0.35, heal: 0.1},
+      },
+      byRole: {
+        miner:   {name: 'Rockfall',  kind: 'cleave', mult: 1.2},
+        fighter: {name: 'Power hit', kind: 'strike', mult: 2.5, target: 'strongest'},
+        guard:   {name: 'Taunt',     kind: 'taunt',  turns: 4, cut: 0.3},
+        medic:   {name: 'Field aid', kind: 'heal',   share: 0.2, who: 'all'},
+      }},
     // Positions (tap the party to swap): the front row is hit "frontHit" times as often as the back row (while
     // anyone stands in front) and hits "frontDamage" × harder.
     rows: {frontHit: 3, frontDamage: 1.15},
@@ -2414,11 +2493,11 @@ Object.assign(CFG, {
     // with a random blessing.
     milestones: [
       {floor: 25,  gift: 'charmSlot', name: '4th charm slot'},
-      {floor: 50,  gift: 'theme',     name: 'New floors: Crystal depths', theme: {name: 'Crystal depths', tint: '#5fe0d0', slimes: [2, 5], trait: 'shards'}},
+      {floor: 50,  gift: 'theme',     name: 'New floors: Crystal depths', theme: {name: 'Crystal depths', tint: '#5fe0d0', slimes: [2, 5], trait: 'shards', boss: 'crystalGolem'}},
       {floor: 75,  gift: 'gold',      name: '+10% Dungeon gold', gold: 0.1},
       {floor: 100, gift: 'carpet',    name: 'Royal carpet in the hallway'},
       {floor: 125, gift: 'charmSlot', name: '5th charm slot'},
-      {floor: 150, gift: 'theme',     name: 'New floors: Golden vaults', theme: {name: 'Golden vaults', tint: '#ffc83a', slimes: [3, 6], trait: 'rich'}},
+      {floor: 150, gift: 'theme',     name: 'New floors: Golden vaults', theme: {name: 'Golden vaults', tint: '#ffc83a', slimes: [3, 6], trait: 'rich', boss: 'vaultKeeper'}},
       {floor: 200, gift: 'blessing',  name: 'Every run starts with a blessing'},
     ],
     charms: [
@@ -2435,13 +2514,13 @@ Object.assign(CFG, {
     // Floor themes, every themeEvery floors (then round again): a name, a colour for the blocks (null = your
     // blocks as drawn) and the slimes that live there (their kind numbers in CFG.slime.kinds).
     themeEvery: 10,
-    // trait: what the slimes there do (see traits).
+    // trait: what the slimes there do (see traits). boss: who waits on its boss floors (see bosses).
     themes: [
-      {name: 'Stone halls',   tint: null,      slimes: [0, 2], trait: 'armored'},
-      {name: 'Mossy caves',   tint: '#6fb04f', slimes: [1],    trait: 'regen'},
-      {name: 'Ice caverns',   tint: '#9fd8ff', slimes: [0, 5], trait: 'chill'},
-      {name: 'Lava depths',   tint: '#ff6a2a', slimes: [3, 4], trait: 'burn'},
-      {name: 'Shadow halls',  tint: '#8a6ad0', slimes: [6, 5], trait: 'dodge'},
+      {name: 'Stone halls',   tint: null,      slimes: [0, 2], trait: 'armored', boss: 'slimeKing'},
+      {name: 'Mossy caves',   tint: '#6fb04f', slimes: [1],    trait: 'regen', boss: 'mossMother'},
+      {name: 'Ice caverns',   tint: '#9fd8ff', slimes: [0, 5], trait: 'chill', boss: 'frostWarden'},
+      {name: 'Lava depths',   tint: '#ff6a2a', slimes: [3, 4], trait: 'burn', boss: 'magmaTyrant'},
+      {name: 'Shadow halls',  tint: '#8a6ad0', slimes: [6, 5], trait: 'dodge', boss: 'umbralShade'},
     ],
     // Slime variants, by floor theme. armored: they take "less" less damage. regen: on each of their turns they
     // heal "heal" of their health. chill: a hit has "chance" to freeze who it hits (they skip their next go).
@@ -2503,6 +2582,18 @@ Object.assign(CFG, {
     timer: {normal: 120, boss: 300, warn: 20},
     links: {barricade: {log: 'oakLog', logs: 60, def: 0.1}, meal: 0.3}},
 });
+
+// Each Dungeon boss's own material (CFG.dungeon.bosses' "drop"): treasures you can sell, used in the Anvil recipes
+// below.
+CFG.treasures.push(
+  {id: 'kingJelly',     name: 'King jelly',     value: 2500,  bossDrop: true},
+  {id: 'mossHeart',     name: 'Moss heart',     value: 3500,  bossDrop: true},
+  {id: 'frostCore',     name: 'Frost core',     value: 5000,  bossDrop: true},
+  {id: 'magmaCore',     name: 'Magma core',     value: 7000,  bossDrop: true},
+  {id: 'shadowEssence', name: 'Shadow essence', value: 9000,  bossDrop: true},
+  {id: 'golemShard',    name: 'Golem shard',    value: 12000, bossDrop: true},
+  {id: 'vaultCoin',     name: 'Vault coin',     value: 16000, bossDrop: true},
+);
 // ===== SETTINGS: Fishing: the lake, its fish, bait, tackle and boats; cooking and the fish you cook =====
 // Part of CFG (see 00-settings.js): these entries are added to it here, so each area's numbers sit in a file of
 // their own. Change them to tune the game.
@@ -3900,6 +3991,18 @@ Object.assign(CFG, {
     {id:'mithrilPick', name:'Mithril quarry pick', inputs:{mithrilBar:2, jade:10},    seconds:260, value:16000, xp:180, shape:'pick', metal:'mithrilBar', qLevel:45, cut:4},
   ],
 });
+
+// Boss gear at the Anvil (from the Dungeon bosses' own materials, CFG.dungeon.bosses): like the metal it's made of, plus "extra" stats (the five stats, see CFG.combat), drawn in
+// its boss's colours ("colors": dark, main, light).
+CFG.smithing.push(
+  {id: 'jellyShield',  name: 'Jelly shield',   inputs: {ironBar: 3, kingJelly: 3},         seconds: 120, value: 9000,  xp: 70,  shape: 'shield',     metal: 'ironBar',       extra: {hp: 3},             colors: ['#1f7a6a', '#5fe0d0', '#c8fff4']},
+  {id: 'mossHelm',     name: 'Moss helm',      inputs: {silverBar: 3, mossHeart: 3},       seconds: 160, value: 13000, xp: 100, shape: 'helmet',     metal: 'silverBar',     extra: {hp: 4, def: 2},     colors: ['#2a5a1f', '#6fb04f', '#c4ec9a']},
+  {id: 'frostBlade',   name: 'Frost blade',    inputs: {goldBar: 3, frostCore: 3},         seconds: 220, value: 19000, xp: 140, shape: 'sword',      metal: 'goldBar',       extra: {speed: 8},          colors: ['#2a5a8a', '#9fd8ff', '#f0faff']},
+  {id: 'magmaPlate',   name: 'Magma plate',    inputs: {platinumBar: 4, magmaCore: 3},     seconds: 300, value: 27000, xp: 190, shape: 'chestplate', metal: 'platinumBar',   extra: {atk: 10},           colors: ['#7a1a0a', '#ff6a2a', '#ffd08a']},
+  {id: 'shadeDagger',  name: 'Shade dagger',   inputs: {mithrilBar: 3, shadowEssence: 3},  seconds: 360, value: 34000, xp: 230, shape: 'dagger',     metal: 'mithrilBar',    extra: {speed: 12, atk: 5}, colors: ['#2a1a4a', '#8a6ad0', '#d8c4ff']},
+  {id: 'prismShield',  name: 'Prism shield',   inputs: {mithrilBar: 4, golemShard: 3},     seconds: 420, value: 42000, xp: 270, shape: 'shield',     metal: 'mithrilBar',    extra: {def: 4, hp: 4},     colors: ['#1a6a6a', '#5fe0d0', '#e8fffa']},
+  {id: 'vaultCrown',   name: 'Vault crown',    inputs: {adamantiteBar: 3, vaultCoin: 4},   seconds: 520, value: 56000, xp: 340, shape: 'helmet',     metal: 'adamantiteBar', extra: {hp: 6, power: 10},  colors: ['#8a5a08', '#ffc83a', '#fff4b0']},
+);
 // The fishing map (from src/fishmap.json, or the settings; put in by build.py).
 Object.assign(CFG.fishing.map, /*@fishmap*/{"cell": 20, "hstep": 4, "start": [23, 29], "mooring": [21, 36], "porch": [26, 27], "rows": ["............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", "............................................................................", ".........................................................452.22.............", ".....................................................1......45.22...........", ".......................................2...........5......15..45............", ".............................................................5.4............", ".....2..1..................15.5.1............................5224...........", ".1.1......................1..54.......................~~~~..................", "5..55...........225.1.2..1.5.4................~~~~~~~~~~~~~~~~~~~~...25.....", "....2..4.5.......4...1.1.4.5....1...2.......~~~~~~~~~~~~~~~~~~~~~~~..1......", "14....2......1....44...12.21................~~~~~~~~~~~~~~~~~~~~~~~~..4.....", "..1...2..11....515.44.52..5.................~~~~~~~~~~~~~~~~~~~~~~~~.2......", ".44...2...........2..25...5.55.......1......~~~~~~~~~~~~~~~~~~~~~~~~........", "...........................21.51............~~~~~~~~~~~~~~~~~~~~~~~.........", "4..........................42.....5.1..4.....~~~~~~~~~~~~~~~~~~~~~~.........", "............................4....4...4....4..~~~~~~~~~~~~~~~~~~~~~..........", "..2......................SSS...2...12514..5...~~~~~~~~~~~~~~~~~~~...........", ".4.......................SSS..5...2..11..14...~~~~~~~~~~~~~~~~~.............", "243......................SSS......5..1.4.......~~~~~~~~~~~~~~~..............", ".........................,,,..................~~~~~~~~~~~~~~~~..............", ".........................,,,.......6.........~~~~~~~~~~~~~~~~...............", "......................,,,,,...2.............~~~~~~~~~~~~~~~~~..3............", ".....................,,,,,,,,,,5............~~~~.~~~~~~~~~~~................", "............3......~~.BB......,,,,,,,,......~~~.....~~......................", ".......4........~~~~~~BB~~~~~~~......,,,,,.BBBBB4..,,..4..5.5...............", ".6...........~~~~~~~~~BB~~~~~~~~~~.........BBBBB,,,,25...5...5..............", "....11..2....~~~~~~~~~BB~~~~~~~~~~~~......~~~~~.2.........2.1.1.............", ".42....1.2..~~~~~~~~~~BB~~~~~~~~~~~~~~..~~~~~~....4.4........1..............", "..42.....2..~~~~~~~~~~BB~~~~~~~~~~~~~~~~~~~~~......4..1.2.4...2.............", "..2..5.4...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~......51..2......4.............", ".......4...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....42..5..144...............", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....211.1.1514...2..........", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~......25.11..51............", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..2.4.1.5...21............", ".....2......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..1115442.1..............", "............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...2..2....551...........", "............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..554141..5.24...........", ".....4.31..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....115..512.............", "...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......4..5..............", "...14......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.1...5.4...1.............", "1..4..4....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........21.41.............", "....1....5.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........2245.4.............", "5...1.4.1..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........1.3.555.............", ".5.4.....2..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........12...5...2.............", "2254.4......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........6..144..1.5.5.4...........", "............~~~~~~~~~~~~~~~~~~~~~~~~~~................4...1..55.............", "...5.........~~~~~~~~~~~~~~~~~~~~~~.....4.1...............44................", "5.1422........~~~~~~~~~~~~~~~~~~~~...1...144.......5.21.4421.12.............", ".15.............~~~~~~~~~~~~~.........2..2.2.......1.4.51245..45............", "2...5...........................................11...4.54...1...............", ".1.............................................1...1.....2411..5............", "..5.2.......3.................2...............4..5...5.5.......2............", "14..5..........................1.......4......5.52...21...4...1.............", "...115...........6..............................1.....4..1..1...............", "...............................................141...15.555.5...............", "141.55...5.............................................4.........1..........", "..5.244.4...................................................................", "2.115.......................................................1..............."], "heights": ["uuwxyyyzzzzzzzzzzzyyyyxwxyyxyyyzzzzzyxywtrqpooprtwyzzzzzzzzzzzzyzzzzzzzzzzzzz", "rsttuvwxyzzzzyyyxwvuuvutuuvvvwwxyyxxvvutqponnnopruwwwyzyyxxyywwwwyzzzzzzzzzzz", "oppppsuuuwwwvuuvuutrrrqpqrsttuvwwwutssrpnmmlllnoprtttvwwvuuuutttuxyyzzzzzzzzz", "lllmnpqqrttsrqqqqrrqponnnopqqrsuuusrrqomlkkjijjlmoqqqrsttsrssqqrstvwzzzzzzzzz", "jjjklmnnoqqponmnnooonlllllmoooqrssqppolkiiihgghijlmnnoprrqpppnnppqruwxzzzzzzz", "jiiijjklmnnmllklllmllkjjjjlmmmnppoonmljihhhgffghijkklmnoonmllkkmmnprtuxzzzzzz", "ihhhhhijjkjjjiijjjjjjjiiiijkkklmlllkkjhgggffeefgghijjklllkjiiiijklmpqruyzzzzz", "hhhgffgghggggffgghhhhhhhhhhiijjiiijjihgffffeddeefghhhijiihhhhhhhhhjlnpruzzzzz", "fffeeeeeeeeeddddefffffgggfgghhgggghhggfeeeedcdddefgfeeeeddddefffffgikmpswzzzz", "eeddcccccccccccbccddeefffeeeeeeeeeeeeeeddccbaaaabcccbaaaaaaaabbbbcdfhknrvzzzz", "dccbbbabbaaaaaaaabbcccddddccddddcccddccbbaa98778899987777777888889acehlptxzzz", "bbbbaaaa999998999aaaaabbbbbbbbbbbbbbbba98877665666666555555566666789bdhnqrvyz", "9999999988888778889999999999aaaaaa99998776554444444443333334444455679bfjnoruy", "8888888878877777777888877888888888888766544433333333322222233333334579cfiloru", "6667777767666666666666666666677777776655443332222222222222222222222357acfimps", "55555555555555555555555555555556666555443322222222222222222222222222357acgknr", "444444444444444444444444444444444444444332222222222222222222222222222458beimq", "333333333333333333333333333333343333333322222222222111111111222222222247adhlp", "3333333333333333333333333333333333333332222222222111111111111122222222469cglo", "2222222222222222222222222222222222222222222222221111111100001112222222468bflo", "2222222222222222222222222222222222222222222222221111111000000112222222468cglp", "2222222222222222222222222222222222222222222222211111100000000111222222469dhmp", "2222333332222222222222222222222222222222222222211111100000000111222223479dimp", "223344444332222222222222222222222222222222222221111110000000111122222358aejnp", "334455555443322222222222222222222222222222222222111111101001111222223469cfkmp", "345566666554322222222222222222223322222222222222111111111111111222234579dhkmo", "45567777765443222222222222222222332222222222222221111111111111222233468aeikmp", "45677888765443222222222222222222222222222222222222211111111122222334579bfjlnq", "5677899976543322222222222222222222222222222222222222222222222222234568adgikmq", "56789aa976443322222222222222222222222222222222222222222222222222334578begikmq", "56789ab875433222222222222222222222222222222222222222222222222222345679cegiknp", "56789a986433222222222222222222222222222222222222222222222222222234578acegiknp", "567788865432222222222222222222222222222222222222222222222222222234679aceghjlo", "456777654332222222222222222222222222222222222222222222222222222335689aceghjlo", "455666544322222222222222222222222222222222222222222222222222222345689aceghkmq", "345555443222222222222222222222222222222222222222222222222222222345689acegilnr", "334444433222222222222222222222222222222222222222222222222222222345789bcfhjmps", "223333332222222222222222222222222222222222222222222222222222222345789bdfiknqs", "22223322222222222222222222222222222222222222222222222222222222234678acegilort", "22222222222222222222222222222222222222222222222222222222222222234678acehjlpst", "22222222222222222222222222222222222222222222222222222222222222334579bdfikmptu", "22222222222222222222222222222222222222222222222222222222222222334579bdgikmptu", "22222222222222222222222222222222222222222222222222222222222222334579begikmpsu", "22222222222222222222222222222222222222222222222222222222222222334579bdgikmpsu", "22222222222222222222222222222222222222222222222222222222222222334578adfiknpru", "22222222222222222222222222222222222222222222222222222222222222334578acfikmpru", "22222222222222222222222222222222222222222222222222222222222222334578acfhknpsv", "22222222222222222222222222222222222222222222222222222222222222335678acfhjmpru", "22222222222222222222222222222222222222222222222222222222222222335679acegjmopt", "22222222222222222222222222222222222222222222222222222222222222335679acegjlnps", "22222222222222222222222222222222222222222222222222222222222222335679acegilnpr", "22222222222222222222222222222222222222222222222222222222222222345689bcegilmor", "22222222222222222222222222222222222222222222222222222222222222345689bcehjlnor", "2222222222222222222222222222222222222222222222222222222222222234568abcehjlnps", "2222222222222222222222222222222222222222222222222222222222222234568abcehjlnqs", "2332222222222222222222222222222222222222222222222222222222222234578abdfhjmort", "3333222222222222222222222222222222222222222222222222222222222234568abefikmpst", "3333322222222222222222222222222222222222222222222222222222222234568acdgikmort", "3333332222222222222222222222222222222222222222222222222222222234568acegikmoqs", "2333322222222222222222222222222222222222222222222222222222222234568aceghjknqs", "2233222222222222222222222222222222222222222222222222222222222234568aceghikmps", "2233222222222222222222222222222222222222222222222222222222222234568aceghjlnqs", "2222222222222222222222222222222222222222222222222222222222222234568acegijloqt", "2222222222222222222222222222222222222222222222222222222222222234568acegiklort", "2222222222222222222222222222222222222222222222222222222222222234568acegiklort", "2222222222222222222222222333333322222222222222222222222222222234568acegikmoqt", "2222222222222222222222222333333332222222222222222222222222222234568acegikmoqt"], "things": [".ccccyrr.cr..c..rpr...c...r.......py.r...p.ry....c..p........cp..........yp.", "...y.pr.p....rcy..pr..pc............y..cr....r.r...r...r.....y.....p.r...y..", "....yy..y.....y......ryyy......cr...y........yr.......cr..c....yppp.p.c.....", "....r...r.......crp.................p...r.p..ypr...pry.....y...yp.c....p.r.r", "p.y..........p.y.pr.rr....pc...py...y..p..r..y..c.............rc.pyr..ppp.rr", "...p.p.rr.y.r.crp.c.c.....p.c....c...c....yr....r...r....c...y.y...cpc.r....", "rr.r.p...cy..rc..py.y.cp...pry..r......rr.r..p......prcp.pp.y.........c..r..", ".y.pp...y..cyy..y...rpy.p..yr..yp........r...g..r....r......ycc...rry..pr...", "r...py..c...ry..yy..r..yr...r..y.p.yy.p.yc.y..yy...y..gyyyy...g....rp..r..p.", "y.y..g...y.....yyy..g.y...p....yc......y.y.g.yc.....y....y.yy.c...c..y....pp", "c.yrc..g...y...y....yry..r...p.y..cgy.y......t.o..y..p...........y...ryyr...", "yy...y.....y.y...yy...yp.p...g.....gc...y....g...g.m......gg......g..p.r....", ".p...c....y.y.y....gyyy....ypyy.g...gy...g..u...o...........a.....bu..yry...", ".......ymy.moom.oo..y......y.....ry....g.................gt.p.......ggy...y.", "..u...om.o..m..e..............................w.w.....g..gg............y.r.c", "..t...bm......o...t.e.............g...........ug...............g...p......pp", "......etoo.meeom...............t.....u..................................c.r.", "epo..oe.m.oo..uo....o.u................p...g........................u.......", "..t.oo.ooeeoo....o..u....g....g.u....................................w.....p", "m..ooe.e...uoog............up..om...u...p..............................py...", "...om..opoememo............p.....g..................................u.wyc...", ".pb..o.....o..m..oo.o.ou..o..m...gu...t...w...............................p.", ".ueooogm..g.gooooo...........emeum...g......u...........................g.yc", ".ogmo.....e.e..oo...po....m..o.oo.m........w......................u.....pr..", "g...u..ome.b.e...o..m.........o..oo.....u...................................", "m..m.....o..m.om................po.om............................u..w...ry.p", ".....y.y.....bo.o.............pobo........w..w..............................", "mm..yy..g....o..o..............e.o..........u...............................", "m........ue...om.m.m...........t............w................g.......cy.pp..", "o.....y..ooomp.....m............w.o.o..u.w...................ww.wbb.gy.p....", "oo.y............................a...e.....b.....g...........g..............p", ".o.....mo.g..wu.w............u........eg........ww.g......ug.w...p....yr....", ".mo..yo.eow..u.....................oo.....b...........w.gw..............r.r.", "m....ee.oo.........................gu..u..w...........oto.e...........p.....", "oumu...m.p............................uu.........a.....wo..g......ygy..yp..r", "m...om.................................w........w.......m..u....p...yg.y...p", "me..b.t.w....................................w.b.......u...b.b.........py...", "ge....o.g.g.................................................a......ygy......", "......m...........................................w...............y.y.....y.", "omem.e...o..........................................................y..ry...", "u.oopm................................................p.....t.....yy.......r", "...o...ug.........................................u......b...t....c.y.yy....", ".eo................................................g...........u.by...p.yr..", "m.g....oww..........................................w..gt.........r..c.r....", "oot.o...w...........................................p.............rr.gpyr.ry", "b.....o..p.........................................................yp.......", "om.bemm.w..........................................g.......p.....t.y.p....y.", "oo...eoowp...........................................wg....bg....u..y.y...yc", ".me..o.a..g.......................................w......b......b.........rr", "e..e.mmo..g......................................g..............u.y.......p.", ".gm.............................................g........p.u.........y.cyy..", "..o..tum....................................u.....w.p......u.......c.y..r...", "....o.oa..................................w..wm..................y..y.p...rr", "oau.o.....wu..........................gu..to........b.............r.....p.p.", "u..........u........................g......w......t.a.........a......pr.yr..", "............gg....................g..............................r....c.cyry", "g..ga.......m.g..............wgw.w..p.......a.b.....p.......gt.....pp....yp.", ".op...........g..u.u.....w.g..............g..o.....g.....oa....u.p....r....p", "....b..........o.......w...................b..p.o...gtmg.........c..ppry....", "e........u...em.em....a...w.....p...g.mutm.........e.....o...u...yc.g..cr.p.", "......ta.t.oo.mo.moo.......t......oo.....p........m.e..............g.....yc.", ".p....e.ogopboou......o............go.....oo.o.g...po...o..t.u.a...p.c......", ".o.a.um...o...e.m.om.buou...g....o.e..p..o....e.....o..o.....o.........ppc..", ".......m.....g.m.um..ot...b...o.oo.eu.mob.m.o..a.....o...m..g.............y.", ".......g.e.e..m.m.oeooe..oo......t.o..m...m...t...oo.op....e.p....yy.p...p..", ".u....u.o.m.tup...eg...o....otoo...m..pm..om......o.mao.o..o...g.p...r...c.."]}/*@end*/);
 // ===== SAVE UPGRADES =====
@@ -11634,13 +11737,14 @@ const EQUIP = {
     const shape = CFG.equipment.shapes[item.shape] || {}, tier = CFG.equipment.tiers[item.metal] || 1;
     const mods = item.socket?.mods || {};                    // (a socketed weapon: plus or minus what its gem gave)
     const out = {atk: Math.round((shape.atk || 0) * tier), def: Math.round((shape.def || 0) * tier), hp: 0, speed: 0, power: 0};
-    for(const [k, v] of Object.entries(mods)) out[k] = (out[k] || 0) + v;
+    for(const [k, v] of [...Object.entries(item.extra || {}), ...Object.entries(mods)]) out[k] = (out[k] || 0) + v;   // (boss gear: its extra stats)
     return out;
   },
   // Its numbers in pictures: its own (+ATK / +DEF), then a socket's changes with their arrows (and its rarity).
   statsHtml(item){
     const shape = CFG.equipment.shapes[item.shape] || {}, tier = CFG.equipment.tiers[item.metal] || 1, mods = item.socket?.mods || {};
-    const own = statHtml('atk', Math.round((shape.atk || 0) * tier)) + statHtml('def', Math.round((shape.def || 0) * tier));
+    const own = statHtml('atk', Math.round((shape.atk || 0) * tier) + (item.extra?.atk || 0)) + statHtml('def', Math.round((shape.def || 0) * tier) + (item.extra?.def || 0))
+      + Object.entries(item.extra || {}).filter(([k]) => k !== 'atk' && k !== 'def').map(([k, v]) => statHtml(k, v)).join('');
     const extra = Object.entries(mods).map(([k, v]) => statHtml(k, v, true)).join('');
     return `<span class="stats">${rarityPic(item.socket?.rarity)}${own}${extra}</span>`;
   },
@@ -12718,7 +12822,7 @@ const SMITH_OWN = {
                  {O: '#000', A: '#777e88', B: '#626b77', C: '#90969e', D: '#a6aeb9', E: '#bfc3ca'}],
 };
 for(const item of [...CFG.smithing, ...CFG.crafting]){
-  const [dark, main, light] = CFG.bars.find(b => b.id === item.metal)?.colors || ['#444', '#888', '#ccc'];
+  const [dark, main, light] = item.colors || CFG.bars.find(b => b.id === item.metal)?.colors || ['#444', '#888', '#ccc'];   // (boss gear: its own colours)
   const own = !item.img && SMITH_OWN[item.id];
   const sprite = !item.img && SMITH_SPRITES[item.shape];
   if(own){
@@ -15824,6 +15928,9 @@ const INFO = {
     if(kind === 'role'){ const r = COMBAT().roles[id]; return r ? [r.name, r.does] : null; }
     if(kind === 'boost'){ const b = CFG.boosts.find(x => x.id === id); return b ? [b.name, b.desc.replace('{m}', b.mult)] : null; }
     if(kind === 'dgroom'){ const r = CFG.dungeon.rooms[id]; return r ? [r.name, r.desc] : null; }
+    if(kind === 'dgboss'){ const b = DGBOSS.get(id); return b ? [b.name, `${b.desc}. Beat it for its own material (${itemOf(b.drop)?.name || b.drop}), used for boss gear at the Anvil.`] : null; }
+    if(kind === 'dgmove') return DGMOVES.info(id);
+    if(kind === 'dgauto') return ['Auto moves', `${DUNGEON.data().autoMoves === false ? 'Off' : 'On'}. On: each Worker uses their fight move on their own turn when it helps. Off: only when you tap their head. Tap to switch.`];
     if(kind === 'charm'){ const c = DUNGEON.charm(id); return c ? [c.name, `${c.desc} (Dungeon only)`] : null; }
     if(kind === 'fsky') return FWORLD.skyInfo();
     if(kind === 'htrap') return ['Traps', `They catch something every ${Math.round(CFG.hunt.trap.trapEvery / 60)} minutes, also while you're away. Tap a trap in the field to walk over and empty them.`];
@@ -15834,7 +15941,7 @@ const INFO = {
     if(kind === 'fcamp'){ const L = CFG.forestWorld.camp.levels, lv = FWORLD.level(); return ['Camp', lv ? `${L.slice(0, lv).map(l => l.name).join(', ')} built. Tap to build more.` : 'Tap to build a camp for your forest Workers.']; }
     if(kind === 'dgmark'){
       const m = DUNGEON.run?.party.find(x => String(x.who) === id) || {who: id === 'miner' ? 'miner' : +id}, Mk = CFG.dungeon.marks, md = DUNGEON.medals(m), sc = DUNGEON.scars(m);
-      return [m.name || 'Party', `Tap between floors: front row (hits harder, gets hit most) or back row.${md ? ` Medals ${md}: +${Math.round(md * Mk.medalAtk * 100)}% damage.` : ''}${sc ? ` Scars ${sc}: +${Math.round(sc * Mk.scarCrit * 100)}% crit, ${Math.round(sc * Mk.scarHurt * 100)}% more damage taken.` : ''}${md || sc ? '' : ` Get out alive from floor ${Mk.medalFloor}+ for a medal.`}`];
+      return [m.name || 'Party', `Tap between floors: front row (hits harder, gets hit most) or back row.${DGMOVES.line(m)}${md ? ` Medals ${md}: +${Math.round(md * Mk.medalAtk * 100)}% damage.` : ''}${sc ? ` Scars ${sc}: +${Math.round(sc * Mk.scarCrit * 100)}% crit, ${Math.round(sc * Mk.scarHurt * 100)}% more damage taken.` : ''}${md || sc ? '' : ` Get out alive from floor ${Mk.medalFloor}+ for a medal.`}`];
     }
     if(kind === 'hazard'){ const h = CFG.dungeon.hazards.kinds[id]; return h ? [h.name, h.desc + '.'] : null; }
     if(kind === 'dgsecret') return ['Cracked wall', `The miner breaks it open (${Math.round(CFG.dungeon.secret.cost * 100)}% of his health) for a hidden treasure room.`];
@@ -16183,6 +16290,7 @@ const DGROOM = {
         const at = cell(this.mid, 1.5), foot = proj(at.x, 0, at.z), pic = this.merchantPic ||= spriteCut('visitorSheet', 17, 0, 16, 21), SC = this.SC || 1;
         things.push({d: foot.d + 0.02, draw: () => { g.globalAlpha = roomA; g.drawImage(pic, Math.round(foot.x - 8 * SC), Math.round(foot.y - 21 * SC), 16 * SC, 21 * SC); g.globalAlpha = 1; }});
       }
+      DGEVENT.things(R, {cell, proj, g, roomA, SC: this.SC || 1, now}, things);   // (puzzle and event rooms: torches, chests, a lost miner)
       if(R.phase === 'cleared' || this.gone){   // the chest, on the middle of the floor
         const foot = proj(0, 0, 0);
         things.push({d: foot.d + 0.02, draw: () => this.gone ? this.goneDraw(foot, now, R) : this.chest(foot, now)});
@@ -16374,13 +16482,12 @@ const DGROOM = {
     let img = null, w = 12, h = 12;
     if(party){ if(a.who !== 'miner'){ img = this.workerImg(ROSTER.byId(a.who)?.look ?? 0); w = 19; h = 21; } }   // (a Worker, even one who has since left the mine)
     else { img = this.img(SLIMES.look(a.type, 'ground')); w = 19; h = 11; }
-    const SC = this.SC || 1; w *= SC; h *= SC;   // (the close view: twice the size, whole pixels)
+    const SC = this.SC || 1, big = !party && DGBOSS.big(a) ? 2 : 1; w *= SC * big; h *= SC * big;   // (the close view: twice the size, whole pixels; a boss: twice again)
     const x = Math.round(foot.x - w / 2), y = Math.round(foot.y - h + 1);
     this.heads.set(a, {x: foot.x, y: y + h / 2});   // (where the chest's sparkles and the numbers go)
-    if(a.boss && !down){   // the boss: a crown on top (a placeholder until you draw a boss)
-      const crown = this.img(this.crownPic ||= pixelIcon(['O.O.O.O', 'OYOYOYO', 'OYYYYYO', 'ORYRYRO', 'OOOOOOO'], {O: '#000', Y: '#ffd84a', R: '#d83a3a'}, true));
-      if(crown) g.drawImage(crown, Math.round(foot.x - 3.5 * SC), y - 4 * SC, 7 * SC, 5 * SC);
-    }
+    // The boss: its own hat on top (placeholders until you draw the bosses; see DGBOSS).
+    const hat = !party && a.boss && !down ? DGBOSS.hat(a) : null, hs = SC * big, hatPic = hat && this.img(hat.src);
+    if(hatPic) g.drawImage(hatPic, Math.round(foot.x - hat.w * hs / 2), y - (hat.h - 1) * hs, hat.w * hs, hat.h * hs);
     g.globalAlpha = alpha * (down ? 0.3 : 1);
     const hit = this.flashes.get(a), flash = hit && now >= hit && now < hit + 150;   // (just hit: a bright flash)
     if('filter' in g) g.filter = flash ? 'brightness(2.2)' : 'none';
@@ -16391,7 +16498,7 @@ const DGROOM = {
     if(fx) this.traitFx(fx.id, a, x, y, w, h, now);
     if('filter' in g) g.filter = 'none';
     if(!down){   // the health bar: 14×3 with a black edge (the boss: 26 wide, higher up)
-      const bw = (a.boss ? 26 : 14) * SC, u = SC, bx = Math.round(foot.x - bw / 2), by = y - (a.boss ? 9 : 5) * SC, f = Math.max(0, Math.min(1, hp / max));
+      const bw = (a.boss ? 26 : 14) * SC, u = SC, bx = Math.round(foot.x - bw / 2), by = y - (hat ? (hat.h - 1) * hs + 4 * SC : 5 * SC), f = Math.max(0, Math.min(1, hp / max));
       g.fillStyle = '#000'; g.fillRect(bx, by, bw, 3 * u);
       g.fillStyle = '#3a3a44'; g.fillRect(bx + u, by + u, bw - 2 * u, u);
       g.fillStyle = f > 0.5 ? '#5ee05a' : f > 0.25 ? '#ffc94a' : '#ff4a4a'; g.fillRect(bx + u, by + u, Math.max(u, Math.round((bw - 2 * u) * f)), u);
@@ -16427,7 +16534,7 @@ const DUNGEON = {
   get run(){
     const R = S.dungeonRun; if(!R) return null;
     // (A run saved before floor choices, charms and blessings: fill in what it's missing.)
-    R.room ||= 'fight'; R.curses ||= []; R.frozen ||= {}; R.burn ||= {}; if(R.phase === 'fight') R.left ??= this.timeFor(R.room); R.path ||= Array(R.floor).fill('fight'); R.bless ||= []; R.blocked ||= {}; R.slams ||= 0; R.bag.charms ||= [];
+    R.room ||= 'fight'; R.curses ||= []; R.moved ||= {}; R.frozen ||= {}; R.burn ||= {}; if(R.phase === 'fight') R.left ??= this.timeFor(R.room); R.path ||= Array(R.floor).fill('fight'); R.bless ||= []; R.blocked ||= {}; R.slams ||= 0; R.bag.charms ||= [];
     if(R.phase === 'cleared' && !R.doors && !R.daily) R.doors = this.doorsFor(R.floor + 1, R);
     return R;
   },
@@ -16465,7 +16572,7 @@ const DUNGEON = {
   // A bonus added up (atk, def, gold, crit, heal, block) from the charms worn and this run's blessings.
   mod(kind){
     const worn = this.data().worn.map(id => this.charm(id)), blessed = (this.run?.bless || []).map(id => this.blessing(id));
-    return [...worn, ...blessed, ...this.synergies(this.run?.party), ...this.gearMods()].reduce((n, x) => n + (x?.[kind] || 0), 0)
+    return [...worn, ...blessed, ...this.synergies(this.run?.party), ...this.gearMods(), this.run?.rally].reduce((n, x) => n + (x?.[kind] || 0), 0)
       + (kind === 'atk' ? ASC.value('dgAtk') / 100 : 0);
   },
   // ----- Gear from bosses -----
@@ -16570,7 +16677,8 @@ const DUNGEON = {
     const C = this.C(), R = C.rooms[room] || {}, kinds = this.theme(floor).slimes, rnd = this.rnd || Math.random, randomInt = n => Math.floor(rnd() * n);
     const hp = C.hp * C.hpGrowth ** (floor - 1) * (1 + this.cursed('hp')) * (1 + (this.trait(floor)?.hp || 0)) * (1 + ASC.value('dgHp') / 100), dmg = C.damage * C.damageGrowth ** (floor - 1) * (1 + this.cursed('dmg'));
     const one = (h, d, extra) => ({type: kinds[randomInt(kinds.length)], hp: Math.round(h), max: Math.round(h), dmg: d, ...extra});
-    if(room === 'boss') return [one(hp * C.boss.hp, dmg * C.boss.dmg, {type: kinds.at(-1), boss: true})];
+    if(room === 'boss') return [DGBOSS.make(floor, hp * C.boss.hp, dmg * C.boss.dmg)];   // (the floor theme's own boss, see DGBOSS)
+    if(room === 'mimic') return [one(hp * R.hp, dmg * R.dmg, {mimic: true})];
     if(room === 'treasure') return [one(hp * R.hp, dmg * R.dmg)];
     const n = C.enemies[0] + randomInt(C.enemies[1] - C.enemies[0] + 1) + this.cursed('more');
     return Array.from({length: n}, () => one(hp * (R.hp || 1), dmg * (R.dmg || 1)));
@@ -16594,7 +16702,7 @@ const DUNGEON = {
   exits(id){ return DGROOM.openings(this.C().layouts[id][0]).length; },
   doorsFor(floor, R = this.run){
     if(this.isBoss(floor)) return ['boss'];
-    const rooms = Object.entries(this.C().rooms).filter(([, r]) => r.weight > 0), pick = [], n = Math.min(2, Math.max(1, this.exits(this.layout(R))));
+    const rooms = Object.entries(this.C().rooms).filter(([id, r]) => r.weight > 0 && DGEVENT.allowed(R, id, floor)), pick = [], n = Math.min(2, Math.max(1, this.exits(this.layout(R))));
     while(pick.length < n){
       let roll = Math.random() * rooms.reduce((n, [id, r]) => n + (pick.includes(id) ? 0 : r.weight), 0);
       for(const [id, r] of rooms){ if(pick.includes(id)) continue; if((roll -= r.weight) <= 0){ pick.push(id); break; } }
@@ -16620,7 +16728,7 @@ const DUNGEON = {
   // Front or back (tap someone in the party): only between floors, not mid-fight.
   swapRow(who){
     const D = this.data(), R = this.run;
-    if(R && R.phase === 'fight') return;
+    if(R && R.phase === 'fight') return DGMOVES.use(who);   // (in a fight: their fight move)
     D.rows[who] = D.rows[who] === 'back' ? 'front' : 'back';
     const m = R?.party.find(x => x.who === who); if(m) m.row = D.rows[who];
     save(); this.fill();
@@ -16712,9 +16820,10 @@ const DUNGEON = {
     DGMAP.moved(R.floor, chest ? DGROOM.goneTime * 1000 : 0);   // (the map's marker hops on as the party walks out)
     R.exitAt = Math.max(0, R.doors.indexOf(room));   // (which way out the party takes)
     R.floor++; R.layout = this.layoutFor(R.floor); R.room = room; R.path[R.floor - 1] = room; R.doors = null; R.offer = null; R.blocked = {}; R.frozen = {}; R.burn = {}; R.slams = 0; R.secret = null; R.gearDone = false;
+    R.burnHot = null; R.split = false; R.bossDone = false; R.stolen = 0; R.event = null; DGMOVES.newFloor(R);   // (bosses, event rooms and fight moves: see DGBOSS, DGEVENT, DGMOVES)
     R.hazard = ['fight', 'elite'].includes(room) && Math.random() < this.C().hazards.chance ? Object.keys(this.C().hazards.kinds)[randomInt(3)] : null; R.side = 'party'; R.next = 0;
     R.enemies = this.fights(room) ? this.enemiesFor(R.floor, room) : [];
-    if(this.fights(room)){ R.phase = 'fight'; R.left = this.timeFor(room); R.log = room === 'boss' ? `The ${C.boss.name}!` : room === 'fight' ? 'Enemies!' : `${info.name}!`; }
+    if(this.fights(room)){ R.phase = 'fight'; R.left = this.timeFor(room); R.log = room === 'boss' ? `The ${DGBOSS.of(R.floor).name}!` : room === 'fight' ? 'Enemies!' : `${info.name}!`; }
     else {
       // A room without a fight: what happens there.
       R.phase = 'event'; R.doors = this.doorsFor(R.floor + 1, R);
@@ -16727,6 +16836,7 @@ const DUNGEON = {
       }
       if(room === 'shrine'){ const left = C.blessings.filter(b => !R.bless.includes(b.id)); R.offer = left.length ? left[randomInt(left.length)].id : null; R.log = R.offer ? 'A blessing is offered' : 'It\'s quiet'; }
       if(room === 'merchant'){ const left = C.charms.filter(c => !this.data().charms[c.id] && !R.bag.charms.includes(c.id)); R.offer = left.length ? left[randomInt(left.length)].id : null; R.log = 'A merchant!'; }
+      DGEVENT.enter(R, room);   // (puzzle and event rooms)
     }
     this.busy = DGROOM.nextFloor(R, chest);
     save(); this.fill();
@@ -16738,6 +16848,7 @@ const DUNGEON = {
       for(const [id, n] of Object.entries(R.bag.items)) gain(id, n);
       for(const id of R.bag.relics) RELICS.give(id);
       for(const id of R.bag.charms || []) this.data().charms[id] = true;
+      DGEVENT.home(R);   // (a lost miner who came along joins you)
       const G = this.data().gear ||= {}; for(const id of R.bag.gear || []) G[id] = Math.min(this.C().gear.maxLevel, (G[id] || 0) + 1);   // (boss gear: new, or a level up)
       const Mk = this.C().marks;
       if(R.floor >= Mk.medalFloor) for(const m of R.party) if(this.hp(m) > 0){ const k = this.marks(m); k.medals = Math.min(Mk.medals, (k.medals || 0) + 1); }   // (got out alive, deep: a medal)
@@ -16767,6 +16878,7 @@ const DUNGEON = {
     const roll = p => Math.random() < Math.min(0.95, p * more);   // (curses: every item more likely)
     B.gold += Math.round(C.gold * C.goldGrowth ** (f - 1) * this.bagMult(f) * (1 + this.mod('gold') + this.gifts('gold').reduce((n, m) => n + m.gold, 0) + (this.trait(f)?.gold || 0) + ASC.value('dgGold') / 100) * times * more);
     if(R.room === 'boss' && !R.gearDone){ const P = this.C().gear.pieces; (B.gear ||= []).push(P[randomInt(P.length)].id); R.gearDone = true; }   // (boss gear)
+    if(R.room === 'boss') DGBOSS.beaten(R);   // (its own material)
     for(let k = 0; k < times; k++){
       if(roll(C.gemChance)) add(FINDS.gem().id);
       if(roll(C.gemChance / 2)) add(FINDS.gem().id);
@@ -16779,7 +16891,8 @@ const DUNGEON = {
     }
     const newCharm = () => { const left = C.charms.filter(c => !this.data().charms[c.id] && !B.charms.includes(c.id)); if(!left.length) return false; B.charms.push(left[randomInt(left.length)].id); return true; };
     if(R.room === 'boss' && !this.relic() && !newCharm()) add('epicTicket');
-    if(R.room === 'treasure' && !newCharm()){ B.gold += Math.round(C.gold * C.goldGrowth ** (f - 1) * this.bagMult(f)); add(FINDS.gem().id); }
+    // (A beaten mimic: like a treasure room's guard.)
+    if((R.room === 'treasure' || (R.room === 'mimic' && R.event?.state === 'fight')) && !newCharm()){ B.gold += Math.round(C.gold * C.goldGrowth ** (f - 1) * this.bagMult(f)); add(FINDS.gem().id); }
   },
   relic(){ const B = this.run.bag, left = RELICS.unfound().filter(r => !B.relics.includes(r.id)); if(!left.length) return false; B.relics.push(left[randomInt(left.length)].id); return true; },
 
@@ -16850,11 +16963,12 @@ const DUNGEON = {
     R.next = k + 1;
     if(party){
       const m = list[k];
-      if(R.burn[m.who] > 0){ R.burn[m.who]--; const n = Math.max(1, Math.round(this.full(m) * this.C().traits.burn.burn)); this.setHp(m, Math.max(0, this.hp(m) - n)); DGROOM.pop(m, fmt(n), 'hurt'); }
+      if(R.burn[m.who] > 0){ R.burn[m.who]--; const n = Math.max(1, Math.round(this.full(m) * (R.burnHot || this.C().traits.burn.burn))); this.setHp(m, Math.max(0, this.hp(m) - n)); DGROOM.pop(m, fmt(n), 'hurt'); }   // (burnHot: a burning carpet)
       if(R.frozen[m.who]){ delete R.frozen[m.who]; DGROOM.pop(m, 'FROZEN', 'block'); }
-      else if(this.hp(m) > 0) this.hit(m);
+      else if(this.hp(m) > 0 && !DGMOVES.auto(R, m)) this.hit(m);   // (Auto moves: their fight move on their go, when it helps)
     } else {
       const e = list[k];
+      if(e.dazed){ e.dazed = false; DGROOM.pop(e, 'DAZED', 'block'); this.decide(R); this.fill(); return; }   // (a fight move dazed it: it skips this go)
       if(this.is('regen') && e.hp < e.max){ const n = Math.round(e.max * this.trait().heal); e.hp = Math.min(e.max, e.hp + n); if(n) DGROOM.pop(e, '+' + fmt(n), 'heal'); }
       this.attack(e);
     }
@@ -16876,6 +16990,7 @@ const DUNGEON = {
     const dmg = base * (1 + this.mod('atk') + this.medals(m) * Mk.medalAtk) * (m.row === 'back' ? 1 : this.C().rows.frontDamage) * (crit ? Cc.mult : 1) * (this.is('armored') ? 1 - this.trait().less : 1);
     const was = e.hp;
     e.hp -= dmg; DGROOM.dash(m, e, crit); DGROOM.pop(e, fmt(Math.max(1, Math.round(dmg))) + (crit ? '!' : ''), crit ? 'crit' : 'hit');
+    if(e.boss) DGBOSS.hurt(R, e);   // (a boss may split)
     if(was > 0 && e.hp <= 0 && this.is('shards')){   // (a crystal slime bursts)
       const up = R.party.filter(x => this.hp(x) > 0), who = up[randomInt(up.length)];
       if(who) this.hurt(who, e.dmg * this.trait().hit);
@@ -16884,15 +16999,11 @@ const DUNGEON = {
   // An enemy hits one of the party (the front row more often), or the boss slams everyone now and then.
   attack(e){
     const R = this.run, C = this.C(), alive = R.party.filter(m => this.hp(m) > 0); if(!alive.length) return;
-    if(e.boss && ++R.slams % C.boss.slamEvery === 0){
-      DGROOM.slam(e);
-      for(const m of alive) this.hurt(m, e.dmg * C.boss.slam);
-      R.log = `The ${C.boss.name} slams everyone!`;
-      return;
-    }
+    if(e.boss && ++R.slams % C.boss.slamEvery === 0) return DGBOSS.special(R, e, alive);   // (its own special move)
     const front = alive.filter(m => m.row !== 'back'), w = m => front.length && m.row !== 'back' ? C.rows.frontHit : 1;
     let roll = Math.random() * alive.reduce((n, m) => n + w(m), 0), m = alive[0];
     for(const x of alive){ if((roll -= w(x)) <= 0){ m = x; break; } }
+    m = DGMOVES.taunted(R, m);   // (someone taunting: they take it)
     DGROOM.dash(e, m);
     this.hurt(m, e.dmg);
     if(this.hp(m) > 0 && this.is('chill') && Math.random() < this.trait().chance) R.frozen[m.who] = true;
@@ -16901,7 +17012,8 @@ const DUNGEON = {
   hurt(m, raw){
     const R = this.run, i = this.at(m);
     if(this.mod('block') && !R.blocked[m.who]){ R.blocked[m.who] = true; return DGROOM.pop(m, 'BLOCK', 'block'); }   // (the shield charm)
-    const n = Math.max(1, Math.round(raw * (1 + this.scars(m) * this.C().marks.scarHurt) * (1 - EQUIP.defence(i)) * (1 - Math.min(0.8, this.mod('def') + (R.barricade ? this.C().links.barricade.def : 0)))));
+    if(R.shield?.[m.who]){ delete R.shield[m.who]; return DGROOM.pop(m, 'BLOCK', 'block'); }   // (a Shield wall move)
+    const n = Math.max(1, Math.round(raw * DGMOVES.cut(R, m) * (1 + this.scars(m) * this.C().marks.scarHurt) * (1 - EQUIP.defence(i)) * (1 - Math.min(0.8, this.mod('def') + (R.barricade ? this.C().links.barricade.def : 0)))));
     this.setHp(m, Math.max(0, this.hp(m) - n)); DGROOM.pop(m, fmt(n), 'hurt');
     if(this.hp(m) > 0) BOSS.eat(i === 'miner' ? 'miner' : {get hp(){ return DUNGEON.hp(m); }, set hp(v){ DUNGEON.setHp(m, v); }}, this.full(m));
   },
@@ -16912,7 +17024,7 @@ const DUNGEON = {
       for(const id of this.ids()) WTRAITS.count(ROSTER.byId(id), 'floors');   // (see Dungeon diver)
       const h = this.mod('heal'); if(h) R.party.forEach(m => this.heal(m, Math.ceil(this.full(m) * h)));   // (the bandage charm)
       R.doors = this.doorsFor(R.floor + 1, R);
-      R.log = R.room === 'boss' ? `The ${this.C().boss.name} is beaten!` : 'Cleared!';
+      R.log = R.room === 'boss' ? `The ${DGBOSS.name()} is beaten!` : R.room === 'mimic' ? 'The mimic is beaten!' : 'Cleared!';
       // (The forest camp's campfire: a hot meal after each boss.)
       if(R.room === 'boss' && FWORLD.level() >= 2){ const h = this.C().links.meal; R.party.forEach(m => this.heal(m, Math.ceil(this.full(m) * h))); R.log += ' A hot meal from the camp!'; }
       if(R.daily) this.dailyDone(R);
@@ -16934,7 +17046,8 @@ const DUNGEON = {
     const face = m => { const i = this.at(m); return i === 'miner' ? '<span class="dminer"></span>' : i >= 0 ? EXPED.icon(i) : '<span class="noimg"></span>'; };
     // A party member's head on the room (bottom right): their picture, rarity and health. Tap one between floors
     // to move them to the front / back row (the back row sits a little lower).
-    const head = m => `<button class="dhd${this.hp(m) <= 0 ? ' down' : ''}${m.row === 'back' ? ' back' : ''}" data-dgrow="${m.who}" data-info="dgmark:${m.who}"${R?.phase === 'fight' ? ' disabled' : ''}>${face(m)}${bar(this.hp(m), this.full(m))}${this.medals(m) ? `<i class="dmedal">${this.medals(m)}</i>` : ''}</button>`;
+    // In a fight, a Worker whose fight move is ready glows: tap to use it (see DGMOVES).
+    const head = m => { const ready = DGMOVES.ready(R, m); return `<button class="dhd${this.hp(m) <= 0 ? ' down' : ''}${m.row === 'back' ? ' back' : ''}${ready ? ' ready' : ''}" data-dgrow="${m.who}" data-info="dgmark:${m.who}"${R?.phase === 'fight' && !ready ? ' disabled' : ''}>${face(m)}${bar(this.hp(m), this.full(m))}${this.medals(m) ? `<i class="dmedal">${this.medals(m)}</i>` : ''}</button>`; };
     // (The window's text is only redrawn when it changes; the room is one canvas that stays, see DGROOM.)
     const put = html => {
       if(html !== this.shown || !screenBody().querySelector('.dungeonwin')){ screenBody().innerHTML = html; this.shown = html; }
@@ -16986,6 +17099,7 @@ const DUNGEON = {
         between += `<div class="dshop">${offers.map(([kind, id, name, pic]) => { const cost = this.price(kind, id);
           return `<button class="buy dbuy" data-dgbuy="${kind}:${id}"${R.bag.gold < cost ? ' disabled' : ''} data-info="${kind === 'charm' ? 'charm' : 'item'}:${id}" aria-label="${esc(name)}">${pic}<small>${coin}${money(cost)}</small></button>`; }).join('')}</div>`;
       }
+      between += DGEVENT.html(R);   // (puzzle and event rooms)
       if(R.secret === 'closed') between += `<button class="buy wide dsecret" data-dgsecret="1" data-info="dgsecret"><span>Break the cracked wall</span></button>`;
       between += `<div class="ddoors">${(R.doors || []).map(id => `<button class="buy ddoor${id === 'boss' ? ' bossdoor' : ''}" data-dgdoor="${id}" data-info="dgroom:${id}"><span>${esc(C.rooms[id].name)}</span></button>`).join('')}</div>
         ${UI.buy('dungeon', 'Leave', {value: 'leave', wide: true})}`;
@@ -16995,8 +17109,9 @@ const DUNGEON = {
     // party's heads and the loot chest (bottom right).
     put(`<div class="furnace dungeonwin">
       <div class="dscene">
-        <p class="dhead">${R.daily ? 'Daily<br>' : ''}${esc(this.theme().name)}${this.trait() ? ` <span data-info="trait:${this.trait().id}">(${esc(this.trait().name)})</span>` : ''}${this.hazard() ? `<br><span class="dhazard" data-info="hazard:${R.hazard}">${esc(this.hazard().name)}!</span>` : ''}<br><span class="dtimer"></span></p>
+        <p class="dhead">${R.daily ? 'Daily<br>' : ''}${esc(this.theme().name)}${this.trait() ? ` <span data-info="trait:${this.trait().id}">(${esc(this.trait().name)})</span>` : ''}${this.hazard() ? `<br><span class="dhazard" data-info="hazard:${R.hazard}">${esc(this.hazard().name)}!</span>` : ''}${R.room === 'boss' ? `<br><span class="dbossname" data-info="dgboss:${DGBOSS.now().id}">${esc(DGBOSS.now().name)}</span>` : ''}<br><span class="dtimer"></span></p>
         ${R.daily ? '' : '<button class="dmapbtn" data-dgmap="1" data-info="dgmap">MAP</button>'}<button class="dspeed" data-dgspeed="1" data-info="dgspeed" aria-label="Speed: ${this.speedNames[sp]}">x${this.speeds[sp]}</button>
+        ${R.party.some(m => DGMOVES.of(m)) ? `<button class="dauto${DGMOVES.autoOn() ? ' on' : ''}" data-dgmoves="1" data-info="dgauto" aria-label="Auto moves">AUTO</button>` : ''}
         <div class="dbottom"><p class="dlog">${esc(R.log)}</p><div class="dheads">${R.party.map(head).join('')}</div>
           <button class="dbag" data-dgbag="1" data-info="dgbag" aria-label="Loot"><img alt="" src="${SPRITES.chestClosed}"></button></div>
       </div>
@@ -17069,6 +17184,368 @@ const DUNGEON = {
 
 // ===== THE DUNGEON IN THE LIST OF AREAS (see AREAS) =====
 AREAS.add({id: 'dungeon', station: 'dungeon', show: () => DUNGEON.show(), step: dt => DUNGEON.step(dt)});
+// ----- DUNGEON BOSSES (CFG.dungeon.bosses): a boss for each floor theme -----
+// Each theme names its boss (CFG.dungeon.themes' "boss"). A boss is one big enemy (see DUNGEON.enemiesFor) with its
+// id on it (bossId); every slamEvery-th of its attacks is its own special move (special), and beating it puts its
+// own material in the bag (beaten), for the boss gear recipes at the Anvil. A run saved mid-fight before bosses had
+// ids gets the boss of its floor's theme.
+
+// Pictures (placeholders, until you draw them): each boss's hat, and each boss material.
+const HATS = {
+  crown:  [['O.O.O.O', 'OYOYOYO', 'OYYYYYO', 'ORYRYRO', 'OOOOOOO'], {Y: '#ffd84a', R: '#d83a3a'}],
+  leaves: [['...O...', '..OCO..', '.OCLCO.', 'OCCOCCO', 'OLCOCLO', '.OOOOO.'], {L: '#c4ec9a'}],
+  icicle: [['OOOOOOOOO', 'OLCCLCCLO', '.OCO.OCO.', '.OCO..O..', '..O......'], {L: '#f0faff'}],
+  horns:  [['O.......O', 'OO.....OO', 'OWO...OWO', '.OWOOOWO.', '.OCCCCCO.', '..OOOOO..'], {W: '#f2ecda'}],
+  hood:   [['..OOOOO..', '.OCCCCCO.', 'OCCDDDCCO', 'OCD...DCO', 'OCD...DCO'], {D: '#2a1a4a'}],
+  prism:  [['...O...', '..OLO..', '.OLCCO.', 'OLCCCCO', '.OCCCO.', '..OOO..'], {L: '#e8fffa'}],
+  tophat: [['..OOOOO..', '..OKKKO..', '..OKKKO..', '..OCCCO..', 'OOOOOOOOO'], {K: '#2a2a30'}],
+};
+const DROP_PICS = {
+  kingJelly:     [['...OOOO...', '..OCCCCO..', '.OCLLCCCO.', 'OCCLCCCCCO', 'OCCCCCCCCO', '.OOOOOOOO.'], {C: '#5fe0d0', L: '#e8fffa'}],
+  mossHeart:     [['.OO...OO.', 'OCCO.OCCO', 'OCLCOCCCO', 'OCCCCCCCO', '.OCCCCCO.', '..OCCCO..', '...OCO...', '....O....'], {C: '#6fb04f', L: '#c4ec9a'}],
+  frostCore:     [['....O....', '...OLO...', '..OLCCO..', '.OLCCCCO.', 'OCCCWCCCO', '.OCCCCCO.', '..OCCCO..', '...OCO...', '....O....'], {C: '#9fd8ff', L: '#e8f8ff', W: '#fff'}],
+  magmaCore:     [['..OOOOO..', '.ODCCCDO.', 'ODCYYCCDO', 'OCCYCCCCO', 'ODCCCCCDO', '.ODCCCDO.', '..OOOOO..'], {C: '#ff6a2a', D: '#7a1a0a', Y: '#ffd08a'}],
+  shadowEssence: [['...O.O...', '..OCOCO..', '.OCCCCCO.', 'OCCLCCCCO', 'OCCCCCCCO', '.OCCCCCO.', '..OOOOO..'], {C: '#8a6ad0', L: '#d8c4ff'}],
+  golemShard:    [['...OO...', '..OLCO..', '..OLCO..', '.OLCCCO.', '.OLCCCO.', 'OLCCCCCO', 'OOOOOOOO'], {C: '#5fe0d0', L: '#e8fffa'}],
+  vaultCoin:     [['..OOOOO..', '.OYYYYYO.', 'OYYDDDYYO', 'OYDYYYDYO', 'OYYDDDYYO', 'OYYYYYYYO', '.OYYYYYO.', '..OOOOO..'], {Y: '#ffc83a', D: '#8a5a08'}],
+};
+(() => {
+  for(const [id, [rows, pal]] of Object.entries(DROP_PICS)){
+    const it = itemOf(id); if(!it) continue;
+    Object.assign(it, {icon: pixelIcon(rows, {O: '#000', ...pal}, true), iconW: rows[0].length, iconH: rows.length});
+  }
+})();
+
+const DGBOSS = {
+  C: () => CFG.dungeon,
+  list(){ return this.C().bosses; },
+  get(id){ return this.list().find(b => b.id === id) || null; },
+  // The boss waiting on floor f: its theme's (a theme without one: the first boss).
+  of(floor){ return this.get(DUNGEON.theme(floor).boss) || this.list()[0]; },
+  // The boss an enemy is (a boss saved before ids: the one of the run's floor).
+  forEnemy(e){ return this.get(e?.bossId) || this.of(DUNGEON.run?.floor || 1); },
+  // The boss of the run's floor now (for its name in the log).
+  now(){ const R = DUNGEON.run, e = R?.enemies.find(x => x.boss); return e ? this.forEnemy(e) : this.of(R?.floor || 1); },
+  name(){ return this.now().name; },
+  // A boss enemy for floor f (hp and damage worked out by DUNGEON.enemiesFor).
+  make(floor, hp, dmg){ const B = this.of(floor); return {type: B.slime ?? 0, hp: Math.round(hp), max: Math.round(hp), dmg, boss: true, bossId: B.id}; },
+
+  // ----- Its special move (every slamEvery-th attack; alive: the party still standing) -----
+  special(R, e, alive){
+    const B = this.forEnemy(e), D = DUNGEON, C = this.C();
+    const slam = (share = C.boss.slam) => { DGROOM.slam(e); for(const m of alive) D.hurt(m, e.dmg * share); };
+    if(B.move === 'sprout'){
+      const kinds = D.theme(R.floor).slimes, hp = Math.max(1, Math.round(e.max * B.sproutHp)), fresh = [];
+      for(let k = 0; k < B.sprouts; k++) fresh.push({type: kinds[randomInt(kinds.length)], hp, max: hp, dmg: e.dmg * 0.4, sprout: true});
+      R.enemies.push(...fresh); DGROOM.walkIn(fresh, false);
+      R.log = `The ${B.name} grows slimes!`;
+    } else if(B.move === 'freeze'){
+      const front = alive.filter(m => m.row !== 'back'), hit = front.length ? front : alive;
+      DGROOM.slam(e);
+      for(const m of hit){ D.hurt(m, e.dmg * B.hit); if(D.hp(m) > 0){ R.frozen[m.who] = true; DGROOM.pop(m, 'FROZEN', 'block'); } }
+      R.log = `The ${B.name} freezes the front row!`;
+    } else if(B.move === 'carpet'){
+      DGROOM.slam(e); R.burnHot = B.burn;
+      for(const m of alive){ R.burn[m.who] = B.turns; DGROOM.pop(m, 'BURN', 'hurt'); }
+      R.log = 'The carpet is on fire!';
+    } else if(B.move === 'shards'){
+      for(let k = 0; k < B.shards; k++){ const up = alive.filter(m => D.hp(m) > 0), m = up[randomInt(up.length)]; if(m){ DGROOM.rock(m); D.hurt(m, e.dmg * B.hit); } }
+      R.log = `The ${B.name} fires crystal shards!`;
+    } else if(B.move === 'steal'){
+      slam();
+      const n = Math.floor(R.bag.gold * B.steal); R.bag.gold -= n; R.stolen = (R.stolen || 0) + n;
+      R.log = n ? `The ${B.name} grabs ${fmt(n)} gold!` : `The ${B.name} slams everyone!`;
+    } else { slam(); R.log = `The ${B.name} slams everyone!`; }
+  },
+  // A boss was hit: the Umbral Shade splits in two (once) when it gets low.
+  hurt(R, e){
+    const B = this.forEnemy(e);
+    if(B.move !== 'split' || R.split || e.hp <= 0 || e.hp > e.max * B.at) return;
+    R.split = true;
+    const half = Math.max(1, Math.round(e.hp / 2)), twin = {...e, hp: half, twin: true};
+    e.hp = half; e.twin = true;
+    R.enemies.push(twin); DGROOM.walkIn([twin], false);
+    R.log = `The ${B.name} splits in two!`;
+  },
+  // Beaten: its own material in the bag (and stolen gold back, doubled).
+  beaten(R){
+    if(R.bossDone) return; R.bossDone = true;
+    const B = this.of(R.floor), [a, b] = this.C().bossDrops, n = a + randomInt(b - a + 1) + Math.floor(R.floor / 50);
+    if(B.drop) R.bag.items[B.drop] = (R.bag.items[B.drop] || 0) + n;
+    if(R.stolen){ R.bag.gold += R.stolen * 2; R.stolen = 0; }
+    (DUNGEON.data().bosses ||= {})[B.id] = (DUNGEON.data().bosses[B.id] || 0) + 1;   // (how often each was beaten)
+  },
+
+  // ----- Drawing -----
+  hats: {},
+  hat(e){
+    const B = this.forEnemy(e), key = B.hat + (B.tint || '');
+    if(!this.hats[key]){ const [rows, pal] = HATS[B.hat] || HATS.crown; this.hats[key] = {src: pixelIcon(rows, {O: '#000', C: B.tint || '#ffd84a', ...pal}, true), w: rows[0].length, h: rows.length}; }
+    return this.hats[key];
+  },
+  big: e => e.boss && !e.twin,     // (drawn twice the size; the two halves of a split boss are normal size)
+};
+// ----- DUNGEON PUZZLE AND EVENT ROOMS (CFG.dungeon.rooms: puzzle, mimic, lost) -----
+// Rooms without a fight that ask something of you. The doorways onward are there all along, so you can walk on
+// without doing them. What's going on is in the run: R.event = {kind, ...}:
+//   puzzle {order (torch numbers), got (how many lit right), state: 'watch' / 'won' / 'failed', t0}
+//   mimic  {mimics (chest numbers), opened (the one picked, or null), seen (a Lucky Worker spotted them), state}
+//   lost   {look, name, trait, state: 'ask' / 'joined' / 'left'}
+// A lost miner who comes along waits in the bag (R.bag.lost) and joins you when you get out (home).
+// Pictures in the room (torches, chests, the lost miner) are drawn by things(); the map icons are placeholders.
+const TORCH_COLOURS = ['#ff5a3a', '#4aa8ff', '#5ee05a', '#ffd84a', '#d07aff'];
+
+const DGEVENT = {
+  C: room => CFG.dungeon.rooms[room],
+  // Can this room turn up as a doorway onto floor f? (The lost miner: deep enough, once a run, not in the daily.)
+  allowed(R, id, floor){
+    const r = this.C(id); if(!r) return false;
+    if(r.from && floor < r.from) return false;
+    if(id === 'lost' && (R?.lostSeen || R?.daily)) return false;
+    return true;
+  },
+  // Walking into one of these rooms.
+  enter(R, room){
+    const C = this.C(room);
+    if(room === 'puzzle'){
+      const order = Array.from({length: C.torches}, (_, k) => k).sort(() => Math.random() - 0.5);
+      R.event = {kind: 'puzzle', order, got: 0, state: 'watch', t0: null}; R.log = 'Watch the torches...';
+    }
+    if(room === 'mimic'){
+      const all = Array.from({length: C.chests}, (_, k) => k).sort(() => Math.random() - 0.5);
+      const seen = R.party.some(m => m.who !== 'miner' && WTRAITS.has(ROSTER.byId(m.who), 'lucky'));
+      R.event = {kind: 'mimic', mimics: all.slice(0, C.mimics), opened: null, seen, state: 'pick'};
+      R.log = seen ? 'Chests! Someone lucky spots a mimic' : 'Chests! One of them is a mimic';
+    }
+    if(room === 'lost'){
+      const rare = CFG.workerTraits.rare;
+      R.lostSeen = true;
+      R.event = {kind: 'lost', look: randomInt(CFG.workerSprite.colors.length), name: ROSTER.freshName(), trait: rare[randomInt(rare.length)].id, state: 'ask'};
+      R.log = 'Someone is lost down here!';
+    }
+  },
+
+  // ----- The torch puzzle -----
+  watch(){ const E = DUNGEON.run?.event; if(E?.kind === 'puzzle' && E.state === 'watch'){ E.t0 = null; E.got = 0; DUNGEON.fill(); } },
+  torch(k){
+    const R = DUNGEON.run, E = R?.event, C = this.C('puzzle'); if(E?.kind !== 'puzzle' || E.state !== 'watch' || DUNGEON.moving()) return;
+    if(E.order[E.got] === k){
+      E.got++;
+      if(E.got >= E.order.length){ E.state = 'won'; for(let n = 0; n < C.loot; n++) DUNGEON.loot(); R.log = 'The torches blaze: a hidden stash!'; DGROOM.chestT = DGROOM.clock; }
+    } else {
+      E.state = 'failed';
+      for(const m of R.party.filter(x => DUNGEON.hp(x) > 0)){ const n = Math.max(1, Math.ceil(DUNGEON.full(m) * C.hurt)); DUNGEON.setHp(m, Math.max(1, DUNGEON.hp(m) - n)); DGROOM.pop(m, n, 'hurt'); }
+      R.log = 'Wrong torch! Flames burst out';
+      DGROOM.shakeT = DGROOM.clock;
+    }
+    save(); DUNGEON.fill();
+  },
+  // Which torch is lit (or flashing, while you watch).
+  lit(E, k, now){
+    if(E.state === 'won') return true;
+    if(E.state === 'failed') return false;
+    if(E.order.slice(0, E.got).includes(k)) return true;
+    if(E.t0 == null || E.got) return false;
+    const step = (now - E.t0) / 650 - 0.5;   // (one after another, then they all go out)
+    return step >= 0 && step < E.order.length && E.order[Math.floor(step)] === k && step % 1 < 0.75;
+  },
+
+  // ----- Mimic chests: pick one -----
+  chest(k){
+    const R = DUNGEON.run, E = R?.event, C = this.C('mimic'); if(E?.kind !== 'mimic' || E.opened != null || DUNGEON.moving()) return;
+    E.opened = k;
+    if(E.mimics.includes(k)){
+      E.state = 'fight';
+      R.enemies = DUNGEON.enemiesFor(R.floor, 'mimic'); R.phase = 'fight'; R.left = DUNGEON.timeFor('mimic'); R.doors = null; R.side = 'party'; R.next = 0; R.t = 0.5;
+      R.log = 'A mimic!'; DGROOM.shakeT = DGROOM.clock;
+    } else {
+      E.state = 'open';
+      for(let n = 0; n < C.loot; n++) DUNGEON.loot();
+      R.log = 'A real chest, full of loot!';
+    }
+    save(); DUNGEON.fill();
+  },
+
+  // ----- The lost miner -----
+  lost(yes){
+    const R = DUNGEON.run, E = R?.event; if(E?.kind !== 'lost' || E.state !== 'ask') return;
+    E.state = yes ? 'joined' : 'left';
+    if(yes){ R.bag.lost = {look: E.look, name: E.name, trait: E.trait}; R.log = `${E.name} follows you. Get out alive!`; }
+    else R.log = `${E.name} waves you on`;
+    save(); DUNGEON.fill();
+  },
+  // Got out with a lost miner: they join you (the mine, else the bench) with their rare trait. No room anywhere:
+  // they leave you an epic ticket to thank you.
+  home(R){
+    const L = R.bag.lost; if(!L) return;
+    const area = GACHA.dest();
+    if(!area){ gain('epicTicket', 1); BOSS.note(`${L.name} went home`, 'No room for them: they left you an epic ticket'); return; }
+    const perks = GACHA.rollPerks({least: this.C('lost').rarity, pity: false});
+    const w = CREW.add(area, {rec: {perks, look: L.look, name: L.name, traits: {born: L.trait}, rescued: true}});
+    (S.found ||= {})['rarity:' + perks.rarity] = 1;
+    BOSS.note(`${w.name} joins you!`, `A rare trait: ${WTRAITS.get(L.trait)?.name || L.trait}`);
+    renderInventory();
+  },
+
+  // ----- In the window: what the room asks (above the doorways) -----
+  html(R){
+    const E = R.event; if(!E) return '';
+    if(E.kind === 'puzzle'){
+      if(E.state !== 'watch') return '';
+      const torches = E.order.map((_, k) => `<button class="buy dtorch" data-dgtorch="${k}" aria-label="Torch ${k + 1}"${E.order.slice(0, E.got).includes(k) ? ' disabled' : ''}><span class="dflame" style="--c:${TORCH_COLOURS[k]}"></span></button>`).join('');
+      return `<p class="sockinfo">Light the torches in the order they flashed</p><div class="dtorches">${torches}</div>
+        ${UI.buy('dgwatch', 'Watch again', {wide: true, off: E.got > 0})}`;
+    }
+    if(E.kind === 'mimic'){
+      if(E.opened != null) return '';
+      return `<p class="sockinfo">Pick a chest${E.seen ? ' (the marked one is a mimic)' : ''}</p><div class="dtorches">${Array.from({length: this.C('mimic').chests}, (_, k) =>
+        `<button class="buy dtorch${E.seen && E.mimics.includes(k) ? ' dmimic' : ''}" data-dgchest="${k}" aria-label="Chest ${k + 1}"><img alt="" src="${SPRITES.chestClosed}"></button>`).join('')}</div>`;
+    }
+    if(E.kind === 'lost' && E.state === 'ask'){
+      const t = WTRAITS.get(E.trait);
+      return `<p class="sockinfo"><b>${esc(E.name)}</b> is lost. Bring them home and they join you${t ? ` (rare trait: ${esc(t.name)})` : ''}.</p>
+        <div class="ddoors">${UI.buy('dglost', 'Take along', {value: 'yes'})}${UI.buy('dglost', 'Leave them', {value: 'no'})}</div>`;
+    }
+    return '';
+  },
+
+  // ----- In the room: torches, chests or the lost miner, where enemies would stand -----
+  // v: what the room's drawing gives (cell, proj, g, roomA, SC, now); things: the list it sorts and draws.
+  things(R, v, things){
+    const E = R.event; if(!E || (R.phase !== 'event' && E.kind !== 'mimic')) return;
+    const {cell, proj, g, SC, now} = v, n = E.kind === 'puzzle' ? E.order.length : E.kind === 'mimic' ? this.C('mimic').chests : 1;
+    const spots = DGROOM.spots(n);
+    if(E.kind === 'puzzle' && E.t0 == null && !E.got && E.state === 'watch' && !DUNGEON.moving()) E.t0 = now + 400;
+    for(let k = 0; k < n; k++){
+      const at = cell((n === 1 ? DGROOM.mid : spots[k] + 0.5), 1.5), foot = proj(at.x, 0, at.z);
+      things.push({d: foot.d + 0.02, draw: () => {
+        g.globalAlpha = v.roomA;
+        if(E.kind === 'puzzle'){
+          // A brazier: a stone post, a bowl with a band of its colour, and a flame when lit (else a dull ember).
+          const lit = this.lit(E, k, now), px = u => Math.round(u * SC), x = Math.round(foot.x), y = Math.round(foot.y);
+          const box = (l, t, w, h, c) => { g.fillStyle = c; g.fillRect(x + px(l), y + px(t), px(w), px(h)); };
+          box(-3, -11, 6, 11, '#000'); box(-2, -10, 4, 10, '#6a6470');
+          box(-6, -15, 12, 5, '#000'); box(-5, -14, 10, 3, '#8a8f99'); box(-5, -12, 10, 1, TORCH_COLOURS[k]);
+          if(lit){ const f = Math.floor(now / 120) % 2; box(-4, -23 - f, 8, 9 + f, '#000'); box(-3, -22 - f, 6, 8 + f, TORCH_COLOURS[k]); box(-1, -18, 2, 3, '#fff6c0'); }
+          else box(-3, -15, 6, 1, '#3a2a20');
+        } else if(E.kind === 'mimic'){
+          if(E.opened === k && E.state === 'fight') return;   // (the mimic itself stands there as an enemy)
+          const img = DGROOM.img(E.opened === k ? SPRITES.chestOpen : SPRITES.chestClosed); if(!img) return;
+          g.drawImage(img, Math.round(foot.x - 8.5 * SC), Math.round(foot.y - 16 * SC), 17 * SC, 17 * SC);
+          if(E.seen && E.mimics.includes(k) && E.opened == null){ g.fillStyle = '#ff4a4a'; g.fillRect(Math.round(foot.x - SC), Math.round(foot.y - 24 * SC), 2 * SC, 4 * SC); g.fillRect(Math.round(foot.x - SC), Math.round(foot.y - 19 * SC), 2 * SC, SC * 1); }
+        } else if(E.kind === 'lost' && E.state !== 'joined'){
+          const img = DGROOM.workerImg(E.look); if(!img) return;
+          if(E.state === 'left') g.globalAlpha *= 0.4;
+          g.drawImage(img, Math.round(foot.x - 9.5 * SC), Math.round(foot.y - 20 * SC), 19 * SC, 21 * SC);
+        }
+        g.globalAlpha = 1;
+      }});
+    }
+  },
+  // The map's icons for these rooms (placeholders, drawn in code).
+  icons: {},
+  icon(room){
+    const rows = {
+      puzzle: [['...O...', '..OFO..', '..OFO..', '.OFYFO.', '..OOO..', '..OSO..', '..OSO..', '.OOOOO.'], {F: '#ff6a2a', Y: '#fff6c0', S: '#8a8f99'}],
+      mimic:  [['OOOOOOOOOOO', 'OBBBBBBBBBO', 'OWOWOWOWOWO', 'O.O.O.O.O.O', 'OWOWOWOWOWO', 'OBBBBBBBBBO', 'OOOOOOOOOOO'], {B: '#9a5a2a', W: '#fff'}],
+      lost:   [['..OOO..', '.OYYYO.', '.OYKYO.', '..OOO..', '.OBBBO.', 'OBOBOBO', '..OBO..', '.OO.OO.'], {Y: '#ffc94a', K: '#000', B: '#4a86d8'}],
+    }[room];
+    if(!rows) return null;
+    return this.icons[room] ||= fwArt(rows[0], {O: '#000', ...rows[1]});
+  },
+};
+// ----- WORKERS' FIGHT MOVES IN THE DUNGEON (CFG.dungeon.moves) -----
+// Once per floor each Worker in the party can use their move: from their born trait (byTrait), or their role's
+// (byRole) for a trait without one, "boost" × stronger when it suits their role. Tap a Worker's head in a fight to
+// use it at once; with Auto moves on (S.dungeon.autoMoves, on unless switched off) they use it themselves, in place
+// of a normal hit on their go, when it helps (wants). In the run: R.moved (who has used theirs this floor),
+// R.taunt {who, left}, R.shield (who shrugs off their next hit), R.rally {atk} (all cleared on the next floor).
+const DGMOVES = {
+  C: () => CFG.dungeon.moves,
+  // A party member's move ({name, kind, ..., boost}), or null (the miner has none).
+  of(m){
+    if(!m || m.who === 'miner') return null;
+    const w = ROSTER.byId(m.who); if(!w) return null;
+    const C = this.C(), role = w.role || 'miner', mv = C.byTrait[w.traits?.born] || C.byRole[role] || C.byRole.miner;
+    return {...mv, boost: (C.roles[role] || []).includes(mv.kind) ? C.boost : 1, fromRole: !C.byTrait[w.traits?.born]};
+  },
+  autoOn(){ return DUNGEON.data().autoMoves !== false; },
+  toggleAuto(){ const D = DUNGEON.data(); D.autoMoves = !this.autoOn(); save(); DUNGEON.fill(); },
+  newFloor(R){ R.moved = {}; R.taunt = null; R.shield = null; R.rally = null; },
+  // Can they use it now? (In a fight, not used yet this floor, standing and not frozen.)
+  ready(R, m){ return R?.phase === 'fight' && !(R.moved ||= {})[m.who] && !!this.of(m) && DUNGEON.hp(m) > 0 && !R.frozen?.[m.who]; },
+  // Tapped their head in a fight.
+  use(who){
+    const R = DUNGEON.run, m = R?.party.find(x => String(x.who) === String(who));
+    if(!m || !this.ready(R, m) || DUNGEON.moving()) return;
+    this.act(R, m); DUNGEON.decide(R); save(); DUNGEON.fill();
+  },
+  // Their go, with Auto moves on: the move instead of a hit, if it helps now. (true: used.)
+  auto(R, m){
+    if(!this.autoOn() || !this.ready(R, m)) return false;
+    const mv = this.of(m); if(!this.wants(R, m, mv)) return false;
+    this.act(R, m); return true;
+  },
+  // Is now a good time? Heals when someone's hurt, taunts / shields / dazes against a boss or a crowd, hits when
+  // there's enough left to hit (not on the last weak slime).
+  wants(R, m, mv){
+    const foes = R.enemies.filter(e => e.hp > 0), up = R.party.filter(x => DUNGEON.hp(x) > 0), left = foes.reduce((n, e) => n + e.hp, 0);
+    const ratio = x => DUNGEON.hp(x) / DUNGEON.full(x), big = foes.some(e => e.boss) || foes.length >= 2;
+    if(!foes.length) return false;
+    if(mv.kind === 'heal') return mv.who === 'self' ? ratio(m) < 0.5 : mv.who === 'all' ? up.reduce((n, x) => n + ratio(x), 0) / up.length < 0.7 : up.some(x => ratio(x) < 0.5);
+    if(['taunt', 'shield', 'daze'].includes(mv.kind)) return big;
+    if(mv.kind === 'rally') return left > this.power(m) * 4;
+    return left > this.power(m) * 1.5;
+  },
+  // One of their hits, before crits (as DUNGEON.hit works it out).
+  power(m){
+    const i = DUNGEON.at(m), Mk = CFG.dungeon.marks;
+    return EQUIP.attack(i) * (1 + DUNGEON.mod('atk') + DUNGEON.medals(m) * Mk.medalAtk) * (m.row === 'back' ? 1 : CFG.dungeon.rows.frontDamage);
+  },
+  // The move itself.
+  act(R, m){
+    const mv = this.of(m); if(!mv) return;
+    (R.moved ||= {})[m.who] = true;
+    const foes = () => R.enemies.filter(e => e.hp > 0), up = R.party.filter(x => DUNGEON.hp(x) > 0), b = mv.boost;
+    const strike = (e, mult) => {
+      if(!e) return;
+      const n = Math.max(1, this.power(m) * mult * b * (DUNGEON.is('armored') ? 1 - DUNGEON.trait().less : 1));
+      e.hp -= n; DGROOM.dash(m, e, true); DGROOM.pop(e, fmt(Math.round(n)) + '!', 'crit');
+      if(e.boss) DGBOSS.hurt(R, e);
+    };
+    const heal = (x, share) => { const got = DUNGEON.heal(x, Math.ceil(DUNGEON.full(x) * share * b)); if(got) DGROOM.pop(x, '+' + got, 'heal'); };
+    DGROOM.pop(m, mv.name.toUpperCase().replace(/[^A-Z ]/g, ' '), 'block');
+    if(mv.kind === 'strike'){
+      const list = foes(), e = mv.target === 'strongest' ? list.reduce((a, x) => x.hp > a.hp ? x : a, list[0]) : list[randomInt(list.length)];
+      strike(e, mv.mult);
+      if(mv.gold){ const C = CFG.dungeon; R.bag.gold += Math.round(C.gold * C.goldGrowth ** (R.floor - 1) * mv.gold * b); }
+    }
+    if(mv.kind === 'flurry') for(let k = 0; k < mv.hits; k++){ const list = foes(); strike(list[randomInt(list.length)], mv.mult); }
+    if(mv.kind === 'cleave'){ for(const e of foes()) strike(e, mv.mult); DGROOM.shakeT = DGROOM.clock; }
+    if(mv.kind === 'heal') (mv.who === 'self' ? [m] : mv.who === 'all' ? up : [up.reduce((a, x) => DUNGEON.hp(x) / DUNGEON.full(x) < DUNGEON.hp(a) / DUNGEON.full(a) ? x : a, up[0])]).forEach(x => heal(x, mv.share));
+    if(mv.kind === 'taunt') R.taunt = {who: m.who, left: Math.round(mv.turns * b), cut: Math.min(0.8, mv.cut * b)};
+    if(mv.kind === 'shield'){ R.shield = {}; for(const x of up) R.shield[x.who] = true; }
+    if(mv.kind === 'daze') for(const e of foes()){ e.dazed = true; DGROOM.pop(e, 'DAZED', 'block'); }
+    if(mv.kind === 'rally'){ R.rally = {atk: (R.rally?.atk || 0) + mv.atk * b}; if(mv.heal) up.forEach(x => heal(x, mv.heal)); }
+    WTRAITS.count(ROSTER.byId(m.who), 'moves');   // (counted, like floors and slams)
+    R.log = `${m.name}: ${mv.name}!`;
+  },
+  // An enemy is about to hit m: someone taunting takes it instead (while their taunt lasts).
+  taunted(R, m){
+    const T = R.taunt; if(!T || T.left <= 0) return m;
+    const t = R.party.find(x => x.who === T.who); if(!t || DUNGEON.hp(t) <= 0) return m;
+    T.left--; return t;
+  },
+  // How much of a hit they take: less for whoever taunted this floor.
+  cut(R, m){ return R.taunt?.who === m.who ? 1 - R.taunt.cut : 1; },
+  // A line about their move (for holding their head).
+  line(m){
+    const mv = this.of(m); if(!mv) return '';
+    const what = {strike: 'a big hit', flurry: 'a flurry of hits', cleave: 'hits every enemy', heal: mv.who === 'self' ? 'heals themself' : mv.who === 'all' ? 'heals everyone' : 'heals whoever is worst off',
+      taunt: 'draws the enemies\' hits and takes less damage', shield: 'everyone blocks their next hit', daze: 'every enemy skips a go', rally: 'everyone hits harder this floor'}[mv.kind] || '';
+    return ` Move: ${mv.name} (${what}), once a floor${mv.boost > 1 ? ', stronger for their role' : ''}. Tap them in a fight to use it.`;
+  },
+};
 // ----- THE DUNGEON MAP (the Map button in a run opens it) -----
 // A row for each set of 5 floors (ending in a boss) so far: floors behind you show what room they were, the one
 // you're on has your party marker, the ones ahead a "?", and the boss floor (bigger, red frame) its crown. "2 to
@@ -17095,7 +17572,8 @@ const DGMAP = {
     trap: [72, 8, 13, 7], rest: [86, 3, 10, 12], boss: [97, 5, 14, 10], shrine: [112, 4, 13, 11],
   },
   pics: {},
-  icon(room){ const id = this.icons[room] ? room : 'fight'; return this.pics[id] ||= spriteCut('dungeonIcons', ...this.icons[id]); },
+  icon(room){ if(!this.icons[room] && DGEVENT.icon(room)) return DGEVENT.icon(room);   // (puzzle and event rooms: placeholders)
+    const id = this.icons[room] ? room : 'fight'; return this.pics[id] ||= spriteCut('dungeonIcons', ...this.icons[id]); },
   // The 5 floors around floor f: the first one, and the boss's.
   cycle(f){ const n = CFG.dungeon.boss.every, start = f - (f - 1) % n; return {start, boss: start + n - 1}; },
   x(k){ return 12 + k * this.gap; },   // (square k's middle)
@@ -19803,6 +20281,9 @@ const TAPS = [
   ['dgcurse', v => DUNGEON.toggleCurse(v)],
   ['dgfame', v => DUNGEON.fameStep(v)],
   ['dggear', (v, el) => DUNGEON.openGear(el)],                    // the boss gear row: the pieces and set bonuses
+  ['dgtorch', v => DGEVENT.torch(+v)], ['dgwatch', () => DGEVENT.watch()],   // the torch puzzle: a torch; watch the order again
+  ['dgchest', v => DGEVENT.chest(+v)], ['dglost', v => DGEVENT.lost(v === 'yes')],   // mimic chests: pick one; a lost miner: take along / leave
+  ['dgmoves', () => DGMOVES.toggleAuto()],                        // Auto moves on / off (Workers' fight moves)
   ['dgsecret', () => DUNGEON.openSecret()],                       // a cracked wall: the miner breaks it open                          // the hall of fame's arrows: next / previous banner
   ['dgbarr', () => DUNGEON.toggleBarricade()],                   // the barricade (forest logs) for the next run                     // a curse on the Dungeon's start screen: picked / not
   ['dgmiles', (v, el) => DUNGEON.openMiles(el)],                 // the next milestone: the list of them all
