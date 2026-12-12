@@ -658,8 +658,10 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 @keyframes bossshake{0%{transform:translate(3px,0)}20%{transform:translate(-3px,2px)}40%{transform:translate(2px,-2px)}60%{transform:translate(-2px,1px)}80%{transform:translate(1px,0)}100%{transform:none}}                                           /* the gold counter stays on top of the forest, pond and base */
 .forest[hidden]{display:none}
 .forest canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-.farmscroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden}   /* (more areas than fit: it scrolls, no bar) */
-.farmscroll canvas{position:static;display:block;width:100%}
+.farmscroll{position:absolute;inset:0;overflow:hidden}
+.farmscroll canvas{position:static;display:block;image-rendering:pixelated;touch-action:none}
+.farmnav{position:absolute;left:0;right:0;bottom:calc(12px + 26*var(--sp));display:flex;justify-content:center;gap:calc(4*var(--sp));pointer-events:none}   /* the Farm: Prev / All / Next, over Back to mine */
+.farmnav .buy{pointer-events:auto;font-family:BigFont,SmallFont,sans-serif}
 .forestback{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-family:BigFont,SmallFont,sans-serif}
 /* The forest's Axe button and the pond's Rod button (bottom right), and the recipe group buttons: blank cards with a picture and a name. */
 .rgroup{padding:0;margin:0;background:none;min-height:0;border-radius:0;line-height:0}
@@ -796,6 +798,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
      play area is lifted above it (food counter, Back and axe buttons, the "+1 item" windows) */
   .foodc{bottom:calc(8px + 14*var(--sp))}
   .forestback,#pond .pondbtns{bottom:calc(12px + 14*var(--sp))}
+  .farmnav{bottom:calc(12px + 40*var(--sp))}
   /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
      cut it off). Open, it sits over the bottom menu; closed, it drops back under the windows, but only once it
      has slid away (so its tab never shows over an open window). */

@@ -29,17 +29,19 @@ export const VIEW3D = {
 
   // The ground, into the pixels px (a Uint32Array over the canvas's ImageData): tile (16 × 16 pixels, repeated),
   // fading into haze ([r, g, b]) from fog × fadeFrom to fog. Rows above from (the horizon) are left alone; rows that
-  // can't see the ground are haze.
-  ground(v, px, tile, {haze, fog, fadeFrom = 0.5, from = 0}){
+  // can't see the ground are haze. map ({px, w, h}, optional): a bigger picture laid on the ground from (0, 0) (the
+  // Farm's fields and pens), with the tile all round it.
+  ground(v, px, tile, {haze, fog, fadeFrom = 0.5, from = 0, map = null}){
     const W = v.W, H = v.H, C = v.cam, sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch), f = v.camF, eye = v.camEye;
     const hz = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0, fade = fog * (1 - fadeFrom);
     for(let y = from; y < H; y++){
       const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
-      if(vy >= -1e-4 || !tile){ for(let x = 0; x < W; x++) px[row + x] = hz; continue; }
+      if(vy >= -1e-4 || (!tile && !map)){ for(let x = 0; x < W; x++) px[row + x] = hz; continue; }
       const t = eye / -vy, fwd = (dyc * sp + cp) * t, gy = C.y - fwd, mix = Math.min(1, Math.max(0, (t - fog * fadeFrom) / fade));
-      const ty = ((Math.floor(gy) % 16) + 16) % 16;
+      const gyi = Math.floor(gy), ty = ((gyi % 16) + 16) % 16, mrow = map && gyi >= 0 && gyi < map.h ? gyi * map.w : -1;
       for(let x = 0; x < W; x++){
-        const gx = C.x + (x - W / 2) / f * t, p = tile[ty * 16 + (((Math.floor(gx) % 16) + 16) % 16)];
+        const gx = Math.floor(C.x + (x - W / 2) / f * t);
+        const p = mrow >= 0 && gx >= 0 && gx < map.w ? map.px[mrow + gx] : tile ? tile[ty * 16 + (((gx % 16) + 16) % 16)] : hz;
         if(mix <= 0){ px[row + x] = p; continue; }
         const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255;
         px[row + x] = (0xff000000 | (b + (haze[2] - b) * mix) << 16 | (g + (haze[1] - g) * mix) << 8 | (r + (haze[0] - r) * mix)) >>> 0;
