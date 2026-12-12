@@ -31,10 +31,13 @@ import {CREWCHIP, CREWWIN} from './12g-crew-window.js';
 import {INBOX} from './12i-inbox.js';
 import {ASC, AWAY, CREWTOOLS, DAILY, MAPS} from './12j-away-daily-ascension.js';
 import {DUNGEON} from './12m-dungeon.js';
+import {DGEVENT} from './12m2-dungeon-events.js';
+import {DGMOVES} from './12m3-dungeon-moves.js';
 import {HUNT} from './12p-hunt.js';
 import {RAID} from './12q-raid.js';
 import {QUARRY} from './12s-quarry.js';
 import {SHORE} from './12s2-shore.js';
+import {SLIMEPEN} from './12t-slime-pen.js';
 import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
 export function render(){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
@@ -280,6 +283,7 @@ const TAPS = [
   ['raidcrews', (v, el) => RAID.openCrews(el)],                           //   who's in each crew, and their roles
   ['raidwho', v => { CREWWIN.armed = null; CREWWIN.detail(+v, RAID.crewAnchor); }],   //     a Worker: their window                                          //   heal a knocked-out crew                                   //   sneaking on / off                                        // the Hunting grounds: another trap
   ['ranchbuy', v => RANCH.buy(v)], ['ranchcollect', v => RANCH.collect(v)], // the Ranch: an animal; its products
+  ['slimepen', v => SLIMEPEN.tap(v)],                                       //   the slime pen: a net, collect gel, let one go
   ['dgspeed', () => DUNGEON.faster()],
   ['dgdoor', v => DUNGEON.go(v)],
   ['dgmap', (v, el) => DUNGEON.openMap(el)],
@@ -292,6 +296,9 @@ const TAPS = [
   ['dgcurse', v => DUNGEON.toggleCurse(v)],
   ['dgfame', v => DUNGEON.fameStep(v)],
   ['dggear', (v, el) => DUNGEON.openGear(el)],                    // the boss gear row: the pieces and set bonuses
+  ['dgtorch', v => DGEVENT.torch(+v)], ['dgwatch', () => DGEVENT.watch()],   // the torch puzzle: a torch; watch the order again
+  ['dgchest', v => DGEVENT.chest(+v)], ['dglost', v => DGEVENT.lost(v === 'yes')],   // mimic chests: pick one; a lost miner: take along / leave
+  ['dgmoves', () => DGMOVES.toggleAuto()],                        // Auto moves on / off (Workers' fight moves)
   ['dgsecret', () => DUNGEON.openSecret()],                       // a cracked wall: the miner breaks it open                          // the hall of fame's arrows: next / previous banner
   ['dgbarr', () => DUNGEON.toggleBarricade()],                   // the barricade (forest logs) for the next run                     // a curse on the Dungeon's start screen: picked / not
   ['dgmiles', (v, el) => DUNGEON.openMiles(el)],                 // the next milestone: the list of them all

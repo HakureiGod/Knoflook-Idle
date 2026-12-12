@@ -1,9 +1,11 @@
 import {CFG, SPRITES, spriteCut} from './00-settings.js';
 import {ROSTER, randomInt} from './01-basics.js';
 import {SLIMES} from './05-mine-helpers.js';
-import {make, pixelIcon} from './10-items-pictures.js';
+import {make} from './10-items-pictures.js';
 import {workerPicture} from './12-gacha.js';
 import {DUNGEON} from './12m-dungeon.js';
+import {DGBOSS} from './12m1-dungeon-bosses.js';
+import {DGEVENT} from './12m2-dungeon-events.js';
 // ----- THE DUNGEON ROOM (drawn in the Dungeon window) -----
 // A little blocky 3D room seen from above at an angle, laid out as your layouts say (see CFG.dungeon.layouts):
 // walls are full blocks with your wall and floor tiles, the floor just its top, torches stand on their tiles,
@@ -291,6 +293,7 @@ export const DGROOM = {
         const at = cell(this.mid, 1.5), foot = proj(at.x, 0, at.z), pic = this.merchantPic ||= spriteCut('visitorSheet', 17, 0, 16, 21), SC = this.SC || 1;
         things.push({d: foot.d + 0.02, draw: () => { g.globalAlpha = roomA; g.drawImage(pic, Math.round(foot.x - 8 * SC), Math.round(foot.y - 21 * SC), 16 * SC, 21 * SC); g.globalAlpha = 1; }});
       }
+      DGEVENT.things(R, {cell, proj, g, roomA, SC: this.SC || 1, now}, things);   // (puzzle and event rooms: torches, chests, a lost miner)
       if(R.phase === 'cleared' || this.gone){   // the chest, on the middle of the floor
         const foot = proj(0, 0, 0);
         things.push({d: foot.d + 0.02, draw: () => this.gone ? this.goneDraw(foot, now, R) : this.chest(foot, now)});
@@ -482,13 +485,12 @@ export const DGROOM = {
     let img = null, w = 12, h = 12;
     if(party){ if(a.who !== 'miner'){ img = this.workerImg(ROSTER.byId(a.who)?.look ?? 0); w = 19; h = 21; } }   // (a Worker, even one who has since left the mine)
     else { img = this.img(SLIMES.look(a.type, 'ground')); w = 19; h = 11; }
-    const SC = this.SC || 1; w *= SC; h *= SC;   // (the close view: twice the size, whole pixels)
+    const SC = this.SC || 1, big = !party && DGBOSS.big(a) ? 2 : 1; w *= SC * big; h *= SC * big;   // (the close view: twice the size, whole pixels; a boss: twice again)
     const x = Math.round(foot.x - w / 2), y = Math.round(foot.y - h + 1);
     this.heads.set(a, {x: foot.x, y: y + h / 2});   // (where the chest's sparkles and the numbers go)
-    if(a.boss && !down){   // the boss: a crown on top (a placeholder until you draw a boss)
-      const crown = this.img(this.crownPic ||= pixelIcon(['O.O.O.O', 'OYOYOYO', 'OYYYYYO', 'ORYRYRO', 'OOOOOOO'], {O: '#000', Y: '#ffd84a', R: '#d83a3a'}, true));
-      if(crown) g.drawImage(crown, Math.round(foot.x - 3.5 * SC), y - 4 * SC, 7 * SC, 5 * SC);
-    }
+    // The boss: its own hat on top (placeholders until you draw the bosses; see DGBOSS).
+    const hat = !party && a.boss && !down ? DGBOSS.hat(a) : null, hs = SC * big, hatPic = hat && this.img(hat.src);
+    if(hatPic) g.drawImage(hatPic, Math.round(foot.x - hat.w * hs / 2), y - (hat.h - 1) * hs, hat.w * hs, hat.h * hs);
     g.globalAlpha = alpha * (down ? 0.3 : 1);
     const hit = this.flashes.get(a), flash = hit && now >= hit && now < hit + 150;   // (just hit: a bright flash)
     if('filter' in g) g.filter = flash ? 'brightness(2.2)' : 'none';
@@ -499,7 +501,7 @@ export const DGROOM = {
     if(fx) this.traitFx(fx.id, a, x, y, w, h, now);
     if('filter' in g) g.filter = 'none';
     if(!down){   // the health bar: 14×3 with a black edge (the boss: 26 wide, higher up)
-      const bw = (a.boss ? 26 : 14) * SC, u = SC, bx = Math.round(foot.x - bw / 2), by = y - (a.boss ? 9 : 5) * SC, f = Math.max(0, Math.min(1, hp / max));
+      const bw = (a.boss ? 26 : 14) * SC, u = SC, bx = Math.round(foot.x - bw / 2), by = y - (hat ? (hat.h - 1) * hs + 4 * SC : 5 * SC), f = Math.max(0, Math.min(1, hp / max));
       g.fillStyle = '#000'; g.fillRect(bx, by, bw, 3 * u);
       g.fillStyle = '#3a3a44'; g.fillRect(bx + u, by + u, bw - 2 * u, u);
       g.fillStyle = f > 0.5 ? '#5ee05a' : f > 0.25 ? '#ffc94a' : '#ff4a4a'; g.fillRect(bx + u, by + u, Math.max(u, Math.round((bw - 2 * u) * f)), u);

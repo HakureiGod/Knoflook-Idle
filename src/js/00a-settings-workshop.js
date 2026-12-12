@@ -83,3 +83,15 @@ Object.assign(CFG, {
     {id:'mithrilPick', name:'Mithril quarry pick', inputs:{mithrilBar:2, jade:10},    seconds:260, value:16000, xp:180, shape:'pick', metal:'mithrilBar', qLevel:45, cut:4},
   ],
 });
+
+// Boss gear at the Anvil (from the Dungeon bosses' own materials, CFG.dungeon.bosses): like the metal it's made of, plus "extra" stats (the five stats, see CFG.combat), drawn in
+// its boss's colours ("colors": dark, main, light).
+CFG.smithing.push(
+  {id: 'jellyShield',  name: 'Jelly shield',   inputs: {ironBar: 3, kingJelly: 3},         seconds: 120, value: 9000,  xp: 70,  shape: 'shield',     metal: 'ironBar',       extra: {hp: 3},             colors: ['#1f7a6a', '#5fe0d0', '#c8fff4']},
+  {id: 'mossHelm',     name: 'Moss helm',      inputs: {silverBar: 3, mossHeart: 3},       seconds: 160, value: 13000, xp: 100, shape: 'helmet',     metal: 'silverBar',     extra: {hp: 4, def: 2},     colors: ['#2a5a1f', '#6fb04f', '#c4ec9a']},
+  {id: 'frostBlade',   name: 'Frost blade',    inputs: {goldBar: 3, frostCore: 3},         seconds: 220, value: 19000, xp: 140, shape: 'sword',      metal: 'goldBar',       extra: {speed: 8},          colors: ['#2a5a8a', '#9fd8ff', '#f0faff']},
+  {id: 'magmaPlate',   name: 'Magma plate',    inputs: {platinumBar: 4, magmaCore: 3},     seconds: 300, value: 27000, xp: 190, shape: 'chestplate', metal: 'platinumBar',   extra: {atk: 10},           colors: ['#7a1a0a', '#ff6a2a', '#ffd08a']},
+  {id: 'shadeDagger',  name: 'Shade dagger',   inputs: {mithrilBar: 3, shadowEssence: 3},  seconds: 360, value: 34000, xp: 230, shape: 'dagger',     metal: 'mithrilBar',    extra: {speed: 12, atk: 5}, colors: ['#2a1a4a', '#8a6ad0', '#d8c4ff']},
+  {id: 'prismShield',  name: 'Prism shield',   inputs: {mithrilBar: 4, golemShard: 3},     seconds: 420, value: 42000, xp: 270, shape: 'shield',     metal: 'mithrilBar',    extra: {def: 4, hp: 4},     colors: ['#1a6a6a', '#5fe0d0', '#e8fffa']},
+  {id: 'vaultCrown',   name: 'Vault crown',    inputs: {adamantiteBar: 3, vaultCoin: 4},   seconds: 520, value: 56000, xp: 340, shape: 'helmet',     metal: 'adamantiteBar', extra: {hp: 6, power: 10},  colors: ['#8a5a08', '#ffc83a', '#fff4b0']},
+);

@@ -39,7 +39,7 @@ function socketIcon(base, gem){
 }
 // Everything that can be worn or used as a tool: the smithing items and the socketed weapons.
 export const GEAR = () => [...CFG.smithing, ...socketItems()];
-export const ITEMS = () => [...CFG.ores, ...CFG.gems, ...CFG.treasures, ...CFG.eliteLoot, ...CFG.animalItems, ...CFG.bars, ...CFG.wood, ...CFG.lumber, ...CFG.seeds, ...CFG.crops, ...CFG.stone, ...CFG.fishItems, ...CFG.oddItems, ...CFG.meatItems, ...CFG.cooking, ...CFG.smithing, ...CFG.crafting, ...CFG.specials, ...CFG.boosts, ...CFG.forage, ...CFG.fuels, ...socketItems()];
+export const ITEMS = () => [...CFG.ores, ...CFG.gems, ...CFG.treasures, ...CFG.eliteLoot, ...CFG.animalItems, ...CFG.slimeItems, ...CFG.bars, ...CFG.wood, ...CFG.lumber, ...CFG.seeds, ...CFG.crops, ...CFG.stone, ...CFG.fishItems, ...CFG.oddItems, ...CFG.meatItems, ...CFG.cooking, ...CFG.smithing, ...CFG.crafting, ...CFG.specials, ...CFG.boosts, ...CFG.forage, ...CFG.fuels, ...socketItems()];
 // A new page element: its tag, class, properties (style: an object of styles) and, if given, where it goes.
 export function make(tag, cls = '', {style, ...props} = {}, parent){
   const el = Object.assign(document.createElement(tag), props);
@@ -228,7 +228,7 @@ const SMITH_OWN = {
                  {O: '#000', A: '#777e88', B: '#626b77', C: '#90969e', D: '#a6aeb9', E: '#bfc3ca'}],
 };
 for(const item of [...CFG.smithing, ...CFG.crafting]){
-  const [dark, main, light] = CFG.bars.find(b => b.id === item.metal)?.colors || ['#444', '#888', '#ccc'];
+  const [dark, main, light] = item.colors || CFG.bars.find(b => b.id === item.metal)?.colors || ['#444', '#888', '#ccc'];   // (boss gear: its own colours)
   const own = !item.img && SMITH_OWN[item.id];
   const sprite = !item.img && SMITH_SPRITES[item.shape];
   if(own){

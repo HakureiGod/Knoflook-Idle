@@ -613,6 +613,8 @@ Object.assign(CFG, {
     {item: 'scalePaste', bite: 0.5, rare: 1,  big: 1.1,  made: true, says: 'bites much sooner'},
     {item: 'roeBait',    bite: 0.65, rare: 1, big: 1.15, boost: {trout: 3, salmon: 3, brookTrout: 3, lakeTrout: 2, grayling: 2}, made: true, says: 'trout and salmon love it'},
     {item: 'oilBall',    bite: 0.7, rare: 2.5, big: 1.2, trophy: 1.5, made: true, says: 'rare fish, and trophies sooner'},
+    // Gel from the Ranch's slime pen (CFG.slimePen; made: never at the shop).
+    {item: 'slimeGel',   bite: 0.6, rare: 1.5, big: 1,   made: true, says: 'sticky: bites sooner, a few more rare fish'},
   ],
 
   // ---- Cooking ----

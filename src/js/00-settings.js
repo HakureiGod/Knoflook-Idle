@@ -241,6 +241,13 @@ export const CFG = {
     {id:'milk',    name:'Milk',    value:45},
     {id:'wool',    name:'Wool',    value:70},
   ],
+  // The slime pen's things (see SLIMEPEN): a net to catch a weakened slime in the Dungeon, the slime while it's in
+  // the bag, and the gel penned slimes make. Placeholder pictures drawn in 12t-slime-pen.js.
+  slimeItems: [
+    {id:'slimeNet',    name:'Slime net',    value:40},
+    {id:'caughtSlime', name:'Caught slime', value:0},
+    {id:'slimeGel',    name:'Slime gel',    value:55},
+  ],
   // The Mining level that unlocks each tier of block (tier 1, 2, 3): until then those blocks are normal ones.
   tierLevels: [8, 15, 25],
 

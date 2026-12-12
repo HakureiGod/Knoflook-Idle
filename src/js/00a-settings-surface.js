@@ -99,6 +99,14 @@ Object.assign(CFG, {
     {id: 'cow',     name: 'Cows',     one: 'Cow',     product: 'milk', every: 600, price: 2500, growth: 1.6, max: 4, cap: 4},
     {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', every: 900, price: 1800, growth: 1.6, max: 4, cap: 4},
   ]},
+  // ---- The slime pen at the Ranch (see SLIMEPEN) ----
+  // Slime nets are bought at the pen (netPrice gold each). With nets in the Inventory, each fight or elite floor
+  // cleared in the Dungeon (not the daily run) has catchChance of a weakened slime left over: a net is used and the
+  // slime goes in the bag (perFloor at most). Leave with the bag and they move into the pen (at most max; the rest
+  // are let go); lose the bag and they're lost too. Each penned slime makes 1 Slime gel every "every" seconds, faster
+  // for stronger kinds (× 1 + kindSpeed × its kind number in CFG.slime.kinds), at most cap waiting each, even while
+  // you're away. Slimes don't eat. Gel sells, and is bait at the lake (CFG.bait).
+  slimePen: {netPrice: 400, catchChance: 0.2, perFloor: 1, max: 6, every: 600, kindSpeed: 0.25, cap: 6},
 
   // ---- Mountain quarry (see QUARRY) ----
   // A 3D ledge of the mountain, like the Hunting grounds: rocks stand about; tap one to walk over and break it (you
