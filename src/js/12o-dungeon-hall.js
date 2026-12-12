@@ -54,7 +54,7 @@ export const DGHALL = {
     const grab = (x, y) => new Uint32Array(w.getImageData(x, y, this.T, this.T).data.buffer.slice(0));
     this.tiles = {floor: grab(0, 0), carpetL: grab(17, 0), carpetR: grab(34, 0), wall: grab(0, 17), high: grab(17, 17)};
     // The royal carpet (a floor milestone): the carpet in deep red and gold.
-    if(this.royal = DUNGEON.royal()) for(const t of [this.tiles.carpetL, this.tiles.carpetR]) for(let k = 0; k < t.length; k++){
+    if((this.royal = DUNGEON.royal())) for(const t of [this.tiles.carpetL, this.tiles.carpetR]) for(let k = 0; k < t.length; k++){
       const p = t[k], r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255, l = (r * 0.3 + g * 0.59 + b * 0.11) / 255;
       const [R, G, B] = l > 0.55 ? [255, 200 * l + 30, 60 * l] : [200 * l + 60, 30 * l, 40 * l];
       t[k] = (p & 0xff000000 | (Math.min(255, B) & 255) << 16 | (Math.min(255, G) & 255) << 8 | (Math.min(255, R) & 255)) >>> 0;

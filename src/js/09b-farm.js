@@ -327,7 +327,7 @@ export const FARMING = {
       const first = a === this.areas.find(r => r.pen);
       if(!owned){ labels.push([...mid, first ? 'Animal pens' : a.pen === 'slime' ? 'Slime pen' : RANCH.animal(a.pen).name]); if(first) labels.push([mid[0], mid[1] + 12, money(CFG.ranch.unlock.cost) + ' gold']); continue; }
       if(a.pen === 'slime'){
-        const [w, h] = this.herdSize('slime'), gel = itemOf('slimeGel');
+        const gel = itemOf('slimeGel');
         for(let k = 0, n = Math.min(SLIMEPEN.stock(), 6); k < n; k++) add(ix + iw - 8 - k * 5, iy + ih - 3, 0, this.pic(gel.icon));
         for(const m of this.herd('slime')) add(ix + m.x, iy + m.y, 0, this.pic(SLIMES.look(m.type, 'ground')), {scale: 1 + Math.sin(now / 200 + m.x) * 0.03});
         if(!SLIMEPEN.pen().length){ labels.push([...mid, 'Slime pen']); labels.push([mid[0], mid[1] + 12, '(catch some in the Dungeon)']); }
@@ -436,15 +436,7 @@ export const FARMING = {
 
   // ----- The pens (see RANCH) -----
   FACE: {chicken: -1, cow: 1, sheep: 1},                     // (which way each animal's picture looks)
-  animalPic(id){ return this.pics['a_' + id] ||= Object.assign(new Image(), {src: CREATURE_PICS[id]}); },
   penBox(a){ const F = CFG.farm; return {ix: a.tx * 16, iy: a.ty * 16, iw: (F.cols * 2 - 1) * 16, ih: (F.rows * 2 - 1) * 16}; },
-  hitPen(x, y){
-    for(const a of this.areas || []) if(a.pen){
-      const {ix, iy, iw, ih} = this.penBox(a);
-      if(x >= ix - 12 && x < ix + iw + 12 && y >= iy - 15 && y < iy + ih + 15) return a;
-    }
-    return null;
-  },
   // Each pen's animals walking about: {x, y (their feet, inside the pen), tx, ty (where to), wait, dir}.
   // (The slime pen's "herd" is its slimes: m.type is each one's kind.)
   herdSize: id => id === 'slime' ? [19, 11] : CREATURE_SIZE[id],

@@ -16,7 +16,7 @@ import {SLOTPOP} from './11-bombs-crafting.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {WTRAITS} from './12a2-traits.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
-import {COMBAT, ROLES, STATS} from './12f-combat.js';
+import {ROLES, STATS} from './12f-combat.js';
 import {INBOX} from './12i-inbox.js';
 import {DGROOM} from './12l-dungeon-room.js';
 import {DUNGEON} from './12m-dungeon.js';
@@ -309,7 +309,7 @@ export const RAID = {
   // Who's in each crew and their roles: tap a Worker for their window (pick a role there).
   openCrews(anchor){
     this.crewAnchor = anchor;
-    const Rl = this.C().roles, R2 = COMBAT().roles;
+    const Rl = this.C().roles;
     const legend = [['guard', `Guards take ${Math.round(Rl.guard.slamCut * 100)}% of a slam each`], ['medic', 'Medics heal the most hurt crew'], ['fighter', 'Fighters hit harder in phases'], ['miner', "Miners dig at it while it's burrowed"]]
       .map(([r, text]) => `<p class="rlegend">${ROLES.pic(r)}<span>${esc(text)}</span></p>`).join('');
     const crews = this.crews().map(c => `<p class="rtitle">${esc(c.name)}</p><div class="rwho">${c.members.map(m => m.kind === 'miner'
@@ -560,7 +560,6 @@ export const RAID = {
       if(s && this.slamAt.t < 0.5){ const a = this.proj(0, -60), b = this.proj(s.x, s.y); if(a && b){ g.strokeStyle = 'rgba(255,90,58,' + (1 - this.slamAt.t * 2) + ')'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
         if(b && this.slamAt.t < 0.02) this.pops.push({crew: this.slamAt.id, text: '-' + this.slamAt.n, color: '#ff5a5a', t: 0, dx: 0, at: s}); } }
     // The crews' weapons and the supply bombs, flying at the boss (each at its own pixel size).
-    const aim = this.proj(0, -60, 40);
     for(const s of this.shots ||= []) s.t += dt;
     for(const s of this.shots){
       const u = Math.min(1, s.t / s.dur), arc = s.kind === 'arrow' ? 8 : s.kind === 'bomb' ? 70 : 28, at = u2 => this.proj(s.from.x * (1 - u2), s.from.y + (-60 - s.from.y) * u2, 8 + 32 * u2 + Math.sin(Math.PI * u2) * arc);

@@ -1,6 +1,6 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, S, esc, fmt, gain, save} from './01-basics.js';
-import {buzz, rollCoins} from './02-mine.js';
+import {buzz} from './02-mine.js';
 import {drawCounters} from './04-movement.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
@@ -9,6 +9,7 @@ import {INBOX} from './12i-inbox.js';
 import {DGROOM} from './12l-dungeon-room.js';
 import {ONLINE} from './12u-online.js';
 import {ACCOUNT} from './12v-account.js';
+import {coinsOut} from './12y-mine-extras.js';
 // ===== THE WEEKLY DIG RACE (the side menu's Dig race button) =====
 // A shaft that's the same for every player all week: its blocks come from the week's number (a new shaft every
 // Monday, UTC), not from chance. Dig as deep as you can before the time runs out. Every tap does 1 damage, whatever
@@ -87,9 +88,7 @@ export const RACE = {
   async send(){
     const R = this.data(), D = ONLINE.data();
     if(!ACCOUNT.signedIn() || !D.name || !(R.best > (R.sent || 0))) return;
-    await ONLINE.idToken();
-    await ONLINE.call(`${ONLINE.docs()}:commit`, {writes: [{update: {name: `projects/${CFG.online.firebase.projectId}/databases/(default)/documents/races/w${this.week()}/runs/${D.uid}`,
-      fields: ONLINE.encode({name: D.name, depth: R.best})}, updateTransforms: [{fieldPath: 'updated', setToServerValue: 'REQUEST_TIME'}]}]});
+    await ONLINE.write(`races/w${this.week()}/runs/${D.uid}`, ONLINE.encode({name: D.name, depth: R.best}));
     R.sent = R.best; save();
   },
 
@@ -160,8 +159,8 @@ export const RACE = {
     let reward = '';
     if(R.day !== this.today() && depth > 0){
       R.day = this.today();
-      const got = rollCoins(Math.max(1, depth * this.C().coinsPerLine)), gold = got.reduce((a, c) => a + c.value, 0);
-      S.gold += gold; gain('chest', 1); renderInventory(); drawCounters();
+      const gold = coinsOut(depth * this.C().coinsPerLine, null);
+      gain('chest', 1); renderInventory(); drawCounters();
       reward = ` Today's reward: +${fmt(gold)} gold and a treasure chest.`;
       INBOX.add('Dig race', `${depth} m.${reward}`);
     }

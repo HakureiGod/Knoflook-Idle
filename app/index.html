@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="5dd4c539a59b">
+<meta name="build" content="5d807b292de2">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -984,9 +984,6 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 
 /* ---------- The new play areas (Hunting grounds, Ranch, Town market, Dungeon) ---------- */
 .place{overflow:hidden}
-.placebody{position:absolute;left:8px;right:8px;top:calc(12px + 52*var(--sp));z-index:1;display:flex;flex-direction:column;gap:calc(4*var(--sp));
-  font-size:calc(9*var(--sp));line-height:calc(12*var(--sp))}
-.placebody{bottom:calc(24px + 22*var(--sp));overflow-y:auto;scrollbar-width:none}.placebody::-webkit-scrollbar{display:none}
 .placewin{display:flex !important;flex-direction:column;align-items:stretch;gap:calc(3*var(--sp));margin:0}
 .placewin .mwin-title small{font-size:inherit}
 .phrow{display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--sp));flex-wrap:wrap}
@@ -996,7 +993,6 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .tpic{display:inline-flex;align-items:center;gap:var(--sp)}.tpic img{image-rendering:pixelated}.tpic small{font-size:inherit}
 .herd{display:flex;flex-wrap:wrap;gap:calc(3*var(--sp));justify-content:center;min-height:calc(18*var(--sp));align-items:flex-end}
 .herd .animal{image-rendering:pixelated}
-.placepart{display:contents}   /* (the Ranch: its animals and the slime pen, each filled on its own) */
 .offer{display:flex;align-items:center;gap:calc(3*var(--sp));flex-wrap:wrap;justify-content:center;padding:calc(2*var(--sp)) 0}
 .offer .oside{display:inline-flex;gap:calc(3*var(--sp));align-items:center}
 .dminer{display:block;width:calc(14*var(--sp));height:calc(14*var(--sp));background:var(--gold)}
@@ -1010,7 +1006,6 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .dcurses{display:flex;justify-content:center;gap:calc(2*var(--sp));flex-wrap:wrap}
 .dcurse{font:inherit;font-size:calc(8*var(--fp));padding:calc(2*var(--sp)) calc(3*var(--sp));background:rgba(0,0,0,.45);color:#ccc;border:var(--sp) solid #777;border-radius:0}
 .dcurse.on{color:#fff;border-color:#ff5a5a;background:rgba(150,20,20,.6)}
-.dnext{font:inherit;font-size:calc(8*var(--fp));background:none;border:0;color:var(--gold);padding:calc(2*var(--sp));text-decoration:underline}   /* the next floor milestone (tap: all of them) */
 .dmile.on b{color:var(--gold)}
 .dsyn{color:#9fd8ff;margin:0 calc(var(--sp))}.dsyn.none{color:#888}
 .dhall{position:relative}
@@ -1023,14 +1018,9 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .darrow.left{left:calc(2*var(--sp))}.darrow.right{right:calc(2*var(--sp))}
 .dfameinfo{position:absolute;left:calc(24*var(--sp));right:calc(24*var(--sp));bottom:calc(3*var(--sp));margin:0;text-align:center;pointer-events:none;
   font-size:calc(8*var(--fp));text-shadow:0 0 calc(2*var(--sp)) #000,0 0 calc(2*var(--sp)) #000;z-index:1}
-.dgearrow{display:flex;justify-content:center;gap:calc(3*var(--sp));margin:calc(2*var(--sp)) auto 0;background:none;border:0;padding:0;min-height:0}   /* boss gear: tap for the list */
-.dgear{position:relative;display:block;width:calc(15*var(--sp));height:calc(15*var(--sp));border:var(--sp) solid #777;background:#0008}
-.dgear img{position:absolute;left:calc(1*var(--sp));top:calc(2*var(--sp));width:calc(11*var(--sp));height:auto;image-rendering:pixelated}
-.dgear.none img{opacity:.25}.dgear small{position:absolute;right:calc(-1*var(--sp));bottom:calc(-2*var(--sp));font-size:calc(7*var(--fp))}
 .dhd{position:relative}.dmedal{position:absolute;left:calc(-1*var(--sp));top:calc(-2*var(--sp));font-style:normal;font-size:calc(7*var(--fp));color:#000;background:var(--gold);padding:0 calc(var(--sp));line-height:1.2}   /* medals */
 .dhazard{filter:brightness(.8) sepia(1) saturate(20) hue-rotate(-58deg)}
 .dsecret{margin-bottom:calc(2*var(--sp))}
-.dbarr{display:block;margin:calc(2*var(--sp)) auto 0}
 .ddoors{display:grid;grid-template-columns:1fr 1fr;gap:calc(3*var(--sp))}
 .ddoors .buy{white-space:normal}
 .ddoors .ddoor.bossdoor{grid-column:1 / -1;border-color:#ff6a6a}
@@ -1715,7 +1705,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.7.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.7.2',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2796,22 +2786,18 @@ CFG.treasures.push(
 // their own. Change them to tune the game.
 Object.assign(CFG, {
   // ---- Fishing (the pond screen) ----
-  // A cliff on the left (you stand on top), the pond floor along the bottom, water from one tile below the
-  // cliff's top across to the right (waterAlpha: a little see-through). min-max fish swim in it; a caught one is
-  // replaced after respawnSeconds. Sizes and speeds in art pixels.
+  // min-max fish swim in the lake; a caught one is replaced after respawnSeconds. Sizes and speeds in art pixels.
   // Cast, bite, reel: tap the water to cast there. After biteWait seconds (shorter with bait) the nearest fish
   // swims over and nibbles for nibbleSeconds, then bites: tap within biteWindow seconds to hook it (too early
   // and it swims off). Then hold to reel: progress goes up (reel per second, faster with a rod, slower for a fish
   // that pulls harder) and so does the line's tension (tensionUp per second, more while the fish pulls). Let go
   // and the tension drops (tensionDown) but the fish slips back a little (slip). Full tension: the line snaps.
   // oddChance of bites are something odd instead of a fish (see oddCatches).
-  // you, youColor: you on the cliff, a square this big in this colour (a placeholder).
   // min / max: fish in a lake of about lakeSize water squares; a bigger lake holds more, up to 4 times as many.
-  fishing: {min: 7, max: 11, lakeSize: 350, respawnSeconds: 2, speed: 10, approachSpeed: 20, you: 8, youColor: '#f2c230',
-            waterAlpha: 0.8, fishAlpha: 0.85, cliffCols: 2, skyMin: 92, sky: '#8ccfee',
+  fishing: {min: 7, max: 11, lakeSize: 350, respawnSeconds: 2, speed: 10, approachSpeed: 20,
             biteWait: [2, 5], nibbleSeconds: [0.5, 1.4], biteWindow: 0.9,
             reel: 0.3, slip: 0.1, tensionUp: 0.3, tensionDown: 0.7, pullTension: 0.45,
-            pullChance: 0.5, pullSeconds: [0.5, 1.3], startProgress: 0.15,
+            startProgress: 0.15,
             oddChance: 0.1,
             // Boats (bought at the pond): each Worker rows to a spot, casts, and after catchSeconds reels in the
             // nearest fish (no bait, half the xp). While you're away they catch at the same pace.
@@ -3823,7 +3809,7 @@ Object.assign(CFG, {
   // bar shows what's left; how long: each tree kind's chop); the tree stays a stump and gives "gives" (+1 Oak log).
   // Trees don't grow back: when none are left nearby, the Workers walk on ahead together to fresh ones.
   forest: {treesPerChunk: 8, rocksPerChunk: 2, bushesPerChunk: 3, bushDrops: [60, 30, 10],   // bushes: broken like rocks, dropping 1-3 of the region's forest finds
-           tree: SPRITES.oakTree, stump: SPRITES.oakStump, treeW: 32, treeH: 43,
+           tree: SPRITES.oakTree, stump: SPRITES.oakStump, treeH: 43,
            pathTiles: SPRITES.grassPath, thickTile: SPRITES.grassThick,
            decorTiles: SPRITES.grassDecor, decorCount: 6, decorChance: 0.08,   // pebbles, flowers and leaves: the first 6 tiles of a 3×3 sheet, on this share of thick grass tiles
                                                                     // (tiles 7 and 8, the big rocks, are left out: big rocks are the ones you can break, below)
@@ -9865,7 +9851,7 @@ const POND = {
     return this.center(c0, r0);
   },
   arrive(){
-    const Mp = this.mapCfg(), s = this.spot('start', 'land');
+    const s = this.spot('start', 'land');
     this.me = {...s, heading: -Math.PI / 2, walk: 0, v: 0, w: 0, stroke: 0, mode: 'land'};
     this.moor = {...this.spot('mooring', 'water'), heading: -Math.PI / 2};
     this.cam = null; this.yaw = this.me.heading;
@@ -10061,7 +10047,7 @@ const POND = {
     return (all.find(([, w]) => (r -= w) < 0) || all[0])[0];
   },
   newFish(near){
-    const P = this.P(), kind = this.roll(), band = this.band(kind), L = this.L;
+    const P = this.P(), kind = this.roll(), band = this.band(kind);
     const dir = Math.random() < 0.5 ? -1 : 1, sp = P.speed * (0.6 + Math.random() * 0.5), at = this.spotIn(band, kind);
     const f = {x: at.x, d: at.d, vx: dir * sp, vd: (Math.random() - 0.5) * sp * 0.4, kind, band, target: null, shake: 0, back: this.backFor(kind)};   // (back: one you released)
     if(near){ const x = near.x + (Math.random() - 0.5) * 50, d = near.d + (Math.random() - 0.5) * 30; if(this.isWater(x, d)){ f.x = x; f.d = d; } }
@@ -10752,7 +10738,7 @@ const POND = {
     if(!S.shop.surface){ this.hide(); return; }
     if(!this.L || !this.g) return this.resize();
     if((this.contestT = (this.contestT || 0) - dt) <= 0){ this.contestT = 5; this.contest(); }
-    const P = this.P(), L = this.L, m = this.me, A = P.lake;
+    const P = this.P(), m = this.me, A = P.lake;
     this.syncBoats();
     if(this.waterId() !== 'lake' && S.shop.fishing && owned('fishWorker')){ this.awayT = (this.awayT || 0) + dt; if(this.awayT >= 10){ this.catchAway(this.awayT); this.awayT = 0; } }   // (the lake's boats, while you're elsewhere)
     this.stepCurrent(dt);
@@ -11138,11 +11124,11 @@ const POND = {
   },
   zIndex(z){ const zs = this.zSteps(); let lo = 0, hi = zs.length - 1; if(zs[0] >= z) return -1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(zs[m] < z) lo = m; else hi = m - 1; } return lo; },
   drawHills(px, o){
-    const {shade, grass, water, wall, hills, angs, haze, night, stars, skyTop, winter, t, wob} = o;
+    const {shade, grass, water, wall, hills, angs, haze, stars, skyTop, winter, t, wob} = o;
     const W = this.w, H = this.h, L = this.L, C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF;
     const alt = this.camEye + (this.camZ || 0), D = L.pitDepth, fog = L.fog, Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
     const Mp = this.map(), grid = Mp.grid, dist = Mp.dist, COLS = Mp.cols, ROWS = Mp.rows, inv = 1 / Mp.cell, maxD = Mp.max || 1, light = Mp.light;
-    const zs = this.zSteps(), N = zs.length, LF = Mp.lift, VC = Mp.VC, cell = Mp.cell, FT = this.floorTex();
+    const zs = this.zSteps(), N = zs.length, LF = Mp.lift, VC = Mp.VC, FT = this.floorTex();
     // (the ground's height, inline: this runs for every step of every column)
     const liftAt = (X, d) => { let u = X * inv, v = ROWS - d * inv; u = u < 0 ? 0 : u > COLS ? COLS : u; v = v < 0 ? 0 : v > ROWS ? ROWS : v;
       let c = u | 0, r = v | 0; if(c >= COLS) c = COLS - 1; if(r >= ROWS) r = ROWS - 1; const fu = u - c, fv = v - r, i = r * VC + c;
@@ -13260,7 +13246,7 @@ const FARMING = {
       const first = a === this.areas.find(r => r.pen);
       if(!owned){ labels.push([...mid, first ? 'Animal pens' : a.pen === 'slime' ? 'Slime pen' : RANCH.animal(a.pen).name]); if(first) labels.push([mid[0], mid[1] + 12, money(CFG.ranch.unlock.cost) + ' gold']); continue; }
       if(a.pen === 'slime'){
-        const [w, h] = this.herdSize('slime'), gel = itemOf('slimeGel');
+        const gel = itemOf('slimeGel');
         for(let k = 0, n = Math.min(SLIMEPEN.stock(), 6); k < n; k++) add(ix + iw - 8 - k * 5, iy + ih - 3, 0, this.pic(gel.icon));
         for(const m of this.herd('slime')) add(ix + m.x, iy + m.y, 0, this.pic(SLIMES.look(m.type, 'ground')), {scale: 1 + Math.sin(now / 200 + m.x) * 0.03});
         if(!SLIMEPEN.pen().length){ labels.push([...mid, 'Slime pen']); labels.push([mid[0], mid[1] + 12, '(catch some in the Dungeon)']); }
@@ -13369,15 +13355,7 @@ const FARMING = {
 
   // ----- The pens (see RANCH) -----
   FACE: {chicken: -1, cow: 1, sheep: 1},                     // (which way each animal's picture looks)
-  animalPic(id){ return this.pics['a_' + id] ||= Object.assign(new Image(), {src: CREATURE_PICS[id]}); },
   penBox(a){ const F = CFG.farm; return {ix: a.tx * 16, iy: a.ty * 16, iw: (F.cols * 2 - 1) * 16, ih: (F.rows * 2 - 1) * 16}; },
-  hitPen(x, y){
-    for(const a of this.areas || []) if(a.pen){
-      const {ix, iy, iw, ih} = this.penBox(a);
-      if(x >= ix - 12 && x < ix + iw + 12 && y >= iy - 15 && y < iy + ih + 15) return a;
-    }
-    return null;
-  },
   // Each pen's animals walking about: {x, y (their feet, inside the pen), tx, ty (where to), wait, dir}.
   // (The slime pen's "herd" is its slimes: m.type is each one's kind.)
   herdSize: id => id === 'slime' ? [19, 11] : CREATURE_SIZE[id],
@@ -18970,7 +18948,7 @@ const DGHALL = {
     const grab = (x, y) => new Uint32Array(w.getImageData(x, y, this.T, this.T).data.buffer.slice(0));
     this.tiles = {floor: grab(0, 0), carpetL: grab(17, 0), carpetR: grab(34, 0), wall: grab(0, 17), high: grab(17, 17)};
     // The royal carpet (a floor milestone): the carpet in deep red and gold.
-    if(this.royal = DUNGEON.royal()) for(const t of [this.tiles.carpetL, this.tiles.carpetR]) for(let k = 0; k < t.length; k++){
+    if((this.royal = DUNGEON.royal())) for(const t of [this.tiles.carpetL, this.tiles.carpetR]) for(let k = 0; k < t.length; k++){
       const p = t[k], r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255, l = (r * 0.3 + g * 0.59 + b * 0.11) / 255;
       const [R, G, B] = l > 0.55 ? [255, 200 * l + 30, 60 * l] : [200 * l + 60, 30 * l, 40 * l];
       t[k] = (p & 0xff000000 | (Math.min(255, B) & 255) << 16 | (Math.min(255, G) & 255) << 8 | (Math.min(255, R) & 255)) >>> 0;
@@ -19793,7 +19771,7 @@ const RAID = {
   // Who's in each crew and their roles: tap a Worker for their window (pick a role there).
   openCrews(anchor){
     this.crewAnchor = anchor;
-    const Rl = this.C().roles, R2 = COMBAT().roles;
+    const Rl = this.C().roles;
     const legend = [['guard', `Guards take ${Math.round(Rl.guard.slamCut * 100)}% of a slam each`], ['medic', 'Medics heal the most hurt crew'], ['fighter', 'Fighters hit harder in phases'], ['miner', "Miners dig at it while it's burrowed"]]
       .map(([r, text]) => `<p class="rlegend">${ROLES.pic(r)}<span>${esc(text)}</span></p>`).join('');
     const crews = this.crews().map(c => `<p class="rtitle">${esc(c.name)}</p><div class="rwho">${c.members.map(m => m.kind === 'miner'
@@ -20044,7 +20022,6 @@ const RAID = {
       if(s && this.slamAt.t < 0.5){ const a = this.proj(0, -60), b = this.proj(s.x, s.y); if(a && b){ g.strokeStyle = 'rgba(255,90,58,' + (1 - this.slamAt.t * 2) + ')'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
         if(b && this.slamAt.t < 0.02) this.pops.push({crew: this.slamAt.id, text: '-' + this.slamAt.n, color: '#ff5a5a', t: 0, dx: 0, at: s}); } }
     // The crews' weapons and the supply bombs, flying at the boss (each at its own pixel size).
-    const aim = this.proj(0, -60, 40);
     for(const s of this.shots ||= []) s.t += dt;
     for(const s of this.shots){
       const u = Math.min(1, s.t / s.dur), arc = s.kind === 'arrow' ? 8 : s.kind === 'bomb' ? 70 : 28, at = u2 => this.proj(s.from.x * (1 - u2), s.from.y + (-60 - s.from.y) * u2, 8 + 32 * u2 + Math.sin(Math.PI * u2) * arc);
@@ -20619,7 +20596,7 @@ const QUARRY = {
   openCrew(anchor){
     if(!anchor) return;
     this.crewAnchor = anchor; this.cartUpdate();
-    const C = this.C().crew, D = this.data(), team = this.crew(), ids = this.ids();
+    const D = this.data(), team = this.crew(), ids = this.ids();
     const rows = ['mine', 'forest'].map(a => { const n = CREW.count(a); if(!n) return '';
       return `<p class="sockinfo">${esc(BENCH.areaName(a))}</p>` + EXPED.byBuffs(a, n).map(i => {
         const on = ids.includes(CREW.at(a, i).id), doing = !on && CREW.doing(a, i), full = !on && team.length >= this.maxCrew();
@@ -21448,6 +21425,14 @@ const ONLINE = {
     D.uid = r.localId; D.refresh = r.refreshToken; return keep(r.idToken, r.expiresIn);
   },
   docs(){ return `https://firestore.googleapis.com/v1/projects/${this.C().firebase.projectId}/databases/(default)/documents`; },
+  doc(path){ return `projects/${this.C().firebase.projectId}/databases/(default)/documents/${path}`; },   // (a document's full name)
+  // One document (null if there isn't one).
+  async get(path){
+    try{ return this.decode((await this.call(`${this.docs()}/${path}`, undefined, {method: 'GET'})).fields); }
+    catch(e){ if(e.status === 404) return null; throw e; }
+  },
+  // Write a whole document, its "updated" set to the server's clock (the rules check it).
+  write(path, fields){ return this.call(`${this.docs()}:commit`, {writes: [{update: {name: this.doc(path), fields}, updateTransforms: [{fieldPath: 'updated', setToServerValue: 'REQUEST_TIME'}]}]}); },
   // Firestore wants every value labelled with its kind.
   encode(o){ return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? {stringValue: v} : Number.isInteger(v) ? {integerValue: String(v)} : {doubleValue: v}])); },
   decode(f = {}){ return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.stringValue ?? (v.integerValue != null ? +v.integerValue : v.doubleValue ?? v.bytesValue ?? v.timestampValue ?? null)])); },
@@ -21478,11 +21463,10 @@ const ONLINE = {
     if(key === D.sentKey || Date.now() - (D.sentAt || 0) < (auto ? this.C().every : this.C().minGap) * 1000) return;
     this.sending = true;
     try{
-      await this.idToken();
       const fields = this.encode({name: D.name, depth: B.depth, level: B.level, asc: B.asc, fish: B.fish});
       if(Number.isInteger(B.fish)) fields.fish = {doubleValue: B.fish};          // (always a decimal number, so it sorts as one)
-      await this.call(`${this.docs()}:commit`, {writes: [{update: {name: `projects/${this.C().firebase.projectId}/databases/(default)/documents/scores/${D.uid}`, fields},
-        updateTransforms: [{fieldPath: 'updated', setToServerValue: 'REQUEST_TIME'}]}]});
+      await this.idToken();                                  // (first: a new account's id goes in the path)
+      await this.write(`scores/${D.uid}`, fields);
       D.sentKey = key; D.sentAt = Date.now(); save();
     } finally { this.sending = false; }
   },
@@ -21700,17 +21684,13 @@ const ACCOUNT = {
     if(bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes);           // (sent unzipped)
     return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   },
-  async fetchSave(){
-    try{ return ONLINE.decode((await ONLINE.call(`${ONLINE.docs()}/saves/${this.D().uid}`, undefined, {method: 'GET'})).fields); }
-    catch(e){ if(e.status === 404) return null; throw e; }
-  },
   // After signing in, and when the game starts: is the save online the same game? Then keep it up to date; if
   // not, ask which one to keep.
   async sync(){
     if(!this.signedIn() || this.syncing || this.synced || DEVMODE.on || this.mode === 'pick') return;
     this.syncing = true;
     try{
-      const c = await this.fetchSave(), D = this.D();
+      const D = this.D(), c = await ONLINE.get(`saves/${D.uid}`);
       if(c && c.at !== D.cloudAt && c.device !== this.device()){ this.syncing = false; return this.show('pick', c); }
       this.synced = true; this.syncing = false; await this.upload(true);
     } catch(e){ this.note = ONLINE.say(e); }
@@ -21739,10 +21719,7 @@ const ACCOUNT = {
     try{
       D.cloudAt = Date.now(); save();                       // (when: in the save itself too)
       const data = await this.zip(JSON.stringify(S)), at = D.cloudAt;
-      await ONLINE.idToken();
-      await ONLINE.call(`${ONLINE.docs()}:commit`, {writes: [{update: {name: `projects/${this.C().firebase.projectId}/databases/(default)/documents/saves/${D.uid}`,
-        fields: {data: {bytesValue: data}, at: {integerValue: String(at)}, depth: {integerValue: String(Math.floor(S.depth || 0))}, device: {stringValue: this.device()}}},
-        updateTransforms: [{fieldPath: 'updated', setToServerValue: 'REQUEST_TIME'}]}]});
+      await ONLINE.write(`saves/${D.uid}`, {data: {bytesValue: data}, ...ONLINE.encode({at, depth: Math.floor(S.depth || 0), device: this.device()})});
       this.upAt = Date.now(); this.note = '';
     } catch(e){ D.cloudAt = was; this.note = ONLINE.say(e); }
     save(); this.uploading = false; this.paint();
@@ -21790,18 +21767,15 @@ setTimeout(() => ACCOUNT.start());
 const FRIENDS = {
   list: null, requests: null, sure: null,
   D: () => ONLINE.data(),
-  doc(path){ return `projects/${CFG.online.firebase.projectId}/databases/(default)/documents/${path}`; },
-  url(path){ return `${ONLINE.docs()}/${path}`; },
   newCode(){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for(let k = 0; k < 6; k++) c += A[Math.floor(Math.random() * A.length)]; return c; },
-  async get(path){ try{ const d = await ONLINE.call(this.url(path), undefined, {method: 'GET'}); return ONLINE.decode(d.fields); } catch(e){ if(e.status === 404) return null; throw e; } },
-  async docsIn(path){ const r = await ONLINE.call(this.url(path) + '?pageSize=300', undefined, {method: 'GET'}); return (r.documents || []).map(d => ({id: d.name.split('/').pop(), ...ONLINE.decode(d.fields)})); },
+  async docsIn(path){ const r = await ONLINE.call(`${ONLINE.docs()}/${path}?pageSize=300`, undefined, {method: 'GET'}); return (r.documents || []).map(d => ({id: d.name.split('/').pop(), ...ONLINE.decode(d.fields)})); },
   commit(writes){ return ONLINE.call(`${ONLINE.docs()}:commit`, {writes}); },
 
   // ---- Your profile and code ----
   // An account that already has a profile (made on another phone): take its code, and its name if you have none.
   async loadProfile(){
     const D = this.D(); if(D.code) return;
-    const p = await this.get(`profiles/${D.uid}`); if(!p) return;
+    const p = await ONLINE.get(`profiles/${D.uid}`); if(!p) return;
     D.code = p.code; D.profileName = p.name; if(!D.name) D.name = p.name; save();
   },
   // Make sure your profile has your name (and you have a code: a new one is tried again if it's taken).
@@ -21810,8 +21784,8 @@ const FRIENDS = {
     const D = this.D(); if(!D.name || (!force && D.code && D.profileName === D.name)) return;
     for(let tries = 0; ; tries++){
       const code = D.code || this.newCode(), writes = [];
-      if(!D.code) writes.push({update: {name: this.doc('codes/' + code), fields: ONLINE.encode({uid: D.uid})}, currentDocument: {exists: false}});
-      writes.push({update: {name: this.doc('profiles/' + D.uid), fields: ONLINE.encode({name: D.name, code, depth: Math.floor(ONLINE.best().depth)})}});   // (depth: your deepest, for friends' flags)
+      if(!D.code) writes.push({update: {name: ONLINE.doc('codes/' + code), fields: ONLINE.encode({uid: D.uid})}, currentDocument: {exists: false}});
+      writes.push({update: {name: ONLINE.doc('profiles/' + D.uid), fields: ONLINE.encode({name: D.name, code, depth: Math.floor(ONLINE.best().depth)})}});   // (depth: your deepest, for friends' flags)
       try{ await this.commit(writes); D.code = code; D.profileName = D.name; save(); return; }
       catch(e){ if(D.code || tries >= 3 || e instanceof TypeError) throw e; }
     }
@@ -21821,15 +21795,15 @@ const FRIENDS = {
   async load(){
     const D = this.D(), me = D.uid;
     const [mine, asked] = await Promise.all([this.docsIn(`friends/${me}/list`), this.docsIn(`requests/${me}/from`), LAKE.scan().catch(() => {})]);
-    const ids = mine.map(f => f.id), names = [...ids.map(f => this.doc(`friends/${f}/list/${me}`)), ...ids.map(f => this.doc(`profiles/${f}`))];
+    const ids = mine.map(f => f.id), names = [...ids.map(f => ONLINE.doc(`friends/${f}/list/${me}`)), ...ids.map(f => ONLINE.doc(`profiles/${f}`))];
     const got = names.length ? await ONLINE.call(`${ONLINE.docs()}:batchGet`, {documents: names}) : [];
     const found = new Set(got.filter(r => r.found).map(r => r.found.name)), prof = {};
     for(const r of got) if(r.found?.name.includes('/profiles/')) prof[r.found.name.split('/').pop()] = ONLINE.decode(r.found.fields);
-    this.list = mine.map(f => ({uid: f.id, name: prof[f.id]?.name || f.name, mutual: found.has(this.doc(`friends/${f.id}/list/${me}`))}))
+    this.list = mine.map(f => ({uid: f.id, name: prof[f.id]?.name || f.name, mutual: found.has(ONLINE.doc(`friends/${f.id}/list/${me}`))}))
       .sort((a, b) => b.mutual - a.mutual || a.name.localeCompare(b.name));
     // (a request from someone you've added already: you're friends now, it can go)
     const done = asked.filter(r => ids.includes(r.id));
-    if(done.length) await this.commit(done.map(r => ({delete: this.doc(`requests/${me}/from/${r.id}`)}))).catch(() => {});
+    if(done.length) await this.commit(done.map(r => ({delete: ONLINE.doc(`requests/${me}/from/${r.id}`)}))).catch(() => {});
     this.requests = asked.filter(r => !ids.includes(r.id));
     D.friends = this.list.filter(f => f.mutual).map(f => f.uid); save();
   },
@@ -21841,13 +21815,13 @@ const FRIENDS = {
     if(code === D.code) return fail("That's your own code.");
     ONLINE.busy = true; ONLINE.error = ''; ONLINE.fill();
     try{
-      const c = await this.get(`codes/${code}`);
+      const c = await ONLINE.get(`codes/${code}`);
       if(!c) throw new Error('No player has that code.');
       if(this.list?.some(f => f.uid === c.uid)) throw new Error("You've added them already.");
       if(this.requests?.some(r => r.id === c.uid)){ ONLINE.busy = false; return this.accept(c.uid); }
-      const p = await this.get(`profiles/${c.uid}`);
-      await this.commit([{update: {name: this.doc(`friends/${D.uid}/list/${c.uid}`), fields: ONLINE.encode({name: p?.name || '?'})}},
-                         {update: {name: this.doc(`requests/${c.uid}/from/${D.uid}`), fields: ONLINE.encode({name: D.name, code: D.code})}}]);
+      const p = await ONLINE.get(`profiles/${c.uid}`);
+      await this.commit([{update: {name: ONLINE.doc(`friends/${D.uid}/list/${c.uid}`), fields: ONLINE.encode({name: p?.name || '?'})}},
+                         {update: {name: ONLINE.doc(`requests/${c.uid}/from/${D.uid}`), fields: ONLINE.encode({name: D.name, code: D.code})}}]);
       if($('frCode')) $('frCode').value = '';
       await this.load();
     } catch(e){ ONLINE.error = e.status || e instanceof TypeError ? ONLINE.say(e) : e.message; }
@@ -21860,13 +21834,13 @@ const FRIENDS = {
     ONLINE.busy = false; ONLINE.fill();
   },
   accept(id){ const D = this.D(), r = this.requests?.find(x => x.id === id);
-    return this.act(() => this.commit([{update: {name: this.doc(`friends/${D.uid}/list/${id}`), fields: ONLINE.encode({name: r?.name || '?'})}}, {delete: this.doc(`requests/${D.uid}/from/${id}`)}])); },
-  decline(id){ return this.act(() => this.commit([{delete: this.doc(`requests/${this.D().uid}/from/${id}`)}])); },
+    return this.act(() => this.commit([{update: {name: ONLINE.doc(`friends/${D.uid}/list/${id}`), fields: ONLINE.encode({name: r?.name || '?'})}}, {delete: ONLINE.doc(`requests/${D.uid}/from/${id}`)}])); },
+  decline(id){ return this.act(() => this.commit([{delete: ONLINE.doc(`requests/${this.D().uid}/from/${id}`)}])); },
   // Remove (tap twice): off your list, and your request to them goes too.
   remove(id){
     if(this.sure !== id){ this.sure = id; return ONLINE.fill(); }
     this.sure = null; const me = this.D().uid;
-    return this.act(() => this.commit([{delete: this.doc(`friends/${me}/list/${id}`)}, {delete: this.doc(`requests/${id}/from/${me}`)}]));
+    return this.act(() => this.commit([{delete: ONLINE.doc(`friends/${me}/list/${id}`)}, {delete: ONLINE.doc(`requests/${id}/from/${me}`)}]));
   },
   // Your code, to send to someone (the phone's share menu, or copied).
   async share(){
@@ -22198,7 +22172,7 @@ const FLAGS = {
   list(){ return ONLINE.data().flags || []; },
   async refresh(){
     const D = ONLINE.data(); if(!ACCOUNT.signedIn() || !D.name || !(D.friends || []).length){ D.flags = []; return; }
-    const got = await ONLINE.call(`${ONLINE.docs()}:batchGet`, {documents: D.friends.map(f => FRIENDS.doc('profiles/' + f))});
+    const got = await ONLINE.call(`${ONLINE.docs()}:batchGet`, {documents: D.friends.map(f => ONLINE.doc('profiles/' + f))});
     D.flags = got.filter(r => r.found).map(r => ({uid: r.found.name.split('/').pop(), ...ONLINE.decode(r.found.fields)})).filter(f => f.depth > 0).map(f => ({uid: f.uid, name: f.name, depth: f.depth}));
     save();
   },
@@ -22332,9 +22306,7 @@ const RACE = {
   async send(){
     const R = this.data(), D = ONLINE.data();
     if(!ACCOUNT.signedIn() || !D.name || !(R.best > (R.sent || 0))) return;
-    await ONLINE.idToken();
-    await ONLINE.call(`${ONLINE.docs()}:commit`, {writes: [{update: {name: `projects/${CFG.online.firebase.projectId}/databases/(default)/documents/races/w${this.week()}/runs/${D.uid}`,
-      fields: ONLINE.encode({name: D.name, depth: R.best})}, updateTransforms: [{fieldPath: 'updated', setToServerValue: 'REQUEST_TIME'}]}]});
+    await ONLINE.write(`races/w${this.week()}/runs/${D.uid}`, ONLINE.encode({name: D.name, depth: R.best}));
     R.sent = R.best; save();
   },
 
@@ -22405,8 +22377,8 @@ const RACE = {
     let reward = '';
     if(R.day !== this.today() && depth > 0){
       R.day = this.today();
-      const got = rollCoins(Math.max(1, depth * this.C().coinsPerLine)), gold = got.reduce((a, c) => a + c.value, 0);
-      S.gold += gold; gain('chest', 1); renderInventory(); drawCounters();
+      const gold = coinsOut(depth * this.C().coinsPerLine, null);
+      gain('chest', 1); renderInventory(); drawCounters();
       reward = ` Today's reward: +${fmt(gold)} gold and a treasure chest.`;
       INBOX.add('Dig race', `${depth} m.${reward}`);
     }

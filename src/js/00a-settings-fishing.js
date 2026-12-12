@@ -4,22 +4,18 @@ import {CFG} from './00-settings.js';
 // their own. Change them to tune the game.
 Object.assign(CFG, {
   // ---- Fishing (the pond screen) ----
-  // A cliff on the left (you stand on top), the pond floor along the bottom, water from one tile below the
-  // cliff's top across to the right (waterAlpha: a little see-through). min-max fish swim in it; a caught one is
-  // replaced after respawnSeconds. Sizes and speeds in art pixels.
+  // min-max fish swim in the lake; a caught one is replaced after respawnSeconds. Sizes and speeds in art pixels.
   // Cast, bite, reel: tap the water to cast there. After biteWait seconds (shorter with bait) the nearest fish
   // swims over and nibbles for nibbleSeconds, then bites: tap within biteWindow seconds to hook it (too early
   // and it swims off). Then hold to reel: progress goes up (reel per second, faster with a rod, slower for a fish
   // that pulls harder) and so does the line's tension (tensionUp per second, more while the fish pulls). Let go
   // and the tension drops (tensionDown) but the fish slips back a little (slip). Full tension: the line snaps.
   // oddChance of bites are something odd instead of a fish (see oddCatches).
-  // you, youColor: you on the cliff, a square this big in this colour (a placeholder).
   // min / max: fish in a lake of about lakeSize water squares; a bigger lake holds more, up to 4 times as many.
-  fishing: {min: 7, max: 11, lakeSize: 350, respawnSeconds: 2, speed: 10, approachSpeed: 20, you: 8, youColor: '#f2c230',
-            waterAlpha: 0.8, fishAlpha: 0.85, cliffCols: 2, skyMin: 92, sky: '#8ccfee',
+  fishing: {min: 7, max: 11, lakeSize: 350, respawnSeconds: 2, speed: 10, approachSpeed: 20,
             biteWait: [2, 5], nibbleSeconds: [0.5, 1.4], biteWindow: 0.9,
             reel: 0.3, slip: 0.1, tensionUp: 0.3, tensionDown: 0.7, pullTension: 0.45,
-            pullChance: 0.5, pullSeconds: [0.5, 1.3], startProgress: 0.15,
+            startProgress: 0.15,
             oddChance: 0.1,
             // Boats (bought at the pond): each Worker rows to a spot, casts, and after catchSeconds reels in the
             // nearest fish (no bait, half the xp). While you're away they catch at the same pace.

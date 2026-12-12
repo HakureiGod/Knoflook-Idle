@@ -120,17 +120,13 @@ export const ACCOUNT = {
     if(bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes);           // (sent unzipped)
     return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   },
-  async fetchSave(){
-    try{ return ONLINE.decode((await ONLINE.call(`${ONLINE.docs()}/saves/${this.D().uid}`, undefined, {method: 'GET'})).fields); }
-    catch(e){ if(e.status === 404) return null; throw e; }
-  },
   // After signing in, and when the game starts: is the save online the same game? Then keep it up to date; if
   // not, ask which one to keep.
   async sync(){
     if(!this.signedIn() || this.syncing || this.synced || DEVMODE.on || this.mode === 'pick') return;
     this.syncing = true;
     try{
-      const c = await this.fetchSave(), D = this.D();
+      const D = this.D(), c = await ONLINE.get(`saves/${D.uid}`);
       if(c && c.at !== D.cloudAt && c.device !== this.device()){ this.syncing = false; return this.show('pick', c); }
       this.synced = true; this.syncing = false; await this.upload(true);
     } catch(e){ this.note = ONLINE.say(e); }
@@ -159,10 +155,7 @@ export const ACCOUNT = {
     try{
       D.cloudAt = Date.now(); save();                       // (when: in the save itself too)
       const data = await this.zip(JSON.stringify(S)), at = D.cloudAt;
-      await ONLINE.idToken();
-      await ONLINE.call(`${ONLINE.docs()}:commit`, {writes: [{update: {name: `projects/${this.C().firebase.projectId}/databases/(default)/documents/saves/${D.uid}`,
-        fields: {data: {bytesValue: data}, at: {integerValue: String(at)}, depth: {integerValue: String(Math.floor(S.depth || 0))}, device: {stringValue: this.device()}}},
-        updateTransforms: [{fieldPath: 'updated', setToServerValue: 'REQUEST_TIME'}]}]});
+      await ONLINE.write(`saves/${D.uid}`, {data: {bytesValue: data}, ...ONLINE.encode({at, depth: Math.floor(S.depth || 0), device: this.device()})});
       this.upAt = Date.now(); this.note = '';
     } catch(e){ D.cloudAt = was; this.note = ONLINE.say(e); }
     save(); this.uploading = false; this.paint();

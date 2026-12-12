@@ -15,6 +15,11 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.7.2 (alpha)
+
+- Clean-up: unused code, settings and styles removed, and the online code simplified. Nothing to see in the game:
+  everything plays the same.
+
 ## 0.7.1 (alpha)
 
 - The food counter no longer shows in boss fights (food still heals).
