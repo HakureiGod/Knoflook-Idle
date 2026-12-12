@@ -41,6 +41,7 @@ import {QUARRY} from './12s-quarry.js';
 import {SHORE} from './12s2-shore.js';
 import {FISHBOSS} from './12s3-fish-bosses.js';
 import {SLIMEPEN} from './12t-slime-pen.js';
+import {ONLINE} from './12u-online.js';
 import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
 export function render(){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
@@ -188,6 +189,11 @@ $('invList').addEventListener('lostpointercapture', () => SELL_HOLD.stop());
 // attribute (its value comes in as v, e.g. "furnace:copperBar"); "#…" is a button's id. The first match wins.
 const TAPS = [
   ['openchest', v => CHEST.open(v || 'chest')],
+  ['lbboard', v => ONLINE.pick(v)],                                         // the Leaderboard window (12u-online.js)
+  ['lbjoin', () => ONLINE.join()],
+  ['lbrename', () => ONLINE.rename()],
+  ['lbleave', () => ONLINE.leave()],
+  ['lbrefresh', () => ONLINE.refresh()],
   ['usemap', () => MAPS.use()],
   ['daily', () => DAILY.claim()],
   ['#ascBtn', () => ASC.open()],

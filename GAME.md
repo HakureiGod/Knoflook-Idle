@@ -45,6 +45,12 @@ APK builder exists in `android/`.
   (older `<div class="brow">` rows also work inside it). `UI.top(chips, help)` is the bar on top: framed counters
   (points, tickets) and a ? button that shows the window's explanation, so long text doesn't sit above the list.
   A new list window should use these rather than its own row styles.
+- **Online** (`ONLINE`, `12u-online.js`; settings `CFG.online` in `00a-settings-online.js`): leaderboards on
+  Firebase, reached with plain `fetch` calls (no Firebase library): anonymous accounts (Authentication REST) and
+  `scores/<uid>` records in Firestore (REST). Opt-in: nothing is sent until the player joins (Settings → Online →
+  Leaderboard). `S.online` holds the account key, name and bests (ascension keeps it). The database rules are
+  `firebase/firestore.rules`: they must be pasted into the Firebase website by hand whenever they change.
+  `node tests/online.js` checks it all against a pretend Firebase.
 - **Input:** one click dispatcher (`14-ui-loop.js`) maps `data-*` attributes on buttons to actions.
 - **Drops and bonuses:** where extra items (bombs, fish tickets) turn up is one table, `CFG.drops` (chests, slimes,
   Dungeon floors, traps, quarry rubble; read through `DROPS`). Lasting bonuses add up in `BONUS` from its `sources`

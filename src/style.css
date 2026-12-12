@@ -1356,3 +1356,11 @@ span.rmember{cursor:default;color:#ffd84a}
 .updatebody{display:flex;flex-direction:column;gap:calc(4*var(--sp));padding:calc(2*var(--sp)) 0}
 .updatebody .btns{display:flex;gap:calc(4*var(--sp));justify-content:center}
 .updatebody .buy{min-width:calc(50*var(--sp))}
+/* The Leaderboard window (12u-online.js) */
+.lbwin .lbtabs{margin:0 0 8px}
+.lbwin .lbtabs button{flex:1;padding:0 6px}
+.lbwin .lbjoin{display:flex;gap:8px;align-items:center;width:100%}
+.lbwin .lbjoin input{flex:1;min-width:0;min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit}
+.lbwin .brow.lbme{background:rgba(242,194,48,.18)}
+.lbwin .lberr{color:#ff9a8a;margin:6px 0}
+

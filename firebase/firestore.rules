@@ -1,0 +1,32 @@
+rules_version = '2';
+// The Firestore database's rules for Knoflook Idle. Paste all of this into the Firebase website:
+// Firestore Database → Rules → replace everything → Publish. (Paste again whenever this file changes.)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // The leaderboard: scores/<account id>, one per player. Anyone can read it; each player may only write
+    // their own, in the right shape, and at most once every 20 seconds.
+    match /scores/{uid} {
+      allow read: if true;
+      allow create: if mine(uid) && valid(request.resource.data);
+      allow update: if mine(uid) && valid(request.resource.data)
+                    && request.time > resource.data.updated + duration.value(20, 's');
+      allow delete: if mine(uid);
+    }
+
+    function mine(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function valid(d) {
+      return d.keys().hasOnly(['name', 'depth', 'level', 'asc', 'fish', 'updated'])
+        && d.keys().hasAll(['name', 'depth', 'level', 'asc', 'fish', 'updated'])
+        && d.name is string && d.name.matches('[A-Za-z0-9 _.-]{2,16}')
+        && d.depth is int && d.depth >= 0 && d.depth <= 1000000
+        && d.level is int && d.level >= 0 && d.level <= 100000
+        && d.asc is int && d.asc >= 0 && d.asc <= 10000
+        && d.fish is number && d.fish >= 0 && d.fish <= 100000
+        && d.updated == request.time;
+    }
+    // Everything else: nobody.
+  }
+}
