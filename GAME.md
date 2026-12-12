@@ -312,8 +312,10 @@ Resets the run for ascension points, which are spent in a perk tree.
 **Farm, `09b-farm.js` (numbers in `CFG.farm`, `CFG.crops` and `CFG.farmGoods` in `00a-settings-forest.js`; `CFG.ranch` in `00a-settings-surface.js`)**
 - **The view:** a 3D view on the shared engine (`VIEW3D`, like the Hunting grounds): fenced fields of plots (each opens
   at a Farming level), two by two, and below them the pens (the Ranch is part of the Farm: there is no Ranch card any
-  more). The ground, plots, fences and troughs are one flat picture (`FARMING.makeMap`, laid on the ground through
-  `VIEW3D.ground`'s `map` option); crops, animals, slimes and goods stand up on it. It opens on the whole farm (a
+  more). The ground, plots and troughs are one flat picture (`FARMING.makeMap`, laid on the ground through
+  `VIEW3D.ground`'s `map` option); crops, animals, slimes and goods stand up on it. The fences are flat panels fixed
+  on the ground (`FARMING.fences`, `FARMING.FENCE`), not turned to the camera and seen from both sides; they go in
+  `VIEW3D.sprites`' list as `{p, draw}` items so animals sort in front of or behind them. It opens on the whole farm (a
   longer lens, so it looks almost flat); Prev / Next, a swipe sideways or a tap on a field or pen snaps the camera to
   it, looking down at a slight angle with its fence across the screen; All goes back. Taps act on the one in view
   (`FARMING.sel`). Labels at the top: the season and its crops, and what's in view.
