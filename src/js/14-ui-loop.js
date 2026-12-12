@@ -282,7 +282,9 @@ const TAPS = [
   ['raidstock', v => RAID.stock(v)], ['raidtake', v => RAID.take(v)],      //     put in, take back
   ['raidcrews', (v, el) => RAID.openCrews(el)],                           //   who's in each crew, and their roles
   ['raidwho', v => { CREWWIN.armed = null; CREWWIN.detail(+v, RAID.crewAnchor); }],   //     a Worker: their window                                          //   heal a knocked-out crew                                   //   sneaking on / off                                        // the Hunting grounds: another trap
-  ['ranchbuy', v => RANCH.buy(v)], ['ranchcollect', v => RANCH.collect(v)], // the Ranch: an animal; its products
+  ['ranchbuy', v => RANCH.buy(v)], ['ranchcollect', v => RANCH.collect(v)], // the Farm's pens: an animal; its products
+  ['ranchfeed', v => RANCH.setFeed(v)], ['ranchunlock', () => RANCH.unlock()],   //   what a pen eats; buying the pens
+  ['farmcare', v => FARMING.care(v)],                                       // the Farm: water or manure a growing plot
   ['slimepen', v => SLIMEPEN.tap(v)],                                       //   the slime pen: a net, collect gel, let one go
   ['dgspeed', () => DUNGEON.faster()],
   ['dgdoor', v => DUNGEON.go(v)],

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Slime pen check: with the Ranch bought and slime nets in the Inventory, clears Dungeon floors (catch chance set to
+// Slime pen check: with the Farm's pens bought and slime nets in the Inventory, clears Dungeon floors (catch chance set to
 // 1) until a slime is caught, leaves with the bag, and checks the slime is in the pen (not the Inventory), makes gel
 // over time, and that Collect, a net and Let go work. Screenshots: tests/out/slime-pen-*.png.
 //   node tests/slime-pen.js [--no-build]
@@ -25,7 +25,7 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     await page.waitForFunction(() => window.__G, null, {timeout: 15000});
     await page.waitForTimeout(1000);
     const G = code => page.evaluate(c => window.__G(c), code);
-    await G(`SCREEN.message && SCREEN.close(); S.gold = 1e9; for(const st of CFG.stations) S.shop[st.id] = true; for(const s of CFG.shop) S.shop[s.id] = true;
+    await G(`SCREEN.message && SCREEN.close(); S.gold = 1e9; for(const st of CFG.stations) S.shop[st.id] = true; for(const s of CFG.shop) S.shop[s.id] = true; S.shop.ranch = true;
       for(const k of Object.keys(S.xp || {})) S.xp[k] = Math.max(S.xp[k], 1e6); S.inv.slimeNet = 3; CFG.slimePen.catchChance = 1; save();`);
     expect(await G('SLIMEPEN.pen().length') === 0, 'an old save starts with an empty pen');
     // Clear floors: knock the enemies out, let the fight notice.
@@ -46,16 +46,20 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     expect(await G('SLIMEPEN.pen().length') === 1, 'leaving puts it in the pen');
     expect(!(await G('S.inv.caughtSlime')), 'not in the Inventory');
     // Time passes: gel.
-    await G(`for(const s of SLIMEPEN.pen()) s.clock -= 3600e3; SCREEN.open('ranch')`);
-    await page.waitForTimeout(500);
+    await G(`for(const s of SLIMEPEN.pen()) s.clock -= 3600e3; SCREEN.open('farm')`);
+    await page.waitForTimeout(800);
     expect(await G('SLIMEPEN.stock()') === await G('CFG.slimePen.cap'), 'an hour later: a full stock of gel');
-    expect(await page.locator('#slimePenBody .mwin-title').count() === 1, 'the pen shows at the Ranch');
-    await page.evaluate(() => { document.querySelector('#ranch .placebody').scrollTop = 1e5; });
-    await page.screenshot({path: path.join(OUT, 'slime-pen-ranch.png')});
+    expect(await G(`FARMING.herd('slime').length`) === 1, 'the slime walks about in its pen on the Farm');
+    await G(`const a = FARMING.areas.find(r => r.pen === 'slime'), c = FARMING.canvas.getBoundingClientRect(), px = c.width / FARMING.w; FARMING.tap(c.left + (a.tx * 16 + 40) * px, c.top + (a.ty * 16 + 20) * px)`);
+    await page.waitForTimeout(400);
+    expect(/Slime pen/.test(await G('SLOTPOP.el?.innerText || ""')), "tapping the pen opens the slime pen's window");
+    await page.screenshot({path: path.join(OUT, 'slime-pen-farm.png')});
     await page.locator('[data-slimepen="collect"]').click();
     expect(await G('S.inv.slimeGel') === await G('CFG.slimePen.cap'), 'Collect gives the gel');
+    await page.waitForTimeout(600);   // (the window opens again after each button)
     await page.locator('[data-slimepen="net"]').click();
     expect(await G('S.inv.slimeNet') === 3, 'a net bought');
+    await page.waitForTimeout(600);   // (the window opens again after each button)
     await page.locator('[data-slimepen="free"]').click();
     expect(await G('SLIMEPEN.pen().length') === 0, 'Let go empties the pen');
     expect(await G(`!!CFG.bait.find(b => b.item === 'slimeGel')`), 'gel is bait at the lake');

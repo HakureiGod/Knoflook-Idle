@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Areas check: builds the game, loads the v0.5 save with every Surface area bought and plenty of gold, then opens each
-// area in turn (the forest, the lake, the farm, the ranch, the hunting grounds, the Dungeon with a run going, the raid
+// area in turn (the forest, the lake, the farm (with its pens), the hunting grounds, the Dungeon with a run going, the raid
 // with its boss summoned, the quarry, the Base and every Workshop station), lets it run a few seconds and fails on any
 // error the game throws. Screenshots go to tests/out/ (not kept in git) so a change can be looked at.
 //
@@ -20,7 +20,6 @@ const AREAS = [
   {id: 'forest',   open: "SCREEN.open('woodcutting')"},
   {id: 'lake',     open: "SCREEN.open('fishing')"},
   {id: 'farm',     open: "SCREEN.open('farm')"},
-  {id: 'ranch',    open: "SCREEN.open('ranch')"},
   {id: 'hunting',  open: "SCREEN.open('hunting')"},
   {id: 'dungeon',  open: "SCREEN.open('dungeon'); DUNGEON.enter()"},
   {id: 'raid',     open: "SCREEN.open('raid'); S.inv.cookedFish = 20; RAID.summon()"},

@@ -53,6 +53,8 @@ Object.assign(CFG, {
     // × bombAdds; it also reaches a burrowed boss), and a potion (any brew) makes every crew hit potionHit harder
     // for potionSeconds, one after another. While away: crews knocked out eat to get back up, and potions and
     // bombs keep being used.
+    fed: {hit: 0.2},   // Well fed (farm meals with "fed" in CFG.cooking, eaten from the supply chest): crews hit this much harder
+    goldenSeeds: [1, 2],   // a won raid gives this many Golden seeds (for the Farm), more each tier (rewards.growth)
     supplies: {cap: 500, eatBelow: 0.5, eatGap: 2, bombEvery: 8, bombAwayEvery: 30, bomb: 0.004, bombAdds: 3, potionSeconds: 60, potionHit: 0.5},
     // The show: the boss rising when summoned (introTime seconds; the crews wait), the freeze on the final blow
     // (hitStop seconds), then the boss falling (outroTime seconds).
@@ -90,16 +92,25 @@ Object.assign(CFG, {
     // one (tap it) to empty them all.
     trap: {price: 2000, growth: 1.6, max: 10, trapEvery: 600, trapCap: 12}},
 
-  // ---- Ranch (see RANCH) ----
-  // Pens of animals, bought there (price × growth for each next one, at most max). Each animal makes its product
-  // every "every" seconds, eating one crop from the Inventory each time (no crops: it waits), even while you're
-  // away. At most "cap" products wait per animal; tap Collect.
-  ranch: {animals: [
-    {id: 'chicken', name: 'Chickens', one: 'Chicken', product: 'egg',  every: 300, price: 600,  growth: 1.5, max: 6, cap: 6},
-    {id: 'cow',     name: 'Cows',     one: 'Cow',     product: 'milk', every: 600, price: 2500, growth: 1.6, max: 4, cap: 4},
-    {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', every: 900, price: 1800, growth: 1.6, max: 4, cap: 4},
+  // ---- The Farm's pens (the Ranch, see RANCH) ----
+  // Pens of animals on the Farm, below its plots, bought there once (unlock: cost and req, like a Surface place).
+  // Animals: price × growth for each next one, at most max. Each makes its product every "every" seconds, eating a
+  // crop from the Inventory each time (no crops: it waits), even while you're away. At most "cap" products wait
+  // per animal; Collect in the pen's window.
+  // Care: each pen has a happiness from 0 to 100 (new pens start at "start"). Eating one of its favourite crops
+  // (likes) adds favUp (a Prime one primeUp), any other crop otherUp; a product it couldn't make for want of food
+  // takes hungry away. Petting (tap an animal, once every petHours per pen) adds pet. Happiness makes them up to
+  // happySpeed faster, and above goldenFrom each product has up to goldenChance (more the happier) of being its
+  // golden one. Cows and chickens leave manure (manure: chance per product). In winter every product takes
+  // winterEat crops; in spring sheep give springWool wool each time.
+  ranch: {unlock: {cost: 12000, req: {depth: 650}},
+    care: {start: 60, favUp: 3, primeUp: 6, otherUp: 0.5, hungry: 5, pet: 12, petHours: 4, happySpeed: 0.5, goldenFrom: 70, goldenChance: 0.15, winterEat: 2, springWool: 2},
+    animals: [
+    {id: 'chicken', name: 'Chickens', one: 'Chicken', product: 'egg',  golden: 'goldenEgg', likes: ['wheat', 'corn'],        manure: 0.15, every: 300, price: 600,  growth: 1.5, max: 6, cap: 6},
+    {id: 'cow',     name: 'Cows',     one: 'Cow',     product: 'milk', golden: 'cream',     likes: ['cabbage', 'carrot'],     manure: 0.3,  every: 600, price: 2500, growth: 1.6, max: 4, cap: 4},
+    {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', golden: 'fineWool',  likes: ['sunflower', 'pumpkin'],             every: 900, price: 1800, growth: 1.6, max: 4, cap: 4},
   ]},
-  // ---- The slime pen at the Ranch (see SLIMEPEN) ----
+  // ---- The slime pen, one of the Farm's pens (see SLIMEPEN) ----
   // Slime nets are bought at the pen (netPrice gold each). With nets in the Inventory, each fight or elite floor
   // cleared in the Dungeon (not the daily run) has catchChance of a weakened slime left over: a net is used and the
   // slime goes in the bag (perFloor at most). Leave with the bag and they move into the pen (at most max; the rest

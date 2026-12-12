@@ -19,7 +19,7 @@ APK builder exists in `android/`.
   says what's wrong. Another file can't overwrite a name (`S = …`): give its file a setter (`setState`).
 - **Checks** (Node and Playwright): `node tests/save-loading.js` (old saves load) and `node tests/areas.js` (every
   area opens and runs without errors; screenshots in `tests/out/`) and `node tests/dungeon.js` (every Dungeon boss,
-  event room and fight move). `npm run check` runs them all. The plan for the
+  event room and fight move) and `node tests/farm.js` (the Farm and its pens). `npm run check` runs them all. The plan for the
   restructuring is `docs/overhaul.md`.
 - **Code style:**
   - Plain JavaScript with no framework and no imports.
@@ -99,7 +99,7 @@ APK builder exists in `android/`.
   - Upgrades
   - Workshop: Furnace, Anvil, Cooking, Crafting, Sawmill, Herbalist. These turn ores into bars, then into weapons and
     armour, food, planks and potions.
-  - Surface: the play areas below, each bought once (all 8 slots are used).
+  - Surface: the play areas below, each bought once (7 of 8 slots used: the Ranch became part of the Farm).
 - **Side menu:**
   - Inbox (rewards).
   - Bounty board: daily tasks with rewards.
@@ -309,14 +309,37 @@ Resets the run for ascension points, which are spent in a perk tree.
   - The boathouse, lighthouse and smokery stand on the grass near the shop (`SHORE.spots`), placeholder art in
     `SHORE_PICS`. Saved: `S.shore` = {pier, boathouse, lighthouse, smokery, racks}. Check: `node tests/shore.js`.
 
-**Farm:** crops, which also feed the Ranch.
-
-**Ranch:** buy animals that give eggs, milk and wool over time (they eat crops).
+**Farm, `09b-farm.js` (numbers in `CFG.farm`, `CFG.crops` and `CFG.farmGoods` in `00a-settings-forest.js`; `CFG.ranch` in `00a-settings-surface.js`)**
+- **The view:** one screen seen from above: fenced areas of plots (each opens at a Farming level), and below them the
+  pens (the Ranch is part of the Farm: there is no Ranch card any more). A label at the top shows the season and the
+  crops in season. The field scrolls when it doesn't fit.
+- **Plots:** tap an empty plot to plant a seed, a growing one for its window (time left, Water, Manure), a ready one
+  to harvest, then once more to clear it.
+- **Seasons** (`WORLD.season()`): each crop has `seasons`. In season it grows faster and comes out Prime more often;
+  in winter crops that aren't hardy (in season in winter) take twice as long. The ground changes with the season.
+- **Prime crops** (`CFG.primeCrops`, made from the crops: `<crop>Prime`, picture with a star): worth more, liked more
+  by the animals, needed for the Prize pie. Chance from Farming level, the season, watering and manure
+  (`CFG.farm.prime`).
+- **Care:** water once a planting (less time left); manure from the pens once a planting (more crops). A harvest
+  sometimes gives a seed back.
+- **Golden seeds** (from raid wins, in `CFG.farmGoods`): grow a random crop in season, all Prime.
+- **Pens** (`RANCH`, `12e-finds-places.js`): bought once on the Farm (`CFG.ranch.unlock`, saved as `S.shop.ranch`;
+  kept on ascension). Chickens, cows and sheep walk about in their pens. Each pen has a happiness (0-100): their
+  favourite crops (`likes`) raise it, Prime ones more; hunger lowers it; petting (tap an animal, every few hours)
+  raises it. Happy animals produce faster and sometimes give their golden product (golden egg, cream, fine wool).
+  Cows and chickens leave manure. In winter they eat twice as much; in spring sheep give double wool. Tap a pen for
+  its window: what they eat (or Auto), Collect, buy another. Time passes while away.
+- **Saved:** `S.farm.plots[key] = {seed, crop, end, ms, water, manure}`; `S.ranch[animal] = {n, clock, goods, happy,
+  feed, pet}` (older saves' `stock` moves into `goods` when loaded).
+- **Farm meals** (Cooking, several things each): Bread, Cheese, Veggie stew, Berries and cream, Pumpkin pie, Apple
+  pie, Farmhouse breakfast, Prize pie. They heal more (`CFG.boss.heal`); the last two make raid crews Well fed.
+- Check: `node tests/farm.js`.
 - **Slime pen** (`SLIMEPEN`, `12t-slime-pen.js`; numbers in `CFG.slimePen`): buy slime nets there. With nets in the
   Inventory, a cleared fight or elite floor in the Dungeon (not the daily run) may leave a weakened slime, caught in a
   net and carried in the bag. Leave with the bag and it moves into the pen (lose the bag and it's lost). Penned slimes
-  make Slime gel over time (stronger kinds faster, no food), which sells and is bait at the lake. The file wraps
-  `DUNGEON.decide` / `leave` and `RANCH.update` / `fill` instead of changing them. Check: `node tests/slime-pen.js`.
+  make Slime gel over time (stronger kinds faster, no food), which sells and is bait at the lake. It is the last pen on
+  the Farm (tap it for its window, `SLIMEPEN.html()`). The file wraps `DUNGEON.decide` / `leave` and `RANCH.update`
+  instead of changing them. Check: `node tests/slime-pen.js`.
 
 **Hunting grounds, `12p-hunt.js`**
 - **Shared 3D view** (`VIEW3D`, `12r0-view3d.js`, also used by the quarry): projection, the tiled ground and haze, the
@@ -379,6 +402,8 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Roles** (`CFG.raid.roles`): a Worker's role counts in every crew they're in. Guards soak slams, Medics heal the
   most hurt crew (even a knocked-out one), Fighters hit harder in phases, Miners dig at a burrowed boss. The Crews
   button lists everyone, and tapping a Worker opens their window to change their role.
+- **Well fed** (`CFG.raid.fed`, `S.raid.fedUntil`): a Farmhouse breakfast or Prize pie in the supply chest is eaten
+  one after another (like potions) and makes every crew hit harder while it lasts.
 - **Supply chest** (`S.raid.chest`, `CFG.raid.supplies`): stocked from the Inventory with cooked food, potions and
   bombs. It's used by itself, also while you're away: food for low or knocked-out crews, a bomb every few seconds,
   and potions one after another (all crews hit harder).
@@ -391,6 +416,7 @@ Resets the run for ascension points, which are spent in a perk tree.
   - Minions: they take the hits first; the Dungeon party hits them triple.
 - **Rewards:**
   - Split by each crew's damage share: ore, logs, hides, boss gear, gold and tokens.
+  - Golden seeds for the Farm.
   - First wins per tier give ascension points and a banner.
 - **Raid shop** (one of each): Iron-jaw traps, Raid whetstone, Horn polish, War drums, Raid crown.
 
@@ -419,6 +445,7 @@ Resets the run for ascension points, which are spent in a perk tree.
 | Numbers / balance | `00-settings.js` and `00a-settings-*.js` (`CFG`) |
 | Save upgrades | `00b-save-upgrades.js` |
 | Play areas list, world clock | `01c-areas.js`, `01d-world.js` |
+| Farm and its pens | `09b-farm.js` (`FARMING`), `12e-finds-places.js` (`RANCH`), `12t-slime-pen.js` |
 | Shared 3D view | `12r0-view3d.js` |
 | Game state & saving | `01-basics.js` |
 | Mine, blocks, ores | `01-basics.js`, `02-mine.js`, `05-mine-helpers.js` |

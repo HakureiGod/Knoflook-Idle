@@ -340,8 +340,8 @@ tintFrames();
 // The Inventory's groups, in order: [name, its items, the colour of their windows (see tintFrames; none: purple)].
 function invGroups(){
   const gear = GEAR().filter(it => EQUIP.isGear(it)), tools = [...CFG.smithing.filter(it => !EQUIP.isGear(it)), ...CFG.crafting];
-  return [['Treasure', [...CFG.specials, ...CFG.treasures, ...CFG.eliteLoot], 'treasure'], ['Gems', CFG.gems, 'treasure'], ['Animal goods', [...CFG.animalItems, ...CFG.slimeItems]], ['Boosts', CFG.boosts, 'treasure'], ['Ores', CFG.ores, 'ore'], ['Bars', CFG.bars, 'bar'],
-          ['Equipment', gear, 'gear'], ['Tools', tools, 'gear'], ['Food', [...CFG.fishItems, ...CFG.meatItems, ...CFG.cooking, ...CFG.crops]], ['Seeds', CFG.seeds], ['Forest finds', CFG.forage], ['Odd catches', CFG.oddItems], ['Logs', CFG.wood], ['Materials', [...CFG.lumber, ...CFG.stone, ...CFG.fuels]]];
+  return [['Treasure', [...CFG.specials, ...CFG.treasures, ...CFG.eliteLoot], 'treasure'], ['Gems', CFG.gems, 'treasure'], ['Animal goods', [...CFG.animalItems, ...CFG.slimeItems, ...CFG.farmGoods.filter(g => !g.golden)]], ['Boosts', CFG.boosts, 'treasure'], ['Ores', CFG.ores, 'ore'], ['Bars', CFG.bars, 'bar'],
+          ['Equipment', gear, 'gear'], ['Tools', tools, 'gear'], ['Food', [...CFG.fishItems, ...CFG.meatItems, ...CFG.cooking, ...CFG.crops, ...CFG.primeCrops]], ['Seeds', [...CFG.seeds, ...CFG.farmGoods.filter(g => g.golden)]], ['Forest finds', CFG.forage], ['Odd catches', CFG.oddItems], ['Logs', CFG.wood], ['Materials', [...CFG.lumber, ...CFG.stone, ...CFG.fuels]]];
 }
 function invCategories(items){
   const placed = new Set(), out = [];
@@ -472,7 +472,7 @@ export const SELL_HOLD = {
 // ===== SHOP TAB (one-time purchases with requirements) =====
 
 // Are item's requirements met?
-function shopReady(item){
+export function shopReady(item){
   const req = item.req || {};
   return S.depth >= (req.depth || 0) && Object.entries(req.miners || {}).every(([id, n]) => owned(id) >= n)
     && (req.shop || []).every(id => S.shop[id])

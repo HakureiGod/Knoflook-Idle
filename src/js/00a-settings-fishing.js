@@ -629,6 +629,16 @@ Object.assign(CFG, {
     {id:'cookedFish', name:'Cooked fish', input:'fish', cost:1, seconds:10, value:35, xp:5, colors:['#5a2e12', '#b8743a', '#e6b37a']},
     {id:'cookedMeat', name:'Cooked meat', input:'meat', cost:1, seconds:15, value:50, xp:8, colors:['#4a2410', '#9a5527', '#d08a4f']},
     {id:'omelette',   name:'Omelette',    input:'egg',  cost:2, seconds:12, value:90, xp:10, colors:['#a07010', '#f2c84a', '#fff0a0']},   // (eggs from the Ranch)
+    // From the Farm and its pens: several things each. They heal more (CFG.boss.heal); "fed": in the raid's supply
+    // chest, eating one leaves every crew Well fed (CFG.raid.fed) for that many seconds.
+    {id:'bread',        name:'Bread',            inputs:{wheat: 3},                                seconds:15, value:40,  xp:8,  colors:['#7a4a14', '#c88a3a', '#f0c070']},
+    {id:'cheese',       name:'Cheese',           inputs:{milk: 2},                                 seconds:20, value:120, xp:12, colors:['#a07a10', '#f2d04a', '#fff0a0']},
+    {id:'veggieStew',   name:'Veggie stew',      inputs:{carrot: 1, potato: 1, onion: 1},          seconds:20, value:110, xp:14, colors:['#7a3a10', '#d0702a', '#f0a860']},
+    {id:'berriesCream', name:'Berries and cream', inputs:{strawberry: 3, cream: 1},                seconds:15, value:260, xp:16, colors:['#8a0a24', '#ff4a6e', '#fff8f0']},
+    {id:'pumpkinPie',   name:'Pumpkin pie',      inputs:{pumpkin: 1, wheat: 2, egg: 1},            seconds:30, value:220, xp:20, colors:['#9a4e0a', '#ff9a1f', '#f0c070']},
+    {id:'applePie',     name:'Apple pie',        inputs:{apple: 2, wheat: 2, egg: 1},              seconds:30, value:240, xp:20, colors:['#7a1010', '#d42d2d', '#f0c070']},
+    {id:'breakfast',    name:'Farmhouse breakfast', inputs:{egg: 2, milk: 1, potato: 1, bread: 1}, seconds:30, value:320, xp:25, fed:300, colors:['#7a4a14', '#f2c84a', '#fff0a0']},
+    {id:'prizePie',     name:'Prize pie',        inputs:{pumpkinPrime: 1, wheatPrime: 2, goldenEgg: 1}, seconds:45, value:1500, xp:60, fed:900, colors:['#8a5a00', '#e8a820', '#ffe080']},
     // Smoked fish: made in the lake's Smokery (CFG.fishing.shore.smokery), not at Cooking (smoked: true).
     {id:'smokedFish', name:'Smoked fish', smoked:true, value:60, colors:['#3a1a0a', '#9a4a1a', '#e0a050']},
   ],

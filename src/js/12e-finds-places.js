@@ -1,13 +1,13 @@
 import {CFG, SPRITES, spriteSize} from './00-settings.js';
-import {$, GOLD, S, esc, fmt, gain, money, randomInt, save, setHTML, tally} from './01-basics.js';
+import {S, esc, fmt, gain, money, randomInt, save, tally} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
+import {WORLD} from './01d-world.js';
 import {ORE_FLY, buzz} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
-import {renderInventory} from './06-upgrades-inventory-shop.js';
-import {UI} from './07a-ui-kit.js';
-import {blankArea} from './09-pond-tools-equipment.js';
-import {clock, iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
+import {renderInventory, shopReady} from './06-upgrades-inventory-shop.js';
+import {FARMING} from './09b-farm.js';
+import {iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {BONUS} from './12h-bonus.js';
@@ -34,10 +34,35 @@ import {render} from './14-ui-loop.js';
   set('egg', ['....OOO....', '...OWWWO...', '..OWWWWLO..', '..OWWWWWO..', '..OWWWWWO..', '...OWWWO...', '....OOO....'], {W: '#fbf3df', L: '#fff'});
   set('milk', ['...OOOO....', '...OWWO....', '..OBBBBO...', '..OWWWWO...', '..OWWWWO...', '..OWWWWO...', '..OOOOOO...'], {W: '#ffffff', B: '#4a86d8'});
   set('wool', ['...OOOOO...', '..OWWLWWO..', '.OWLWWWLWO.', '.OWWWLWWWO.', '.OWLWWWLWO.', '..OWWLWWO..', '...OOOOO...'], {W: '#f0ece2', L: '#cfc8b8'});
+  // The Farm and its pens: manure, the golden products, the Golden seed, and the farm meals.
+  set('manure', ['...........', '....OO.....', '...OBBO....', '..OBDBBO...', '.OBBBBDBO..', 'OBDBBBBBBO.', '.OOOOOOOO..'], {B: '#6a4826', D: '#3e2a14'});
+  set('goldenEgg', ['....OOO....', '...OYYYO...', '..OYYYYWO..', '..OYYYYYO..', '..ODYYYYO..', '...ODDYO...', '....OOO....'], {Y: '#f2c43a', W: '#fff6c0', D: '#b07a10'});
+  set('cream', ['...OOOO....', '...OWWO....', '..OPPPPO...', '..OWWWWO...', '..OWYWWO...', '..OWWWWO...', '..OOOOOO...'], {W: '#fff8ec', P: '#e8b53a', Y: '#fff0c0'});
+  set('fineWool', ['...OOOOO...', '..OWWYWWO..', '.OWYWWWYWO.', '.OWWWYWWWO.', '.OWYWWWYWO.', '..OWWYWWO..', '...OOOOO...'], {W: '#fffaf0', Y: '#f2d46a'});
+  set('goldenSeed', ['.OOOOOOOO..', '.OWWWWWWO..', '.OWYYYYWO..', '.OWYWWYWO..', '.OWWWWWWO..', '.OPPPPPPO..', '.OPPPPPPO..', '.OOOOOOOO..'], {W: '#fff6c0', Y: '#f2c43a', P: '#e8b53a'});
+  set('bread', ['...........', '...OOOOO...', '..OLLLLLO..', '.OLMLMLMMO.', '.OMMMMMMDO.', '.ODDDDDDDO.', '..OOOOOOO..'], {L: '#f0c070', M: '#c88a3a', D: '#7a4a14'});
+  set('cheese', ['...........', '......OO...', '....OOYYO..', '..OOYYYYYO.', '.OYYDYYYYO.', '.OYYYYYDYO.', '.OYDYYYYYO.', '.OOOOOOOOO.'], {Y: '#f2d04a', D: '#c8a020'});
+  const bowl = (id, M, L) => set(id, ['...........', '..L.L.L....', '...L.L.L...', '.OOOOOOOOO.', 'OMMLMMMLMMO', 'OWWWWWWWWWO', '.OWWWWWWWO.', '..OOOOOOO..'], {M, L, W: '#f4eee0'});
+  bowl('veggieStew', '#d0702a', '#e8e8e8'); bowl('berriesCream', '#ff4a6e', '#fff8f0');
+  const pie = (id, F) => set(id, ['...........', '...OOOOO...', '.OOCFCFCOO.', 'OCFCFCFCFCO', 'OCCCCCCCCCO', '.ODDDDDDDO.', '..OOOOOOO..'], {C: '#f0c070', F, D: '#a0682a'});
+  pie('pumpkinPie', '#ff9a1f'); pie('applePie', '#d42d2d'); pie('prizePie', '#ffe080');
+  set('breakfast', ['...........', '..OOOOOOO..', '.OWWWWWWWO.', 'OWYYWWMMMWO', 'OWYYWBBWWWO', 'OWWWWBBWWWO', '.OWWWWWWWO.', '..OOOOOOO..'], {W: '#f4eee0', Y: '#f2c84a', M: '#c94a4a', B: '#c88a3a'});
   set('omelette', ['...........', '...OOOOO...', '.OOYYYYYOO.', 'OYYYWYYYYYO', 'OYYYYYYWYYO', '.OOOOOOOOO.'], {Y: '#f2c84a', W: '#fff0a0'});
 })();
+// Prime crops (from the Farm): the crop's own picture with a little gold star in its top right corner.
+for(const pc of CFG.primeCrops){
+  const crop = itemOf(pc.prime); Object.assign(pc, {icon: crop.icon, iconW: crop.iconW, iconH: crop.iconH});
+  const img = new Image();
+  img.onload = () => {
+    const c = Object.assign(document.createElement('canvas'), {width: img.naturalWidth, height: img.naturalHeight}), g = c.getContext('2d'), x = c.width - 5;
+    g.drawImage(img, 0, 0);
+    ['..O..', '.OYO.', 'OYWYO', '.OYO.', '..O..'].forEach((row, y) => [...row].forEach((ch, dx) => { const col = {O: '#000', Y: '#f2c43a', W: '#fff6c0'}[ch]; if(col){ g.fillStyle = col; g.fillRect(x + dx, y, 1, 1); } }));
+    pc.icon = c.toDataURL();
+  };
+  img.src = crop.icon;
+}
 // Creatures and animals (art pixels; drawn exactly that size).
-const CREATURE_SIZE = {};   // (each one's size in art pixels: shown at exactly that, like every sprite)
+export const CREATURE_SIZE = {};   // (each one's size in art pixels: shown at exactly that, like every sprite)
 export const CREATURE_PICS = (() => {
   const draw = (id, rows, pal) => { CREATURE_SIZE[id] = [rows[0].length, rows.length]; return pixelIcon(rows, pal, true); };
   const beast = (id, B, D) => draw(id, ['....OOOO.........', '...OBBBBOOOO.....', '..OBBBBBBBBBOOO..', '.OBBBBBBBBBBBBWO.', 'OBBBBBBBBBBBBBBNO', 'OBBBBBBBBBBBBBBBO', '.ODDDDDDDDDDDDDO.', '..OBO.OBO.OBO.OBO', '..OOO.OOO.OOO.OOO'], {O: '#000', B, D, W: '#fff', N: '#2a1a14'});
@@ -111,61 +136,94 @@ export const FINDS = {
 // Each is a screen over the mine (which keeps going underneath), opened from its card on the Surface tab once
 // bought, with a Back to mine button (see blankArea).
 export const itemPic = (id, n) => { const it = itemOf(id); return it ? `<span class="tpic" title="${esc(it.name)}"><img alt="${esc(it.name)}" src="${it.icon}"${iconSize(it, true)}>${n != null ? `<small>${fmt(n)}</small>` : ''}</span>` : ''; };
-const RANCH_AREA = blankArea('ranch');   // (the Hunting grounds, the Dungeon and Raids are windows: see HUNT, DUNGEON, RAID)
+// (The Hunting grounds, the Dungeon and Raids are windows: see HUNT, DUNGEON, RAID. The Ranch is part of the Farm.)
 
-// (The Hunting grounds: a 3D window of their own, see HUNT.)
-
-// ----- RANCH (see CFG.ranch) -----
+// ----- THE FARM'S PENS (the Ranch, see CFG.ranch; drawn and tapped on the Farm, see FARMING) -----
+// Saved: S.shop.ranch (the pens bought), S.ranch[animal] = {n, clock, goods: {item: how many}, happy, feed, pet}.
+// feed: the crop they're given (none: their favourites first, then the cheapest crop); pet: when last petted.
 export const RANCH = {
-  ...RANCH_AREA,
-  show(){ RANCH_AREA.show(); this.fill(); },
+  C: () => CFG.ranch,
+  owned: () => !!S.shop.ranch,
   data(){ return S.ranch ||= {}; },
-  pen(id){ return this.data()[id] ||= {n: 0, clock: Date.now(), stock: 0}; },
+  animal: id => CFG.ranch.animals.find(a => a.id === id),
+  pen(id){
+    const P = this.data()[id] ||= {n: 0, clock: Date.now()};
+    P.goods ||= {}; P.happy ??= this.C().care.start;
+    if(P.stock){ const A = this.animal(id); P.goods[A.product] = (P.goods[A.product] || 0) + P.stock; }   // (older saves: one pile of products)
+    delete P.stock;
+    return P;
+  },
   price(A){ return Math.ceil(A.price * A.growth ** this.pen(A.id).n); },
-  crops(){ return CFG.crops.filter(c => S.inv[c.id] > 0).sort((a, b) => a.value - b.value); },
+  waiting(A){ const G = this.pen(A.id).goods; return (G[A.product] || 0) + (G[A.golden] || 0); },   // (manure doesn't count towards the cap)
+  speed(P){ return 1 + this.C().care.happySpeed * P.happy / 100; },
+  canPet(P){ return Date.now() - (P.pet || 0) >= this.C().care.petHours * 3600000; },
+  plain: () => CFG.crops.filter(c => S.inv[c.id] > 0).sort((a, b) => a.value - b.value),
   cropCount(){ return CFG.crops.reduce((n, c) => n + (S.inv[c.id] || 0), 0); },
-  // Time passing (also while away): each animal makes its product every "every" seconds, eating a crop each time.
+  // What a pen eats next: its chosen crop while there is some, otherwise a favourite, otherwise the cheapest.
+  nextFood(A, P){
+    if(P.feed && S.inv[P.feed] > 0) return P.feed;
+    const have = this.plain();
+    return (have.find(c => A.likes.includes(c.id)) || have[0])?.id || null;
+  },
+  // One animal eats a crop: happiness by what it was. False: nothing to eat.
+  eat(A, P){
+    const id = this.nextFood(A, P); if(!id) return false;
+    const K = this.C().care, base = itemOf(id).prime || id, liked = A.likes.includes(base);
+    S.inv[id]--;
+    P.happy = Math.min(100, P.happy + (liked ? (itemOf(id).prime ? K.primeUp : K.favUp) : K.otherUp) / P.n);
+    return true;
+  },
+  // Time passing (also while away): each animal makes its product every "every" seconds (faster when happy),
+  // eating a crop each time (more in winter); golden products and manure now and then.
   update(){
-    const now = Date.now();
-    for(const A of CFG.ranch.animals){
+    const now = Date.now(), K = this.C().care, season = WORLD.season().id;
+    for(const A of this.C().animals){
       const P = this.pen(A.id);
-      if(!P.n){ P.clock = now; continue; }
-      let cycles = Math.min(500, Math.floor((now - P.clock) / (A.every * 1000)));
+      if(!P.n || !this.owned()){ P.clock = now; continue; }
+      const ms = A.every * 1000 / this.speed(P);
+      let cycles = Math.min(500, Math.floor((now - P.clock) / ms));
       if(cycles <= 0) continue;
-      P.clock += cycles * A.every * 1000;
-      for(; cycles > 0; cycles--) for(let k = 0; k < P.n && P.stock < A.cap * P.n; k++){
-        const crop = this.crops()[0];
-        if(!crop){ cycles = 0; break; }
-        S.inv[crop.id]--; P.stock++;
+      P.clock += cycles * ms;
+      const eats = season === 'winter' ? K.winterEat : 1;
+      for(; cycles > 0; cycles--) for(let k = 0; k < P.n; k++){
+        if(this.waiting(A) >= A.cap * P.n){ cycles = 0; break; }   // (full: they wait, and don't eat)
+        let fed = true; for(let e = 0; e < eats && fed; e++) fed = this.eat(A, P);
+        if(!fed){ P.happy = Math.max(0, P.happy - K.hungry / P.n); continue; }
+        const golden = P.happy > K.goldenFrom && Math.random() < K.goldenChance * (P.happy - K.goldenFrom) / (100 - K.goldenFrom);
+        const item = golden ? A.golden : A.product, n = !golden && A.id === 'sheep' && season === 'spring' ? K.springWool : 1;
+        P.goods[item] = (P.goods[item] || 0) + n;
+        if(A.manure && Math.random() < A.manure) P.goods.manure = (P.goods.manure || 0) + 1;
       }
     }
   },
-  buy(id){ const A = CFG.ranch.animals.find(a => a.id === id), P = this.pen(id), price = this.price(A);
-    if(!A || P.n >= A.max || S.gold < price) return;
+  unlock(){
+    const U = this.C().unlock;
+    if(this.owned() || !shopReady(U) || S.gold < U.cost) return;
+    S.gold -= U.cost; S.shop.ranch = true;
+    buzz(30, 'drop'); drawCounters(); save(); SLOTPOP.close(); FARMING.penAnchor = null;
+  },
+  buy(id){
+    const A = this.animal(id), P = this.pen(id), price = this.price(A);
+    if(!A || !this.owned() || P.n >= A.max || S.gold < price) return;
     S.gold -= price; if(!P.n) P.clock = Date.now(); P.n++;
-    drawCounters(); save(); this.fill(); },
-  collect(id){ const A = CFG.ranch.animals.find(a => a.id === id), P = this.pen(id);
-    if(!P.stock) return;
-    gain(A.product, P.stock); P.stock = 0; tally('ranch');
-    renderInventory(); save(); buzz(25, 'drop'); this.fill(); },
-  fill(){
-    if(!this.open()) return;
-    this.update();
-    const pens = CFG.ranch.animals.map(A => {
-      const P = this.pen(A.id), price = this.price(A), next = P.n ? Math.max(0, Math.ceil((P.clock + A.every * 1000 - Date.now()) / 1000)) : 0;
-      const herd = P.n ? Array.from({length: P.n}, () => `<img class="animal" alt="${esc(A.one)}" src="${CREATURE_PICS[A.id]}" style="width:calc(${CREATURE_SIZE[A.id][0]}*var(--sp));height:calc(${CREATURE_SIZE[A.id][1]}*var(--sp))">`).join('') : '<span class="sockinfo">None yet</span>';
-      return `<div class="row mwin placewin"><div class="mwin-title"><span>${esc(A.name)}</span><small>${P.n}/${A.max}</small></div>
-        <div class="herd">${herd}</div>
-        <p class="sockinfo">${itemPic(A.product)} every ${clock(A.every)} each · eats 1 crop${P.n ? ` · next ${clock(next)}` : ''}</p>
-        <div class="phrow"><span>${itemPic(A.product, P.stock)} ready</span>
-          ${UI.buy('ranchcollect', 'Collect', {value: `${A.id}`, off: !(P.stock)})}
-          ${UI.buy('ranchbuy', `${P.n >= A.max ? 'Full' : money(price) + GOLD()}`, {value: `${A.id}`, off: P.n >= A.max || S.gold < price, note: `${P.n >= A.max ? '' : esc(A.one.toLowerCase())}`})}</div></div>`; }).join('');
-    setHTML($('ranchBody'), `<p class="placenote">Crops to feed them: <b>${fmt(this.cropCount())}</b>${this.cropCount() ? '' : ' (grow some on the Farm)'}</p>${pens}`);
+    drawCounters(); save(); FARMING.herdChanged(id); FARMING.reopenPen(id);
+  },
+  collect(id){
+    const P = this.pen(id), got = Object.entries(P.goods).filter(([, n]) => n > 0);
+    if(!got.length) return;
+    for(const [item, n] of got) gain(item, n);
+    P.goods = {}; tally('ranch');
+    renderInventory(); save(); buzz(25, 'drop'); FARMING.reopenPen(id);
+  },
+  setFeed(v){ const [id, crop] = v.split('|'), P = this.pen(id); P.feed = crop || null; save(); FARMING.reopenPen(id); },
+  // Petting one of a pen's animals (once every petHours per pen). True if it worked.
+  pet(id){
+    const P = this.pen(id); if(!P.n || !this.canPet(P)) return false;
+    P.pet = Date.now(); P.happy = Math.min(100, P.happy + this.C().care.pet); save(); buzz(15);
+    return true;
   },
 };
-
 // (The Dungeon: see 12m-dungeon.js.)
 
-// The Ranch in the list of areas (see AREAS): time passing in the pens, also while you're not there.
-AREAS.add({id: 'ranch', station: 'ranch', show: () => RANCH.show(), update(){ RANCH.update(); if(RANCH.open()) RANCH.fill(); }});
-$('ranchBack').addEventListener('click', () => RANCH.hide());
+// The Farm's pens in the list of areas (see AREAS): time passing in them, also while you're not there.
+AREAS.add({id: 'ranch', update(){ RANCH.update(); }});   // (no card of its own: its pens are drawn on the Farm)

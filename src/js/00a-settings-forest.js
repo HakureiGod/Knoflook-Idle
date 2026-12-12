@@ -171,25 +171,47 @@ Object.assign(CFG, {
   // A nest opened (in the Inventory): seeds (most likely), a gem, or a worker ticket; the weights are below.
   nest: {nestChance: 0.04, chestChance: 0.004, seeds: [1, 3], weights: {seeds: 75, gem: 20, workerTicket: 5, bomb: 8, fishTicket: 8}},   // (bomb: a bomb or two)
 
-  // Crops (from the Farm): colors = [dark, main, light, leaf]; shape = which little picture.
+  // Crops (from the Farm): colors = [dark, main, light, leaf]; shape = which little picture. seasons = when it's in
+  // season (faster, more Prime: see farm.season). A crop in season in winter is hardy: it grows at normal speed then.
   crops: [
-    {id:'wheat',      name:'Wheat',      value:6,  shape:'grain', colors:['#8a6a1e', '#d9b44a', '#f4dc8a', '#8a6a1e']},
-    {id:'carrot',     name:'Carrot',     value:8,  shape:'root',  colors:['#9a3e10', '#f0812a', '#ffb070', '#3fa34a']},
-    {id:'potato',     name:'Potato',     value:9,  shape:'round', colors:['#6a4826', '#a8794a', '#d6ac7a', '#6a4826']},
-    {id:'tomato',     name:'Tomato',     value:12, shape:'round', colors:['#7a1410', '#e0372f', '#ff8a7a', '#3fa34a']},
-    {id:'cabbage',    name:'Cabbage',    value:20, shape:'round', colors:['#2e6a24', '#7fcf5a', '#c8f0a0', '#2e6a24']},
-    {id:'corn',       name:'Corn',       value:18, shape:'grain', colors:['#a8861e', '#ffe14d', '#fff3a8', '#3fa34a']},
-    {id:'onion',      name:'Onion',      value:10, shape:'round', colors:['#7a5a8a', '#e8d2f0', '#ffffff', '#3fa34a']},
-    {id:'pumpkin',    name:'Pumpkin',    value:45, shape:'round', colors:['#9a4e0a', '#ff9a1f', '#ffc870', '#3fa34a']},
-    {id:'strawberry', name:'Strawberry', value:9,  shape:'berry', colors:['#8a0a24', '#ff4a6e', '#ffa0b4', '#3fa34a']},
-    {id:'sunflower',  name:'Sunflower',  value:25, shape:'flower', colors:['#6a3a10', '#ffd21f', '#fff08a', '#3fa34a']},
-    {id:'apple',      name:'Apple',      value:30, shape:'round', colors:['#7a1010', '#d42d2d', '#ff8a8a', '#3fa34a']},
-    {id:'cherry',     name:'Cherry',     value:22, shape:'berry', colors:['#4a0418', '#b0123c', '#f0607a', '#3fa34a']},
-    {id:'orange',     name:'Orange',     value:32, shape:'round', colors:['#9a4a00', '#ff8c1a', '#ffc070', '#3fa34a']},
+    {id:'wheat', seasons:['summer', 'autumn'],      name:'Wheat',      value:6,  shape:'grain', colors:['#8a6a1e', '#d9b44a', '#f4dc8a', '#8a6a1e']},
+    {id:'carrot', seasons:['spring', 'autumn'],     name:'Carrot',     value:8,  shape:'root',  colors:['#9a3e10', '#f0812a', '#ffb070', '#3fa34a']},
+    {id:'potato', seasons:['autumn', 'winter'],     name:'Potato',     value:9,  shape:'round', colors:['#6a4826', '#a8794a', '#d6ac7a', '#6a4826']},
+    {id:'tomato', seasons:['summer'],     name:'Tomato',     value:12, shape:'round', colors:['#7a1410', '#e0372f', '#ff8a7a', '#3fa34a']},
+    {id:'cabbage', seasons:['autumn', 'winter'],    name:'Cabbage',    value:20, shape:'round', colors:['#2e6a24', '#7fcf5a', '#c8f0a0', '#2e6a24']},
+    {id:'corn', seasons:['summer'],       name:'Corn',       value:18, shape:'grain', colors:['#a8861e', '#ffe14d', '#fff3a8', '#3fa34a']},
+    {id:'onion', seasons:['spring', 'winter'],      name:'Onion',      value:10, shape:'round', colors:['#7a5a8a', '#e8d2f0', '#ffffff', '#3fa34a']},
+    {id:'pumpkin', seasons:['autumn'],    name:'Pumpkin',    value:45, shape:'round', colors:['#9a4e0a', '#ff9a1f', '#ffc870', '#3fa34a']},
+    {id:'strawberry', seasons:['spring', 'summer'], name:'Strawberry', value:9,  shape:'berry', colors:['#8a0a24', '#ff4a6e', '#ffa0b4', '#3fa34a']},
+    {id:'sunflower', seasons:['summer'],  name:'Sunflower',  value:25, shape:'flower', colors:['#6a3a10', '#ffd21f', '#fff08a', '#3fa34a']},
+    {id:'apple', seasons:['autumn'],      name:'Apple',      value:30, shape:'round', colors:['#7a1010', '#d42d2d', '#ff8a8a', '#3fa34a']},
+    {id:'cherry', seasons:['spring'],     name:'Cherry',     value:22, shape:'berry', colors:['#4a0418', '#b0123c', '#f0607a', '#3fa34a']},
+    {id:'orange', seasons:['winter'],     name:'Orange',     value:32, shape:'round', colors:['#9a4a00', '#ff8c1a', '#ffc070', '#3fa34a']},
   ],
   // The Farm: fenced areas of plots (cols × rows each, a ground tile between plots), each from Farming "level".
   farm: {areas: [{level: 1}, {level: 10}, {level: 20}], cols: 3, rows: 2,
-         plot: SPRITES.farmPlot, fence: SPRITES.fence, ground: SPRITES.farmGround},
+         plot: SPRITES.farmPlot, fence: SPRITES.fence, ground: SPRITES.farmGround,
+    // Seasons (the game's clock, WORLD.season): in season a crop grows "fast" times as fast; in winter one that
+    // isn't hardy takes winterSlow times as long.
+    season: {fast: 1.25, winterSlow: 2},
+    // Prime crops (worth primeValue × the crop; the pens' animals like them more): each crop of a harvest has this
+    // chance, plus perLevel for each Farming level (at most maxLevel of them), and the extras below.
+    prime: {chance: 0.03, perLevel: 0.004, maxLevel: 50, inSeason: 0.08, watered: 0.06, manured: 0.1, primeValue: 3},
+    // Looking after a growing plot (tap it): water once a planting (the time left × waterTime); manure (from the
+    // pens) once a planting: manureYield more crops (at least one more).
+    waterTime: 0.8, manureYield: 0.5,
+    // A harvest gives one of its seeds back this often (more in season).
+    seedBack: 0.2, seedBackInSeason: 0.35},
+  // Things only the Farm and its pens make (kept out of the collection book's sets). goldenSeed (from raids):
+  // planted like a seed, it grows a random crop in season, all Prime.
+  farmGoods: [
+    {id:'manure',     name:'Manure',       value:3},
+    {id:'goldenEgg',  name:'Golden egg',   value:400},
+    {id:'cream',      name:'Cream',        value:160},
+    {id:'fineWool',   name:'Fine wool',    value:450},
+    {id:'goldenSeed', name:'Golden seed',  value:300, colors:['#e8b53a', '#fff08a'], grow:900, crop:'golden', yield:[3, 5], xp:60, golden:true},
+  ],
+  primeCrops: [],   // (filled in below: a Prime one of every crop)
 
   // Planks and beams: logs sawn at the Sawmill (Workshop). Each kind of log has its own.
   // (Made from: see sawmill below; colors as the logs'.)
@@ -282,6 +304,9 @@ Object.assign(CFG, {
   // (one charcoal for two coal) and burns long on the cooking fire.
   fuels: [{id:'charcoal', name:'Charcoal', value:30, colors:['#1a1a1a', '#4a4a4a']}],
 });
+// A Prime one of every crop (from the Farm: see CFG.farm.prime), worth more. Its picture: the crop's with a star
+// (see 12e-finds-places.js).
+for(const crop of CFG.crops) CFG.primeCrops.push({id: crop.id + 'Prime', name: 'Prime ' + crop.name.toLowerCase(), value: crop.value * CFG.farm.prime.primeValue, prime: crop.id});
 // Planks and beams for every kind of log, and the Sawmill's recipes for them: a plank takes 2 logs, a beam 4
 // (worth a bit more than the logs; Crafting xp). shape = which Recipes group it's in.
 for(const log of CFG.wood){
