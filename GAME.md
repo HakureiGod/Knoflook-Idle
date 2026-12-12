@@ -1,6 +1,6 @@
 # Knoflook Idle: game description (for AI assistants)
 
-Version 0.5. A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
+Version 0.6.0 (numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
 (`index.html` in the project folder, built from `src/`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
 APK builder exists in `android/`.
 

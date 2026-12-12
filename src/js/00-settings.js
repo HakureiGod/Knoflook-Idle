@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.5',    // the game's version, shown at the bottom of Settings (raise it with each build you hand out)
+  version: '0.6.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
   // the tab; a different build than the one running shows the NEW VERSION DETECTED window.
