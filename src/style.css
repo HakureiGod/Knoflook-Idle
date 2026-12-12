@@ -1297,3 +1297,11 @@ span.rmember{cursor:default;color:#ffd84a}
 .dsynline{margin:calc(1*var(--sp)) 0 calc(2*var(--sp))}
 .dmile{position:absolute;top:calc(14*var(--sp));left:calc(30*var(--sp));right:calc(30*var(--sp));z-index:1;background:none;border:0;padding:0;min-height:0;font:inherit;
   font-size:calc(6*var(--fp));color:#ffd84a;text-shadow:0 0 calc(2*var(--sp)) #000,0 0 calc(2*var(--sp)) #000}   /* the next milestone: tap for them all */
+
+/* ---------- NEW VERSION DETECTED (see UPDATE) ----------
+   A small window over everything else, even the station screens and little windows. */
+.screen.updatescreen{z-index:90}
+.updatescreen > .row.mwin{width:min(100%,300px)!important}
+.updatebody{display:flex;flex-direction:column;gap:calc(4*var(--sp));padding:calc(2*var(--sp)) 0}
+.updatebody .btns{display:flex;gap:calc(4*var(--sp));justify-content:center}
+.updatebody .buy{min-width:calc(50*var(--sp))}

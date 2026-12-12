@@ -44,6 +44,11 @@ APK builder exists in `android/`.
 - **Drops and bonuses:** where extra items (bombs, fish tickets) turn up is one table, `CFG.drops` (chests, slimes,
   Dungeon floors, traps, quarry rubble; read through `DROPS`). Lasting bonuses add up in `BONUS` from its `sources`
   list; a new system that gives them joins with `BONUS.add(name, kind => …)`.
+- **New version check** (`UPDATE`, `14c-update.js`; timing in `CFG.update`): `build.py` stamps a build id (a hash of
+  the built page) into `<meta name="build">` and into `version.json` (next to `index.html` and in `app/`). On a website
+  the game fetches `version.json` (no-cache) every few minutes and on tab focus; a different id shows the NEW VERSION
+  DETECTED window (Reload saves, refreshes the cached page, then reloads; Later skips that id until the next one).
+  Silent as a plain file, in the Android app, offline or with no `version.json`. The service worker never caches it.
 - **Hold for details:** holding a button with `data-info="kind:id"` shows details (`12k-info.js`).
 - **Pixel art rules:**
   - Every art pixel is the same size: `--sp` / `M.px`.

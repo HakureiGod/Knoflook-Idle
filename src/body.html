@@ -132,6 +132,17 @@
     </div>
   </div>
 
+  <!-- A new version of the game is online (see UPDATE): reload to play it. Above every other window. -->
+  <div class="screen updatescreen" id="updateScreen" hidden>
+    <div class="row mwin" role="alertdialog" aria-labelledby="updateTitle">
+      <div class="mwin-title"><span id="updateTitle">NEW VERSION DETECTED</span><button id="updateClose" aria-label="Close">×</button></div>
+      <div class="updatebody">
+        <p class="ds">A newer version of the game is out. Reload to play it: your game is saved first.</p>
+        <div class="btns"><button class="buy" id="updateReload">Reload</button><button class="ghost" id="updateLater">Later</button></div>
+      </div>
+    </div>
+  </div>
+
   <!-- A station's own screen (e.g. the Furnace). Hidden until opened from the Workshop tab. -->
   <div class="screen" id="screen" hidden>
     <div class="row mwin" role="dialog" aria-labelledby="screenTitle">
