@@ -6,12 +6,17 @@
 // BLOB3D.pic(angle, pose) gives a canvas: angle is which way it faces as seen by the camera (0: facing you, π/2:
 // facing right); pose: {hop: 0..1 (the hop's height), squash (1: none), lean (forward tilt), crown (the raid
 // crown on), size (bigger, with more pixels: never scaled up, so its pixels stay the size of all the others),
-// flat (one flat blue, no shading: the outline, eyes and antenna stay)}.
+// flat (one flat blue, no shading: the outline, eyes and antenna stay), tint (another colour instead of the blues: a
+// name in BLOB3D.TINTS, e.g. the lake's boat rowers)}.
 // Pictures are kept, so each pose is drawn once.
 
 export const BLOB3D = (() => {
   const W0 = 32, H0 = 34, PITCH = 0.3;   // (the canvas at size 1, its feet 2 pixels up from the bottom; seen from a little above)
   const C = {light: [86, 140, 232], base: [40, 92, 196], mid: [32, 76, 166], dark: [26, 62, 136], line: [20, 52, 100], eye: [18, 32, 32], gold: [255, 216, 74], goldD: [196, 140, 34]};
+  // Other colours (tint): each the body's main colour; its lighter, darker and outline shades are worked out from it.
+  const TINTS = {green: [52, 150, 70], red: [196, 56, 52], orange: [222, 120, 36], purple: [128, 72, 186], teal: [32, 150, 150], pink: [214, 92, 150], yellow: [214, 176, 40], brown: [140, 92, 52]};
+  const shade = (c, m) => c.map(v => Math.max(0, Math.min(255, Math.round(v * m))));
+  const palette = tint => { const b = TINTS[tint]; return b ? {...C, light: shade(b, 1.45), base: b, mid: shade(b, 0.82), dark: shade(b, 0.66), line: shade(b, 0.45)} : C; };
 
   // ---- The model (y up, the face toward +z; one unit is one art pixel) ----
   const tris = [];   // {p: [a, b, c], col: 'body' | 'eye' | 'gold', two: two-sided}
@@ -53,7 +58,7 @@ export const BLOB3D = (() => {
   const L = (() => { const v = [-0.45, 0.8, 0.45], l = Math.hypot(...v); return v.map(x => x / l); })();   // (light from above, front left)
   const cache = new Map();
   function render(angle, pose){
-    const {hop = 0, squash = 1, lean = 0, crown: crowned = false, size = 1, flat = false} = pose;
+    const {hop = 0, squash = 1, lean = 0, crown: crowned = false, size = 1, flat = false, tint = null} = pose, C = palette(tint);
     const W = Math.ceil(W0 * size), H = Math.ceil(H0 * size), CX = Math.round(W / 2), GROUND = H - 2;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'), img = g.createImageData(W, H), px = img.data, zb = new Float32Array(W * H).fill(Infinity);
@@ -99,11 +104,11 @@ export const BLOB3D = (() => {
   }
   const TURNS = 48;   // (how many ways it can face: kept pictures)
   return {
-    W: W0, H: H0,
+    W: W0, H: H0, TINTS: Object.keys(TINTS),
     pic(angle, pose = {}){
       const k = ((Math.round(angle / (Math.PI * 2) * TURNS) % TURNS) + TURNS) % TURNS;
       const size = Math.round((pose.size || 1) * 8) / 8;   // (in eighths, so few pictures are kept)
-      const key = `${k}|${Math.round((pose.hop || 0) * 4)}|${Math.round((pose.squash || 1) * 20)}|${Math.round((pose.lean || 0) * 10)}|${pose.crown ? 1 : 0}|${size}|${pose.flat ? 1 : 0}`;
+      const key = `${k}|${Math.round((pose.hop || 0) * 4)}|${Math.round((pose.squash || 1) * 20)}|${Math.round((pose.lean || 0) * 10)}|${pose.crown ? 1 : 0}|${size}|${pose.flat ? 1 : 0}|${pose.tint || ''}`;
       let c = cache.get(key);
       if(!c){ c = render(k / TURNS * Math.PI * 2, {...pose, size, hop: Math.round((pose.hop || 0) * 4) / 4 * 3 * size, squash: Math.round((pose.squash || 1) * 20) / 20, lean: Math.round((pose.lean || 0) * 10) / 10}); cache.set(key, c); }
       return c;

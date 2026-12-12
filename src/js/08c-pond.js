@@ -1295,11 +1295,13 @@ export const POND = {
       if(pic && pic.complete !== false) add(s.x, s.y, 0, pic, {near: true});
     }
     // Your boat, waiting at its mooring while you're on foot.
-    if(this.hasBoat() && m.mode !== 'boat' && !winter){ const pic = this.boatPic({empty: true, size: this.L.meSize, angle: Math.PI - (this.moor.heading - this.yaw)}); if(pic) add(this.moor.x, -this.moor.d, -D - 8 + Math.floor(performance.now() / 900 % 2), pic, {keep: true}); }
+    // (it and the Workers' boats are as big as yours would be there: smaller further off, drawn with fewer pixels)
+    if(this.hasBoat() && m.mode !== 'boat' && !winter){ const h = -D - 8 + Math.floor(performance.now() / 900 % 2), size = this.sizeAt(this.moor.x, -this.moor.d, h);
+      const pic = size && this.boatPic({empty: true, size, angle: Math.PI - (this.moor.heading - this.yaw)}); if(pic) add(this.moor.x, -this.moor.d, h, pic, {keep: true}); }
     for(const b of this.boats){
-      const pic = this.boatPic({look: b.look, face: b.face, angle: Math.PI - ((b.h || 0) - this.yaw)}); if(!pic) continue;   // (facing the way it rows)
-      const bob = winter ? 0 : Math.floor((performance.now() / 600 + b.look) % 2);
-      add(b.x, -b.d, (winter ? -D + 2 : -D - 8) + bob, pic, {boat: b, keep: true});
+      const bob = winter ? 0 : Math.floor((performance.now() / 600 + b.look) % 2), h = (winter ? -D : -D - 8) + bob, size = this.sizeAt(b.x, -b.d, h); if(!size) continue;
+      const pic = this.boatPic({look: b.look, size, angle: Math.PI - ((b.h || 0) - this.yaw)}); if(!pic) continue;   // (facing the way it rows)
+      add(b.x, -b.d, h, pic, {boat: b, keep: true});
     }
     // You (from behind): the low-poly blob, turned the way you face as the camera sees it, hopping as you walk;
     // in your boat, sitting in it.
@@ -1461,35 +1463,45 @@ export const POND = {
   },
   // A boat with someone in it (a Worker, or you: the miner), at its own pixel size; on the ice, just them.
   // The blob seen from behind, cropped tight (to sit in the boat).
-  blobBack(crown, size = 1){
-    const key = 'blobBack' + (crown ? 'c' : '') + size; if(this.pics[key]) return this.pics[key];
-    const src = BLOB3D.pic(Math.PI, {crown, flat: true, size}), g0 = src.getContext('2d'), d = g0.getImageData(0, 0, src.width, src.height).data;
+  // How big (BLOB3D / BOAT3D size) something at (x, y, h) is drawn: as big as you are from behind, at your distance,
+  // and smaller (with fewer pixels) further off. Null: behind the camera.
+  sizeAt(x, y, h){
+    const p = this.proj(x, y, h), B = this.behind; if(!p || !B) return null;
+    const kMe = B.f / (B.eye * Math.sin(B.pitch) + B.back * Math.cos(B.pitch));   // (the scale at your feet, seen from behind)
+    return Math.max(0.25, Math.min(3, p.k / kMe * (this.L.meSize || 1)));
+  },
+  // A boat rower's colour (not your blue): one of the low-poly blob's tints, by their look.
+  tintOf(look){ const T = BLOB3D.TINTS; return T[look % T.length]; },
+  blobBack(crown, size = 1, angle = Math.PI, tint = null){
+    const key = 'blobBack' + (crown ? 'c' : '') + size + (tint ? tint + angle.toFixed(2) : ''); if(this.pics[key]) return this.pics[key];
+    const src = BLOB3D.pic(angle, {crown, flat: true, size, tint}), g0 = src.getContext('2d'), d = g0.getImageData(0, 0, src.width, src.height).data;
     let x0 = src.width, y0 = src.height, x1 = 0, y1 = 0;
     for(let y = 0; y < src.height; y++) for(let x = 0; x < src.width; x++) if(d[(y * src.width + x) * 4 + 3]){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(src, -x0, -y0);
     return this.pics[key] = c;
   },
   // A boat seen from the lake's camera (BOAT3D, turned: o.angle, as BLOB3D's), with whoever is in it sitting on its
-  // seat: you (the low-poly blob from behind, cropped), a Worker (their sprite and face), or no one (o.empty). On the
-  // ice there's no boat: just the Worker. The boat's near side is drawn over them, so they sit down inside it.
+  // seat: you (the low-poly blob from behind, cropped), a Worker (the blob too, in their own colour, facing the bow), or
+  // no one (o.empty). o.size: how big (see sizeAt). On the ice there's no boat: just the Worker, standing. The boat's
+  // near side is drawn over them, so they sit down inside it.
   boatPic(o){
-    const winter = this.winter(), S2 = CFG.workerSprite;
-    const size = o.size || 1, body = o.empty ? null : o.me ? this.blobBack(RAID.owns('crown'), size) : FOREST.pics['w_stand' + o.look], face = o.me || o.empty ? null : FOREST.pics.faces?.[o.face];
-    if(!o.empty && (!body || body.complete === false)) return null;
-    const k = BOAT3D.turn(o.angle || 0), ang = k / BOAT3D.TURNS * Math.PI * 2, cache = this.pics.boats ||= {};
-    const key = (o.empty ? 'empty' : o.me ? 'me' + (RAID.owns('crown') ? 'c' : '') : 'bt' + o.look + '_' + o.face) + (winter ? 'i' : '@' + k) + 'x' + size;
+    const winter = this.winter();
+    const size = Math.round((o.size || 1) * 8) / 8, k = BOAT3D.turn(o.angle || 0), ang = k / BOAT3D.TURNS * Math.PI * 2, cache = this.pics.boats ||= {};
+    // (a Worker rows facing the way their boat goes, in their own colour; on the ice they stand, the whole blob)
+    if(winter && !o.empty && !o.me) return BLOB3D.pic(ang, {flat: true, size, tint: this.tintOf(o.look)});
+    const key = (o.empty ? 'empty' : o.me ? 'me' + (RAID.owns('crown') ? 'c' : '') : 'bt' + o.look) + (winter ? 'i' : '@' + k) + 'x' + size;
     if(cache[key]) return cache[key];
+    const body = o.empty ? null : o.me ? this.blobBack(RAID.owns('crown'), size) : this.blobBack(false, size, ang, this.tintOf(o.look));
     const bwid = body ? body.naturalWidth || body.width : 0, bhei = body ? body.naturalHeight || body.height : 0;
-    const putFace = (q, x, y) => { if(face?.complete){ const [fx, fy] = S2.faceAt.stand; q.drawImage(face, x + fx, y + fy); } };
-    if(winter){ if(!body) return null; const pic = document.createElement('canvas'); pic.width = bwid; pic.height = bhei; const q = pic.getContext('2d'); q.drawImage(body, 0, 0); putFace(q, 0, 0); return cache[key] = pic; }
+    if(winter){ if(!body) return null; return cache[key] = body; }
     const B = BOAT3D.pic(ang, false, size), N = BOAT3D.pic(ang, true, size), BW = B.pic.width, BH = B.pic.height;
     if(!body) return cache[key] = B.pic;
-    const sink = Math.round((o.me ? 11 : 10) * size), top = Math.max(0, bhei - sink - B.seat[1]);   // (how far down into the boat they sit)
+    const sink = Math.round(11 * size), top = Math.max(0, bhei - sink - B.seat[1]);   // (how far down into the boat they sit)
     const pic = document.createElement('canvas'); pic.width = Math.max(BW, bwid); pic.height = BH + top;
     const q = pic.getContext('2d'), ox = Math.round((pic.width - BW) / 2), rx = ox + B.seat[0] - Math.round(bwid / 2), ry = top + B.seat[1] + sink - bhei;
     q.drawImage(B.pic, ox, top);
     q.save(); q.beginPath(); q.rect(0, 0, pic.width, top + B.seat[1] + Math.round(2 * size)); q.clip();   // (nothing of them below the seat: it would show under a narrow hull)
-    q.drawImage(body, rx, ry); putFace(q, rx, ry); q.restore(); q.drawImage(N.pic, ox, top);
+    q.drawImage(body, rx, ry); q.restore(); q.drawImage(N.pic, ox, top);
     return cache[key] = pic;
   },
   // First person: the bow of your boat (on the ice: your boots and drill), your hands, rod and reel. Gives back
