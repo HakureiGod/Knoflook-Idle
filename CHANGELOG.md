@@ -15,6 +15,24 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.8.0 (alpha)
+
+- Drills have levels: each Drill levels up by itself as it works (every landing gives it xp), getting a little
+  faster and hitting a little harder each level. Its level shows in its window.
+- Hold a Drill to open its window (a tap just digs now).
+- Worker windows are smaller, with tabs: Worker (picture, rarity, gear; Level, HP bar, buffs, Heal or Change axe),
+  Traits, Role and Manage (upgrade, move, retire). Worker combat moved to the bottom right of the Workers window.
+- The mine's screen: the Mining level is at the top left with its bar under it, depth and gold moved down under it,
+  and a boss's bar is at the top of the screen. The Workers button is at the lower left, looking like the Inbox
+  button, and the goal window is in the middle.
+- The Inbox has a red blip while there's unopened treasure.
+- The side menu's tab is bigger, easier to tap (the three lines are the same size).
+- The Quarry has an INCOMPLETE label.
+- Fish caught by the Workers' boats no longer count for your fish log or collection: only your own catches do.
+- Fixed: there were two items called Amber (the Caverns' gem and the Quarry's mineral) mixing each other up. The
+  Quarry's one is now Copal.
+- Worker faces: the eyes sit lower (on the 3D model too).
+
 ## 0.7.5 (alpha)
 
 - New Worker art: the bodies are your new faceless sprites, and every Worker gets their own face from your eyes and

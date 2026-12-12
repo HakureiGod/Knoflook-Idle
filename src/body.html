@@ -14,8 +14,9 @@
   <div class="depth" aria-label="Depth"><b id="depth">0</b></div>
   <div class="goldc" aria-label="Gold"><b id="gold">0</b></div>
   <button class="slot goalchip" id="goalChip" hidden></button>
-  <!-- The crew chip (top right, in the mine and the forest): Workers here / room; tap for the Crew list (see CREWCHIP) -->
-  <button class="crewchip" id="crewChip" hidden></button>   <!-- the goals, in an inventory window at the lower left: the first one (or "Goal done!"), tap for all of them (see GOALS) -->
+  <!-- The goals, in an inventory window at the bottom middle: the first one (or "Goal done!"), tap for all of them (see GOALS) -->
+  <!-- The crew button (lower left, in the mine and the forest): Workers here / room; tap for the Crew list (see CREWCHIP) -->
+  <button class="equipbtn crewchip" id="crewChip" hidden></button>
   <!-- Combat (see 12f-combat.js): the threat meter under the gold counter, the shield button (only in a fight: lower
        right, above the bottom menu), and the red flash at the screen's edges when the miner is hurt. -->
   <div class="threatc" id="threatC" hidden><span>Threat</span><span class="xpbar"><i id="threatBar"></i></span></div>
@@ -24,7 +25,7 @@
        Lower right of the mine (moves left of the shield button during a fight). -->
   <button class="equipbtn mineinbox" id="inboxBtn" aria-label="Inbox"><img alt="" id="inboxIcon"></button>
   <div class="hurtedge" id="hurtEdge"></div>
-  <!-- The level of the activity on screen (Mining, Woodcutting or Fishing), top middle of the play area. -->
+  <!-- The level of the activity on screen (Mining, Woodcutting or Fishing): top middle of the play area (top left in the mine). -->
   <div class="skillc" id="skillHud"></div>
   <div class="boosthud" id="boostHud" hidden></div>   <!-- boosts that are on (see BOOSTS): bottom middle of the play area -->
   <div class="foodc" aria-label="Cooked food" hidden><span class="foodbox" id="foodBox"><img alt="" id="foodIcon"></span><b id="food">0</b></div>   <!-- cooked food (boss fights): lower left -->

@@ -58,17 +58,18 @@ export function render(){
   BASE.update(); BASE.work(Date.now()); BASE.plan(); BOOSTS.hud(); AREATOOL.update(); forestHud();
   if(SCREEN.current === 'bounties'){ const k = BOUNTIES.data().list.map(b => BOUNTIES.have(b) + (b.done ? 'd' : '')).join(); if(BOUNTIES.key !== k){ BOUNTIES.key = k; BOUNTIES.fill(); } }   // (progress while it's open)
   ROD.update(); BIT.update();
-  // The level of the activity on screen (top middle of the play area).
+  // The level of the activity on screen (top middle of the play area; top left in the mine, over depth and gold).
   const skill = areaSkill(), hud = $('skillHud');
   hud.hidden = !skill;
+  hud.classList.toggle('topleft', skill === 'mining');
   // Centred, but on narrow screens nudged left so it never runs into the side menu's tab. (Measured only when
   // its text or the screen size changed: measuring forces the page to lay itself out again.)
   if(skill){ const html = SKILLS.html(skill), key = html + innerWidth; if(hud.dataset.key !== key){ hud.dataset.key = key;
     if(hud.innerHTML !== html) hud.innerHTML = html;
     hud.style.marginLeft = '';
-    const overlap = hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;
+    const overlap = skill === 'mining' ? 0 : hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;
     if(overlap > 0) hud.style.marginLeft = -overlap + 'px';
-    BOSS.hudTop = null; } }
+    } }
   for(const crafter of Object.values(CRAFTERS)){ crafter.update(Date.now()); crafter.render(); }
   // Station entries with requirements (the Anvil needs Smelting 5; Cooking and Crafting need Surface): greyed out until they're met.
   for(const st of CFG.stations) if(st.req && $('w-' + st.id)){
@@ -171,7 +172,9 @@ export const SHEET = {
 // ===== BUTTONS, TAPS AND OTHER INPUT =====
 
 // Tapping (or pressing Space/Enter on) the shaft digs.
-$('tap').addEventListener('pointerdown', e => { e.preventDefault(); if(!MYSTERY.tapAt(e.clientX, e.clientY) && !DRILLPOP.tapAt(e.clientX, e.clientY) && !SLIMES.tapAt(e.clientX, e.clientY)) dig(); });   // (a mystery door: opens it)   // (a tap on a Drill: its window; on a slime: hits it)
+$('tap').addEventListener('pointerdown', e => { e.preventDefault(); if(!MYSTERY.tapAt(e.clientX, e.clientY) && !DRILLPOP.down(e.clientX, e.clientY) && !SLIMES.tapAt(e.clientX, e.clientY)) dig(); });   // (a mystery door: opens it; holding a Drill: its window)
+$('tap').addEventListener('pointermove', e => DRILLPOP.move(e.clientX, e.clientY));
+for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('tap').addEventListener(ev, () => DRILLPOP.cancelHold());
 $('tap').addEventListener('keydown', e => { if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); dig(); } });
 
 // Sell buttons react to being pressed down (so holding works)...
@@ -317,7 +320,7 @@ const TAPS = [
   ['raidsup', (v, el) => RAID.openSupplies(el)],                          //   the supply chest
   ['raidstock', v => RAID.stock(v)], ['raidtake', v => RAID.take(v)],      //     put in, take back
   ['raidcrews', (v, el) => RAID.openCrews(el)],                           //   who's in each crew, and their roles
-  ['raidwho', v => { CREWWIN.armed = null; CREWWIN.detail(+v, RAID.crewAnchor); }],   //     a Worker: their window                                          //   heal a knocked-out crew                                   //   sneaking on / off                                        // the Hunting grounds: another trap
+  ['raidwho', v => { CREWWIN.armed = null; CREWWIN.tab = 'main'; CREWWIN.detail(+v, RAID.crewAnchor); }],   //     a Worker: their window                                          //   heal a knocked-out crew                                   //   sneaking on / off                                        // the Hunting grounds: another trap
   ['ranchbuy', v => RANCH.buy(v)], ['ranchcollect', v => RANCH.collect(v)], // the Farm's pens: an animal; its products
   ['ranchfeed', v => RANCH.setFeed(v)], ['ranchunlock', () => RANCH.unlock()],   //   what a pen eats; buying the pens
   ['farmcare', v => FARMING.care(v)],                                       // the Farm: water or manure a growing plot
@@ -353,9 +356,10 @@ const TAPS = [
   ['expview', v => EXPED.setView(v)],                                       // Workers window: Worker / Expeditions
   // The Crew window (see CREWWIN): a tab, a Worker's card (their window), and the buttons in it.
   ['cwfilter', v => { CREWWIN.filter = v; SLOTPOP.close(); CREWWIN.fill(); }],
-  ['cwdetail', (v, el) => { CREWWIN.armed = null; CREWWIN.detail(+v, el); }],
+  ['cwdetail', (v, el) => { CREWWIN.armed = null; CREWWIN.tab = 'main'; CREWWIN.detail(+v, el); }],
   ['cwmove', v => { const [id, to] = v.split(':'); CREWWIN.move(+id, to); }],
   ['cwup', v => CREWWIN.upgrade(+v)],
+  ['cwtab', v => CREWWIN.showTab(v)],                                           // a tab in a Worker's window
   ['cwretire', v => CREWWIN.retire(+v)],
   ['cwrole', v => { const [id, r] = v.split(':'); CREWWIN.role(+id, r); }],
   ['cwheal', v => CREWWIN.heal(+v)],

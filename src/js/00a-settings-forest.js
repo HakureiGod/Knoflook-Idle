@@ -241,12 +241,13 @@ Object.assign(CFG, {
     {id:'rock', name:'Rock', value:4, colors:['#4a5462', '#6d758d', '#8b93af']},
     {id:'obsidian', name:'Obsidian', value:300, colors:['#120a1e', '#2c1a46', '#6a4c9c']},   // (from obsidian blocks in the mine)
     // From the Mountain quarry (CFG.quarry): cut stone, then minerals (mineral: drawn as a crystal, not a stone).
+    // (Copal was called Amber, the same id as the Caverns' gem: the two got mixed up.)
     {id:'granite',   name:'Granite',   value:12,   colors:['#5a4a4a', '#9a8682', '#c8b4ae']},
     {id:'slate',     name:'Slate',     value:20,   colors:['#22283a', '#3e4a62', '#6a7a96']},
     {id:'marble',    name:'Marble',    value:35,   colors:['#9a9aa6', '#e2e2ea', '#ffffff']},
     {id:'basalt',    name:'Basalt',    value:55,   colors:['#141416', '#2e2e34', '#55555e']},
     {id:'quartz',    name:'Quartz',    value:90,   colors:['#8ab0c4', '#d8f0fa', '#ffffff'], mineral:true},
-    {id:'amber',     name:'Amber',     value:160,  colors:['#8a4a0a', '#e89a2a', '#ffd88a'], mineral:true},
+    {id:'copal',     name:'Copal',     value:160,  colors:['#8a4a0a', '#e89a2a', '#ffd88a'], mineral:true},
     {id:'jade',      name:'Jade',      value:260,  colors:['#1a5a3a', '#3aa86a', '#9ae8b8'], mineral:true},
     {id:'moonstone', name:'Moonstone', value:450,  colors:['#5a6aa0', '#b4c4f0', '#f4f8ff'], mineral:true},
     {id:'starstone', name:'Starstone', value:900,  colors:['#5a2a8a', '#c06ae8', '#ffe0ff'], mineral:true},

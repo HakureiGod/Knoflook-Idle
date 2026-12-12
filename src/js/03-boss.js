@@ -396,11 +396,6 @@ export const BOSS = {
     this.place(S.depth, true);
     if($('food').parentElement.hidden) this.drawFood();     // (back in the mine: the food counter again)
     $('bossHud').hidden = false;
-    if(this.hudTop == null){                                 // (just under the Mining level and its xp bar; measured once, not every frame)
-      const skill = $('skillHud');
-      this.hudTop = skill.offsetTop + skill.offsetHeight + 3 * parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sp'));
-      $('bossHud').style.top = this.hudTop + 'px';
-    }
     const share = Math.max(0, Math.min(1, f.hp / this.maxHp()));
     $('bossBar').style.width = `calc(${Math.round(share * 64)}*var(--sp))`;   // (in whole pixels of the bar: 64 across)
     this.cover(1 - share);

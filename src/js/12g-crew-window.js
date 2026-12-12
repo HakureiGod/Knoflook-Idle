@@ -50,8 +50,9 @@ export const CREWWIN = {
         ${n ? `<div class="wscroll wgrid">${cards}</div>` : '<div class="stub">Nobody here yet.</div>'}`;
     }).join('');
     const tools = CREW.count('mine') ? `<div class="wbtns crewtools">${UI.buy('healall', 'Heal all')}${UI.buy('bestgear', 'Best gear')}</div>` : '';
-    screenBody().innerHTML = `<div class="furnace">${EXPED.switchHtml()}<div class="skillline">${SKILLS.html('workerCombat')}</div>${tabs}${tools}${sections}
-      <button class="buy wbenchbtn" data-benchopen><span>Bench screen</span><small>${CREW.count('bench')}/${BENCH.max()}</small></button></div>`;
+    screenBody().innerHTML = `<div class="furnace">${EXPED.switchHtml()}${tabs}${tools}${sections}
+      <button class="buy wbenchbtn" data-benchopen><span>Bench screen</span><small>${CREW.count('bench')}/${BENCH.max()}</small></button>
+      <div class="skillline wcombat">${SKILLS.html('workerCombat')}</div></div>`;   // (Worker combat: bottom right)
   },
   // A Worker's card: their picture, name, role and what they're doing (or where they are). Busy ones are dimmed.
   card(job, i, busy){
@@ -64,43 +65,58 @@ export const CREWWIN = {
   refresh(){ if(SCREEN.current === 'exped' && EXPED.view === 'workers') this.fill(); BENCH.list(); },
 
   // ---- A Worker's window ----
+  // Tabs, so it stays small: Worker (their picture and rarity, their gear under it; on the right their level, health
+  // or condition, buffs and the Heal or Change axe button), Traits, Role, and Manage (upgrade, move, retire).
+  tab: 'main',         // the tab showing (back to Worker each time a Worker's window is opened)
+  tabs: [['main', 'Worker'], ['traits', 'Traits'], ['role', 'Role'], ['manage', 'Manage']],
   detail(id, anchor = SLOTPOP.anchor){
     FOREST.infoFor = null;                                   // (their full window now, not the forest's little one)
     const w = ROSTER.byId(id);
     if(!w) return SLOTPOP.close();
+    this.shown = id;
     const job = w.job, i = CREW.index(w), busy = CREW.busy(job).has(i), doing = CREW.doing(job, i), U = CFG.expeditions.workerUpgrade;
     const lv = w.up || 0, cost = this.upCost(w), maxed = lv >= U.max;
-    const st = STATS.ids.map(k => statHtml(k, k === 'def' ? Math.min(CFG.equipment.defMax, this.stat(w, k)) : this.stat(w, k))).join('');
-    const face = faceOf(w);
-    // On the left: their gear in the mine (tap: their page in Equipment, once it's open), their axe in the forest.
-    let left = '', extra = '';
-    if(job === 'mine'){
-      const slots = CFG.equipment.slots.map(sl => {
-        const item = EQUIP.worn(i, sl.id), iw = item?.iconW || 11, ih = item?.iconH || 12;
-        return `<span class="eqslot" style="left:calc(${sl.x}*var(--sp));top:calc(${sl.y}*var(--sp))">${item ? `<span class="eqfill"></span><img alt="${esc(item.name)}" src="${item.icon}" style="width:calc(${iw}*var(--sp));height:calc(${ih}*var(--sp));left:calc(${Math.floor((18 - iw) / 2)}*var(--sp));top:calc(${Math.floor((18 - ih) / 2)}*var(--sp))">` : ''}</span>`;
-      }).join('');
-      left = S.shop.furnace ? `<button class="eqgrid eqgo" data-wequip="${i}" aria-label="Equipment" style="background-image:url(${SPRITES.equipSlots})">${slots}</button>`
-                            : `<div class="eqgrid" style="background-image:url(${SPRITES.equipSlots})">${slots}</div>`;
-      extra = `<p>HP ${fmt(HEALTH.now(i))}/${fmt(HEALTH.full(i))}</p>${w.medals || w.scars ? `<p>Dungeon: ${w.medals || 0} medal${w.medals === 1 ? '' : 's'}, ${w.scars || 0} scar${w.scars === 1 ? '' : 's'}</p>` : ''}
-        ${HEALTH.now(i) < HEALTH.full(i) ? `<button class="buy healbtn" data-cwheal="${id}"${HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span><small>cooked food</small></button>` : ''}`;
-    } else if(job === 'forest'){
-      const axe = EXPED.forestAxe(i);
-      extra = `${STAMINA.html(i)}<p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}> ${esc(axe.name)}: ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</p>
-        <div class="nestbtns">${UI.buy('faxelist', 'Change axe', {value: `${i}`})}${UI.buy('fview', 'View', {value: `${id}`})}</div>`;
+    const tabs = `<div class="seg wtabs">${this.tabs.map(([t, name]) => `<button data-cwtab="${t}" class="${this.tab === t ? 'on' : ''}">${name}</button>`).join('')}</div>`;
+    let body = '';
+    if(this.tab === 'main'){
+      const st = STATS.ids.map(k => statHtml(k, k === 'def' ? Math.min(CFG.equipment.defMax, this.stat(w, k)) : this.stat(w, k))).join('');
+      // Under their picture: their gear in the mine (tap: their page in Equipment, once it's open), their axe in the forest.
+      let gear = '', bar = '', button = '';
+      if(job === 'mine'){
+        const slots = CFG.equipment.slots.map(sl => {
+          const item = EQUIP.worn(i, sl.id), iw = item?.iconW || 11, ih = item?.iconH || 12;
+          return `<span class="eqslot" style="left:calc(${sl.x}*var(--sp));top:calc(${sl.y}*var(--sp))">${item ? `<span class="eqfill"></span><img alt="${esc(item.name)}" src="${item.icon}" style="width:calc(${iw}*var(--sp));height:calc(${ih}*var(--sp));left:calc(${Math.floor((18 - iw) / 2)}*var(--sp));top:calc(${Math.floor((18 - ih) / 2)}*var(--sp))">` : ''}</span>`;
+        }).join('');
+        gear = S.shop.furnace ? `<button class="eqgrid eqgo" data-wequip="${i}" aria-label="Equipment" style="background-image:url(${SPRITES.equipSlots})">${slots}</button>`
+                              : `<div class="eqgrid" style="background-image:url(${SPRITES.equipSlots})">${slots}</div>`;
+        const hp = HEALTH.now(i), full = HEALTH.full(i);
+        bar = `<p class="wbarline">${HEALTH.injured(job, i) ? bandagePic() + ' ' : ''}HP ${fmt(hp)}/${fmt(full)}</p><span class="cbar whp"><i style="width:${full ? hp / full * 100 : 0}%"></i></span>`;
+        button = `<button class="buy healbtn" data-cwheal="${id}"${hp < full && HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span><small>cooked food</small></button>`;
+      } else if(job === 'forest'){
+        const axe = EXPED.forestAxe(i);
+        gear = `<p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}><small>${AXEWEAR.left(i)} trees</small>` : '<small>No axe</small>'}</p>`;
+        bar = STAMINA.html(i);
+        button = UI.buy('faxelist', 'Change axe', {value: `${i}`});
+      }
+      body = `<div class="wmain"><div class="wleft"><div class="wmid">${EXPED.bigPic(w.look || 0, faceOf(w))}${w.perks ? rarityPic(w.perks.rarity) : ''}</div>${gear}</div>
+        <div class="wtext"><p>Level ${lv}/${U.max}</p>${bar}<span class="stats wbuffs">${st || '<small>No buffs yet</small>'}</span>${button}</div></div>`;
+    } else if(this.tab === 'traits'){
+      body = `${WTRAITS.html(w)}${w.medals || w.scars ? `<p class="sockinfo">Dungeon: ${w.medals || 0} medal${w.medals === 1 ? '' : 's'}, ${w.scars || 0} scar${w.scars === 1 ? '' : 's'}</p>` : ''}`;
+    } else if(this.tab === 'role'){
+      body = ROLES.html(w);
+    } else {
+      const where = HEALTH.injured(job, i) ? bandagePic() + ' ' + esc(doing) : esc(this.jobName(job)) + (doing ? ': ' + esc(doing) : '');
+      const moves = this.jobs().filter(j => j !== job).map(j => { const full = this.room(j) <= 0;
+        return `<button class="buy" data-cwmove="${id}:${j}"${busy || full ? ' disabled' : ''}><span>${this.jobName(j)}</span>${full ? '<small>full</small>' : ''}</button>`; }).join('');
+      body = `<p class="sockinfo">${where}</p>${maxed ? '' : `<p class="sockinfo"><small>Next level: +${U.hp} HP, +${U.speed}% speed${w.perks ? `, buffs +${Math.round(U.perks * 100)}%` : ''}</small></p>`}
+        <div class="wbtns">${UI.buy('cwup', `${maxed ? 'Max' : money(cost) + GOLD()}`, {value: `${id}`, off: maxed || S.gold < cost, note: `${maxed ? '' : 'upgrade'}`})}
+          ${job === 'forest' ? UI.buy('fview', 'View', {value: `${id}`}) : ''}</div>
+        <p class="sockinfo cwlabel">${busy ? 'Busy: can\'t move now' : 'Move to'}</p><div class="wbtns">${moves}</div>
+        <div class="wbtns"><button class="buy fire" data-cwretire="${id}"${busy ? ' disabled' : ''}><span>${this.armed === id ? 'Sure?' : 'Retire'}</span></button></div>`;
     }
-    const where = HEALTH.injured(job, i) ? bandagePic() + ' ' + esc(doing) : esc(this.jobName(job)) + (doing ? ': ' + esc(doing) : '');
-    const moves = this.jobs().filter(j => j !== job).map(j => { const full = this.room(j) <= 0;
-      return `<button class="buy" data-cwmove="${id}:${j}"${busy || full ? ' disabled' : ''}><span>${this.jobName(j)}</span>${full ? '<small>full</small>' : ''}</button>`; }).join('');
-    SLOTPOP.custom(anchor, w.name + (lv ? ' +' + lv : ''), `<div class="popin"><div class="wdetail">${left}
-      <div class="wmid">${EXPED.bigPic(w.look || 0, face)}${w.perks ? rarityPic(w.perks.rarity) : ''}</div>
-      <div class="wtext"><p>${where}</p><p>Level ${lv}/${U.max}</p>${maxed ? '' : `<p class="wnext"><small>Next: +${U.hp} HP, +${U.speed}% speed${w.perks ? `, buffs +${Math.round(U.perks * 100)}%` : ''}</small></p>`}${extra}
-        <span class="stats col">${st || 'No buffs yet'}</span></div></div>${WTRAITS.html(w)}${ROLES.html(w)}</div>
-      <p class="sockinfo cwlabel">${busy ? 'Busy: can\'t move now' : 'Move to'}</p><div class="wbtns">${moves}</div>
-      <div class="wbtns">
-        ${UI.buy('cwup', `${maxed ? 'Max' : money(cost) + GOLD()}`, {value: `${id}`, off: maxed || S.gold < cost, note: `${maxed ? '' : 'upgrade'}`})}
-        <button class="buy fire" data-cwretire="${id}"${busy ? ' disabled' : ''}><span>${this.armed === id ? 'Sure?' : 'Retire'}</span></button>
-      </div>`);
+    SLOTPOP.custom(anchor, w.name + (lv ? ' +' + lv : ''), `<div class="popin wwin">${tabs}${body}</div>`);
   },
+  showTab(t){ if(!this.tabs.some(([k]) => k === t)) return; this.tab = t; if(this.shown != null) this.detail(this.shown); },
   // Their window again, next to their card if it's showing (it's drawn again with the list).
   // (Only if a window is open: with none, there's nothing to reopen or place it by.)
   reopen(id){ this.refresh(); const at = document.querySelector(`[data-cwdetail="${id}"]`) || SLOTPOP.anchor;
@@ -138,7 +154,7 @@ export const CREWWIN = {
   heal(id){ const w = ROSTER.byId(id); if(!w || w.job !== 'mine') return; HEALTH.feed(CREW.index(w)); this.reopen(id); },
 };
 
-// ===== THE CREW CHIP (top right, in the mine and the forest) =====
+// ===== THE CREW BUTTON (lower left, in the mine and the forest) =====
 // The same little button in every place that has Workers: a Worker, how many are here and how many fit. Red when
 // someone needs looking after (hurt in the mine, worn out in the forest). Tap: the Crew list, on this place's tab.
 export const CREWCHIP = {
@@ -151,6 +167,7 @@ export const CREWCHIP = {
     el.hidden = !job || (!n && !S.shop.furnace && job === 'mine' && owned('worker') === 0);
     if(!job) return;
     el.classList.toggle('warn', warn);
+    el.style.backgroundImage = `url(${SPRITES.equipButton})`;
     el.innerHTML = `<img alt="" src="${SPRITES.workerIcon}"><b>${n}/${CREWWIN.cap(job)}</b>`;
     el.setAttribute('aria-label', `${CREWWIN.jobName(job)} crew: ${n} of ${CREWWIN.cap(job)}`);
   },

@@ -340,6 +340,7 @@ export const POND = {
   trophyWait(){ const [a, b] = this.P().trophy.every; return a + Math.random() * (b - a); },
 
   // ---- The fish log (S.fishLog), medals and the weekly contest ----
+  // (Only your own catches count: fish the Workers' boats bring in go to the Inventory, not the log or the collection.)
   log(){ return S.fishLog ||= {}; },
   note(id, kg){
     const log = this.log(), e = log[id] ||= {n: 0, kg: 0}, first = !e.n;
@@ -920,7 +921,7 @@ export const POND = {
     }
   },
   caughtByBoat(b, f){
-    const k = f.kind; this.remove(f); gain(k.id); this.note(k.id, null); this.materials(k, null, this.P().materials.boat); if(Math.random() < this.T().boatJob * (this.boatTrait(b.k).tickets || 1)) this.giveTickets(1, 'boat'); this.flushTickets();
+    const k = f.kind; this.remove(f); gain(k.id); this.materials(k, null, this.P().materials.boat); if(Math.random() < this.T().boatJob * (this.boatTrait(b.k).tickets || 1)) this.giveTickets(1, 'boat'); this.flushTickets();
     SKILLS.add('fishing', Math.round(k.xp * this.P().boat.xpShare)); if(Math.random() < this.P().quest.boat) this.giveClue(`Boat ${b.k + 1}'s catch`);
     this.popAt(b.x, b.d, k); renderInventory(); save();
   },
@@ -936,7 +937,7 @@ export const POND = {
   },
   jobCatch(b){
     let xp = 0;
-    for(const [id, n] of this.jobLoot(this.job(b.k), b.k)){ gain(id, n); const k = CFG.fishItems.find(x => x.id === id); if(k){ this.note(id, null); xp += k.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + 1; xp += 3; }
+    for(const [id, n] of this.jobLoot(this.job(b.k), b.k)){ gain(id, n); const k = CFG.fishItems.find(x => x.id === id); if(k) xp += k.xp * this.P().boat.xpShare; else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + 1; xp += 3; }
       const it = itemOf(id); if(it) this.popAt(b.x, b.d, it); }
     if(xp) SKILLS.add('fishing', Math.round(xp));
     this.flushTickets(); renderInventory(); save();
@@ -957,7 +958,7 @@ export const POND = {
     for(let k = 0; k < owned('fishWorker'); k++){
       // (time left over from last time counts too: called every 10 seconds, a catch takes longer than that)
       const every = this.awayEvery(k), left = ((this.awayLeft ||= [])[k] || 0) + seconds, n = Math.min(5000, Math.floor(left / every)); this.awayLeft[k] = n >= 5000 ? 0 : left - n * every;
-      for(let i = 0; i < n; i++) for(const [id, c] of this.jobLoot(this.job(k), k)){ gain(id, c); const kind = CFG.fishItems.find(x => x.id === id); if(kind){ this.note(id, null); xp += kind.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + c; } }
+      for(let i = 0; i < n; i++) for(const [id, c] of this.jobLoot(this.job(k), k)){ gain(id, c); const kind = CFG.fishItems.find(x => x.id === id); if(kind){ xp += kind.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + c; } }
     }
     this.forceLake = false;
     if(xp) SKILLS.add('fishing', Math.round(xp));

@@ -8,7 +8,7 @@ import {WIN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
 import {BIT, EQUIP} from './09-pond-tools-equipment.js';
 import {ITEMS, iconSize, itemOf, make} from './10-items-pictures.js';
-import {SLOTPOP} from './11-bombs-crafting.js';
+import {MADE, SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST, DROPS} from './12-chests.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
@@ -679,28 +679,41 @@ export const LAYER = {
   },
 };
 
-// A tap on a Drill (in the mine): it gets a white outline and a little window opens above it, with the Bit
-// button (which drill bit the Drills wear: tap it for the list of bits you have).
+// Holding a Drill (in the mine, holdMs): it gets a white outline and a little window opens above it, with its
+// level, the rider buttons and the Bit button (which drill bit it wears: tap it for the list of bits you have).
+// A plain tap on a Drill just digs, like anywhere else.
 export const DRILLPOP = {
-  el: null, drill: null, at: 0,
-  tapAt(x, y){
+  el: null, drill: null, at: 0, holdMs: 400, holding: null,
+  drillAt(x, y){ return DRILLS.list.find(d => { const b = d.el.getBoundingClientRect(), pad = 6; return x >= b.left - pad && x <= b.right + pad && y >= b.top - pad && y <= b.bottom + pad; }); },
+  // A finger down: an open window closes (a tap on its own Drill too); on a Drill, holding it opens its window.
+  // Returns true if the press was used up (closing the window), so it doesn't dig.
+  down(x, y){
+    this.cancelHold();
+    if(this.el){ const was = this.drill; this.close(); if(was && this.drillAt(x, y) === was) return true; }
     if(LAYER.busy) return false;
-    const d = DRILLS.list.find(d => { const b = d.el.getBoundingClientRect(), pad = 6; return x >= b.left - pad && x <= b.right + pad && y >= b.top - pad && y <= b.bottom + pad; });
-    if(!d) return false;
-    if(this.drill === d){ this.close(); return true; }
+    const d = this.drillAt(x, y); if(!d) return false;
+    this.holding = {d, x, y, t: setTimeout(() => { this.holding = null; if(DRILLS.list.includes(d)) this.open(d); }, this.holdMs)};
+    return false;
+  },
+  // Lifting the finger (or moving it away) before the hold time: no window.
+  move(x, y){ const h = this.holding; if(h && Math.hypot(x - h.x, y - h.y) > 12) this.cancelHold(); },
+  cancelHold(){ if(this.holding){ clearTimeout(this.holding.t); this.holding = null; } },
+  open(d){
     this.close();
     this.drill = d; this.at = performance.now();
     d.el.classList.add('picked');
     const k = DRILLS.list.indexOf(d), r = DRILLS.riders()[k], bit = DRILLS.bitOf(k);
     const pic = bit ? `<img class="cardicon" alt="" src="${bit.icon}" style="width:calc(${bit.iconW || 11}*var(--sp));height:calc(${bit.iconH || 12}*var(--sp));left:calc(${17.5 - (bit.iconW || 11) / 2}*var(--sp));top:calc(${12 - (bit.iconH || 12) / 2}*var(--sp))">` : '';
+    const lv = DRILLS.level(k), next = DRILLS.need(lv.lvl), maxed = lv.lvl >= CFG.drillLevel.max;
     this.el = WIN.pop('drillpop', `<div class="mwin-title"><span>${r == null ? 'Drill (idle)' : esc(EXPED.label(r))}</span></div>
+      <div class="drilllv"><b>Lv. ${lv.lvl}</b><small>Speed +${Math.round(DRILLS.speedOf(k) * 100 - 100)}% · Damage +${Math.round(DRILLS.damageOf(k) * 100 - 100)}%</small>
+        <i class="xpbar"><i style="width:${maxed ? 100 : lv.xp / next * 100}%"></i></i><small>${maxed ? 'Max level' : `${fmt(lv.xp)} / ${fmt(next)} xp`}</small></div>
       <div class="nestbtns col">${UI.buy('riderlist', `${r == null ? 'Add rider' : 'Swap rider'}`, {value: `${k}`})}
       ${r == null ? '' : `${UI.buy('rideroff', 'Remove rider', {value: `${k}`})}`}</div>
       <button class="rgroup on" data-bitpick="${k}"${S.shop.furnace ? '' : ' hidden'} aria-label="Drill bit"><div class="ico card blank">${pic}<i class="wearbar"${bit ? '' : ' hidden'}><b style="width:${bit ? DRILLS.bitLeft(k) / bit.lasts * 100 : 0}%"></b></i><span class="tablabel">Bit</span></div></button>`);
     const b = d.el.getBoundingClientRect(), w = this.el.offsetWidth, h = this.el.offsetHeight;   // (just above the Drill)
     this.el.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px';
     this.el.style.top = Math.max(8, b.top - h - 6 * M.px) + 'px';
-    return true;
   },
   close(){ WIN.unpop(this.el); this.el = null; this.drill?.el.classList.remove('picked'); this.drill = null; },
 };
@@ -815,8 +828,22 @@ export const DRILLS = {
   // Take the rider off Drill k: they walk again, and the Drill stands idle until someone gets on.
   riderOff(k){ this.getOff(k); this.seat(k, null); WORKERS.colorKey = null; CREW.memo.clear(); save(); render(); },
 
-  // How Drill k's rider makes it work: sooner with their speed, harder (and crits) in a boss fight.
-  pace(k){ const r = this.riders()[k]; return r == null ? 1 : EQUIP.pace(r); },
+  // ---- Levels: S.drillLevels[k] = {lvl, xp}, each Drill its own (CFG.drillLevel) ----
+  levels(){ const L = S.drillLevels ||= []; L.length = owned('drill'); for(let k = 0; k < L.length; k++) if(!L[k] || !(L[k].lvl >= 1)) L[k] = {lvl: 1, xp: 0}; return L; },
+  level(k){ return this.levels()[k] || {lvl: 1, xp: 0}; },
+  need(lvl){ const D = CFG.drillLevel; return Math.round(D.need * D.grow ** (lvl - 1)); },
+  speedOf(k){ return 1 + CFG.drillLevel.speed * (this.level(k).lvl - 1); },
+  damageOf(k){ return k == null ? 1 : 1 + CFG.drillLevel.damage * (this.level(k).lvl - 1); },
+  // A pass by Drill k: 1 xp, and a level up when it's enough (a little note, unless catching up offline).
+  addXp(k){
+    const L = this.levels()[k], D = CFG.drillLevel; if(!L || L.lvl >= D.max) return;
+    if(++L.xp < this.need(L.lvl)) return;
+    L.xp = 0; L.lvl++;
+    if(!OFFLINE.quiet) MADE.note('Drill level up!', [`Drill ${k + 1}: Lv. ${L.lvl}`, `Speed +${Math.round(this.speedOf(k) * 100 - 100)}% · Damage +${Math.round(this.damageOf(k) * 100 - 100)}%`]);
+  },
+
+  // How Drill k's rider makes it work: sooner with their speed, harder (and crits) in a boss fight. Its level adds a little.
+  pace(k){ const r = this.riders()[k]; return (r == null ? 1 : EQUIP.pace(r)) * this.speedOf(k); },
   power(k){ const r = this.riders()[k]; return r == null || !BOSS.active() ? 1 : EQUIP.attack(r) * EQUIP.crit(r); },
 
   // Fire: schedule each column's hits, one step later for each column further from the landing spot.
@@ -824,13 +851,15 @@ export const DRILLS = {
   fire(info, origin = randomInt(CFG.cols), k = null, power = 1){
     const step = CFG.drillAnim.waveStep * 1000, bit = k == null ? null : this.bitOf(k);   // (Drill k's own bit, if it has one)
     for(let c = 0; c < CFG.cols; c++)
-      setTimeout(() => this.fireColumn(info, c, bit, power), Math.abs(c - origin) * step);
+      setTimeout(() => this.fireColumn(info, c, bit, power, k), Math.abs(c - origin) * step);
     if(bit) this.wearBit(k);
+    if(k != null) this.addXp(k);
   },
 
   // The hits on one column.
-  fireColumn(info, c, bit = null, power = 1){
-    const hits = Math.round(info.pulseHits * (bit ? bit.drill : 1));   // (a drill bit: more hits)
+  fireColumn(info, c, bit = null, power = 1, k = null){
+    const want = info.pulseHits * (bit ? bit.drill : 1) * this.damageOf(k);   // (a drill bit: more hits; its level: a few more)
+    const hits = Math.floor(want + 1e-9) + (Math.random() < want % 1 ? 1 : 0);  // (the fraction: a chance of one more)
     // Always the line being dug right now (even if it moved down since the drill fired), so every column
     // gets hit: the top block takes what it can, the rest carries into the block below.
     if(!S.line) S.line = freshLine(S.depth);
@@ -925,7 +954,7 @@ export const DRILLS = {
     // (only those with a rider, and not in battle; each with its own bit)
     const hidden = battle ? [] : [...Array(Math.max(0, owned('drill') - this.list.length)).keys()].map(j => this.list.length + j).filter(k => this.riders()[k] != null && !HEALTH.injured('mine', this.riders()[k]));
     if(hidden.length){
-      this.hiddenTimer += dt * hidden.length * BOOSTS.mult('fast') / hitInterval(info);
+      this.hiddenTimer += dt * hidden.reduce((n, k) => n + this.speedOf(k), 0) * BOOSTS.mult('fast') / hitInterval(info);
       while(this.hiddenTimer >= 1){ this.hiddenTimer--; this.fire(info, undefined, hidden[randomInt(hidden.length)]); }
     }
   },

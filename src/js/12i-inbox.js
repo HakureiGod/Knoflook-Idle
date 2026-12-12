@@ -13,9 +13,11 @@ import {DAILY} from './12j-away-daily-ascension.js';
 // geodes and bird's nests to open, treasure maps to use,
 // Workers back from an expedition, goals done), each with its button. Under it: what happened lately (newest
 // first): trophies, relics, collection sets, Base parts, bounties, and what came in while you were away. The
-// button glows while something waits or there's news you haven't seen. (Notes still pop up at the top as before.)
+// button glows while something waits or there's news you haven't seen, and has a red blip while treasure waits
+// unopened. (Notes still pop up at the top as before.)
 export const INBOX = {
   max: 30,                                                   // (how many news lines are kept)
+  treasure: ['chest', 'nightCrate', 'geode', 'birdNest', 'treasureMap'],   // (unopened treasure: the button's red blip)
   news(){ return S.inbox ||= []; },
   // Something worth keeping: a news line (title, text, and the picture of "it" if there is one: an item).
   add(title, text = '', it = null){
@@ -60,9 +62,11 @@ export const INBOX = {
   render(){
     const btn = $('inboxBtn');
     if(!btn.dataset.ready){ btn.dataset.ready = 1; btn.style.backgroundImage = `url(${SPRITES.equipButton})`; $('inboxIcon').src = SPRITES.chestClosed;
-      Object.assign($('inboxIcon').style, {width: 'calc(17*var(--sp))', height: 'calc(17*var(--sp))', left: 'calc(4*var(--sp))', top: 'calc(4*var(--sp))'}); }
+      Object.assign($('inboxIcon').style, {width: 'calc(17*var(--sp))', height: 'calc(17*var(--sp))', left: 'calc(4*var(--sp))', top: 'calc(4*var(--sp))'});
+      btn.insertAdjacentHTML('beforeend', '<i class="iblip"></i>'); }
     const W = this.waiting(), key = W.map(w => w[1] + w[2]).join('|');
     btn.classList.toggle('ready', W.length > 0 || (S.inboxNew || 0) > 0);
+    btn.classList.toggle('blip', this.treasure.some(id => S.inv[id] > 0));   // (the red blip: unopened treasure)
     if(key !== this.key){ this.key = key; this.fill(); }     // (something opened or claimed: the list again)
   },
 };
