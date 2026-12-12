@@ -15,6 +15,11 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.7.1 (alpha)
+
+- The food counter no longer shows in boss fights (food still heals).
+- The Inbox button (and the shield button in fights) always sit above the bottom menu.
+
 ## 0.7.0: The deep (alpha)
 
 - Mystery doors: now and then a door appears in the shaft. Tap it before it scrolls away: a treasure vault, a cursed

@@ -502,7 +502,7 @@ export const BOSS = {
   // Is the mine on screen (not the forest, pond or base)? Only then does anything of a fight show.
   watching: () => !awayFromMine(),
   drawFood(){
-    $('food').parentElement.hidden = !this.active() || !this.watching();   // (only during a boss fight, in the mine)
+    $('food').parentElement.hidden = true;                    // (the food counter isn't shown any more: food still heals in boss fights)
     const B = CFG.boss, total = Object.keys(B.heal).reduce((sum, id) => sum + (S.inv[id] || 0), 0);
     if(!$('foodIcon').src) $('foodIcon').src = itemOf(Object.keys(B.heal)[0])?.icon || '';
     if(!$('foodBox').style.backgroundImage) $('foodBox').style.backgroundImage = `url(${SPRITES.equipButton})`;

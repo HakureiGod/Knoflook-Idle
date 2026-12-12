@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="6600c22b0d9d">
+<meta name="build" content="5dd4c539a59b">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -851,6 +851,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   /* The menu's rounded top sticks up 14 pixels over the play area, so anything pinned to the bottom of the
      play area is lifted above it (food counter, Back and axe buttons, the "+1 item" windows) */
   .foodc{bottom:calc(8px + 14*var(--sp))}
+  .blockbtn{bottom:calc(8px + 14*var(--sp))}   /* (the shield button: above the menu's top; the Inbox button's at the end) */
   .forestback,#pond .pondbtns{bottom:calc(12px + 14*var(--sp))}
   .farmnav{bottom:calc(12px + 40*var(--sp))}
   /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
@@ -1469,6 +1470,10 @@ span.rmember{cursor:default;color:#ffd84a}
 .dailywin .dday.today small{color:#fff}
 .dailywin .dday.done{opacity:.55}
 .dailywin .dday i{position:absolute;right:calc(1*var(--sp));top:0;font-style:normal;color:#7fe07f}
+@media(max-width:759px){   /* (phones: the menu's rounded top sticks up over the play area, so these sit above it) */
+  .equipbtn.mineinbox{bottom:calc(8px + 14*var(--sp))}
+  .boosthud{bottom:calc(8px + 44*var(--sp))}
+}
 </style>
 </head>
 
@@ -1710,7 +1715,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.7.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.7.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -6468,7 +6473,7 @@ const BOSS = {
   // Is the mine on screen (not the forest, pond or base)? Only then does anything of a fight show.
   watching: () => !awayFromMine(),
   drawFood(){
-    $('food').parentElement.hidden = !this.active() || !this.watching();   // (only during a boss fight, in the mine)
+    $('food').parentElement.hidden = true;                    // (the food counter isn't shown any more: food still heals in boss fights)
     const B = CFG.boss, total = Object.keys(B.heal).reduce((sum, id) => sum + (S.inv[id] || 0), 0);
     if(!$('foodIcon').src) $('foodIcon').src = itemOf(Object.keys(B.heal)[0])?.icon || '';
     if(!$('foodBox').style.backgroundImage) $('foodBox').style.backgroundImage = `url(${SPRITES.equipButton})`;
