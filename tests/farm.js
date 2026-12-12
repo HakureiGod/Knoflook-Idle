@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Farm check: the plots (seasons, watering, manure, Prime crops, seeds back, a Golden seed), the animal pens on the
+// Farm check (the 3D view: the camera on a field or pen, taps on it): the plots (seasons, watering, manure, Prime crops, seeds back, a Golden seed), the animal pens on the
 // Farm (buying them, animals, feed, petting, happiness, golden goods, manure, winter), the farm meals at Cooking and
 // the raid's Well fed. Screenshots: tests/out/farm-*.png.
 //   node tests/farm.js [--no-build]
@@ -30,11 +30,25 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
       Object.assign(S.inv, {wheatSeed: 5, carrotSeed: 2, goldenSeed: 1, manure: 1, wheat: 40, carrot: 10, sunflower: 4});
       WORLD.season = () => CFG.forestWorld.seasons.find(s => s.id === 'summer'); save();`);
     await G(`SCREEN.open('farm')`); await page.waitForTimeout(600);
-    // A tap on the farm at (x, y) in art pixels.
-    const tap = (x, y) => G(`(() => { const c = FARMING.canvas.getBoundingClientRect(), px = c.width / FARMING.w; FARMING.tap(c.left + (${x}) * px, c.top + (${y}) * px); })()`);
+    // A tap on the farm at (x, y) on the ground: the camera on that field or pen first (as a first tap there would
+    // do), then a tap where that spot is on screen.
+    const tap = (x, y) => G(`(() => { const k = FARMING.areaAt({x: ${x}, y: ${y}}); if(k !== FARMING.sel) FARMING.select(k, true); FARMING.draw(0.45, 0.2);
+      const p = FARMING.proj(${x}, ${y}), c = FARMING.canvas.getBoundingClientRect(), s = c.width / FARMING.W; FARMING.tap(c.left + p.x * s, c.top + p.y * s); })()`);
     const area = k => G(`FARMING.areas[${k}]`), a0 = await area(0);
     const plot = (i, j) => [a0.tx * 16 + i * 32 + 8, a0.ty * 16 + j * 32 + 8];
 
+    // The camera: the whole farm first; Next / Prev / All; a first tap on a field or pen only moves the camera there
+    expect(await G('FARMING.sel') === -1, 'it opens on the whole farm');
+    await page.locator('#farmNext').click(); expect(await G('FARMING.sel') === 0, 'Next: the first field');
+    await page.locator('#farmPrev').click(); await page.locator('#farmPrev').click(); expect(await G('FARMING.sel') === await G('FARMING.areas.length - 1'), 'Prev wraps round to the last pen');
+    await page.locator('#farmAll').click(); expect(await G('FARMING.sel') === -1, 'All: the whole farm');
+    await G(`FARMING.camS = null; FARMING.moveCam(0); FARMING.draw(0.45, 0.2)`);
+    await G(`(() => { const a = FARMING.areas[1], p = FARMING.proj(a.tx * 16 + 40, a.ty * 16 + 20), c = FARMING.canvas.getBoundingClientRect(), s = c.width / FARMING.W; FARMING.tap(c.left + p.x * s, c.top + p.y * s); })()`);
+    expect(await G('FARMING.sel') === 1 && !(await G('SLOTPOP.el')), 'a tap on a field from afar: the camera goes there (no window)');
+    await page.waitForTimeout(1200);
+    await page.screenshot({path: path.join(OUT, 'farm-field.png')});
+    await page.locator('#farmAll').click(); await page.waitForTimeout(1200);
+    await page.screenshot({path: path.join(OUT, 'farm-all.png')});
     // Seasons
     expect(await G(`FARMING.inSeason('wheat') && !FARMING.inSeason('carrot')`), 'wheat is in season in summer, carrots aren\'t');
     expect(await G(`FARMING.growMs(itemOf('wheatSeed')) < FARMING.growMs({...itemOf('wheatSeed'), crop: 'carrot'})`), 'in season grows faster');
@@ -65,7 +79,7 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     await G(`CFG.farm.prime.chance = 0.03`);
 
     // The pens: locked until bought on the Farm
-    const pen0 = await G(`FARMING.areas.find(r => r.pen === 'chicken')`), penAt = [pen0.tx * 16 + 60, pen0.ty * 16 + 20];
+    const pen0 = await G(`FARMING.areas.find(r => r.pen === 'chicken')`), penAt = [pen0.tx * 16 + 40, pen0.ty * 16 - 8];   // (on its fence: never on an animal)
     expect(!(await G('RANCH.owned()')) && !(await G(`CFG.stations.some(s => s.id === 'ranch')`)), 'no Ranch card; the pens start locked');
     await tap(...penAt); await page.waitForTimeout(300);
     await page.locator('[data-ranchunlock]').click(); await page.waitForTimeout(300);
@@ -79,8 +93,9 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     await page.screenshot({path: path.join(OUT, 'farm-pen.png')});
     await G('SLOTPOP.close()'); await page.waitForTimeout(300);
     // Petting
-    const h0 = await G('S.ranch.chicken.happy'), m = await G(`FARMING.herds.chicken[0]`);
-    await tap(pen0.tx * 16 + m.x, pen0.ty * 16 + m.y - 3); await page.waitForTimeout(200);
+    const h0 = await G('S.ranch.chicken.happy');
+    await G(`(() => { const a = FARMING.areas.find(r => r.pen === 'chicken'); FARMING.draw(0.45, 0.2); const h = FARMING.hits.find(h => h.id === 'chicken'), c = FARMING.canvas.getBoundingClientRect(), s = c.width / FARMING.W;
+      FARMING.tap(c.left + (h.x0 + h.x1) / 2 * s, c.top + (h.y0 + h.y1) / 2 * s); })()`); await page.waitForTimeout(200);
     expect(await G('S.ranch.chicken.happy') > h0 && await G('!RANCH.canPet(S.ranch.chicken)'), 'petting makes them happier (once in a while)');
     // Time passes: eggs, manure, carrots eaten first; favourites make them happier
     await G(`S.ranch.chicken.clock -= 3600e3; RANCH.update()`);

@@ -50,7 +50,8 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     await page.waitForTimeout(800);
     expect(await G('SLIMEPEN.stock()') === await G('CFG.slimePen.cap'), 'an hour later: a full stock of gel');
     expect(await G(`FARMING.herd('slime').length`) === 1, 'the slime walks about in its pen on the Farm');
-    await G(`const a = FARMING.areas.find(r => r.pen === 'slime'), c = FARMING.canvas.getBoundingClientRect(), px = c.width / FARMING.w; FARMING.tap(c.left + (a.tx * 16 + 40) * px, c.top + (a.ty * 16 + 20) * px)`);
+    await G(`const k = FARMING.areas.findIndex(r => r.pen === 'slime'), a = FARMING.areas[k]; FARMING.select(k, true); FARMING.draw(0.45, 0.2);
+      const p = FARMING.proj(a.tx * 16 + 40, a.ty * 16 - 8), c = FARMING.canvas.getBoundingClientRect(), s = c.width / FARMING.W; FARMING.tap(c.left + p.x * s, c.top + p.y * s)`);
     await page.waitForTimeout(400);
     expect(/Slime pen/.test(await G('SLOTPOP.el?.innerText || ""')), "tapping the pen opens the slime pen's window");
     await page.screenshot({path: path.join(OUT, 'slime-pen-farm.png')});

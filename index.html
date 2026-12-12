@@ -714,8 +714,10 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 @keyframes bossshake{0%{transform:translate(3px,0)}20%{transform:translate(-3px,2px)}40%{transform:translate(2px,-2px)}60%{transform:translate(-2px,1px)}80%{transform:translate(1px,0)}100%{transform:none}}                                           /* the gold counter stays on top of the forest, pond and base */
 .forest[hidden]{display:none}
 .forest canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-.farmscroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden}   /* (more areas than fit: it scrolls, no bar) */
-.farmscroll canvas{position:static;display:block;width:100%}
+.farmscroll{position:absolute;inset:0;overflow:hidden}
+.farmscroll canvas{position:static;display:block;image-rendering:pixelated;touch-action:none}
+.farmnav{position:absolute;left:0;right:0;bottom:calc(12px + 26*var(--sp));display:flex;justify-content:center;gap:calc(4*var(--sp));pointer-events:none}   /* the Farm: Prev / All / Next, over Back to mine */
+.farmnav .buy{pointer-events:auto;font-family:BigFont,SmallFont,sans-serif}
 .forestback{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-family:BigFont,SmallFont,sans-serif}
 /* The forest's Axe button and the pond's Rod button (bottom right), and the recipe group buttons: blank cards with a picture and a name. */
 .rgroup{padding:0;margin:0;background:none;min-height:0;border-radius:0;line-height:0}
@@ -852,6 +854,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
      play area is lifted above it (food counter, Back and axe buttons, the "+1 item" windows) */
   .foodc{bottom:calc(8px + 14*var(--sp))}
   .forestback,#pond .pondbtns{bottom:calc(12px + 14*var(--sp))}
+  .farmnav{bottom:calc(12px + 40*var(--sp))}
   /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
      cut it off). Open, it sits over the bottom menu; closed, it drops back under the windows, but only once it
      has slid away (so its tab never shows over an open window). */
@@ -1358,9 +1361,10 @@ span.rmember{cursor:default;color:#ffd84a}
     <button class="buy forestback" id="benchBack">Back to mine</button>
   </div>
 
-  <!-- The Farm screen: blank for now (the mine keeps going underneath). -->
+  <!-- The Farm screen: a 3D view of the fields and pens (the mine keeps going underneath). -->
   <div class="forest" id="farm" hidden>
     <div class="farmscroll"><canvas id="farmCanvas"></canvas></div>
+    <div class="farmnav"><button class="buy" id="farmPrev">Prev</button><button class="buy" id="farmAll">All</button><button class="buy" id="farmNext">Next</button></div>
     <button class="buy forestback" id="farmBack">Back to mine</button>
   </div>
 
@@ -12208,8 +12212,11 @@ const AXES = {
   },
 };
 // ===== FARMING (the Farm screen, see CFG.farm) =====
-// Forest-like ground seen from above (thick grass, paths of short grass, flowers and pebbles), made fresh each
-// time the screen's size changes, with fenced areas of plots on farm dirt. Each area opens at a Farming level.
+// A 3D view like the Hunting grounds (VIEW3D): forest-like ground (thick grass, paths of short grass, flowers and
+// pebbles) with fenced fields of plots on farm dirt (each opens at a Farming level), two by two, and the pens below
+// them. The ground, plots, fences and troughs are one flat picture (the map) the view lays on the ground; crops,
+// animals and goods stand up on it. The camera snaps from one field or pen to the next (Prev / Next, a swipe, or a
+// tap on another one), looking down at it at a slight angle; All shows the whole farm. Taps act on the one in view.
 // A plot: tap it while empty to plant a seed (a little window lists your seeds); it grows for the seed's time
 // (a progress bar shows), then shows its crop: tap to harvest (the crops pop out, bounce, and are picked up
 // with a "+1"). The plot is then left messy: tap it once more to clear it, ready for the next seed.
@@ -12224,33 +12231,35 @@ const FARMING = {
   canvas: $('farmCanvas'),
   pics: {},
   drops: [],           // crops in the air or on the ground: {item, sx, sy, x, y, t}
-  w: 0, h: 0,
+  w: 0, h: 0,          // (the farm's size on the ground; W and H: the view's, in art pixels)
 
   plots(){ return (S.farm ||= {plots: {}}).plots; },
   areaOpen: k => SKILLS.level('farming') >= CFG.farm.areas[k].level,
 
-  // Fit the play area; a new layout and ground when the size changed.
+  // ----- The layout (fixed, in ground pixels): the fields two by two, then the pens two by two (FARMING.perRow) -----
+  layout(){
+    if(this.areas) return;
+    const F = CFG.farm, T = 16, iw = (F.cols * 2 - 1) * T, ih = (F.rows * 2 - 1) * T, ow = iw + 24, oh = ih + 30, gap = T;   // (an area's inside; with its fence)
+    const chunk = list => list.reduce((r, a, k) => (k % this.perRow ? r[r.length - 1].push(a) : r.push([a]), r), []);
+    const rows = [...chunk(F.areas.map((a, k) => ({k}))), ...chunk([...CFG.ranch.animals.map(A => ({pen: A.id})), {pen: 'slime'}])];
+    const cols = Math.max(...rows.map(r => r.length)), margin = 4 * T, step = Math.ceil((oh + gap) / T) * T;
+    this.w = Math.ceil((cols * ow + (cols - 1) * gap + 2 * margin) / T) * T;
+    this.h = Math.ceil((2 * margin + rows.length * step) / T) * T;
+    this.areas = rows.flatMap((row, line) => row.map((a, col) => {
+      const left = Math.round((this.w - row.length * ow - (row.length - 1) * gap) / 2) + col * (ow + gap) + 12;
+      return {...a, tx: Math.round(left / T), ty: Math.round((margin + line * step + 15) / T)};
+    }));
+  },
+  // Fit the view to the play area (the canvas is in art pixels, scaled up, like the other 3D views).
   resize(){
-    const stage = document.querySelector('.stage'), px = M.px, dpr = window.devicePixelRatio || 1;
-    const w = Math.floor(stage.clientWidth / px), viewH = Math.floor(stage.clientHeight / px);
-    if(w < 48 || viewH < 96) return;
-    const F = CFG.farm, T = 16, iw = (F.cols * 2 - 1) * T, ih = (F.rows * 2 - 1) * T;   // an area's inside (plots and the ground between)
-    const ow = iw + 24, oh = ih + 30, gap = T;               // with its fence around it
-    const all = [...F.areas.map((a, k) => ({k})), ...CFG.ranch.animals.map(A => ({pen: A.id})), {pen: 'slime'}], n = all.length;   // (the plots' areas, a pen for each animal, the slime pen)
-    const per = Math.max(1, Math.floor((w - gap) / (ow + gap))), lines = Math.ceil(n / per);
-    const step = Math.ceil((oh + gap) / T) * T, h = Math.max(viewH, 56 + lines * step + 40);   // (step: one line of areas, whole tiles)   // (taller than the screen: it scrolls)
-    this.scale = px * dpr;
-    this.canvas.width = Math.round(w * this.scale); this.canvas.height = Math.round(h * this.scale);
-    this.canvas.style.height = h * px + 'px';
-    if(w === this.w && h === this.h && this.ground) return;
-    this.w = w; this.h = h;
-    // Where the areas go (snapped to the tile grid), centred, from the top (below the counters).
-    this.areas = all.map((a, k) => {
-      const line = Math.floor(k / per), inLine = Math.min(per, n - line * per), col = k % per;
-      const left = Math.round((w - inLine * ow - (inLine - 1) * gap) / 2) + col * (ow + gap) + 12;
-      return {...a, tx: Math.round(left / T), ty: Math.round((60 + line * step + 15) / T)};
-    });
-    this.makeGround();
+    const stage = document.querySelector('.stage'), W = Math.floor(stage.clientWidth / M.px), H = Math.floor(stage.clientHeight / M.px);
+    if(W < 48 || H < 96) return;
+    this.layout();
+    if(!this.ground) this.makeGround();
+    if(W === this.W && H === this.H) return;
+    this.W = W; this.H = H;
+    const c = this.canvas; c.width = W; c.height = H; c.style.width = `calc(${W}*var(--sp))`; c.style.height = `calc(${H}*var(--sp))`;
+    this.g = c.getContext('2d'); this.img = this.g.createImageData(W, H);
   },
 
   // The ground: thick grass, farm dirt under each area's plots, a couple of short-grass paths that keep clear of
@@ -12284,7 +12293,10 @@ const FARMING = {
       else g.drawImage(P.thick, c * T, r * T);
     }
     FWORLD.seasonGround(g, ground.width, ground.height);     // (autumn warmer, winter snowy)
-    this.ground = ground; this.groundSeason = WORLD.season().id;
+    this.ground = ground; this.groundSeason = WORLD.season().id; this.mapT = 0;
+    const t = Object.assign(document.createElement('canvas'), {width: 16, height: 16}), tg = t.getContext('2d');   // (beyond the farm: thick grass)
+    tg.drawImage(P.thick, 0, 0); FWORLD.seasonGround(tg, 16, 16);
+    this.outTile = new Uint32Array(tg.getImageData(0, 0, 16, 16).data.buffer);
   },
 
   // Where plot (col i, row j) of area a is, in art pixels (its top left), and which plot is at (x, y).
@@ -12301,24 +12313,61 @@ const FARMING = {
     return !p ? 'empty' : p.dirty ? 'dirty' : Date.now() >= p.end ? 'ready' : 'growing';
   },
 
-  // A tap on the farm.
+  // ----- The camera -----
+  perRow: 2,                                                 // (fields or pens side by side)
+  sel: -1,                                                   // which field or pen it's on (-1: the whole farm)
+  camF: 150,
+  // Where the camera wants to be for area i (or the whole farm): looking at its middle, steeply for one area; the
+  // whole farm from further off with a longer lens (f), so the near pens don't loom.
+  aim(i){
+    const W = this.W, H = this.H, a = this.areas?.[i], f = a ? 150 : 420;
+    let cx, cy, pitch, D;
+    if(!a){ cx = this.w / 2; cy = this.h / 2 + 8; pitch = 0.9; D = Math.max((this.w - 48) * f / W, (this.h - 48) * f * Math.sin(pitch) / (H - 40)); }
+    else { const b = this.penBox(a); cx = b.ix + b.iw / 2; cy = b.iy + b.ih / 2; pitch = 1.15; D = (b.iw + 26) * f / W; }   // (just its fence across the screen)
+    return {x: cx, y: cy + D * Math.cos(pitch), eye: D * Math.sin(pitch), pitch, f};
+  },
+  select(i, now){
+    const n = this.areas.length; this.sel = i < -1 ? n - 1 : i >= n ? -1 : i;
+    SLOTPOP.close();
+    if(now){ this.camS = this.aim(this.sel); this.moveCam(0); }
+  },
+  next(d){ this.select(this.sel + d); },
+  moveCam(dt){
+    const t = this.aim(this.sel), c = this.camS ||= {...t}, k = Math.min(1, dt * 6);
+    for(const key of ['x', 'y', 'eye', 'pitch', 'f']) c[key] += (t[key] - c[key]) * k;
+    this.cam = {x: c.x, y: c.y}; this.camEye = c.eye; this.camPitch = c.pitch; this.camF = c.f;
+  },
+  proj(x, y, h = 0){ return VIEW3D.proj(this, x, y, h); },
+  // Which area a spot on the ground is in (its index), or -1.
+  areaAt(at){
+    if(!at) return -1;
+    return this.areas.findIndex(a => { const b = this.penBox(a); return at.x >= b.ix - 12 && at.x < b.ix + b.iw + 12 && at.y >= b.iy - 15 && at.y < b.iy + b.ih + 15; });
+  },
+
+  // A tap on the farm: another field or pen (the camera goes there), or the one in view: an animal (pet it), a pen
+  // (its window) or a plot (plant, look after, harvest, clear).
   tap(clientX, clientY){
-    const box = this.canvas.getBoundingClientRect(), x = (clientX - box.left) / M.px, y = (clientY - box.top) / M.px;
-    const pen = this.hitPen(x, y);
-    if(pen) return this.tapPen(pen, x, y);
-    const hit = this.hitPlot(x, y);
-    if(!hit) return;
-    if(!this.areaOpen(hit.a.k)) return;
+    if(!this.W || !this.cam) return;
+    const box = this.canvas.getBoundingClientRect(), sx = (clientX - box.left) / box.width * this.W, sy = (clientY - box.top) / box.height * this.H;
+    const at = VIEW3D.unproject(this, sx, sy);
+    const animal = (this.hits || []).filter(h => sx >= h.x0 - 2 && sx <= h.x1 + 2 && sy >= h.y0 - 2 && sy <= h.y1 + 2).sort((a, b) => a.d - b.d)[0];
+    const idx = animal ? this.areas.findIndex(a => a.pen === animal.id) : this.areaAt(at);
+    if(idx < 0) return;
+    if(idx !== this.sel) return this.select(idx);
+    const a = this.areas[idx];
+    if(a.pen) return this.tapPen(a, animal?.m);
+    const hit = this.hitPlot(at.x, at.y);
+    if(!hit || !this.areaOpen(hit.a.k)) return;
     const st = this.state(hit.key), anchor = this.anchorFor(hit);
     if(st === 'empty') return this.seedList(hit.key, anchor);
     if(st === 'growing'){ this.plotAnchor = anchor; return this.growingPop(hit.key); }
     if(st === 'ready') return this.harvest(hit);
-    if(st === 'dirty'){ delete this.plots()[hit.key]; (this.puffs ||= []).push({x: hit.x + 8, y: hit.y + 8, t: 0}); save(); }   // cleared: ready for a new seed
+    if(st === 'dirty'){ delete this.plots()[hit.key]; (this.puffs ||= []).push({x: hit.x + 8, y: hit.y + 8, t: 0}); this.mapT = 0; save(); }   // cleared: ready for a new seed
   },
-  // A little window's anchor: the plot's place on screen.
+  // A little window's anchor: a spot (its top left, 16 × 16 on the ground) where it is on screen now.
   anchorFor(hit){
-    const box = this.canvas.getBoundingClientRect(), px = M.px;
-    const rect = {left: box.left + hit.x * px, top: box.top + hit.y * px, width: 16 * px, height: 16 * px};
+    const box = this.canvas.getBoundingClientRect(), s = box.width / this.W, p = this.proj(hit.x + 8, hit.y + 8) || {x: this.W / 2, y: this.H / 2, k: 1};
+    const half = 8 * (p.k || 1) * s, rect = {left: box.left + p.x * s - half, top: box.top + p.y * s - half, width: half * 2, height: half * 2};
     rect.right = rect.left + rect.width; rect.bottom = rect.top + rect.height;
     return {getBoundingClientRect: () => rect, contains: () => false, closest: () => null};
   },
@@ -12385,18 +12434,20 @@ const FARMING = {
     buzz(20, 'drop'); save();
   },
 
-  // Every frame while the Farm is open: crops flying out and being picked up; then the picture.
+  // Every frame while the Farm is open: crops flying out and being picked up, the camera; then the picture.
   step(dt){
     if(!FARM.open()) return;
-    if(!this.ground) this.resize();
+    if(!this.ground || !this.img) this.resize();
     else if(this.groundSeason !== WORLD.season().id) this.makeGround();   // (a new season: the ground changes)
+    if(!this.ground || !this.img) return;
     this.stepHerds(dt);
+    this.moveCam(dt);
     const fly = 0.45, bounce = 0.2, rest = 0.4;
     for(const d of this.drops){
       d.t += dt;
       if(d.t >= fly + bounce + rest && !d.got){
         d.got = true; gain(d.item, 1);
-        popUp(this.canvas, d.x, d.y - 8, itemOf(d.item));
+        const p = this.proj(d.x, d.y, 8); if(p) popUp(this.canvas, p.x, p.y, itemOf(d.item));
       }
     }
     if(this.drops.some(d => d.got)){ this.drops = this.drops.filter(d => !d.got); renderInventory(); save(); }
@@ -12407,63 +12458,137 @@ const FARMING = {
     this.draw(fly, bounce);
   },
 
-  draw(fly, bounce){
-    const g = this.canvas.getContext('2d'), F = CFG.farm;
-    if(!this.ground) return;
-    g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+  // The flat picture of the farm the view lays on the ground (made again a few times a second): the ground, the
+  // plots (sprouts, wet soil, manure, stalks), the fences, the troughs, and the dark over what's still locked.
+  makeMap(now){
+    const m = this.map ||= Object.assign(document.createElement('canvas'), {width: this.w, height: this.h});
+    const g = this.mapG ||= m.getContext('2d', {willReadFrequently: true}), F = CFG.farm;
     g.imageSmoothingEnabled = false;
     g.drawImage(this.ground, 0, 0);
-    const P = CFG.progressBar, now = Date.now(), bars = [];
-    this.drawSeason(g);
+    const owned = RANCH.owned();
     for(const a of this.areas){
-      const ix = a.tx * 16, iy = a.ty * 16, iw = (F.cols * 2 - 1) * 16, ih = (F.rows * 2 - 1) * 16;
-      if(a.pen){ this.drawPen(g, a, ix, iy, iw, ih, now); continue; }
+      const {ix, iy, iw, ih} = this.penBox(a);
+      if(a.pen){
+        if(a.pen !== 'slime'){                              // the trough (bottom left), with the food it's eating next
+          const A = RANCH.animal(a.pen), P = owned ? RANCH.pen(A.id) : null, food = P?.n ? RANCH.nextFood(A, P) : null;
+          g.fillStyle = '#000'; g.fillRect(ix + 2, iy + ih - 7, 16, 6); g.fillStyle = '#8a5a2a'; g.fillRect(ix + 3, iy + ih - 6, 14, 4);
+          if(food){ const c = itemOf(itemOf(food).prime || food).colors; g.fillStyle = c?.[1] || '#d9b44a'; g.fillRect(ix + 4, iy + ih - 6, 12, 2); }
+          else if(P?.n){ g.fillStyle = '#ff5a4a'; g.fillRect(ix + 9, iy + ih - 16, 2, 5); g.fillRect(ix + 9, iy + ih - 10, 2, 2); }   // (nothing to eat: a red "!")
+        }
+        this.fence(g, ix, iy, iw, ih);
+        if(!owned){ g.fillStyle = '#000a'; g.fillRect(ix - 12, iy - 15, iw + 24, ih + 30); }
+        continue;
+      }
       for(let i = 0; i < F.cols; i++) for(let j = 0; j < F.rows; j++){
         const {x, y} = this.plotAt(a, i, j), key = `${a.k}:${i}:${j}`, st = this.state(key), p = this.plots()[key];
         g.drawImage(this.pics.plot, x, y);
         if(p?.water && st === 'growing'){ g.fillStyle = '#2a140844'; g.fillRect(x + 2, y + 2, 12, 12); }   // (watered: darker soil)
         if(p?.manure && st === 'growing'){ g.fillStyle = '#3e2a14'; for(const [dx, dy] of [[3, 12], [12, 4], [11, 12]]) g.fillRect(x + dx, y + dy, 2, 1); }
-        if(st === 'growing'){                                // a sprout, bigger as it grows; its bar over it
+        if(st === 'growing'){                                // a sprout, bigger as it grows
           const done = 1 - (p.end - now) / (p.ms || itemOf(p.seed).grow * 1000);
           g.fillStyle = '#2e6a24'; g.fillRect(x + 8, y + 9 - Math.round(done * 4), 1, 2 + Math.round(done * 4));
           g.fillStyle = '#3fa34a'; g.fillRect(x + 6, y + 8 - Math.round(done * 3), 2, 1); g.fillRect(x + 9, y + 7 - Math.round(done * 3), 2, 1);
-          bars.push([x, y, done]);
-        } else if(st === 'ready'){                           // its crop, bobbing
-          const crop = itemOf(this.cropOf(p) + (itemOf(p.seed)?.golden ? 'Prime' : '')), bob = Math.round(Math.sin(now / 250 + i + j) * 1);
-          this.icon(crop, g, x + 3, y + 2 + bob);
         } else if(st === 'dirty'){                           // left over stalks
           g.fillStyle = '#6a4826';
           for(const [dx, dy] of [[4, 6], [9, 4], [12, 9], [6, 11], [10, 12]]) g.fillRect(x + dx, y + dy, 1, 2);
         }
       }
       this.fence(g, ix, iy, iw, ih);
-      if(!this.areaOpen(a.k)){                               // locked: dimmed, with the level it needs
-        g.fillStyle = '#000a'; g.fillRect(ix - 12, iy - 15, iw + 24, ih + 30);
-        g.fillStyle = '#fff'; g.font = '8px SmallFont, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(`Farming Lv ${F.areas[a.k].level}`, ix + iw / 2, iy + ih / 2);
-      }
+      if(!this.areaOpen(a.k)){ g.fillStyle = '#000a'; g.fillRect(ix - 12, iy - 15, iw + 24, ih + 30); }   // (locked: dimmed)
     }
-    if(FOREST.pics.bar?.complete && FOREST.pics.barFull?.complete) for(const [x, y, done] of bars){        // growing plots' bars (over the fence)
-      const segs = Math.round(Math.max(0, Math.min(1, done)) * P.segments), bx = x + 8 - Math.round(P.width / 2), by = y - P.height;
+    this.mapPx = {px: new Uint32Array(g.getImageData(0, 0, this.w, this.h).data.buffer), w: this.w, h: this.h};
+  },
+  pic(src){ const cache = this.iconPics ||= new Map(); let img = cache.get(src); if(!img){ img = Object.assign(new Image(), {src}); cache.set(src, img); } return img.complete && img.naturalWidth ? img : null; },
+
+  draw(fly, bounce){
+    const W = this.W, H = this.H, now = Date.now(), g = this.g, F = CFG.farm, P = CFG.progressBar, owned = RANCH.owned();
+    if((this.mapT = (this.mapT || 0) - 1) <= 0){ this.mapT = 8; this.makeMap(now); }
+    VIEW3D.ground(this, new Uint32Array(this.img.data.buffer), this.outTile, {haze: [96, 150, 80], fog: 1e5, map: this.mapPx});
+    g.putImageData(this.img, 0, 0); g.imageSmoothingEnabled = false;
+    // Things standing up: ready crops, crops flying out, the animals and slimes, the goods waiting in the pens.
+    const list = [], add = (x, y, h, pic, o = {}) => { if(!pic) return; const p = this.proj(x, y, h); if(!p || p.x < -60 || p.x > W + 60 || p.y < -40 || p.y > H + 80) return; list.push({p, pic, ...o}); };
+    const bars = [], labels = [], happy = [];
+    for(const a of this.areas){
+      const {ix, iy, iw, ih} = this.penBox(a), mid = [ix + iw / 2, iy + ih / 2];
+      if(!a.pen){
+        if(!this.areaOpen(a.k)){ labels.push([...mid, `Farming Lv ${F.areas[a.k].level}`]); continue; }
+        for(let i = 0; i < F.cols; i++) for(let j = 0; j < F.rows; j++){
+          const {x, y} = this.plotAt(a, i, j), key = `${a.k}:${i}:${j}`, st = this.state(key), p = this.plots()[key];
+          if(st === 'growing') bars.push([x + 8, y + 2, 1 - (p.end - now) / (p.ms || itemOf(p.seed).grow * 1000)]);
+          if(st === 'ready'){ const crop = itemOf(this.cropOf(p) + (itemOf(p.seed)?.golden ? 'Prime' : '')); add(x + 8, y + 12, 1 + Math.sin(now / 250 + i + j), this.pic(crop.icon)); }
+        }
+        continue;
+      }
+      const first = a === this.areas.find(r => r.pen);
+      if(!owned){ labels.push([...mid, first ? 'Animal pens' : a.pen === 'slime' ? 'Slime pen' : RANCH.animal(a.pen).name]); if(first) labels.push([mid[0], mid[1] + 12, money(CFG.ranch.unlock.cost) + ' gold']); continue; }
+      if(a.pen === 'slime'){
+        const [w, h] = this.herdSize('slime'), gel = itemOf('slimeGel');
+        for(let k = 0, n = Math.min(SLIMEPEN.stock(), 6); k < n; k++) add(ix + iw - 8 - k * 5, iy + ih - 3, 0, this.pic(gel.icon));
+        for(const m of this.herd('slime')) add(ix + m.x, iy + m.y, 0, this.pic(SLIMES.look(m.type, 'ground')), {scale: 1 + Math.sin(now / 200 + m.x) * 0.03});
+        if(!SLIMEPEN.pen().length){ labels.push([...mid, 'Slime pen']); labels.push([mid[0], mid[1] + 12, '(catch some in the Dungeon)']); }
+        continue;
+      }
+      const A = RANCH.animal(a.pen), Pn = RANCH.pen(A.id), img = this.pic(CREATURE_PICS[A.id]);
+      let k = 0; for(const id of [A.golden, A.product, 'manure']) for(let n = Math.min(Pn.goods[id] || 0, 3); n > 0 && k < 6; n--, k++) add(ix + iw - 8 - k * 5, iy + ih - 3, 0, this.pic(itemOf(id).icon));
+      for(const m of this.herd(A.id)) add(ix + m.x, iy + m.y, 0, img, {flip: m.dir !== this.FACE[A.id], animal: {id: A.id, m}});
+      if(Pn.n){ happy.push([ix + iw - 14, iy + 3, Pn.happy, RANCH.canPet(Pn) ? A.id : null]); }
+      else { add(...mid, 0, img, {alpha: 0.35}); labels.push([mid[0], mid[1] + 10, `Buy ${A.name.toLowerCase()}`]); }
+    }
+    for(const d of this.drops){                              // crops: flying out in an arc, a little bounce, then lying there
+      if(d.t < 0) continue;
+      let x = d.x, y = d.y, z = 0;
+      if(d.t < fly){ const k = d.t / fly; x = d.sx + (d.x - d.sx) * k; y = d.sy + (d.y - d.sy) * k; z = Math.sin(k * Math.PI) * 14; }
+      else if(d.t < fly + bounce){ z = Math.sin((d.t - fly) / bounce * Math.PI) * 3; }
+      add(x, y, z, this.pic(itemOf(d.item).icon));
+    }
+    this.hits = []; const wants = {};
+    VIEW3D.sprites(g, list, {fog: 1e5, each: (o, box) => {
+      if(!o.animal) return;
+      this.hits.push({...o.animal, ...box, d: o.p.d});
+      if(!wants[o.animal.id]) wants[o.animal.id] = box;      // (one of each pen, for the "pet me" heart)
+    }});
+    // Over the picture: growing plots' bars, happiness, "pet me", hearts, dust, and words.
+    if(FOREST.pics.bar?.complete && FOREST.pics.barFull?.complete) for(const [x, y, done] of bars){
+      const p = this.proj(x, y); if(!p || p.k < 0.5) continue;
+      const segs = Math.round(Math.max(0, Math.min(1, done)) * P.segments), bx = Math.round(p.x - P.width / 2), by = Math.round(p.y - P.height);
       g.drawImage(FOREST.pics.bar, bx, by, P.width, P.height);
       const bw = segs ? P.first + P.pitch * segs : 0;
       if(bw) g.drawImage(FOREST.pics.barFull, 0, 0, bw, FOREST.pics.barFull.naturalHeight, bx, by, bw, P.height);
     }
-    for(const h of this.hearts || []){                       // petted: hearts floating up
-      g.globalAlpha = Math.max(0, 1 - h.t / 1.2); this.heart(g, Math.round(h.x), Math.round(h.y - h.t * 14)); g.globalAlpha = 1;
+    for(const [x, y, h, petId] of happy){
+      const p = this.proj(x, y); if(!p || p.k < 0.5) continue;
+      const bx = Math.round(p.x - 11), by = Math.round(p.y);
+      this.heart(g, bx - 7, by); g.fillStyle = '#000'; g.fillRect(bx - 1, by, 24, 4);
+      g.fillStyle = h >= 70 ? '#5fd36a' : h >= 35 ? '#f2c43a' : '#ff5a4a'; g.fillRect(bx, by + 1, Math.round(22 * h / 100), 2);
+      const b = petId && wants[petId]; if(b) this.heart(g, Math.round((b.x0 + b.x1) / 2 - 2), Math.round(b.y0 - 6 + Math.sin(now / 300)));
     }
-    for(const p of this.puffs || []){                        // a cleared plot: a little puff of dust
-      g.globalAlpha = 1 - p.t / 0.4; g.fillStyle = '#d6ac7a';
-      for(let k = 0; k < 6; k++){ const a = k / 6 * Math.PI * 2, d = 3 + p.t * 20; g.fillRect(Math.round(p.x + Math.cos(a) * d), Math.round(p.y + Math.sin(a) * d * 0.6), 2, 2); }
+    for(const h of this.hearts || []){                       // petted: hearts floating up
+      const p = this.proj(h.x, h.y, h.h + Math.max(0, h.t) * 14); if(!p) continue;
+      g.globalAlpha = Math.max(0, Math.min(1, 1 - h.t / 1.2)); this.heart(g, Math.round(p.x - 2), Math.round(p.y)); g.globalAlpha = 1;
+    }
+    for(const q of this.puffs || []){                        // a cleared plot: a little puff of dust
+      g.globalAlpha = 1 - q.t / 0.4; g.fillStyle = '#d6ac7a';
+      for(let k = 0; k < 6; k++){ const a = k / 6 * Math.PI * 2, d = 3 + q.t * 20, p = this.proj(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d * 0.6); if(p) g.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
       g.globalAlpha = 1;
     }
-    for(const d of this.drops){                              // crops: flying out in an arc, a little bounce, then lying there
-      if(d.t < 0) continue;
-      let x = d.x, y = d.y;
-      if(d.t < fly){ const k = d.t / fly; x = d.sx + (d.x - d.sx) * k; y = d.sy + (d.y - d.sy) * k - Math.sin(k * Math.PI) * 14; }
-      else if(d.t < fly + bounce){ const k = (d.t - fly) / bounce; y = d.y - Math.sin(k * Math.PI) * 3; }
-      this.icon(itemOf(d.item), g, Math.round(x - 5), Math.round(y - 10));
+    g.font = '8px SmallFont, monospace'; g.textBaseline = 'middle'; g.textAlign = 'center';
+    for(const [x, y, text] of labels){
+      const p = this.proj(x, y); if(!p || p.k < 0.6 || p.x < -40 || p.x > W + 40) continue;   // (not from far away: they'd overlap)
+      g.fillStyle = '#000'; g.fillText(text, Math.round(p.x) + 1, Math.round(p.y) + 1); g.fillStyle = '#fff'; g.fillText(text, Math.round(p.x), Math.round(p.y));
     }
+    // The world's time of day and weather (see VIEW3D, WORLD); then the season and what's in view.
+    VIEW3D.light(g, W, H); VIEW3D.weather(g, W, H, WORLD.time()); VIEW3D.veil(g, W, H);
+    this.drawSeason(g);
+    this.drawTitle(g);
+  },
+  // What the camera is on, under the season: the field or pen's name (and how to use it).
+  drawTitle(g){
+    const a = this.areas[this.sel], A = a?.pen && a.pen !== 'slime' ? RANCH.animal(a.pen) : null;
+    const text = !a ? 'Tap a field or pen' : !a.pen ? `Field ${a.k + 1}` + (this.areaOpen(a.k) ? '' : ` (Farming Lv ${CFG.farm.areas[a.k].level})`)
+      : !RANCH.owned() ? 'Animal pens' : a.pen === 'slime' ? `Slime pen ${SLIMEPEN.pen().length}/${CFG.slimePen.max}` : `${A.name} ${RANCH.pen(A.id).n}/${A.max}`;
+    g.font = '8px SmallFont, monospace'; g.textBaseline = 'middle'; g.textAlign = 'center';
+    const w = Math.ceil(g.measureText(text).width) + 8, x = Math.round(this.W / 2), y = 68;
+    g.fillStyle = '#0008'; g.fillRect(x - w / 2, y - 6, w, 12); g.fillStyle = '#fff'; g.fillText(text, x, y);
   },
   // An item's picture drawn at (x, y) (pictures loaded once and kept).
   icon(item, g, x, y){
@@ -12481,7 +12606,7 @@ const FARMING = {
     const s = WORLD.season(), list = CFG.crops.filter(c => c.seasons?.includes(s.id));
     g.font = '8px SmallFont, monospace'; g.textBaseline = 'middle'; g.textAlign = 'left';
     const label = s.name + ':', tw = Math.ceil(g.measureText(label).width), y0 = 50;
-    const w = tw + 2 + list.reduce((n, c) => n + (c.iconW || 11) + 1, 0), x0 = Math.round((this.w - w) / 2), hi = Math.max(12, ...list.map(c => c.iconH || 12));
+    const w = tw + 2 + list.reduce((n, c) => n + (c.iconW || 11) + 1, 0), x0 = Math.round((this.W - w) / 2), hi = Math.max(12, ...list.map(c => c.iconH || 12));
     g.fillStyle = '#0008'; g.fillRect(x0 - 3, y0 - Math.ceil(hi / 2) - 2, w + 6, hi + 4);
     g.fillStyle = '#fff'; g.fillText(label, x0, y0);
     let x = x0 + tw + 3; for(const c of list){ this.icon(c, g, x, Math.round(y0 - (c.iconH || 12) / 2)); x += (c.iconW || 11) + 1; }   // (each picture at its own size)
@@ -12525,63 +12650,14 @@ const FARMING = {
     for(const h of this.hearts || []) h.t += dt;
     this.hearts = (this.hearts || []).filter(h => h.t < 1.2);
   },
-  drawPen(g, a, ix, iy, iw, ih, now){
-    if(a.pen === 'slime') return this.drawSlimePen(g, a, ix, iy, iw, ih, now);
-    const A = RANCH.animal(a.pen), owned = RANCH.owned(), P = owned ? RANCH.pen(A.id) : null, img = this.animalPic(A.id), [w, h] = CREATURE_SIZE[A.id];
-    // The trough (bottom left), with the food it's eating next; the products waiting (bottom right).
-    const food = owned && P.n ? RANCH.nextFood(A, P) : null;
-    g.fillStyle = '#000'; g.fillRect(ix + 2, iy + ih - 7, 16, 6); g.fillStyle = '#8a5a2a'; g.fillRect(ix + 3, iy + ih - 6, 14, 4);
-    if(food){ const c = itemOf(itemOf(food).prime || food).colors; g.fillStyle = c?.[1] || '#d9b44a'; g.fillRect(ix + 4, iy + ih - 6, 12, 2); }
-    else if(owned && P.n){ g.fillStyle = '#ff5a4a'; g.fillRect(ix + 9, iy + ih - 16, 2, 5); g.fillRect(ix + 9, iy + ih - 10, 2, 2); }   // (nothing to eat: a red "!")
-    if(owned){ let k = 0; for(const id of [A.golden, A.product, 'manure']) for(let n = Math.min(P.goods[id] || 0, 3); n > 0 && k < 6; n--, k++) this.icon(itemOf(id), g, ix + iw - 13 - k * 5, iy + ih - 13); }
-    // The animals (furthest back first), each facing the way it walks.
-    const herd = this.herd(A.id).slice().sort((p, q) => p.y - q.y);
-    if(img.complete) for(const m of herd){
-      const x = Math.round(ix + m.x - w / 2), y = Math.round(iy + m.y - h), flip = m.dir !== this.FACE[A.id];
-      if(flip){ g.save(); g.translate(x + w, y); g.scale(-1, 1); g.drawImage(img, 0, 0); g.restore(); } else g.drawImage(img, x, y);
-    }
-    if(owned && P.n && RANCH.canPet(P) && herd[0]) this.heart(g, Math.round(ix + herd[0].x - 2), Math.round(iy + herd[0].y - h - 6 + Math.sin(now / 300))); // (it wants petting)
-    this.fence(g, ix, iy, iw, ih);
-    g.font = '8px SmallFont, monospace'; g.textBaseline = 'middle';
-    if(owned && P.n){                                        // happiness: a heart and a bar, top right
-      const bx = ix + iw - 24; this.heart(g, bx - 7, iy + 2);
-      g.fillStyle = '#000'; g.fillRect(bx - 1, iy + 2, 24, 4); g.fillStyle = P.happy >= 70 ? '#5fd36a' : P.happy >= 35 ? '#f2c43a' : '#ff5a4a'; g.fillRect(bx, iy + 3, Math.round(22 * P.happy / 100), 2);
-    }
-    if(!owned || !P.n){                                      // no animals: a faint one, and what to do
-      g.globalAlpha = 0.35; if(img.complete) g.drawImage(img, Math.round(ix + iw / 2 - w / 2), Math.round(iy + ih / 2 - h - 2)); g.globalAlpha = 1;
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(owned ? `Buy ${A.name.toLowerCase()}` : A.name, ix + iw / 2, iy + ih / 2 + 8);
-    }
-    if(!owned && a === this.areas.find(r => r.pen)){          // locked (the first pen says how to open them)
-      const pens = this.areas.filter(r => r.pen);
-      for(const r of pens){ const b = this.penBox(r); g.fillStyle = '#000a'; g.fillRect(b.ix - 12, b.iy - 15, b.iw + 24, b.ih + 30); }
-    }
-    if(!owned){ g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(a === this.areas.find(r => r.pen) ? 'Animal pens' : A.name, ix + iw / 2, iy + ih / 2 - 4);
-      if(a === this.areas.find(r => r.pen)) g.fillText(money(CFG.ranch.unlock.cost) + ' gold', ix + iw / 2, iy + ih / 2 + 8); }
-  },
-  // The slime pen: its slimes (each kind in its own colours) and the gel waiting.
-  drawSlimePen(g, a, ix, iy, iw, ih, now){
-    const owned = RANCH.owned(), [w, h] = this.herdSize('slime');
-    if(owned){ const gel = itemOf('slimeGel'); for(let k = 0, n = Math.min(SLIMEPEN.stock(), 6); k < n; k++) this.icon(gel, g, ix + iw - 13 - k * 5, iy + ih - 13); }
-    for(const m of this.herd('slime').slice().sort((p, q) => p.y - q.y)){
-      const src = SLIMES.look(m.type, 'ground'), cache = this.iconPics ||= new Map();
-      let img = cache.get(src); if(!img){ img = Object.assign(new Image(), {src}); cache.set(src, img); }
-      const squash = Math.round(Math.sin(now / 200 + m.x) * 0.6);    // (a little wobble)
-      if(img.complete) g.drawImage(img, Math.round(ix + m.x - w / 2), Math.round(iy + m.y - h) + squash, w, h - squash);
-    }
-    this.fence(g, ix, iy, iw, ih);
-    g.font = '8px SmallFont, monospace'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff';
-    if(owned && !SLIMEPEN.pen().length){ g.fillText('Slime pen', ix + iw / 2, iy + ih / 2 - 4); g.fillText('(catch some in the Dungeon)', ix + iw / 2, iy + ih / 2 + 8); }
-    if(!owned) g.fillText('Slime pen', ix + iw / 2, iy + ih / 2 - 4);
-  },
-  // A tap in a pen: buy the pens; pet the animal tapped (when it wants it); otherwise the pen's window.
-  tapPen(a, x, y){
+  // A tap in the pen in view: buy the pens; pet the animal tapped (m, when it wants it); otherwise the pen's window.
+  tapPen(a, m){
     const {ix, iy} = this.penBox(a), anchor = this.anchorFor({x: ix + 32, y: iy + 8});
     if(!RANCH.owned()) return this.unlockPop(anchor);
     if(a.pen === 'slime'){ this.penAnchor = {id: 'slime', anchor}; return this.openPen('slime'); }
-    const id = a.pen, [w, h] = CREATURE_SIZE[id];
-    const m = this.herd(id).find(m => Math.abs(ix + m.x - x) <= w / 2 + 2 && y >= iy + m.y - h - 2 && y <= iy + m.y + 2);
+    const id = a.pen, [, h] = CREATURE_SIZE[id];
     if(m && RANCH.pet(id)){
-      (this.hearts ||= []).push({x: ix + m.x - 2, y: iy + m.y - h - 4, t: 0}, {x: ix + m.x - 6, y: iy + m.y - h, t: -0.2}, {x: ix + m.x + 2, y: iy + m.y - h - 1, t: -0.35});
+      (this.hearts ||= []).push({x: ix + m.x, y: iy + m.y, h: h + 2, t: 0}, {x: ix + m.x - 4, y: iy + m.y, h: h, t: -0.2}, {x: ix + m.x + 4, y: iy + m.y, h: h + 1, t: -0.35});
       return;
     }
     this.penAnchor = {id, anchor}; this.openPen(id);
@@ -12598,6 +12674,7 @@ const FARMING = {
     if(id === 'slime') return SLOTPOP.custom(this.penAnchor.anchor, `Slime pen ${SLIMEPEN.pen().length}/${CFG.slimePen.max}`, `<div class="poplist popin">${SLIMEPEN.html()}</div>`);
     const A = RANCH.animal(id), P = RANCH.pen(id), K = CFG.ranch.care, price = RANCH.price(A), winter = WORLD.season().id === 'winter';
     RANCH.update();
+    this.mapT = 0;                                           // (what they eat shows in the trough)
     const petIn = Math.max(0, (P.pet || 0) + K.petHours * 3600000 - Date.now()) / 1000;
     const goods = Object.entries(P.goods).filter(([, n]) => n > 0).map(([item, n]) => itemPic(item, n)).join(' ');
     const crops = [...CFG.crops, ...CFG.primeCrops].filter(c => S.inv[c.id] > 0);
@@ -12625,10 +12702,20 @@ const FARMING = {
 for(const [name, src] of Object.entries({plot: CFG.farm.plot, fence: CFG.farm.fence, ground: CFG.farm.ground})){
   const img = new Image(); img.src = src; FARMING.pics[name] = img;
 }
-// Showing the Farm screen fits it to the play area; taps on it go to the plots.
+// Showing the Farm screen fits it to the play area and shows the whole farm. A tap goes to the farm; a swipe
+// sideways moves the camera to the next or previous field or pen; the buttons do the same.
 const showFarm = FARM.show.bind(FARM);
-FARM.show = () => { showFarm(); FARMING.resize(); };
-FARMING.canvas.addEventListener('pointerdown', e => { e.preventDefault(); FARMING.tap(e.clientX, e.clientY); });
+FARM.show = () => { showFarm(); FARMING.resize(); if(FARMING.areas){ FARMING.sel = -1; FARMING.camS = null; } };
+FARMING.canvas.addEventListener('pointerdown', e => { e.preventDefault(); FARMING.down = {x: e.clientX, y: e.clientY}; });
+FARMING.canvas.addEventListener('pointerup', e => {
+  const d = FARMING.down; FARMING.down = null; if(!d) return;
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if(Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) return FARMING.next(dx < 0 ? 1 : -1);   // (a swipe left: the next one)
+  FARMING.tap(d.x, d.y);
+});
+$('farmPrev').addEventListener('click', () => FARMING.next(-1));
+$('farmNext').addEventListener('click', () => FARMING.next(1));
+$('farmAll').addEventListener('click', () => FARMING.select(-1));
 new ResizeObserver(onNextFrame(() => { if(FARM.open()) FARMING.resize(); })).observe($('farm'));
 
 // ===== THE FARM IN THE LIST OF AREAS (see AREAS) =====
@@ -19299,17 +19386,19 @@ const VIEW3D = {
 
   // The ground, into the pixels px (a Uint32Array over the canvas's ImageData): tile (16 × 16 pixels, repeated),
   // fading into haze ([r, g, b]) from fog × fadeFrom to fog. Rows above from (the horizon) are left alone; rows that
-  // can't see the ground are haze.
-  ground(v, px, tile, {haze, fog, fadeFrom = 0.5, from = 0}){
+  // can't see the ground are haze. map ({px, w, h}, optional): a bigger picture laid on the ground from (0, 0) (the
+  // Farm's fields and pens), with the tile all round it.
+  ground(v, px, tile, {haze, fog, fadeFrom = 0.5, from = 0, map = null}){
     const W = v.W, H = v.H, C = v.cam, sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch), f = v.camF, eye = v.camEye;
     const hz = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0, fade = fog * (1 - fadeFrom);
     for(let y = from; y < H; y++){
       const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
-      if(vy >= -1e-4 || !tile){ for(let x = 0; x < W; x++) px[row + x] = hz; continue; }
+      if(vy >= -1e-4 || (!tile && !map)){ for(let x = 0; x < W; x++) px[row + x] = hz; continue; }
       const t = eye / -vy, fwd = (dyc * sp + cp) * t, gy = C.y - fwd, mix = Math.min(1, Math.max(0, (t - fog * fadeFrom) / fade));
-      const ty = ((Math.floor(gy) % 16) + 16) % 16;
+      const gyi = Math.floor(gy), ty = ((gyi % 16) + 16) % 16, mrow = map && gyi >= 0 && gyi < map.h ? gyi * map.w : -1;
       for(let x = 0; x < W; x++){
-        const gx = C.x + (x - W / 2) / f * t, p = tile[ty * 16 + (((Math.floor(gx) % 16) + 16) % 16)];
+        const gx = Math.floor(C.x + (x - W / 2) / f * t);
+        const p = mrow >= 0 && gx >= 0 && gx < map.w ? map.px[mrow + gx] : tile ? tile[ty * 16 + (((gx % 16) + 16) % 16)] : hz;
         if(mix <= 0){ px[row + x] = p; continue; }
         const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255;
         px[row + x] = (0xff000000 | (b + (haze[2] - b) * mix) << 16 | (g + (haze[1] - g) * mix) << 8 | (r + (haze[0] - r) * mix)) >>> 0;
