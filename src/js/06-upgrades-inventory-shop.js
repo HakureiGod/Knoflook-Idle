@@ -588,9 +588,10 @@ export function buildWorkshop(){
     if(setup.grid){                                          // just the cards, in a grid
       // (details: its level on top, and a tap opens its window with Go!; otherwise a tap opens it straight away)
       const info = '<span class="stinfo"><span class="stlv"></span><span class="stact">Active</span></span>';   // its level, and "Active" while busy
+      const wip = st => st.incomplete ? '<span class="stwip">INCOMPLETE</span>' : '';   // (still being made: a label on top)
       const cards = stations.map(st => setup.details
-        ? `<button class="stcard top" id="w-${st.id}" data-stinfo="${st.id}" aria-label="${esc(st.name)}">${info}${pictureBox(st)}</button>`
-        : `<button class="stcard" id="w-${st.id}" data-station="${st.id}" aria-label="${esc(st.name)}">${pictureBox(st)}${info}</button>`);
+        ? `<button class="stcard top" id="w-${st.id}" data-stinfo="${st.id}" aria-label="${esc(st.name)}">${info}${pictureBox(st)}${wip(st)}</button>`
+        : `<button class="stcard" id="w-${st.id}" data-station="${st.id}" aria-label="${esc(st.name)}">${pictureBox(st)}${info}${wip(st)}</button>`);
       while(cards.length < setup.slots){
         const name = setup.locked[cards.length - stations.length] || '???';
         cards.push(`<button class="stcard locked" disabled aria-label="${esc(name)}">${pictureBox({name})}</button>`);

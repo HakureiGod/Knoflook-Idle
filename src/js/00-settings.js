@@ -20,7 +20,8 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.6.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.7.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
   // the tab; a different build than the one running shows the NEW VERSION DETECTED window.
@@ -318,13 +319,13 @@ export const CFG = {
     // cost: bought right there on the Surface tab (once its req is met), instead of just opening.
     {id:'sawmill', name:'Sawmill', desc:'Saw logs into planks and beams.', tab:'work', skill:'crafting', req:{shop:['surface']}},
     {id:'fishing', name:'Fishing', desc:'Catch fish at the pond.', tab:'out', skill:'fishing', cost:4500, req:{depth:450}},
-    {id:'farm', name:'Farm', desc:'Grow crops by the seasons, and keep animals in pens beside them.', tab:'out', cost:5000, req:{depth:600}},
+    {id:'farm', name:'Farm', desc:'Grow crops by the seasons, and keep animals in pens beside them.', tab:'out', cost:5000, req:{depth:600}, incomplete:true},   // incomplete: still being made (an INCOMPLETE label on its card)
     {id:'herbalist', name:'Herbalist', desc:'Brew forest finds into potions.', tab:'work', skill:'herblore', req:{levels:{woodcutting:10}}},
     // New play areas (see PLACES2): bought on the Surface tab once their req is met.
-    {id:'hunting', name:'Hunting grounds', label:'Hunting', desc:'Hunt wild creatures for meat, leather and bone.', tab:'out', cost:7500, req:{depth:250}},
+    {id:'hunting', name:'Hunting grounds', label:'Hunting', desc:'Hunt wild creatures for meat, leather and bone.', tab:'out', cost:7500, req:{depth:250}, incomplete:true},
     // (The Ranch is part of the Farm now: its pens are bought there, see CFG.ranch.unlock. S.shop.ranch = bought.)
     {id:'dungeon', name:'Dungeon', desc:'Fight down its floors for loot and relics.', tab:'out', cost:25000, req:{depth:300, bosses:3}},
-    {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{depth:400, shop:['dungeon']}},
+    {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{depth:400, shop:['dungeon']}, incomplete:true},
     {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, bosses:2}},   // (see QUARRY)
   ],
   // (skill = which level it counts towards; see Levels below.)

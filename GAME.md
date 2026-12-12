@@ -1,6 +1,6 @@
 # Knoflook Idle: game description (for AI assistants)
 
-Version 0.6.0 (numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
+Version 0.7.0, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
 (`index.html` in the project folder, built from `src/`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
 APK builder exists in `android/`.
 
@@ -104,6 +104,13 @@ APK builder exists in `android/`.
   - Bombs and drills. Bombs are also an item (`bomb`, in `CFG.specials`; where it drops: `CFG.drops`): found in
     chests, slimes, Dungeon floors, bird's nests, traps and order rewards, and used from the Inventory in the mine
     (`BOMBS.useItem`) or stocked in the raid's supply chest.
+- **The mine's extras** (`12y-mine-extras.js`, numbers in `00a-settings-mine-extras.js`; run from the game loop by
+  `MINEX.step`): **mystery doors** (`MYSTERY`: the mine door's sprites standing in the shaft now and then; tap before
+  it scrolls away; a room with a choice: treasure vault, cursed shrine, abandoned camp), **milestones** (`MILESTONE`:
+  every 500 m once a run, a banner and loot; `S.milestone`), **friends' flags** (`FLAGS`: friends' deepest depths from
+  their profiles, as flags in the shaft; passing one says so). **Weekly dig race** (`RACE`, `12z-dig-race.js`, side
+  menu): a shaft seeded by the week number, the same for everyone; 1 damage a tap; best run to
+  `races/w<week>/runs/<uid>`. `node tests/mine-extras.js` checks them.
 - **Workers:**
   - Hired in Upgrades, they wander the shaft and mine. Each has a name, colour look, stats, equipment and a job
     (`ROSTER`).

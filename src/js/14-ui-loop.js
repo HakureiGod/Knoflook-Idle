@@ -44,6 +44,8 @@ import {SLIMEPEN} from './12t-slime-pen.js';
 import {ONLINE} from './12u-online.js';
 import {ACCOUNT} from './12v-account.js';
 import {FRIENDS} from './12w-friends.js';
+import {MINEX, MYSTERY} from './12y-mine-extras.js';
+import {RACE} from './12z-dig-race.js';
 import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
 export function render(){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
@@ -169,7 +171,7 @@ export const SHEET = {
 // ===== BUTTONS, TAPS AND OTHER INPUT =====
 
 // Tapping (or pressing Space/Enter on) the shaft digs.
-$('tap').addEventListener('pointerdown', e => { e.preventDefault(); if(!DRILLPOP.tapAt(e.clientX, e.clientY) && !SLIMES.tapAt(e.clientX, e.clientY)) dig(); });   // (a tap on a Drill: its window; on a slime: hits it)
+$('tap').addEventListener('pointerdown', e => { e.preventDefault(); if(!MYSTERY.tapAt(e.clientX, e.clientY) && !DRILLPOP.tapAt(e.clientX, e.clientY) && !SLIMES.tapAt(e.clientX, e.clientY)) dig(); });   // (a mystery door: opens it)   // (a tap on a Drill: its window; on a slime: hits it)
 $('tap').addEventListener('keydown', e => { if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); dig(); } });
 
 // Sell buttons react to being pressed down (so holding works)...
@@ -194,6 +196,10 @@ const TAPS = [
   ['lbboard', v => ONLINE.pick(v)],                                         // the Leaderboard window (12u-online.js)
   ['lbjoin', () => ONLINE.join()],
   ['lbname', () => ONLINE.setName()],
+  ['mdpick', v => MYSTERY.choose(v)],                                       // a mystery door's room (12y-mine-extras.js)
+  ['mdclose', () => MYSTERY.close()],
+  ['racego', () => RACE.start()],
+  ['dailyclose', () => SCREEN.shut()],                                      // the login rewards window (DAILY)                                           // the dig race (12z-dig-race.js)
   ['ontab', v => ONLINE.pickTab(v)],
   ['fradd', () => FRIENDS.add()],                                            // friends (12w-friends.js)
   ['fryes', v => FRIENDS.accept(v)],
@@ -592,6 +598,7 @@ function loop(now){
   AREAS.step(dt);                                            // (every play area: see AREAS)
   BENCH.step(dt); AWAY.tick(dt); WTRAITS.tick(dt);
   COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
+  MINEX.step(dt);                                            // (mystery doors, milestones, friends' flags)
   renderTimer += dt; saveTimer += dt;
   if(renderTimer > 0.1){ renderTimer = 0; render(); }        // refresh the menu 10 times a second
   if(saveTimer > 10){ saveTimer = 0; save(); }               // save every 10 seconds

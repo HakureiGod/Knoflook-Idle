@@ -84,11 +84,18 @@ const FB = {
         const ok = seg[0] === 'profiles' ? seg[1] === me && (!w.update || this.docs['codes/' + this.value(w.update.fields.code)]?.uid?.stringValue === me || json().writes.some(x => x.update && rel(x.update.name) === 'codes/' + this.value(w.update.fields.code)))
           : seg[0] === 'codes' ? !!w.update && !this.docs[path] && this.value(w.update.fields.uid) === me
           : seg[0] === 'friends' ? seg[1] === me && seg[3] !== me
-          : seg[0] === 'requests' ? (w.delete ? seg[1] === me || seg[3] === me : seg[3] === me && seg[1] !== me) : false;
+          : seg[0] === 'requests' ? (w.delete ? seg[1] === me || seg[3] === me : seg[3] === me && seg[1] !== me)
+          : seg[0] === 'races' ? seg[2] === 'runs' && seg[3] === me && this.kind(w.update.fields.depth) === 'int' && /^[A-Za-z0-9 _.-]{2,16}$/.test(this.value(w.update.fields.name)) : false;
         if(!ok) return no(w.currentDocument && this.docs[path] ? 400 : 403, w.currentDocument && this.docs[path] ? 'FAILED_PRECONDITION' : 'Missing or insufficient permissions. (' + path + ')');
       }
       for(const w of json().writes){ if(w.delete) delete this.docs[rel(w.delete)]; else this.docs[rel(w.update.name)] = w.update.fields; }
       return reply(200, {writeResults: []}); }
+    const race = u.pathname.match(/\/documents\/races\/(w\d+):(runQuery|runAggregationQuery)$/);
+    if(race){
+      const runs = Object.keys(this.docs).filter(k => k.startsWith(`races/${race[1]}/runs/`)).map(k => ({k, depth: +this.docs[k].depth.integerValue})).sort((a, b) => b.depth - a.depth);
+      if(race[2] === 'runQuery') return reply(200, runs.length ? runs.map(r => ({document: {name: 'projects/knoflook-idle/databases/(default)/documents/' + r.k, fields: this.docs[r.k]}})) : [{readTime: 'x'}]);
+      const v = +json().structuredAggregationQuery.structuredQuery.where.fieldFilter.value.integerValue;
+      return reply(200, [{result: {aggregateFields: {n: {integerValue: String(runs.filter(r => r.depth > v).length)}}}}]); }
     if(u.pathname === docs + ':batchGet'){
       if(!this.who(req)) return no(401, 'UNAUTHENTICATED');
       return reply(200, json().documents.map(n => this.docs[rel(n)] ? {found: {name: n, fields: this.docs[rel(n)]}} : {missing: n})); }
@@ -262,8 +269,8 @@ const FB = {
     FB.scores[uid].updated -= 30000; await G('S.online.sentAt = Date.now() - 200000; S.depth += 5');
     const before = FB.scores[uid].depth; await G('ONLINE.send(true)'); await page.waitForTimeout(300);
     expect(FB.scores[uid].depth === before + 5 || FB.scores[uid].depth > before, 'the automatic update sends a new best');
-    const writes = FB.log.filter(l => /commit/.test(l)).length; await G('ONLINE.send(true)'); await page.waitForTimeout(300);
-    expect(FB.log.filter(l => /commit/.test(l)).length === writes, 'nothing sent when nothing changed');
+    const stamp = FB.scores[uid].updated; await G('ONLINE.send(true)'); await page.waitForTimeout(300);
+    expect(FB.scores[uid].updated === stamp, 'nothing sent when nothing changed');
 
     current = 'ascension keeps it';
     expect(await G("Object.keys(S).includes('online')"), 'S.online in the save');
@@ -316,6 +323,15 @@ const FB = {
     await page.click('[data-frdel="olaf"]'); await page.waitForTimeout(150); expect(/Sure\?/.test(await text()), 'remove asks first');
     await page.click('[data-frdel="olaf"]'); await settle();
     expect(!FB.docs[`friends/${me2}/list/olaf`] && !/Olaf/.test(await text()), 'removed');
+
+    current = 'dig race';
+    FB.docs[`races/w${await G('RACE.week()')}/runs/mira`] = {name: {stringValue: 'Mira'}, depth: {integerValue: '40'}};
+    await G('SCREEN.shut()'); await page.waitForTimeout(300);
+    await G('S.race = {week: RACE.week(), best: 25, sent: 0}; RACE.open()'); await page.waitForFunction(() => !window.__G('RACE.busy'), null, {timeout: 5000}); await page.waitForTimeout(200);
+    const rk = `races/w${await G('RACE.week()')}/runs/${me2}`;
+    expect(FB.docs[rk] && +FB.docs[rk].depth.integerValue === 25, 'your best goes to the race leaderboard');
+    expect(/#1 Mira/.test(await text()) && /#2 Dennis K/.test(await text()), 'the board shows this week, in order');
+    expect(await page.$('.racefriend'), 'friends in gold');
 
     current = 'lake';
     await G('SCREEN.shut()'); await page.waitForTimeout(400);

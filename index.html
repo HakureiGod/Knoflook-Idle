@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="c94585d636a0">
+<meta name="build" content="6600c22b0d9d">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1432,6 +1432,43 @@ span.rmember{cursor:default;color:#ffd84a}
 .signbody .signerr{color:#ff9a8a}
 .signbody .pick{display:flex;flex-direction:column;gap:calc(3*var(--sp));width:100%}
 .signbody .pick .buy{width:100%}
+/* The mine's extras (12y-mine-extras.js): mystery doors, milestones, friends' flags */
+.door.mdoor{z-index:3;filter:drop-shadow(0 0 calc(2*var(--sp)) rgba(255,216,74,.7));animation:mdglow 1.2s ease-in-out infinite}
+.door.mdoor .mdq{position:absolute;image-rendering:pixelated;animation:mdbob 0.9s ease-in-out infinite}
+@keyframes mdglow{50%{filter:drop-shadow(0 0 calc(4*var(--sp)) rgba(255,216,74,1))}}
+@keyframes mdbob{50%{transform:translateY(calc(-2*var(--sp)))}}
+.fflag{position:absolute;image-rendering:pixelated;z-index:2;pointer-events:none}
+.milestone{position:absolute;left:0;right:0;top:30%;z-index:20;pointer-events:none;overflow:hidden}
+.milestone .msband{display:flex;flex-direction:column;align-items:center;padding:calc(4*var(--sp)) 0;background:linear-gradient(90deg,transparent,rgba(10,6,2,.85) 15%,rgba(10,6,2,.85) 85%,transparent);
+  border-top:calc(1*var(--sp)) solid #ffd84a;border-bottom:calc(1*var(--sp)) solid #ffd84a;animation:mssweep 3.4s cubic-bezier(.2,.8,.2,1) forwards}
+.milestone b{font-family:BigFont,SmallFont,sans-serif;font-size:calc(24*var(--fp));color:#ffd84a;letter-spacing:calc(1*var(--fp));text-shadow:0 calc(2*var(--fp)) 0 #6a3a00;animation:mspop 3.4s ease-out forwards}
+.milestone span{font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--fp));color:#fff;margin-top:calc(2*var(--sp))}
+@keyframes mssweep{0%{transform:translateX(-110%)}14%{transform:translateX(0)}82%{transform:translateX(0);opacity:1}100%{transform:translateX(110%);opacity:0}}
+@keyframes mspop{0%,12%{transform:scale(.6)}20%{transform:scale(1.25)}28%,100%{transform:scale(1)}}
+/* The weekly dig race (12z-dig-race.js) */
+.racerun{display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--sp))}
+.racehud{display:flex;justify-content:space-between;width:100%;font-family:BigFont,SmallFont,sans-serif;font-size:calc(12*var(--fp));color:#fff;padding:0 calc(2*var(--sp))}
+.racehud .low{color:#ff6a5a;animation:mdbob .5s infinite}
+#raceCanvas{width:100%;max-width:calc(204*var(--sp));image-rendering:pixelated;touch-action:none;border:calc(1*var(--sp)) solid #000}
+.racewin .brow.racefriend{background:rgba(242,194,48,.10)}
+.racewin .racelast{color:#ffd84a;text-align:center;margin:calc(2*var(--sp)) 0}
+/* Cards of play areas still being made (CFG.stations: incomplete) */
+.stcard{position:relative}
+.stcard .stwip{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-8deg);z-index:2;pointer-events:none;line-height:1;max-width:96%;overflow:hidden;
+  font-family:SmallFont,sans-serif;font-size:calc(5*var(--fp));color:#fff;background:#c8281e;border:calc(1*var(--sp)) solid #4a0a06;padding:calc(1*var(--sp));white-space:nowrap}
+/* The Inbox button: lower right of the mine (left of the shield button while it shows) */
+.equipbtn.mineinbox{position:absolute;right:8px;bottom:8px;z-index:6;align-self:auto}
+#blockBtn:not([hidden]) ~ .mineinbox{right:calc(8px + 30*var(--sp))}
+.boosthud{bottom:calc(8px + 30*var(--sp))}
+/* The login rewards window (DAILY.show) */
+.dailywin .ddays{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(2*var(--sp));padding:calc(2*var(--sp)) 0;width:100%}
+.dailywin .dday{position:relative;display:flex;flex-direction:column;align-items:center;gap:calc(1*var(--sp));padding:calc(2*var(--sp));border:calc(1*var(--sp)) solid var(--line);border-radius:calc(2*var(--sp));text-align:center;background:rgba(255,255,255,.03)}
+.dailywin .dday small{font-size:calc(6*var(--fp));line-height:1.3;color:var(--mute)}
+.dailywin .dday.big{grid-column:span 2;border-color:#c99a1a}
+.dailywin .dday.today{border-color:#ffd84a;background:rgba(255,216,74,.14);animation:goalpulse 1.2s ease-in-out infinite}
+.dailywin .dday.today small{color:#fff}
+.dailywin .dday.done{opacity:.55}
+.dailywin .dday i{position:absolute;right:calc(1*var(--sp));top:0;font-style:normal;color:#7fe07f}
 </style>
 </head>
 
@@ -1455,6 +1492,9 @@ span.rmember{cursor:default;color:#ffd84a}
        right, above the bottom menu), and the red flash at the screen's edges when the miner is hurt. -->
   <div class="threatc" id="threatC" hidden><span>Threat</span><span class="xpbar"><i id="threatBar"></i></span></div>
   <button class="equipbtn blockbtn" id="blockBtn" aria-label="Block" hidden><img alt="" id="blockIcon"></button>
+  <!-- Inbox: chests and rewards waiting, and what happened lately (a treasure chest in it; glows when something waits).
+       Lower right of the mine (moves left of the shield button during a fight). -->
+  <button class="equipbtn mineinbox" id="inboxBtn" aria-label="Inbox"><img alt="" id="inboxIcon"></button>
   <div class="hurtedge" id="hurtEdge"></div>
   <!-- The level of the activity on screen (Mining, Woodcutting or Fishing), top middle of the play area. -->
   <div class="skillc" id="skillHud"></div>
@@ -1523,8 +1563,6 @@ span.rmember{cursor:default;color:#ffd84a}
         <button class="equipbtn" id="equipBtn" aria-label="Equipment" hidden><img alt="" id="equipIcon"></button>
       </div></div>
       <div class="sidegroup"><p class="sidehead">Progress</p><div class="sidegrid">
-        <!-- Inbox: chests and rewards waiting, and what happened lately (a treasure chest in it; glows when something waits) -->
-        <button class="equipbtn" id="inboxBtn" aria-label="Inbox"><img alt="" id="inboxIcon"></button>
         <!-- Total Levels: with the levels sign in it -->
         <button class="equipbtn" id="levelsBtn" aria-label="Total levels"><img alt="" id="levelsIcon"></button>
         <!-- Level up: the play area's stats, bought with level tokens (a blank button for now; glows while there are tokens) -->
@@ -1541,6 +1579,8 @@ span.rmember{cursor:default;color:#ffd84a}
       <button class="buy" id="baseBtn" hidden>Base</button>   <!-- once Base is bought (not away from the mine) -->
       <!-- The bounty board: three daily jobs with rewards (see BOUNTIES), in a window -->
       <button class="buy" id="bountyBtn">Bounty board</button>
+      <!-- The weekly dig race (see RACE): the same shaft for everyone, a timed dash -->
+      <button class="buy" id="raceBtn">Dig race</button>
       <!-- Rested and a rumor, while on (see AWAY.side): above the Settings button -->
       <div class="sideeffects" id="sideEffects" hidden></div>
       <button class="buy settingsbtn" id="settingsBtn">Settings</button>
@@ -1670,7 +1710,8 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.6.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.7.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
   // the tab; a different build than the one running shows the NEW VERSION DETECTED window.
@@ -1968,13 +2009,13 @@ const CFG = {
     // cost: bought right there on the Surface tab (once its req is met), instead of just opening.
     {id:'sawmill', name:'Sawmill', desc:'Saw logs into planks and beams.', tab:'work', skill:'crafting', req:{shop:['surface']}},
     {id:'fishing', name:'Fishing', desc:'Catch fish at the pond.', tab:'out', skill:'fishing', cost:4500, req:{depth:450}},
-    {id:'farm', name:'Farm', desc:'Grow crops by the seasons, and keep animals in pens beside them.', tab:'out', cost:5000, req:{depth:600}},
+    {id:'farm', name:'Farm', desc:'Grow crops by the seasons, and keep animals in pens beside them.', tab:'out', cost:5000, req:{depth:600}, incomplete:true},   // incomplete: still being made (an INCOMPLETE label on its card)
     {id:'herbalist', name:'Herbalist', desc:'Brew forest finds into potions.', tab:'work', skill:'herblore', req:{levels:{woodcutting:10}}},
     // New play areas (see PLACES2): bought on the Surface tab once their req is met.
-    {id:'hunting', name:'Hunting grounds', label:'Hunting', desc:'Hunt wild creatures for meat, leather and bone.', tab:'out', cost:7500, req:{depth:250}},
+    {id:'hunting', name:'Hunting grounds', label:'Hunting', desc:'Hunt wild creatures for meat, leather and bone.', tab:'out', cost:7500, req:{depth:250}, incomplete:true},
     // (The Ranch is part of the Farm now: its pens are bought there, see CFG.ranch.unlock. S.shop.ranch = bought.)
     {id:'dungeon', name:'Dungeon', desc:'Fight down its floors for loot and relics.', tab:'out', cost:25000, req:{depth:300, bosses:3}},
-    {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{depth:400, shop:['dungeon']}},
+    {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{depth:400, shop:['dungeon']}, incomplete:true},
     {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, bosses:2}},   // (see QUARRY)
   ],
   // (skill = which level it counts towards; see Levels below.)
@@ -4084,6 +4125,55 @@ for(const log of CFG.wood){
     CFG.lumber.push(item); CFG.sawmill.push(item);
   }
 }
+// ===== SETTINGS: The mine's extras: mystery doors, milestones, friends' flags and the weekly dig race =====
+// Part of CFG (see 00-settings.js). Change them to tune the game.
+Object.assign(CFG, {
+  // ---- Mystery doors (MYSTERY, 12y-mine-extras.js) ----
+  // Now and then, as a line is dug, a door stands in the shaft (chance per line, from minDepth, at least gap lines
+  // after the last one). Tap it before it scrolls away: its bars rise and it opens on a room with a choice.
+  // Coins are counted like a block's (rollCoins): coins + perDepth more per line of depth.
+  mystery: {chance: 0.012, minDepth: 15, gap: 60, coins: 30, perDepth: 0.15,
+    rooms: [
+      {id: 'vault', weight: 4, name: 'Treasure vault', text: 'Gold glitters in the dark. The ceiling creaks.',
+       choices: [
+         {id: 'take', label: 'Fill your pockets', note: 'Safe: coins and a treasure chest'},
+         {id: 'dig',  label: 'Dig for more', note: 'Half the time a fortune, half the time a cave-in'},
+       ]},
+      {id: 'shrine', weight: 3, name: 'Cursed shrine', text: 'A stone idol hums. Its eyes follow you.',
+       choices: [
+         {id: 'bless', label: 'Touch the idol', note: 'Power taps and Gold rush for 3 minutes, but it takes 10% of your gold'},
+         {id: 'offer', label: 'Leave an offering', note: 'Pay 3% of your gold for Lucky strike for 5 minutes'},
+       ]},
+      {id: 'camp', weight: 3, name: 'Abandoned camp', text: 'A lost miner waves from behind a pile of crates.',
+       choices: [
+         {id: 'help', label: 'Lead them out', note: 'They thank you with a worker ticket'},
+         {id: 'loot', label: 'Take the supplies', note: 'Bombs and geodes'},
+       ]},
+    ],
+    vault: {chests: 1, digWin: 0.5, digCoins: 4, digChests: 3, digGems: 3, caveIn: 0.05},
+    shrine: {seconds: 180, cost: 0.10, offer: 0.03, offerSeconds: 300},
+    camp: {bombs: [2, 4], geodes: [2, 3]},
+  },
+
+  // ---- Milestones (MILESTONE) ----
+  // Every "every" metres, the first time in a run: the depth and the layer's name sweep across the screen and loot
+  // bursts out (more the deeper): coins (coins + perDepth per line), treasure chests, geodes and bombs.
+  milestone: {every: 500, coins: 60, perDepth: 0.3, chests: [2, 1], geodes: 3, bombs: 2},   // (chests: [how many, +1 per that many milestones])
+
+  // ---- Friends' flags (FLAGS) ----
+  // A flag in the shaft at each friend's deepest depth (from their profile), with their name. Passing one says so.
+  // Friends' depths are looked up every "refresh" seconds; yours goes to your profile when it's grown by "step".
+  flags: {refresh: 600, step: 25},
+
+  // ---- The weekly dig race (RACE, 12z-dig-race.js) ----
+  // A shaft that's the same for everyone all week (a new one every Monday). Dig as deep as you can in "seconds":
+  // every tap does 1 damage, whatever your upgrades. Blocks get harder deeper down (hp: a block's hits, + 1 more
+  // every hpEvery lines). Special blocks: gold (adds "gold" seconds), dynamite (clears the whole line) and stone
+  // (stoneHp hits). The best run of the week counts on the race's leaderboard. The first run each day gives a
+  // treasure chest and coins (coins per line dug).
+  race: {seconds: 180, hp: [1, 3], hpEvery: 25, gold: 0.04, goldSeconds: 3, dynamite: 0.03, stone: 0.08, stoneHp: 6,
+         coinsPerLine: 2, top: 50},
+});
 // ===== SETTINGS: Online: the leaderboards (Firebase) =====
 // Part of CFG (see 00-settings.js). The game talks to Firebase straight from the phone (no extra code to load):
 // an automatic account (Firebase Authentication, "Anonymous") and the scores in the Firestore database.
@@ -5007,7 +5097,7 @@ function oldShards(){
 const TALLY_HOOKS = [];   // (also told about everything counted: e.g. the raid horn, see RAID)
 function tally(what, n = 1){ const T = S.tally ||= {}; T[what] = (T[what] || 0) + n; for(const f of TALLY_HOOKS) f(what, n); }
 
-$('version').textContent = 'Version ' + CFG.version;
+$('version').textContent = `Version ${CFG.version}${CFG.stage ? ` (${CFG.stage})` : ''}`;
 
 function load(){
   COINS.clear(); ORE_FLY.clear();                            // (coins and ores still flying belong to the old game)
@@ -8301,9 +8391,10 @@ function buildWorkshop(){
     if(setup.grid){                                          // just the cards, in a grid
       // (details: its level on top, and a tap opens its window with Go!; otherwise a tap opens it straight away)
       const info = '<span class="stinfo"><span class="stlv"></span><span class="stact">Active</span></span>';   // its level, and "Active" while busy
+      const wip = st => st.incomplete ? '<span class="stwip">INCOMPLETE</span>' : '';   // (still being made: a label on top)
       const cards = stations.map(st => setup.details
-        ? `<button class="stcard top" id="w-${st.id}" data-stinfo="${st.id}" aria-label="${esc(st.name)}">${info}${pictureBox(st)}</button>`
-        : `<button class="stcard" id="w-${st.id}" data-station="${st.id}" aria-label="${esc(st.name)}">${pictureBox(st)}${info}</button>`);
+        ? `<button class="stcard top" id="w-${st.id}" data-stinfo="${st.id}" aria-label="${esc(st.name)}">${info}${pictureBox(st)}${wip(st)}</button>`
+        : `<button class="stcard" id="w-${st.id}" data-station="${st.id}" aria-label="${esc(st.name)}">${pictureBox(st)}${info}${wip(st)}</button>`);
       while(cards.length < setup.slots){
         const name = setup.locked[cards.length - stations.length] || '???';
         cards.push(`<button class="stcard locked" disabled aria-label="${esc(name)}">${pictureBox({name})}</button>`);
@@ -16760,9 +16851,31 @@ const DAILY = {
     d.last = this.today(); d.step = (step + 1) % this.C().days.length;
     BOSS.note(`Daily reward: day ${step + 1}`, this.text(r));
     INBOX.add(`Daily reward: day ${step + 1}`, this.text(r));
-    drawCounters(); renderInventory(); save(); render();
+    drawCounters(); renderInventory(); save(); render(); this.fill();
+  },
+  // The login rewards window: the week's 7 days (claimed, today's, still to come) and Claim. Opens by itself the
+  // first time the game is open on a new day (once nothing else is showing: see maybeShow), and from the Inbox.
+  show(){ SCREEN.panel('Login rewards', ''); SCREEN.current = 'daily'; $('screen').classList.add('compact'); this.fill(); },
+  fill(){
+    if(SCREEN.current !== 'daily') return;
+    const now = this.stepNow(), ready = this.ready(), N = this.C().days.length;
+    const days = this.C().days.map((_, i) => {
+      const done = ready ? i < now : now === 0 || i < now, today = ready && i === now;   // (claimed today and back to day 1 next: the whole week is done)
+      return `<div class="dday${done ? ' done' : ''}${today ? ' today' : ''}${i === N - 1 ? ' big' : ''}"><b>Day ${i + 1}</b><small>${esc(this.text(this.reward(i)))}</small>${done ? '<i>✓</i>' : ''}</div>`;
+    }).join('');
+    screenBody().innerHTML = `<div class="furnace dailywin">${UI.list('This week', `<div class="brow noico"><span class="rtext"><small>Come back every day: each day's reward is better, and day 7 is the big one. Miss a day and you go back a step.</small></span></div><div class="ddays">${days}</div>`)}
+      <div class="btns">${ready ? UI.buy('daily', `Claim day ${now + 1}`, {wide: true}) : UI.buy('dailyclose', 'Come back tomorrow', {wide: true})}</div></div>`;
+  },
+  // The first time today with nothing else showing (no Welcome back, sign-in or other window, not away from the
+  // mine): the window opens by itself, once a day. (Not for the automatic checks in tests/, unless they ask.)
+  maybeShow(){
+    const d = this.data();
+    if(d.shown === this.today() || OFFLINE.quiet || (navigator.webdriver && !window.__dailyTest) || !$('screen').hidden || !$('signScreen').hidden || !$('settingsScreen').hidden || awayFromMine() || EXPED.revealing) return;
+    d.shown = this.today(); save();
+    if(this.ready()) this.show();
   },
 };
+setInterval(() => DAILY.maybeShow(), 1500);
 
 // ---- Coming back ----
 const AWAY = {
@@ -16986,7 +17099,7 @@ const ASC = {
     // (The lake's shore keeps its buildings; the Smokery's racks are emptied.)
     const shore = S.shore ? {...S.shore, racks: []} : undefined;
     const keep = {found: S.found, shop, dungeon, forestWorld, raid, quarry, shore, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
-                  inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noLakeMates: S.noLakeMates, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
+                  inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noLakeMates: S.noLakeMates, race: S.race, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
                   started: S.started, ascendedAt: Date.now()};
     setState(Object.assign(freshState(), keep));
     S.gold = this.value('gold');
@@ -21664,7 +21777,7 @@ setTimeout(() => ACCOUNT.start());
 // they accept (or add your code too) you're friends: both lists have each other. Friends get first pick of your
 // lake (see LAKE), and the list shows who's fishing right now.
 // In Firestore (the rules are in firebase/firestore.rules):
-//   profiles/<id>        {name, code}     your name and code (anyone signed in can read it)
+//   profiles/<id>        {name, code, depth}  your name, code and deepest depth (anyone signed in can read it)
 //   codes/<code>         {uid}            which player a code belongs to (made once, never changed)
 //   friends/<id>/list/<friend id> {name}  who you've added (yours to change; others can only check one entry)
 //   requests/<id>/from/<their id> {name, code}  asking to be friends (they make it; you accept or decline)
@@ -21687,12 +21800,13 @@ const FRIENDS = {
     D.code = p.code; D.profileName = p.name; if(!D.name) D.name = p.name; save();
   },
   // Make sure your profile has your name (and you have a code: a new one is tried again if it's taken).
-  async ensureProfile(){
-    const D = this.D(); if(!D.name || (D.code && D.profileName === D.name)) return;
+  // force: write it anyway (your deepest depth has grown: see FLAGS).
+  async ensureProfile(force = false){
+    const D = this.D(); if(!D.name || (!force && D.code && D.profileName === D.name)) return;
     for(let tries = 0; ; tries++){
       const code = D.code || this.newCode(), writes = [];
       if(!D.code) writes.push({update: {name: this.doc('codes/' + code), fields: ONLINE.encode({uid: D.uid})}, currentDocument: {exists: false}});
-      writes.push({update: {name: this.doc('profiles/' + D.uid), fields: ONLINE.encode({name: D.name, code})}});
+      writes.push({update: {name: this.doc('profiles/' + D.uid), fields: ONLINE.encode({name: D.name, code, depth: Math.floor(ONLINE.best().depth)})}});   // (depth: your deepest, for friends' flags)
       try{ await this.commit(writes); D.code = code; D.profileName = D.name; save(); return; }
       catch(e){ if(D.code || tries >= 3 || e instanceof TypeError) throw e; }
     }
@@ -21936,6 +22050,368 @@ LAKE.paint();
 setInterval(() => LAKE.tick(), 250);
 addEventListener('visibilitychange', () => { if(document.hidden && LAKE.room) LAKE.leave(); });
 addEventListener('pagehide', () => { if(LAKE.room) LAKE.leave(); });
+// ===== THE MINE'S EXTRAS: MYSTERY DOORS, MILESTONES, FRIENDS' FLAGS =====
+// All three watch the depth from the game loop (MINEX.step) rather than changing how digging works.
+
+// Coins worth n block-coins (a block's roll), and the coins that fly: the gold goes in straight away, the flying
+// coins only show it landing (each worth its share, so the counter still adds up).
+function coinsOut(n, el){
+  const got = rollCoins(Math.max(1, Math.round(n))), gold = got.reduce((a, c) => a + c.value, 0);
+  S.gold += gold;
+  if(el && !awayFromMine()){ const show = got.slice(0, 24), share = gold / show.length; COINS.drop(el, show.map(c => ({...c, value: share}))); }
+  return gold;
+}
+const between = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1));
+const blockNow = () => M.rows.get(S.depth)?.[S.col || 0] || M.rows.get(S.depth)?.[0] || null;   // (the block under the miner: where loot bursts from)
+const quietMine = () => OFFLINE.quiet || BOSS.active() || LAYER.busy;
+
+// ---- Mystery doors ----
+// The door (the mine door's frame and bars, as at a layer's end) stands on the line being dug when it appears,
+// by the left or right wall, a "?" bobbing over it. It stays where it is as you dig on, so it scrolls up and away:
+// tap it in time. Opening it raises the bars and shows its room: two choices (or walk away).
+const MYSTERY = {
+  door: null,                 // {el, row, col, open (0-1), opening}
+  room: null, result: null,
+  C: () => CFG.mystery,
+  maybe(){
+    const C = this.C();
+    if(this.door || S.depth < C.minDepth || S.depth - (S.doorLast || -1e9) < C.gap || Math.random() >= C.chance) return;
+    S.doorLast = S.depth;
+    this.spawn(S.depth, Math.random() < 0.5 ? 0 : CFG.cols - 1);
+  },
+  spawn(row, col){
+    this.remove(); const D = CFG.realms.door;
+    const el = make('div', 'door mdoor', {innerHTML: `<img alt="" class="dblack" src="${D.black}"><div class="dbars"><img alt="" src="${D.bars}"></div><img alt="" class="dframe" src="${D.frame}"><canvas class="mdq"></canvas>`}, M.world);
+    this.door = {el, row, col, open: 0, px: 0};
+    this.place();
+    buzz([20, 40, 20], 'drop');
+  },
+  place(){
+    const d = this.door; if(!d) return;
+    const px = M.px, cell = M.cell, at = (x, y, w, h) => ({left: x * px + 'px', top: y * px + 'px', width: w * px + 'px', height: h * px + 'px'});
+    if(d.px !== px){
+      d.px = px;
+      Object.assign(d.el.style, {left: 6 + d.col * cell + 2 * px + 'px', top: (d.row + 1) * cell - 38 * px + 'px', width: 28 * px + 'px', height: 38 * px + 'px'});
+      Object.assign(d.el.querySelector('.dframe').style, at(0, 0, 28, 38));
+      Object.assign(d.el.querySelector('.dblack').style, at(5, 5, 18, 33));
+      Object.assign(d.el.querySelector('.dbars').style, at(5, 4, 18, 34));
+      const q = d.el.querySelector('.mdq'), pic = DGROOM.popPic('?', '#ffd84a');
+      if(pic){ q.width = pic.width; q.height = pic.height; q.getContext('2d').drawImage(pic, 0, 0); Object.assign(q.style, at(14 - pic.width / 2, -pic.height - 2, pic.width, pic.height)); }
+      else d.px = 0;                                         // (the font isn't ready yet: try again next frame)
+    }
+    Object.assign(d.el.querySelector('.dbars img').style, at(0, -Math.round(34 * d.open), 18, 34));
+  },
+  remove(){ this.door?.el.remove(); this.door = null; },
+  step(dt){
+    const d = this.door; if(!d) return;
+    if(d.row < S.depth - 9 || (S.layerTop || 0) > d.row){ this.remove(); return; }   // (scrolled away, or a new layer)
+    if(d.opening){ d.open = Math.min(1, d.open + dt / 0.6); if(d.open >= 1 && !this.room){ this.show(); } }
+    this.place();
+  },
+  // A tap on the play area: on the door? (from the mine's tap handler)
+  tapAt(x, y){
+    const d = this.door; if(!d || d.opening) return false;
+    const r = d.el.getBoundingClientRect(), pad = 8;
+    if(x < r.left - pad || x > r.right + pad || y < r.top - 20 || y > r.bottom + pad) return false;
+    d.opening = true; buzz([10, 30, 10, 30, 60], 'tap');
+    return true;
+  },
+  pick(){ const R = this.C().rooms; let w = Math.random() * R.reduce((a, r) => a + r.weight, 0); return R.find(r => (w -= r.weight) < 0) || R[0]; },
+  show(){
+    this.room = this.pick(); this.result = null; this.remove();   // (it's been gone through)
+    SCREEN.panel('Mystery door', ''); SCREEN.current = 'mystery'; $('screen').classList.add('compact'); this.fill();
+  },
+  fill(){
+    if(SCREEN.current !== 'mystery' || !this.room) return;
+    const R = this.room;
+    const body = this.result
+      ? UI.list(R.name, [`<div class="brow noico"><span class="rtext"><b>${esc(this.result.title)}</b><small>${this.result.text}</small></span></div>`]) + `<div class="btns">${UI.buy('mdclose', 'Back to digging', {wide: true})}</div>`
+      : UI.list(R.name, [`<div class="brow noico"><span class="rtext"><small>${esc(R.text)}</small></span></div>`,
+          ...R.choices.map(c => `<div class="brow noico">${UI.buy('mdpick', c.label, {value: c.id, wide: true, note: c.note})}</div>`),
+          `<div class="brow noico">${UI.buy('mdpick', 'Walk away', {value: 'away', wide: true})}</div>`]);
+    screenBody().innerHTML = `<div class="furnace mdwin">${body}</div>`;
+  },
+  // A choice made: what happens.
+  choose(id){
+    const R = this.room; if(!R || this.result) return;
+    const C = this.C(), coinsN = C.coins + C.perDepth * S.depth, el = blockNow(), got = [], fly = new Map();
+    const give = (itemId, n) => { if(n > 0){ gain(itemId, n); got.push(`${n}× ${itemOf(itemId)?.name || itemId}`); fly.set(itemOf(itemId), (fly.get(itemOf(itemId)) || 0) + n); } };
+    const boost = (effect, seconds) => { const B = S.boosts ||= {}; B[effect] = Math.max(Date.now(), B[effect] || 0) + seconds * 1000; };
+    let title = '', text = '';
+    if(id === 'away'){ title = 'You walk away'; text = 'The door creaks shut behind you.'; }
+    else if(R.id === 'vault' && id === 'take'){ const g = coinsOut(coinsN, el); give('chest', C.vault.chests); title = 'Pockets full'; text = `+${fmt(g)} gold, ${got.join(', ')}`; }
+    else if(R.id === 'vault' && id === 'dig'){
+      if(Math.random() < C.vault.digWin){ const g = coinsOut(coinsN * C.vault.digCoins, el); give('chest', C.vault.digChests); for(let k = 0; k < C.vault.digGems; k++) give(FINDS.gem().id, 1);
+        title = 'A FORTUNE!'; text = `+${fmt(g)} gold, ${got.join(', ')}`; buzz([30, 30, 30, 30, 120], 'drop'); }
+      else { const lost = Math.floor(S.gold * C.vault.caveIn); S.gold -= lost; title = 'CAVE-IN!'; text = `Rocks come down and you run for it, dropping ${fmt(lost)} gold.`; buzz([200, 60, 200], 'drop'); }
+    }
+    else if(R.id === 'shrine' && id === 'bless'){ const lost = Math.floor(S.gold * C.shrine.cost); S.gold -= lost; boost('tap', C.shrine.seconds); boost('coins', C.shrine.seconds);
+      title = 'The idol glows'; text = `Power taps and Gold rush for ${C.shrine.seconds / 60} minutes. It took ${fmt(lost)} gold.`; }
+    else if(R.id === 'shrine' && id === 'offer'){ const lost = Math.floor(S.gold * C.shrine.offer); S.gold -= lost; boost('luck', C.shrine.offerSeconds);
+      title = 'The idol smiles'; text = `Lucky strike for ${C.shrine.offerSeconds / 60} minutes, for ${fmt(lost)} gold.`; }
+    else if(R.id === 'camp' && id === 'help'){ give('workerTicket', 1); title = 'Thank you!'; text = `The miner hands you ${got.join(', ')} and hurries up the shaft.`; }
+    else if(R.id === 'camp' && id === 'loot'){ give('bomb', between(C.camp.bombs)); give('geode', between(C.camp.geodes)); title = 'Supplies'; text = `You found ${got.join(', ')}.`; }
+    this.result = {title, text: esc(text)};
+    if(fly.size && el && !awayFromMine()) ORE_FLY.drop(el, fly);   // (the items burst out of the ground and fly to you)
+    this.remove(); renderInventory(); drawCounters(); save(); this.fill();
+  },
+  close(){ this.room = null; this.result = null; SCREEN.shut(); },
+};
+
+// ---- Milestones ----
+// Every 500 m, once a run: a banner sweeps across (the depth, big, and the layer's name) and loot bursts out.
+const MILESTONE = {
+  C: () => CFG.milestone,
+  check(){
+    const every = this.C().every, m = Math.floor(S.depth / every) * every;
+    if(S.milestone == null){ S.milestone = m; return; }      // (a save from before milestones: no catching up all at once)
+    if(m < every || m <= S.milestone) return;
+    S.milestone = m;
+    this.celebrate(m);
+  },
+  celebrate(m){
+    const C = this.C(), n = m / C.every, el = blockNow(), got = new Map(), add = (id, k) => { if(k > 0){ gain(id, k); got.set(itemOf(id), k); } };
+    const chests = C.chests[0] + Math.floor(n / C.chests[1]);
+    add('chest', chests); add('geode', C.geodes); add('bomb', C.bombs);
+    const layer = LAYER.name(S.layer || 1);
+    if(!OFFLINE.quiet && !awayFromMine()){
+      const b = make('div', 'milestone', {innerHTML: `<div class="msband"><b>${fmt(m)} M</b><span>${esc(layer.toUpperCase())}</span></div>`}, $('tap'));
+      setTimeout(() => b.remove(), 3600);
+      setTimeout(() => { const g = coinsOut(C.coins + C.perDepth * m, el); if(el) ORE_FLY.drop(el, got); drawCounters(); INBOX.add(`${fmt(m)} m reached!`, `+${fmt(g)} gold, ${[...got].map(([it, k]) => `${k}× ${it.name}`).join(', ')}`); }, 700);
+      buzz([40, 60, 40, 60, 160], 'drop');
+    } else { const g = coinsOut(C.coins + C.perDepth * m, null); INBOX.add(`${fmt(m)} m reached!`, `+${fmt(g)} gold, ${[...got].map(([it, k]) => `${k}× ${it.name}`).join(', ')}`); }
+    renderInventory(); save();
+  },
+};
+
+// ---- Friends' flags ----
+// Your friends' deepest depths (their profiles) as flags in the shaft, each with their name; passing one says so
+// (once a run). Your own deepest depth goes to your profile now and then, for their flags of you.
+const FLAGS = {
+  els: new Map(),            // friend id -> their flag on the page
+  C: () => CFG.flags,
+  list(){ return ONLINE.data().flags || []; },
+  async refresh(){
+    const D = ONLINE.data(); if(!ACCOUNT.signedIn() || !D.name || !(D.friends || []).length){ D.flags = []; return; }
+    const got = await ONLINE.call(`${ONLINE.docs()}:batchGet`, {documents: D.friends.map(f => FRIENDS.doc('profiles/' + f))});
+    D.flags = got.filter(r => r.found).map(r => ({uid: r.found.name.split('/').pop(), ...ONLINE.decode(r.found.fields)})).filter(f => f.depth > 0).map(f => ({uid: f.uid, name: f.name, depth: f.depth}));
+    save();
+  },
+  // Your deepest depth to your profile (when it's grown enough since last time).
+  async push(){
+    const D = ONLINE.data(), best = ONLINE.best().depth;
+    if(!ACCOUNT.signedIn() || !D.name || !D.code || best < (D.depthSent || 0) + this.C().step) return;
+    await FRIENDS.ensureProfile(true); D.depthSent = best; save();
+  },
+  pic(name){
+    const tag = DGROOM.popPic(String(name).toUpperCase(), '#ffd84a'); if(!tag) return null;
+    const W = Math.max(14, tag.width + 2), c = document.createElement('canvas'); c.width = W; c.height = 30;
+    const g = c.getContext('2d'); g.drawImage(tag, Math.round(W / 2 - tag.width / 2), 0);
+    const x = Math.round(W / 2) - 4;
+    g.fillStyle = '#3a2a1a'; g.fillRect(x, 14, 1, 16); g.fillStyle = '#8a6a4a'; g.fillRect(x + 1, 14, 1, 16);   // (the pole)
+    for(let k = 0; k < 6; k++){ g.fillStyle = k === 0 || k === 5 ? '#a01818' : '#e83a3a'; g.fillRect(x + 2, 14 + k, Math.max(1, 7 - Math.abs(k - 2.5) * 2), 1); }   // (the pennant)
+    return c;
+  },
+  step(){
+    const px = M.px, cell = M.cell, want = new Set();
+    for(const f of this.list()){
+      if(f.depth < S.depth - 9 || f.depth > S.depth + 14 || f.depth < (S.layerTop || 0)) continue;
+      want.add(f.uid);
+      let el = this.els.get(f.uid);
+      if(!el){ const pic = this.pic(f.name); if(!pic) continue; el = pic; el.className = 'fflag'; M.world.append(el); this.els.set(f.uid, el); }
+      if(el.dataset.at !== `${f.depth}|${px}`){ el.dataset.at = `${f.depth}|${px}`;
+        Object.assign(el.style, {left: 6 + CFG.cols * cell - (el.width - 4) * px + 'px', top: (f.depth + 1) * cell - el.height * px + 'px', width: el.width * px + 'px', height: el.height * px + 'px'}); }
+    }
+    for(const [id, el] of this.els) if(!want.has(id)){ el.remove(); this.els.delete(id); }
+  },
+  passed(from, to){
+    const P = S.flagsPassed ||= {};
+    for(const f of this.list()) if(from <= f.depth && to > f.depth && !P[f.uid]){ P[f.uid] = 1; BOSS.note(`Passed ${f.name}!`, `${f.name}'s deepest: ${fmt(f.depth)} m`); }
+  },
+};
+
+// ---- From the game loop ----
+const MINEX = {
+  last: null,
+  step(dt){
+    if(this.last === null) this.last = S.depth;
+    if(S.depth !== this.last){
+      const from = this.last; this.last = S.depth;
+      if(S.depth > from){ if(!quietMine()) MYSTERY.maybe(); FLAGS.passed(from, S.depth); }
+    }
+    if(!BOSS.active() && !LAYER.busy) MILESTONE.check();
+    MYSTERY.step(dt);
+    FLAGS.step();
+  },
+};
+
+// Friends' depths now and then (and yours to your profile).
+const flagTick = () => { if(!navigator.onLine) return; FLAGS.push().catch(() => {}); FLAGS.refresh().catch(() => {}); };
+setTimeout(flagTick, 8000);
+setInterval(flagTick, CFG.flags.refresh * 1000);
+// ===== THE WEEKLY DIG RACE (the side menu's Dig race button) =====
+// A shaft that's the same for every player all week: its blocks come from the week's number (a new shaft every
+// Monday, UTC), not from chance. Dig as deep as you can before the time runs out. Every tap does 1 damage, whatever
+// your upgrades, so it's fair: what counts is speed and luck with the special blocks (gold: more time; dynamite:
+// the whole line goes; stone: tough). Like the mine, a line has to be cleared to go down.
+// Your best run of the week goes on the race's leaderboard (Firestore: races/w<week>/runs/<your id>
+// {name, depth, updated}; rules in firebase/firestore.rules), friends in gold. The first run each day gives a
+// treasure chest and coins. Playing works offline too; the leaderboard needs you signed in with a name.
+const RACE = {
+  C: () => CFG.race,
+  run: null, rows: null, rank: null, busy: false, error: '', pics: {},
+  week(){ return Math.floor((Date.now() / 86400000 + 3) / 7); },   // (weeks start on Monday, UTC)
+  endsIn(){ const end = (this.week() + 1) * 7 - 3, h = Math.max(0, (end * 86400000 - Date.now()) / 3600000); return h >= 24 ? `${Math.floor(h / 24)}d ${Math.floor(h % 24)}h` : `${Math.floor(h)}h ${Math.floor(h * 60 % 60)}m`; },
+  data(){ const R = S.race ||= {}; if(R.week !== this.week()){ R.week = this.week(); R.best = 0; R.sent = 0; } return R; },
+  today(){ return Math.floor(Date.now() / 86400000); },
+  // The same "random" number for the same week, line, column and question, on every phone.
+  rnd(row, col, k){
+    let h = Math.imul(this.week() ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(row + 1, 0xc2b2ae35) ^ Math.imul(col * 7 + k + 3, 0x27d4eb2f);
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  },
+  block(row, col){
+    const C = this.C(), r = this.rnd(row, col, 1), more = Math.floor(row / C.hpEvery);
+    if(row >= 3){
+      if(r < C.dynamite) return {kind: 'dynamite', hp: 1, max: 1};
+      if(r < C.dynamite + C.gold) return {kind: 'gold', hp: 2 + more, max: 2 + more};
+      if(r < C.dynamite + C.gold + C.stone) return {kind: 'stone', hp: C.stoneHp + more, max: C.stoneHp + more};
+    }
+    const hp = C.hp[0] + Math.floor(this.rnd(row, col, 2) * (C.hp[1] - C.hp[0] + 1)) + more;
+    return {kind: 'dirt', hp, max: hp, look: Math.floor(this.rnd(row, col, 3) * 8)};
+  },
+  line(row){ return Array.from({length: CFG.cols}, (_, c) => this.block(row, c)); },
+
+  // ---- The window ----
+  open(){
+    SCREEN.panel('Dig race', ''); SCREEN.current = 'race';   // (not compact: the shaft wants the room)
+    this.run = null; this.rows = null; this.error = ''; this.fill(); this.board();
+  },
+  fill(){
+    if(SCREEN.current !== 'race') return;
+    const R = this.data(), C = this.C(), D = ONLINE.data(), off = this.busy;
+    if(this.run) return;                                     // (while racing, the canvas is all there is)
+    const daily = R.day !== this.today();
+    const intro = UI.list(`Week ${this.week() % 100}: ends in ${this.endsIn()}`, [
+      `<div class="brow noico"><span class="rtext"><small>The same shaft for everyone this week. Dig as deep as you can in ${C.seconds / 60} minutes: every tap does 1 damage, whatever your upgrades. Gold blocks add time, dynamite clears the line, stone is tough.</small></span></div>`,
+      UI.row({name: 'Your best this week', right: `<b>${fmt(R.best || 0)} m</b>`}),
+      `<div class="brow noico">${UI.buy('racego', 'Start digging!', {wide: true, note: daily ? "Today's first run: a treasure chest and coins" : undefined})}</div>`]);
+    const last = this.last ? `<div class="note racelast">${esc(this.last)}</div>` : '';
+    const need = !ACCOUNT.signedIn() ? 'Sign in to be on the leaderboard.' : !D.name ? 'Pick a name in Settings → Online to be on the leaderboard.' : '';
+    const list = need ? `<div class="stub">${need}</div>` : !this.rows ? `<div class="stub">${off ? 'Loading…' : ''}</div>`
+      : !this.rows.length ? '<div class="stub">No runs yet this week. Be the first!</div>'
+      : UI.list('This week', [...this.rows.map((r, i) => UI.row({name: `#${i + 1} ${esc(r.name || '?')}`, right: `<b>${fmt(r.depth)} m</b>`,
+          cls: r.uid === D.uid ? 'lbme' : (D.friends || []).includes(r.uid) ? 'racefriend' : ''})), this.rank ? UI.row({name: `#${fmt(this.rank)} You`, right: `<b>${fmt(R.best)} m</b>`, cls: 'lbme'}) : '']);
+    screenBody().innerHTML = `<div class="furnace racewin">${last}${intro}${this.error ? `<div class="note lberr">${esc(this.error)}</div>` : ''}${list}</div>`;
+  },
+  // The leaderboard: this week's top runs, and your place if you're not in it.
+  async board(){
+    const D = ONLINE.data(); if(!ACCOUNT.signedIn() || !D.name || this.busy) return;
+    this.busy = true; this.fill();
+    try{
+      await this.send();
+      const parent = `${ONLINE.docs()}/races/w${this.week()}`, from = [{collectionId: 'runs'}];
+      const res = await ONLINE.call(`${parent}:runQuery`, {structuredQuery: {from, orderBy: [{field: {fieldPath: 'depth'}, direction: 'DESCENDING'}], limit: this.C().top}}, {auth: false});
+      this.rows = res.filter(x => x.document).map(x => ({uid: x.document.name.split('/').pop(), ...ONLINE.decode(x.document.fields)}));
+      this.rank = null;
+      const best = this.data().best || 0;
+      if(best && !this.rows.some(r => r.uid === D.uid)){
+        const n = await ONLINE.call(`${parent}:runAggregationQuery`, {structuredAggregationQuery: {structuredQuery: {from, where: {fieldFilter: {field: {fieldPath: 'depth'}, op: 'GREATER_THAN', value: {integerValue: String(best)}}}},
+          aggregations: [{alias: 'n', count: {}}]}}, {auth: false});
+        this.rank = +(n[0]?.result?.aggregateFields?.n?.integerValue || 0) + 1;
+      }
+      this.error = '';
+    } catch(e){ this.error = ONLINE.say(e); }
+    this.busy = false; this.fill();
+  },
+  // Your best of the week to the leaderboard (if it's better than what's there).
+  async send(){
+    const R = this.data(), D = ONLINE.data();
+    if(!ACCOUNT.signedIn() || !D.name || !(R.best > (R.sent || 0))) return;
+    await ONLINE.idToken();
+    await ONLINE.call(`${ONLINE.docs()}:commit`, {writes: [{update: {name: `projects/${CFG.online.firebase.projectId}/databases/(default)/documents/races/w${this.week()}/runs/${D.uid}`,
+      fields: ONLINE.encode({name: D.name, depth: R.best})}, updateTransforms: [{fieldPath: 'updated', setToServerValue: 'REQUEST_TIME'}]}]});
+    R.sent = R.best; save();
+  },
+
+  // ---- Racing ----
+  start(){
+    const C = this.C();
+    this.run = {row: 0, line: this.line(0), t: C.seconds, col: Math.floor(CFG.cols / 2), shake: 0, pops: [], last: performance.now(), taps: 0, hitAt: 0};
+    screenBody().innerHTML = `<div class="racerun"><div class="racehud"><span id="raceTime"></span><span id="raceDepth"></span></div><canvas id="raceCanvas" width="204" height="260"></canvas></div>`;
+    const cv = $('raceCanvas');
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); const b = cv.getBoundingClientRect(); this.tap((e.clientX - b.left) / b.width * cv.width); });
+    requestAnimationFrame(t => this.frame(t));
+  },
+  tap(x){
+    const run = this.run; if(!run || run.t <= 0) return;
+    let c = Math.max(0, Math.min(CFG.cols - 1, Math.floor((x - 6) / 32)));
+    if(!(run.line[c].hp > 0)){ let best = -1; for(let k = 0; k < CFG.cols; k++) if(run.line[k].hp > 0 && (best < 0 || Math.abs(k - c) < Math.abs(best - c))) best = k; if(best < 0) return; c = best; }
+    const b = run.line[c]; run.col = c; run.taps++; run.hitAt = performance.now();
+    b.hp--; buzz(6, 'tap');
+    if(b.hp <= 0){
+      if(b.kind === 'gold'){ run.t += this.C().goldSeconds; run.pops.push({text: `+${this.C().goldSeconds}S`, color: '#ffd84a', x: 6 + c * 32 + 16, t: 0}); buzz([20, 20, 20], 'drop'); }
+      if(b.kind === 'dynamite'){ for(const o of run.line) o.hp = 0; run.shake = 0.3; run.pops.push({text: 'BOOM', color: '#ff6a3a', x: 102, t: 0}); buzz(80, 'drop'); }
+    }
+    if(run.line.every(o => o.hp <= 0)){ run.row++; run.line = this.line(run.row); }
+  },
+  frame(now){
+    const run = this.run; if(!run || SCREEN.current !== 'race'){ if(run) this.finish(); return; }
+    const dt = Math.min(0.1, (now - run.last) / 1000); run.last = now;
+    run.t = Math.max(0, run.t - dt); run.shake = Math.max(0, run.shake - dt);
+    for(const p of run.pops) p.t += dt; run.pops = run.pops.filter(p => p.t < 0.9);
+    this.draw(now);
+    if(run.t <= 0) return this.finish();
+    requestAnimationFrame(t => this.frame(t));
+  },
+  img(src){ const p = this.pics[src] ||= Object.assign(new Image(), {src}); return p.complete && p.naturalWidth ? p : null; },
+  draw(now){
+    const run = this.run, cv = $('raceCanvas'); if(!cv) return;
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, top = 96, jit = run.shake > 0 ? Math.round((Math.random() - 0.5) * 4) : 0;
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = '#1a120c'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#2a1e14'; g.fillRect(0, 0, 6, H); g.fillRect(W - 6, 0, 6, H);
+    // (the line being dug and the ones under it)
+    for(let k = 0; k < 6; k++){
+      const row = run.row + k, line = k === 0 ? run.line : this.line(row), y = top + k * 32 + jit;
+      for(let c = 0; c < CFG.cols; c++){
+        const b = line[c]; if(!(b.hp > 0)) continue;
+        const x = 6 + c * 32 + jit, set = k === 0 ? SPRITES.blocksTop : k <= 2 ? SPRITES.blocksUnder : SPRITES.blocksDeep, pic = this.img(set[(b.look || c) % set.length]);
+        if(pic) g.drawImage(pic, x, y, 32, 32); else { g.fillStyle = '#6a4a2a'; g.fillRect(x, y, 32, 32); }
+        if(b.kind === 'stone'){ g.fillStyle = 'rgba(70,70,80,.6)'; g.fillRect(x, y, 32, 32); }
+        if(b.kind === 'gold'){ g.fillStyle = 'rgba(255,200,40,.45)'; g.fillRect(x, y, 32, 32); const coin = this.img(SPRITES.coin); if(coin) g.drawImage(coin, x + 12, y + 12); }
+        if(b.kind === 'dynamite'){ g.fillStyle = 'rgba(220,40,30,.45)'; g.fillRect(x, y, 32, 32); const bomb = this.img(SPRITES.bombFrames[0]); if(bomb) g.drawImage(bomb, x + 10, y + 10); }
+        if(k === 0 && b.hp < b.max){ const u = 1 - b.hp / b.max; g.fillStyle = 'rgba(0,0,0,.55)'; for(let n = 0; n < Math.round(u * 10); n++){ const a = this.rnd(row, c, 10 + n); g.fillRect(x + 4 + Math.floor(a * 24), y + 4 + Math.floor(this.rnd(row, c, 30 + n) * 24), 2, 1 + Math.floor(a * 4)); } }
+      }
+    }
+    // (the miner over the column last hit, a little hop as it hits)
+    const me = this.img(SPRITES.workerStand), hop = now - run.hitAt < 90 ? 2 : 0;
+    if(me) g.drawImage(me, 6 + run.col * 32 + 16 - me.width / 2, top - me.height - hop + jit);
+    for(const p of run.pops){ const pic = DGROOM.popPic(p.text, p.color); if(pic){ g.globalAlpha = 1 - p.t / 0.9; g.drawImage(pic, Math.round(p.x - pic.width / 2), Math.round(top - 40 - p.t * 30)); g.globalAlpha = 1; } }
+    const sec = Math.ceil(run.t), tm = $('raceTime'), dp = $('raceDepth');
+    if(tm) tm.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    if(dp) dp.textContent = `${run.row} m`;
+    tm?.classList.toggle('low', run.t < 10);
+  },
+  finish(){
+    const run = this.run; if(!run) return;
+    this.run = null;
+    const R = this.data(), depth = run.row, better = depth > (R.best || 0);
+    if(better) R.best = depth;
+    let reward = '';
+    if(R.day !== this.today() && depth > 0){
+      R.day = this.today();
+      const got = rollCoins(Math.max(1, depth * this.C().coinsPerLine)), gold = got.reduce((a, c) => a + c.value, 0);
+      S.gold += gold; gain('chest', 1); renderInventory(); drawCounters();
+      reward = ` Today's reward: +${fmt(gold)} gold and a treasure chest.`;
+      INBOX.add('Dig race', `${depth} m.${reward}`);
+    }
+    this.last = `${depth} m!${better ? ' A new best this week.' : ''}${reward}`;
+    save(); buzz([60, 40, 60], 'drop');
+    if(SCREEN.current === 'race'){ this.fill(); this.board(); } else this.send().catch(() => {});
+  },
+};
+
+$('raceBtn').addEventListener('click', () => RACE.open());
 const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
                         title: 'Smelting', verb: 'Smelt', activeWord: 'smelting', skill: 'smelting'}),
@@ -22418,7 +22894,7 @@ const SHEET = {
 // ===== BUTTONS, TAPS AND OTHER INPUT =====
 
 // Tapping (or pressing Space/Enter on) the shaft digs.
-$('tap').addEventListener('pointerdown', e => { e.preventDefault(); if(!DRILLPOP.tapAt(e.clientX, e.clientY) && !SLIMES.tapAt(e.clientX, e.clientY)) dig(); });   // (a tap on a Drill: its window; on a slime: hits it)
+$('tap').addEventListener('pointerdown', e => { e.preventDefault(); if(!MYSTERY.tapAt(e.clientX, e.clientY) && !DRILLPOP.tapAt(e.clientX, e.clientY) && !SLIMES.tapAt(e.clientX, e.clientY)) dig(); });   // (a mystery door: opens it)   // (a tap on a Drill: its window; on a slime: hits it)
 $('tap').addEventListener('keydown', e => { if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); dig(); } });
 
 // Sell buttons react to being pressed down (so holding works)...
@@ -22443,6 +22919,10 @@ const TAPS = [
   ['lbboard', v => ONLINE.pick(v)],                                         // the Leaderboard window (12u-online.js)
   ['lbjoin', () => ONLINE.join()],
   ['lbname', () => ONLINE.setName()],
+  ['mdpick', v => MYSTERY.choose(v)],                                       // a mystery door's room (12y-mine-extras.js)
+  ['mdclose', () => MYSTERY.close()],
+  ['racego', () => RACE.start()],
+  ['dailyclose', () => SCREEN.shut()],                                      // the login rewards window (DAILY)                                           // the dig race (12z-dig-race.js)
   ['ontab', v => ONLINE.pickTab(v)],
   ['fradd', () => FRIENDS.add()],                                            // friends (12w-friends.js)
   ['fryes', v => FRIENDS.accept(v)],
@@ -22841,6 +23321,7 @@ function loop(now){
   AREAS.step(dt);                                            // (every play area: see AREAS)
   BENCH.step(dt); AWAY.tick(dt); WTRAITS.tick(dt);
   COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
+  MINEX.step(dt);                                            // (mystery doors, milestones, friends' flags)
   renderTimer += dt; saveTimer += dt;
   if(renderTimer > 0.1){ renderTimer = 0; render(); }        // refresh the menu 10 times a second
   if(saveTimer > 10){ saveTimer = 0; save(); }               // save every 10 seconds
