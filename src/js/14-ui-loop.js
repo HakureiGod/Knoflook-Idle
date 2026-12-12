@@ -28,7 +28,7 @@ import {ORDERS} from './12b-orders.js';
 import {BOOSTS} from './12c-boosts.js';
 import {COLLECTION, GOALS, HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {FINDS, RANCH} from './12e-finds-places.js';
-import {BOUNTIES, COMBAT_LOOP} from './12f-combat.js';
+import {BLOCK, BOUNTIES, COMBAT_LOOP} from './12f-combat.js';
 import {CREWCHIP, CREWWIN} from './12g-crew-window.js';
 import {INBOX} from './12i-inbox.js';
 import {ASC, AWAY, CREWTOOLS, DAILY, MAPS} from './12j-away-daily-ascension.js';
@@ -64,7 +64,8 @@ export function render(){
   hud.classList.toggle('topleft', skill === 'mining');
   // Centred, but on narrow screens nudged left so it never runs into the side menu's tab. (Measured only when
   // its text or the screen size changed: measuring forces the page to lay itself out again.)
-  if(skill){ const html = SKILLS.html(skill), key = html + innerWidth; if(hud.dataset.key !== key){ hud.dataset.key = key;
+  // (In the mine just "Lvl 30" with the bar under it, without the activity's name.)
+  if(skill){ const html = skill === 'mining' ? SKILLS.html(skill).replace(/^<b>.*?<\/b>/, '').replace('Lv ', 'Lvl ') : SKILLS.html(skill), key = html + innerWidth; if(hud.dataset.key !== key){ hud.dataset.key = key;
     if(hud.innerHTML !== html) hud.innerHTML = html;
     hud.style.marginLeft = '';
     const overlap = skill === 'mining' ? 0 : hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;
@@ -173,8 +174,9 @@ export const SHEET = {
 
 // Tapping (or pressing Space/Enter on) the shaft digs.
 $('tap').addEventListener('pointerdown', e => { e.preventDefault(); if(!MYSTERY.tapAt(e.clientX, e.clientY) && !DRILLPOP.down(e.clientX, e.clientY) && !SLIMES.tapAt(e.clientX, e.clientY)) dig(); });   // (a mystery door: opens it; holding a Drill: its window)
+$('tap').addEventListener('pointerdown', () => BLOCK.down());   // (a fight: holding raises the shield)
 $('tap').addEventListener('pointermove', e => DRILLPOP.move(e.clientX, e.clientY));
-for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('tap').addEventListener(ev, () => DRILLPOP.cancelHold());
+for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('tap').addEventListener(ev, () => { DRILLPOP.cancelHold(); BLOCK.up(); });
 $('tap').addEventListener('keydown', e => { if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); dig(); } });
 
 // Sell buttons react to being pressed down (so holding works)...
@@ -285,11 +287,13 @@ const TAPS = [
   ['drillbit', v => { const [k, id] = v.split(':'); DRILLS.fitBit(+k, id); }],
   ['rideroff', v => { DRILLPOP.close(); DRILLS.riderOff(+v); }],
   ['#expBtn', () => EXPED.open()],
-  ['#orderBtn', () => ORDERS.show()],
+  ['#orderBtn', () => ORDERS.openBoard()],
+  ['jobtab', v => ORDERS.pickTab(v)],                                         // Orders & bounties: a tab
   ['#levelsBtn', () => showLevels()],
   ['#lvupBtn', () => LEVELUP.open()],
   ['#colBtn', () => COLLECTION.open()],
   ['#inboxBtn', () => INBOX.open()],
+  ['recentloot', () => INBOX.openRecent()],                                    // the Inbox: the Recent Loot window
   ['invtab', v => { invSeen(); INVUI.tab = v; INVUI.pick = null; renderInventory(); $('invList').scrollTop = 0; }],   // an Inventory tab
   ['#crewChip', () => CREWCHIP.open()],
   ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : (EXPED.view = 'exped', EXPED.open())],   // (the Inbox: go there)
@@ -449,7 +453,6 @@ showVibration();
 // The Settings button opens (or closes) the Settings window over the play area.
 // Settings shrinks away when closed (and grows open, below).
 const closeSettings = () => WIN.closeBig($('settingsScreen'));
-$('bountyBtn').addEventListener('click', () => BOUNTIES.show());   // the side menu's Bounty board button
 $('settingsBtn').addEventListener('click', () => {
   if(!$('settingsScreen').hidden) return closeSettings();
   WIN.openBig($('settingsScreen'));

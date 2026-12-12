@@ -29,8 +29,9 @@ export const INBOX = {
   // The time away, as one news line: depth, gold and the most of what came in.
   away(away, depthFrom, gold, gained){
     const top = gained.sort((a, b) => b[1] * b[0].value - a[1] * a[0].value).slice(0, 4).map(([o, n]) => `+${fmt(n)} ${o.name}`);
+    if(!(gold > 0) && !top.length) return;                   // (no rewards while away: not worth a line)
     const bits = [depthFrom !== S.depth ? `depth ${depthFrom} → ${S.depth}` : '', gold > 0 ? `+${fmt(gold)} gold` : '', ...top].filter(Boolean);
-    this.add('Away for ' + away, bits.join(', ') || 'Nothing new');
+    this.add('Away for ' + away, bits.join(', '));
   },
   // What's waiting for a tap: [picture, name, how many, button attribute, button text, a note].
   waiting(){
@@ -50,13 +51,20 @@ export const INBOX = {
   open(){ SCREEN.panel('Inbox', ''); SCREEN.current = 'inbox'; $('screen').classList.add('compact'); S.inboxNew = 0; this.fill(); this.render(); save(); },
   fill(){
     if(SCREEN.current !== 'inbox') return;
-    const W = this.waiting(), N = this.news();
+    const W = this.waiting();
     const wait = W.map(([it, name, n, attr, label, note]) => `<div class="brow"><img alt="" src="${it.icon}"${iconSize(it)}><span class="rtext"><b>${esc(name)}</b>${n ? `<small>×${fmt(n)}</small>` : ''}${note ? `<small>${esc(note)}</small>` : ''}</span>
       <button class="buy" ${attr}><span>${label}</span></button></div>`).join('');
-    const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m / 60) + 'h ago' : Math.floor(m / 1440) + 'd ago'; };
-    const news = N.map(e => `<div class="brow inews">${e.icon ? `<img alt="" src="${e.icon}" style="width:calc(${e.w}*var(--sp));height:calc(${e.h}*var(--sp))">` : '<span class="noimg"></span>'}<span class="rtext"><b>${esc(e.title)}</b><small>${esc(e.text)}</small><small class="iago">${ago(e.t)}</small></span></div>`).join('');
     screenBody().innerHTML = `<div class="furnace inboxwin">${UI.list('Waiting', wait) || '<p class="lhead">Waiting</p><div class="stub">Nothing to open or claim.</div>'}
-      ${UI.list('Lately', news) || '<p class="lhead">Lately</p><div class="stub">No news yet.</div>'}</div>`;
+      <button class="buy recentbtn" data-recentloot><span>Recent Loot</span>${this.recent().length ? `<small>${this.recent().length}</small>` : ''}</button></div>`;
+  },
+  // What happened lately, newest first, without the times away that brought nothing (old saves have those).
+  recent(){ return this.news().filter(e => !(e.title.startsWith('Away for') && (!e.text || e.text === 'Nothing new'))); },
+  // The Recent Loot window: the same lines, scrolling inside a wide, not too tall box; the X closes it.
+  openRecent(){
+    const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m / 60) + 'h ago' : Math.floor(m / 1440) + 'd ago'; };
+    const news = this.recent().map(e => `<div class="brow inews">${e.icon ? `<img alt="" src="${e.icon}" style="width:calc(${e.w}*var(--sp));height:calc(${e.h}*var(--sp))">` : '<span class="noimg"></span>'}<span class="rtext"><span class="rhead"><b>${esc(e.title)}</b><small class="iago">${ago(e.t)}</small></span>${e.text ? `<small>${esc(e.text)}</small>` : ''}</span></div>`).join('');
+    SCREEN.panel('Recent Loot', `<div class="furnace recentwin"><div class="recentlist">${news || '<div class="stub">Nothing yet.</div>'}</div></div>`);
+    SCREEN.current = 'recent'; $('screen').classList.add('compact');
   },
   // The button: glows while something waits or there's unseen news.
   render(){

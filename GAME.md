@@ -1,6 +1,6 @@
 # Knoflook Idle: game description (for AI assistants)
 
-Version 0.8.0, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
+Version 0.8.1, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
 (`index.html` in the project folder, built from `src/`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
 APK builder exists in `android/`.
 
@@ -96,10 +96,12 @@ APK builder exists in `android/`.
 - **Layers** change every so many metres: The Mine, The Caverns, Crystal Caves, The Deep Dark, Magma Depths, The Abyss
   and The Core. Each has its own colours, ores and random layer rules (e.g. "Slimes everywhere").
 - **Bosses** appear every 100 m. The miner and Workers fight them using equipment (attack, defence, HP, crit), food
-  for healing and a block (shield) button.
-- **The mine's screen:** the Mining level at the top left (its bar under "Lv"), depth and gold under it; a boss's
-  bar at the top in the middle; the crew button at the lower left and the Inbox at the lower right (a red blip while
-  treasure waits unopened, `INBOX.treasure`), the goal window between them; the side menu's tab top right.
+  for healing, and blocking: hold a finger on the mine (`BLOCK.holdMs`) to raise the shield (block or parry).
+- **The mine's screen:** the Mining level at the top left ("Lvl 30", its bar under it), depth and gold under it; a
+  boss's bar at the top in the middle; at the lower left the crew button and Orders & bounties (`ORDERS.openBoard`:
+  one window, two tabs; a red blip for a new order or bounty, `ORDERS.entries`), the Inbox at the lower right (a red
+  blip while treasure waits unopened, `INBOX.treasure`; Recent Loot opens a window of what happened lately), the
+  goal window between them; the side menu's tab top right.
 - **Things you run into while digging:**
   - Slimes and encounters (enemy fights).
   - Finds and relics.
@@ -151,10 +153,10 @@ APK builder exists in `android/`.
   - Workshop: Furnace, Anvil, Cooking, Crafting, Sawmill, Herbalist. These turn ores into bars, then into weapons and
     armour, food, planks and potions.
   - Surface: the play areas below, each bought once (7 of 8 slots used: the Ranch became part of the Farm).
-- **Side menu:**
-  - Inbox (rewards).
-  - Bounty board: daily tasks with rewards.
-  - Lasting bonuses and Settings.
+- **Side menu:** button groups: Crew (Workers, Equipment), Progress (levels, Level up, Collection, Ascension),
+  Online (Leaderboard, Friends, Dig race); then Base, lasting bonuses and Settings.
+- **Settings:** stats, save, account, online, vibration, a **bug report** (`BUGREPORT`, `12u-online.js`: sent to
+  Firestore `bugs/<account id>/reports/<time>`, read on the Firebase website), wipe.
 - **Away and daily:**
   - Offline progress when you come back.
   - A daily reward.

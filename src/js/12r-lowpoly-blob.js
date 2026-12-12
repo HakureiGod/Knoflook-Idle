@@ -49,8 +49,8 @@ export const BLOB3D = (() => {
     for(let k = 0; k < 4; k++) face(tip, cs[k], cs[(k + 1) % 4], 'body', [base[0] + ax[0] * 0.3, base[1] + ax[1] * 0.3, 0]); }
   const body = tris.splice(0);   // (the body and ear: the same for everyone; each face is added to it, below)
   // A face (8 × 10, as on the sprite: eyes in rows 3-6, the mouth in rows 8-9), each pixel a little square just in
-  // front of the surface: one unit (one art pixel, as on the sprite), row 0 at 3 up from the middle, so the eyes sit
-  // just below the middle and the mouth under them; a little darker than on the sprite, so they still show on the lighter, shaded body. Kept per face; null
+  // front of the surface: one unit (one art pixel, as on the sprite), row 0 at 5 up from the middle, so the eyes sit
+  // about the middle and the mouth under them; a little darker than on the sprite, so they still show on the lighter, shaded body. Kept per face; null
   // until its picture has loaded.
   const faces = new Map(), FACE_PX = 1, FACE_DARK = 0.6;
   const faceTris = n => {
@@ -62,7 +62,7 @@ export const BLOB3D = (() => {
     const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
     for(let r = 0; r < c.height; r++) for(let k = 0; k < c.width; k++){
       const i = (r * c.width + k) * 4; if(!d[i + 3]) continue;
-      const x0 = (k - c.width / 2) * FACE_PX, x1 = x0 + FACE_PX, y0 = 3 - r * FACE_PX, y1 = y0 - FACE_PX;
+      const x0 = (k - c.width / 2) * FACE_PX, x1 = x0 + FACE_PX, y0 = 5 - r * FACE_PX, y1 = y0 - FACE_PX;
       const p = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, front(x, y)]), col = shade([d[i], d[i + 1], d[i + 2]], FACE_DARK);
       face(p[0], p[1], p[2], col, [0, 0, 0]); face(p[0], p[2], p[3], col, [0, 0, 0]);
     }

@@ -15,6 +15,18 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.8.1 (alpha)
+
+- A bug report in Settings: write what went wrong and send it (with the game's version and your device).
+- The Inbox: "Lately" is now a Recent Loot button, opening a wide window that scrolls, with an X. Times away
+  that brought nothing aren't listed any more.
+- Worker faces are 2 pixels higher (on the 3D model too).
+- The side menu has Leaderboard, Friends and Dig race buttons, in the same style as the buttons at the top.
+- Orders and the Bounty board are one button now (two tabs in one window), at the lower left next to the
+  Workers button. It gets a red blip when a new order or bounty comes in.
+- The mine's level reads just "Lvl 30" (with its bar under it).
+- Blocking and parrying: no more shield button. Hold a finger on the mine during a fight instead.
+
 ## 0.8.0 (alpha)
 
 - Drills have levels: each Drill levels up by itself as it works (every landing gives it xp), getting a little

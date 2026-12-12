@@ -15,7 +15,7 @@ import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {BOOSTS} from './12c-boosts.js';
 import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
-import {FX, ROLES, TRAITS} from './12f-combat.js';
+import {BLOCK, FX, ROLES, TRAITS} from './12f-combat.js';
 import {BONUS} from './12h-bonus.js';
 import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
 import {render} from './14-ui-loop.js';
@@ -690,7 +690,7 @@ export const DRILLPOP = {
   down(x, y){
     this.cancelHold();
     if(this.el){ const was = this.drill; this.close(); if(was && this.drillAt(x, y) === was) return true; }
-    if(LAYER.busy) return false;
+    if(LAYER.busy || BLOCK.fight()) return false;            // (in a fight, holding is for the shield)
     const d = this.drillAt(x, y); if(!d) return false;
     this.holding = {d, x, y, t: setTimeout(() => { this.holding = null; if(DRILLS.list.includes(d)) this.open(d); }, this.holdMs)};
     return false;

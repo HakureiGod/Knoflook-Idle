@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.8.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.8.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -824,7 +824,7 @@ export const CFG = {
     // top of the faceless body. Each Worker gets one at random the first time it's needed and keeps it for good
     // (their record's "face": see faceOf). downFace: knocked out (closed eyes, a flat mouth).
     faces: SPRITES.workerFaces, faceW: 8, faceH: 10,
-    faceAt: {stand: [7, 8], left: [4, 8], right: [7, 8]},   // where the face goes on each body (art pixels)
+    faceAt: {stand: [7, 6], left: [4, 6], right: [7, 6]},   // where the face goes on each body (art pixels)
     mouths: 6, downFace: 4 * 6 + 5,
     // the lowest pixel in each column of the standing body: a worker rests on whichever part of its
     // outline touches the ground first

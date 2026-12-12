@@ -179,6 +179,42 @@ function hooked(){
     expect(cB && cB.x < 30 && cB.y > 550, 'the crew button is at the lower left ' + JSON.stringify(cB));
     await G('S.inv.chest = 1; INBOX.render()'); expect(await G("$('inboxBtn').classList.contains('blip')"), 'unopened treasure: the Inbox has a blip');
     await G('S.inv.chest = 0; S.inv.nightCrate = 0; S.inv.geode = 0; S.inv.birdNest = 0; S.inv.treasureMap = 0; INBOX.render()'); expect(!(await G("$('inboxBtn').classList.contains('blip')")), 'none: no blip');
+
+    current = 'inbox, side menu, orders, bug report';
+    await G("for(let i = 0; i < 12; i++) INBOX.add('Find ' + i, 'something'); S.inbox.push({t: Date.now(), title: 'Away for 2h', text: 'Nothing new'}); INBOX.away('1h', S.depth, 0, [])");
+    expect(!(await G("S.inbox.some(e => e.title === 'Away for 1h')")), 'a time away with no rewards adds no line');
+    await page.click('#inboxBtn'); await page.waitForTimeout(400);
+    expect(await page.locator('.inboxwin .lhead', {hasText: 'Lately'}).count() === 0 && await page.isVisible('[data-recentloot]'), 'the Inbox has a Recent Loot button instead of Lately');
+    await page.click('[data-recentloot]'); await page.waitForTimeout(400);
+    const rl = await page.locator('.recentlist').boundingBox();
+    expect(rl && rl.height < 430 && await G("$('screenBody').querySelector('.recentlist').scrollHeight > $('screenBody').querySelector('.recentlist').clientHeight"), 'Recent Loot: a short window that scrolls');
+    expect(!(await page.textContent('.recentlist')).includes('Nothing new'), "times away with nothing aren't shown");
+    expect(await page.isVisible('#screenClose'), 'with an X'); await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    await G("S.skills.mining = {xp: 1e9}; ORDERS.update()").catch(() => {});
+    const oB = await page.locator('#orderBtn').boundingBox(), cB2 = await page.locator('#crewChip').boundingBox(), gB = await page.locator('#goalChip').boundingBox();
+    expect(oB && oB.x > cB2.x && oB.x < cB2.x + 80 && Math.abs(oB.y - cB2.y) < 2, 'Orders & bounties sit right of the crew button ' + JSON.stringify(oB));
+    expect(!gB || gB.x >= oB.x + oB.width, "the goal window doesn't cover it");
+    expect(!(await G("!!document.getElementById('bountyBtn')")), 'no separate Bounty board button');
+    await G("S.jobsSeen = []; ORDERS.update()"); expect(await G("$('orderBtn').classList.contains('blip')"), 'something new: a blip');
+    await page.click('#orderBtn'); await page.waitForTimeout(400);
+    expect(await page.locator('.jobtabs button').count() === 2 && !(await G("$('orderBtn').classList.contains('blip')")), 'one window with Orders and Bounties tabs; opening it clears the blip');
+    await page.click('[data-jobtab="bounties"]'); await page.waitForTimeout(300);
+    expect(await G("SCREEN.current") === 'bounties', 'the Bounties tab'); await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    current = 'parry';
+    expect(!(await G("!!document.getElementById('blockBtn')")), 'no shield button');
+    await G("BOSS.watching = () => true; BOSS.active = () => true; BLOCK.at = -1e9; BLOCK.shown = null");
+    if(await G('BLOCK.fight()')){
+      await page.mouse.move(200, 560); await page.mouse.down(); await page.waitForTimeout(80);
+      expect(!(await G('BLOCK.raised()')), 'a tap is just a tap');
+      await page.waitForTimeout(220); expect(await G('BLOCK.raised()'), 'holding raises the shield (block and parry)'); await page.mouse.up();
+    } else expect(false, 'no fight to test in');
+    current = 'mine screen 2';
+    expect(/^Lvl \d+$/.test((await page.textContent('#skillHud')).trim()), 'the mine shows just "Lvl" and the number: ' + (await page.textContent('#skillHud')).trim());
+    expect(await G("['lbSideBtn', 'friendsBtn'].every(id => $(id).closest('#sideBody'))"), 'Leaderboard and Friends buttons in the side menu');
+    await G("$('friendsBtn').click()"); await page.waitForTimeout(300);
+    expect(await G("SCREEN.current === 'online' && ONLINE.tab === 'friends'"), 'Friends opens the Online window on Friends'); await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    await G("$('bugTxt').value = 'x'; BUGREPORT.send()");
+    expect(/more/.test(await page.textContent('#bugNote')), 'a bug report needs a few words');
   } catch(e){ failures++; console.log('  FAIL ' + current + ': ' + (e.stack || e.message)); }
   for(const e of errors){ failures++; console.log('  ERROR ' + e); }
   await browser.close();
