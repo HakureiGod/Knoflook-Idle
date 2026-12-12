@@ -1,4 +1,5 @@
 import {CFG} from './00-settings.js';
+import {DEVMODE} from './00c-dev-mode.js';
 import {$, S, esc, fmt, save} from './01-basics.js';
 import {screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
@@ -7,14 +8,14 @@ import {SKILLS} from './13-skills-offline.js';
 // ===== ONLINE: THE LEADERBOARDS (Settings → Online → Leaderboard) =====
 // Talks to Firebase over plain web requests (no Firebase code to load, so the game stays one file and still works
 // offline: online parts just say they can't connect).
-//   - The account: Firebase Authentication's automatic ("Anonymous") accounts. Made the moment you join; its key
-//     (S.online.refresh) is part of the save, so a save code or save file moves your leaderboard place too.
+//   - The account: Firebase Authentication, Google or guest ("Anonymous"), made in the sign-in window (see ACCOUNT
+//     in 12v-account.js); its key (S.online.refresh) is part of the save.
 //   - The scores: one record per player in the Firestore database, scores/<account id>: name, depth, level, asc,
 //     fish and when it was last updated. Anyone can read them; only you can write yours (firebase/firestore.rules).
 //   - What's sent is your best ever (kept in S.online.best, which ascending keeps): deepest depth, highest total
 //     level, times ascended, heaviest fish. Sent when you join, when you open the window, every few minutes while
 //     a best has gone up, and when you leave the game.
-// Nothing at all is sent until you join; Leave deletes your record and your account.
+// No scores are sent until you join; Leave deletes your record (the account stays: it holds your save online).
 export const ONLINE = {
   C: () => CFG.online,
   data(){ return S.online ||= {}; },          // {uid, refresh, name, best, sentKey, sentAt}
@@ -26,7 +27,9 @@ export const ONLINE = {
     const headers = {};
     if(body !== undefined) headers['Content-Type'] = form ? 'application/x-www-form-urlencoded' : 'application/json';
     if(auth) headers.Authorization = 'Bearer ' + await this.idToken();
-    const r = await fetch(url, {method, headers, keepalive: true, body: body === undefined ? undefined : form ? new URLSearchParams(body) : JSON.stringify(body)});
+    const data = body === undefined ? undefined : form ? new URLSearchParams(body).toString() : JSON.stringify(body);
+    // (keepalive: still sent if the game is being closed; browsers only allow that for small requests)
+    const r = await fetch(url, {method, headers, keepalive: !data || data.length < 60000, body: data});
     const out = await r.json().catch(() => ({}));
     if(!r.ok){ const e = new Error((Array.isArray(out) ? out[0] : out)?.error?.message || 'HTTP ' + r.status); e.status = r.status; throw e; }
     return out;
@@ -44,7 +47,7 @@ export const ONLINE = {
       D.uid = r.user_id; D.refresh = r.refresh_token; return keep(r.id_token, r.expires_in);
     } catch(e){
       if(!/TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID/.test(e.message)) throw e;   // (offline and such: try again later)
-      D.refresh = D.uid = null; D.sentKey = null;                                     // (the account is gone: make a new one)
+      D.refresh = D.uid = D.google = D.cloudAt = null; D.sentKey = null;             // (the account is gone: make a new (guest) one)
     }
     const r = await this.call(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${key}`, {returnSecureToken: true}, {auth: false});
     D.uid = r.localId; D.refresh = r.refreshToken; return keep(r.idToken, r.expiresIn);
@@ -52,7 +55,7 @@ export const ONLINE = {
   docs(){ return `https://firestore.googleapis.com/v1/projects/${this.C().firebase.projectId}/databases/(default)/documents`; },
   // Firestore wants every value labelled with its kind.
   encode(o){ return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? {stringValue: v} : Number.isInteger(v) ? {integerValue: String(v)} : {doubleValue: v}])); },
-  decode(f = {}){ return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.stringValue ?? (v.integerValue != null ? +v.integerValue : v.doubleValue ?? v.timestampValue ?? null)])); },
+  decode(f = {}){ return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.stringValue ?? (v.integerValue != null ? +v.integerValue : v.doubleValue ?? v.bytesValue ?? v.timestampValue ?? null)])); },
   // What went wrong, in words.
   say(e){
     if(e instanceof TypeError || !navigator.onLine) return "Can't reach the leaderboard. Are you online?";
@@ -75,7 +78,7 @@ export const ONLINE = {
   // ---- Sending your scores ----
   // auto: the timer (waits "every" seconds); otherwise "minGap". Only when something changed since the last send.
   async send(auto = false){
-    if(!this.data().name || this.sending) return;          // (a name means joined; the account is made just below if need be)
+    if(!this.data().name || this.sending || DEVMODE.on) return;          // (a name means joined; the account is made just below if need be)
     const D = this.data(), B = this.best(), key = JSON.stringify([D.name, B]);
     if(key === D.sentKey || Date.now() - (D.sentAt || 0) < (auto ? this.C().every : this.C().minGap) * 1000) return;
     this.sending = true;
@@ -124,15 +127,14 @@ export const ONLINE = {
     this.busy = false; this.fill();
   },
   rename(){ this.renaming = !this.renaming; this.error = ''; this.fill(); },
-  // Leave: your record and your account are deleted (asks first: tap twice).
+  // Leave: your record is deleted (asks first: tap twice). The account stays: it keeps your save online.
   async leave(){
     if(!this.leaving){ this.leaving = true; this.fill(); return; }
     this.leaving = false; this.busy = true; this.error = ''; this.fill();
     const D = this.data();
     try{
       await this.call(`${this.docs()}/scores/${D.uid}`, undefined, {method: 'DELETE'});
-      await this.call(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${this.C().firebase.apiKey}`, {idToken: await this.idToken()}, {auth: false});
-      S.online = {best: D.best}; this.token = null; save();
+      D.name = null; D.sentKey = null; D.sentAt = 0; save();
       await this.fetchBoard();
     } catch(e){ this.error = this.say(e); }
     this.busy = false; this.fill();
@@ -149,7 +151,7 @@ export const ONLINE = {
         right: UI.buy('lbrename', this.renaming ? 'Cancel' : 'Rename', {off: this.busy})}), this.renaming ? `<div class="brow noico">${nameBox('Save', 'lbjoin')}</div>` : '',
         `<div class="brow noico">${UI.buy('lbleave', this.leaving ? 'Tap again to delete' : 'Leave the leaderboard', {off: this.busy, wide: true,
           note: this.leaving ? 'Deletes your name and scores online' : undefined})}</div>`])
-      : UI.list('Join', `<div class="brow noico"><span class="rtext"><small>Pick a name to show up on the leaderboards. Joining sends your name and your bests (depth, level, ascensions, heaviest fish) to the game's Firebase database, where other players can see them. Nothing is sent before you join, and Leave deletes it all.</small></span></div><div class="brow noico">${nameBox('Join', 'lbjoin')}</div>`);
+      : UI.list('Join', `<div class="brow noico"><span class="rtext"><small>Pick a name to show up on the leaderboards. Joining sends your name and your bests (depth, level, ascensions, heaviest fish) to the game's Firebase database, where other players can see them. Leave takes you off again.</small></span></div><div class="brow noico">${nameBox('Join', 'lbjoin')}</div>`);
     const list = !this.rows ? `<div class="stub">${this.busy ? 'Loading…' : ''}</div>`
       : !this.rows.length ? '<div class="stub">Nobody here yet. Be the first!</div>'
       : UI.list(board.says, this.rows.map((r, i) => UI.row({name: `#${i + 1} ${esc(r.name || '?')}`, right: `<b>${value(r[board.id])}</b>`, cls: r.uid === D.uid ? 'lbme' : ''})));

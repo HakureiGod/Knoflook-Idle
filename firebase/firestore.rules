@@ -14,6 +14,15 @@ service cloud.firestore {
       allow delete: if mine(uid);
     }
 
+    // Saves: saves/<account id>, one per player (zipped). Only you can read or write yours, at most once every
+    // 10 seconds.
+    match /saves/{uid} {
+      allow read, delete: if mine(uid);
+      allow create: if mine(uid) && saveOk(request.resource.data);
+      allow update: if mine(uid) && saveOk(request.resource.data)
+                    && request.time > resource.data.updated + duration.value(10, 's');
+    }
+
     function mine(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
@@ -25,6 +34,14 @@ service cloud.firestore {
         && d.level is int && d.level >= 0 && d.level <= 100000
         && d.asc is int && d.asc >= 0 && d.asc <= 10000
         && d.fish is number && d.fish >= 0 && d.fish <= 100000
+        && d.updated == request.time;
+    }
+    function saveOk(d) {
+      return d.keys().hasOnly(['data', 'at', 'depth', 'device', 'updated'])
+        && d.keys().hasAll(['data', 'at', 'depth', 'device', 'updated'])
+        && d.data is bytes && d.data.size() < 1000000
+        && d.at is int && d.depth is int
+        && d.device is string && d.device.size() < 40
         && d.updated == request.time;
     }
     // Everything else: nobody.

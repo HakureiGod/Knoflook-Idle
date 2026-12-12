@@ -17,6 +17,12 @@ Object.assign(CFG, {
       {id: 'asc',   name: 'Ascend', says: 'Times ascended'},
       {id: 'fish',  name: 'Fish',   says: 'Heaviest fish caught', unit: ' kg'},
     ],
+    // Google sign-in: the "Web client ID" from Firebase (Authentication → Sign-in method → Google → Web SDK
+    // configuration). Empty: the sign-in window says Google isn't set up yet (playing as a guest still works).
+    googleClientId: '104981782665-m1gp38cpk0sifmud1slrr4c4ka49ugpe.apps.googleusercontent.com',
+    // Saves online (saves/<account id>, zipped): sent every "cloudEvery" seconds while playing and when you leave
+    // the game, never sooner than "cloudGap" after the last one (the rules refuse within 10 s).
+    cloudEvery: 180, cloudGap: 15,
     top: 50,              // how many players each board shows
     every: 180,           // seconds between automatic score updates while playing (only when a best went up)
     minGap: 30,           // never sooner than this after the last update (the rules refuse updates within 20 s)

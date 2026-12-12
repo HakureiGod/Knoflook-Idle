@@ -38,9 +38,9 @@ Once, in this repository on GitHub: **Settings → Pages → Source: GitHub Acti
 `main` builds the game and puts it online automatically (see `.github/workflows/pages.yml`). The link appears in
 **Settings → Pages** and looks like `https://<your-name>.github.io/knoflook-idle/`.
 
-## Online (leaderboards)
+## Online (sign-in, saves online, leaderboards)
 
-The leaderboards use the Firebase project **knoflook-idle**. The game talks to it by itself; the one thing to do by
+Signing in (Google or guest), saves online and the leaderboards use the Firebase project **knoflook-idle**. The game talks to it by itself; the one thing to do by
 hand is the database rules: whenever `firebase/firestore.rules` changes, open the Firebase website → **Firestore
 Database → Rules**, replace everything with that file's contents and press **Publish**.
 

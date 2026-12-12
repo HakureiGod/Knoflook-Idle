@@ -124,6 +124,8 @@
           <div class="btns"><button class="ghost" id="saveFile">Save file</button><button class="ghost" id="openFile">Open file</button><input type="file" id="saveFileIn" accept=".json,application/json,text/plain" hidden></div>
           <div class="note" id="saveNote"></div>
         </div>
+        <div class="box"><h2>Account</h2><p id="acctTxt"></p>   <!-- filled in by ACCOUNT (12v-account.js) -->
+          <div class="btns" id="acctBtns"></div><div class="note" id="acctNote"></div></div>
         <div class="box"><h2>Online</h2><p>Leaderboards: see how far other players got. Needs a connection; nothing is sent until you join.</p>
           <div class="btns"><button class="ghost" id="lbBtn">Leaderboard</button></div></div>
         <div class="box"><h2>Vibration</h2>
@@ -132,6 +134,15 @@
         <div class="box"><h2>Wipe everything</h2><p>Deletes your save.</p><button class="ghost danger" id="wipe">Wipe save</button></div>
         <p class="version" id="version"></p>   <!-- the game's version (CFG.version) -->
       </div>
+    </div>
+  </div>
+
+  <!-- Sign in (Google or guest), and choosing between this phone's save and the one online (see ACCOUNT). Can't be
+       closed with an X: one of its buttons decides. -->
+  <div class="screen signscreen" id="signScreen" hidden>
+    <div class="row mwin" role="dialog" aria-labelledby="signTitle">
+      <div class="mwin-title"><span id="signTitle">SIGN IN</span></div>
+      <div class="signbody" id="signBody"></div>
     </div>
   </div>
 
