@@ -294,6 +294,11 @@ Resets the run for ascension points, which are spent in a perk tree.
 **Farm:** crops, which also feed the Ranch.
 
 **Ranch:** buy animals that give eggs, milk and wool over time (they eat crops).
+- **Slime pen** (`SLIMEPEN`, `12t-slime-pen.js`; numbers in `CFG.slimePen`): buy slime nets there. With nets in the
+  Inventory, a cleared fight or elite floor in the Dungeon (not the daily run) may leave a weakened slime, caught in a
+  net and carried in the bag. Leave with the bag and it moves into the pen (lose the bag and it's lost). Penned slimes
+  make Slime gel over time (stronger kinds faster, no food), which sells and is bait at the lake. The file wraps
+  `DUNGEON.decide` / `leave` and `RANCH.update` / `fill` instead of changing them. Check: `node tests/slime-pen.js`.
 
 **Hunting grounds, `12p-hunt.js`**
 - **Shared 3D view** (`VIEW3D`, `12r0-view3d.js`, also used by the quarry): projection, the tiled ground and haze, the

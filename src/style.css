@@ -934,6 +934,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .tpic{display:inline-flex;align-items:center;gap:var(--sp)}.tpic img{image-rendering:pixelated}.tpic small{font-size:inherit}
 .herd{display:flex;flex-wrap:wrap;gap:calc(3*var(--sp));justify-content:center;min-height:calc(18*var(--sp));align-items:flex-end}
 .herd .animal{image-rendering:pixelated}
+.placepart{display:contents}   /* (the Ranch: its animals and the slime pen, each filled on its own) */
 .offer{display:flex;align-items:center;gap:calc(3*var(--sp));flex-wrap:wrap;justify-content:center;padding:calc(2*var(--sp)) 0}
 .offer .oside{display:inline-flex;gap:calc(3*var(--sp));align-items:center}
 .dminer{display:block;width:calc(14*var(--sp));height:calc(14*var(--sp));background:var(--gold)}

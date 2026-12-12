@@ -990,6 +990,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .tpic{display:inline-flex;align-items:center;gap:var(--sp)}.tpic img{image-rendering:pixelated}.tpic small{font-size:inherit}
 .herd{display:flex;flex-wrap:wrap;gap:calc(3*var(--sp));justify-content:center;min-height:calc(18*var(--sp));align-items:flex-end}
 .herd .animal{image-rendering:pixelated}
+.placepart{display:contents}   /* (the Ranch: its animals and the slime pen, each filled on its own) */
 .offer{display:flex;align-items:center;gap:calc(3*var(--sp));flex-wrap:wrap;justify-content:center;padding:calc(2*var(--sp)) 0}
 .offer .oside{display:inline-flex;gap:calc(3*var(--sp));align-items:center}
 .dminer{display:block;width:calc(14*var(--sp));height:calc(14*var(--sp));background:var(--gold)}
@@ -1352,7 +1353,7 @@ span.rmember{cursor:default;color:#ffd84a}
   </div>
 
   <!-- The new play areas (see 12e-finds-places.js): each over the mine, which keeps going underneath. -->
-  <div class="forest place ranch" id="ranch" hidden><div class="placebody" id="ranchBody"></div><button class="buy forestback" id="ranchBack">Back to mine</button></div>
+  <div class="forest place ranch" id="ranch" hidden><div class="placebody"><div class="placepart" id="ranchBody"></div><div class="placepart" id="slimePenBody"></div></div><button class="buy forestback" id="ranchBack">Back to mine</button></div>
 
   <!-- The fishing screen: a pond over the mine (which keeps going underneath). -->
   <div class="forest" id="pond" hidden>
@@ -1732,6 +1733,13 @@ const CFG = {
     {id:'egg',     name:'Egg',     value:25},
     {id:'milk',    name:'Milk',    value:45},
     {id:'wool',    name:'Wool',    value:70},
+  ],
+  // The slime pen's things (see SLIMEPEN): a net to catch a weakened slime in the Dungeon, the slime while it's in
+  // the bag, and the gel penned slimes make. Placeholder pictures drawn in 12t-slime-pen.js.
+  slimeItems: [
+    {id:'slimeNet',    name:'Slime net',    value:40},
+    {id:'caughtSlime', name:'Caught slime', value:0},
+    {id:'slimeGel',    name:'Slime gel',    value:55},
   ],
   // The Mining level that unlocks each tier of block (tier 1, 2, 3): until then those blocks are normal ones.
   tierLevels: [8, 15, 25],
@@ -3077,6 +3085,8 @@ Object.assign(CFG, {
     {item: 'scalePaste', bite: 0.5, rare: 1,  big: 1.1,  made: true, says: 'bites much sooner'},
     {item: 'roeBait',    bite: 0.65, rare: 1, big: 1.15, boost: {trout: 3, salmon: 3, brookTrout: 3, lakeTrout: 2, grayling: 2}, made: true, says: 'trout and salmon love it'},
     {item: 'oilBall',    bite: 0.7, rare: 2.5, big: 1.2, trophy: 1.5, made: true, says: 'rare fish, and trophies sooner'},
+    // Gel from the Ranch's slime pen (CFG.slimePen; made: never at the shop).
+    {item: 'slimeGel',   bite: 0.6, rare: 1.5, big: 1,   made: true, says: 'sticky: bites sooner, a few more rare fish'},
   ],
 
   // ---- Cooking ----
@@ -3549,6 +3559,14 @@ Object.assign(CFG, {
     {id: 'cow',     name: 'Cows',     one: 'Cow',     product: 'milk', every: 600, price: 2500, growth: 1.6, max: 4, cap: 4},
     {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', every: 900, price: 1800, growth: 1.6, max: 4, cap: 4},
   ]},
+  // ---- The slime pen at the Ranch (see SLIMEPEN) ----
+  // Slime nets are bought at the pen (netPrice gold each). With nets in the Inventory, each fight or elite floor
+  // cleared in the Dungeon (not the daily run) has catchChance of a weakened slime left over: a net is used and the
+  // slime goes in the bag (perFloor at most). Leave with the bag and they move into the pen (at most max; the rest
+  // are let go); lose the bag and they're lost too. Each penned slime makes 1 Slime gel every "every" seconds, faster
+  // for stronger kinds (× 1 + kindSpeed × its kind number in CFG.slime.kinds), at most cap waiting each, even while
+  // you're away. Slimes don't eat. Gel sells, and is bait at the lake (CFG.bait).
+  slimePen: {netPrice: 400, catchChance: 0.2, perFloor: 1, max: 6, every: 600, kindSpeed: 0.25, cap: 6},
 
   // ---- Mountain quarry (see QUARRY) ----
   // A 3D ledge of the mountain, like the Hunting grounds: rocks stand about; tap one to walk over and break it (you
@@ -7248,7 +7266,7 @@ tintFrames();
 // The Inventory's groups, in order: [name, its items, the colour of their windows (see tintFrames; none: purple)].
 function invGroups(){
   const gear = GEAR().filter(it => EQUIP.isGear(it)), tools = [...CFG.smithing.filter(it => !EQUIP.isGear(it)), ...CFG.crafting];
-  return [['Treasure', [...CFG.specials, ...CFG.treasures, ...CFG.eliteLoot], 'treasure'], ['Gems', CFG.gems, 'treasure'], ['Animal goods', CFG.animalItems], ['Boosts', CFG.boosts, 'treasure'], ['Ores', CFG.ores, 'ore'], ['Bars', CFG.bars, 'bar'],
+  return [['Treasure', [...CFG.specials, ...CFG.treasures, ...CFG.eliteLoot], 'treasure'], ['Gems', CFG.gems, 'treasure'], ['Animal goods', [...CFG.animalItems, ...CFG.slimeItems]], ['Boosts', CFG.boosts, 'treasure'], ['Ores', CFG.ores, 'ore'], ['Bars', CFG.bars, 'bar'],
           ['Equipment', gear, 'gear'], ['Tools', tools, 'gear'], ['Food', [...CFG.fishItems, ...CFG.meatItems, ...CFG.cooking, ...CFG.crops]], ['Seeds', CFG.seeds], ['Forest finds', CFG.forage], ['Odd catches', CFG.oddItems], ['Logs', CFG.wood], ['Materials', [...CFG.lumber, ...CFG.stone, ...CFG.fuels]]];
 }
 function invCategories(items){
@@ -12511,7 +12529,7 @@ function socketIcon(base, gem){
 }
 // Everything that can be worn or used as a tool: the smithing items and the socketed weapons.
 const GEAR = () => [...CFG.smithing, ...socketItems()];
-const ITEMS = () => [...CFG.ores, ...CFG.gems, ...CFG.treasures, ...CFG.eliteLoot, ...CFG.animalItems, ...CFG.bars, ...CFG.wood, ...CFG.lumber, ...CFG.seeds, ...CFG.crops, ...CFG.stone, ...CFG.fishItems, ...CFG.oddItems, ...CFG.meatItems, ...CFG.cooking, ...CFG.smithing, ...CFG.crafting, ...CFG.specials, ...CFG.boosts, ...CFG.forage, ...CFG.fuels, ...socketItems()];
+const ITEMS = () => [...CFG.ores, ...CFG.gems, ...CFG.treasures, ...CFG.eliteLoot, ...CFG.animalItems, ...CFG.slimeItems, ...CFG.bars, ...CFG.wood, ...CFG.lumber, ...CFG.seeds, ...CFG.crops, ...CFG.stone, ...CFG.fishItems, ...CFG.oddItems, ...CFG.meatItems, ...CFG.cooking, ...CFG.smithing, ...CFG.crafting, ...CFG.specials, ...CFG.boosts, ...CFG.forage, ...CFG.fuels, ...socketItems()];
 // A new page element: its tag, class, properties (style: an object of styles) and, if given, where it goes.
 function make(tag, cls = '', {style, ...props} = {}, parent){
   const el = Object.assign(document.createElement(tag), props);
@@ -19062,6 +19080,117 @@ const QUARRY = {
 
 // ===== THE QUARRY IN THE LIST OF AREAS (see AREAS) =====
 AREAS.add({id: 'quarry', station: 'quarry', show: () => QUARRY.show(), step: dt => QUARRY.step(dt), update: () => QUARRY.cartUpdate()});   // (update: the crew's cart fills by the clock)
+// ===== THE SLIME PEN (at the Ranch; numbers in CFG.slimePen) =====
+// Slime nets are bought at the pen. With nets in the Inventory, a fight or elite floor cleared in the Dungeon (not
+// the daily run) may leave a weakened slime behind: a net catches it and it rides in the bag. Leave with the bag and
+// it moves into the pen; lose the bag and it's lost too. Penned slimes make Slime gel over time (stronger kinds
+// faster), also while you're away; gel sells and is bait at the lake.
+// Saved: S.slimePen = {slimes: [{type (its kind number in CFG.slime.kinds), clock (when its next gel started),
+// stock (gel waiting)}]}; a run's catches: S.dungeonRun.bag.slimes = [kind numbers] (shown as Caught slime).
+// This file adds itself around the Dungeon and the Ranch (DUNGEON.decide / leave, RANCH.update / fill) instead of
+// changing them, so their own code stays as it was.
+
+// Placeholder pictures (until there are sprites): a net, a slime in a net, a blob of gel.
+(() => {
+  const set = (id, rows, pal) => { const it = itemOf(id); if(it) it.icon = pixelIcon(rows, {O: '#000', ...pal}); };
+  set('slimeNet',    ['.O.......O.', 'OBO.....OBO', '.OWOWOWOWO.', '.OW.W.W.WO.', '.OWWWWWWWO.', '..OW.W.WO..', '..OWWWWWO..', '...OOOOO...'], {B: '#8a5a2a', W: '#e8e0c8'});
+  set('caughtSlime', ['....OOO....', '..OOGGGOO..', '.OGWGGGGGO.', 'OWGWWGWWGWO', 'OGWGGWGGWGO', 'OWWWWWWWWWO', '.OOOOOOOOO.'], {G: '#4ac0e8', W: '#e8e0c8'});
+  set('slimeGel',    ['.....O.....', '....OGO....', '...OGLGO...', '..OGLGGGO..', '..OGGGGDO..', '...OGGDO...', '....OOO....'], {G: '#5ad06a', L: '#c8ffc8', D: '#2e8a3a'});
+})();
+
+const SLIMEPEN = {
+  C(){ return CFG.slimePen; },
+  pen(){ return (S.slimePen ||= {slimes: []}).slimes; },
+  kind(type){ return CFG.slime.kinds[type] || CFG.slime.kinds[0]; },
+  every(type){ return this.C().every / (1 + this.C().kindSpeed * type); },   // (seconds per gel)
+  ranchOwned(){ return !!S.shop?.ranch; },
+
+  // Time passing (also while away): each slime adds gel to its own stock, up to cap.
+  update(){
+    const now = Date.now(), cap = this.C().cap;
+    for(const s of this.pen()){
+      const ms = this.every(s.type) * 1000;
+      if(s.stock >= cap){ s.clock = now; continue; }
+      const n = Math.floor((now - s.clock) / ms);
+      if(n <= 0) continue;
+      s.stock = Math.min(cap, s.stock + n);
+      s.clock = s.stock >= cap ? now : s.clock + n * ms;
+    }
+  },
+  stock(){ return this.pen().reduce((n, s) => n + s.stock, 0); },
+
+  // The Dungeon: a floor just cleared. Maybe a weakened slime is left: a net catches it (into the bag).
+  afterClear(R){
+    const C = this.C(), B = R.bag;
+    if(R.daily || !['fight', 'elite'].includes(R.room) || !this.ranchOwned()) return;
+    for(let k = 0; k < C.perFloor && (S.inv.slimeNet || 0) > 0; k++){
+      if(Math.random() >= C.catchChance) continue;
+      const types = R.enemies.map(e => e.type).filter(t => t != null), type = types.length ? types[Math.floor(Math.random() * types.length)] : 0;
+      S.inv.slimeNet--;
+      (B.slimes ||= []).push(type);
+      B.items.caughtSlime = (B.items.caughtSlime || 0) + 1;    // (shown in the bag)
+      R.log = `${R.log || 'Cleared!'} A weakened ${this.kind(type).name.toLowerCase()} is caught in a net!`;
+    }
+  },
+  // Leaving with the bag: its slimes move into the pen (the ones that don't fit are let go). They never go into the
+  // Inventory: the bag's Caught slime count is taken out before the bag is shared out.
+  takeHome(R){
+    const B = R?.bag; if(!B) return;
+    const caught = B.slimes || [];
+    delete B.items.caughtSlime; B.slimes = [];
+    if(R.phase === 'lost' || !caught.length) return;
+    const room = Math.max(0, this.C().max - this.pen().length), kept = caught.slice(0, room);
+    for(const type of kept) this.pen().push({type, clock: Date.now(), stock: 0});
+    const freed = caught.length - kept.length;
+    if(kept.length) BOSS.note(`${kept.length} slime${kept.length > 1 ? 's' : ''} to the Ranch`, freed ? `${freed} let go: the pen is full` : 'Safe in the slime pen');
+    else BOSS.note('The slime pen is full', `${freed} slime${freed > 1 ? 's' : ''} let go`);
+  },
+
+  // The pen's buttons: buy a net, collect the gel, let the weakest slime go.
+  tap(v){
+    if(v === 'net'){ const p = this.C().netPrice; if(S.gold < p) return; S.gold -= p; gain('slimeNet', 1); drawCounters(); }
+    else if(v === 'collect'){ const n = this.stock(); if(!n) return; for(const s of this.pen()) s.stock = 0; gain('slimeGel', n); tally('ranch'); buzz(25, 'drop'); }
+    else if(v === 'free'){ const P = this.pen(); if(!P.length) return; let k = 0; P.forEach((s, i) => { if(s.type < P[k].type) k = i; }); gain('slimeGel', P[k].stock); P.splice(k, 1); }
+    else return;
+    renderInventory(); save(); this.fill();
+  },
+
+  // The pen's window, under the animals.
+  fill(){
+    if(!RANCH.open()) return;
+    this.update();
+    const C = this.C(), P = this.pen(), nets = S.inv.slimeNet || 0;
+    const herd = P.length ? P.map(s => `<img class="animal" alt="${esc(this.kind(s.type).name)}" title="${esc(this.kind(s.type).name)}: gel every ${clock(this.every(s.type))}" src="${SLIMES.look(s.type, 'ground')}" style="width:calc(19*var(--sp));height:calc(11*var(--sp))">`).join('')
+      : '<span class="sockinfo">None yet: catch weakened slimes in the Dungeon</span>';
+    const next = P.filter(s => s.stock < C.cap).map(s => s.clock + this.every(s.type) * 1000 - Date.now());
+    setHTML($('slimePenBody'), `<div class="row mwin placewin"><div class="mwin-title"><span>Slime pen</span><small>${P.length}/${C.max}</small></div>
+      <div class="herd">${herd}</div>
+      <p class="sockinfo">${itemPic('slimeGel')} from each slime, faster for stronger kinds · they don't eat${next.length ? ` · next ${clock(Math.max(0, Math.ceil(Math.min(...next) / 1000)))}` : ''}</p>
+      <p class="sockinfo">${itemPic('slimeNet', nets)} Take nets into the Dungeon: a weakened slime is sometimes left after a fight (${Math.round(C.catchChance * 100)}% a floor).</p>
+      <div class="phrow"><span>${itemPic('slimeGel', this.stock())} ready</span>
+        ${UI.buy('slimepen', 'Collect', {value: 'collect', off: !this.stock()})}
+        ${UI.buy('slimepen', `${money(C.netPrice)}${GOLD()}`, {value: 'net', off: S.gold < C.netPrice, note: 'slime net'})}
+        ${UI.buy('slimepen', 'Let go', {value: 'free', off: !P.length, note: 'the weakest'})}</div></div>`);
+  },
+};
+
+// Around the Dungeon: catching after a floor is cleared, the catches home when you leave.
+const decide = DUNGEON.decide;
+DUNGEON.decide = function(R){
+  const fighting = R?.phase === 'fight', over = decide.call(this, R);
+  if(fighting && R.phase === 'cleared'){ const before = R.log; SLIMEPEN.afterClear(R); if(R.log !== before){ save(); this.fill(); } }
+  return over;
+};
+const leave = DUNGEON.leave;
+DUNGEON.leave = function(){
+  const R = this.run;
+  if(R && R.phase !== 'fight') SLIMEPEN.takeHome(R);
+  return leave.call(this);
+};
+// Around the Ranch: the pen's time passes with the animals', and its window is drawn after theirs.
+const ranchUpdate = RANCH.update, ranchFill = RANCH.fill;
+RANCH.update = function(){ ranchUpdate.call(this); SLIMEPEN.update(); };
+RANCH.fill = function(){ ranchFill.call(this); SLIMEPEN.fill(); };
 const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
                         title: 'Smelting', verb: 'Smelt', activeWord: 'smelting', skill: 'smelting'}),
@@ -19661,6 +19790,7 @@ const TAPS = [
   ['raidcrews', (v, el) => RAID.openCrews(el)],                           //   who's in each crew, and their roles
   ['raidwho', v => { CREWWIN.armed = null; CREWWIN.detail(+v, RAID.crewAnchor); }],   //     a Worker: their window                                          //   heal a knocked-out crew                                   //   sneaking on / off                                        // the Hunting grounds: another trap
   ['ranchbuy', v => RANCH.buy(v)], ['ranchcollect', v => RANCH.collect(v)], // the Ranch: an animal; its products
+  ['slimepen', v => SLIMEPEN.tap(v)],                                       //   the slime pen: a net, collect gel, let one go
   ['dgspeed', () => DUNGEON.faster()],
   ['dgdoor', v => DUNGEON.go(v)],
   ['dgmap', (v, el) => DUNGEON.openMap(el)],
