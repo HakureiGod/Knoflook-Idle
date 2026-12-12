@@ -50,11 +50,13 @@ export const VIEW3D = {
   },
 
   // The upright pictures, farthest first, onto the canvas g. Each in list: {p (from proj), pic, scale, alpha, flip,
-  // flash, fixed (keeps its own pixel size: Workers and the miner)}. They fade out toward fog. each(o, box) is told
+  // flash, fixed (keeps its own pixel size: Workers and the miner)}, or {p, draw(g)} (something that draws itself
+  // at that distance: the Farm's fences). They fade out toward fog. each(o, box) is told
   // where each one was drawn ({x0, y0, x1, y1, sw, sh}), for taps and health bars. shake: pixels sideways.
   sprites(g, list, {fog, shake = 0, each}){
     list.sort((a, b) => b.p.d - a.p.d);
     for(const o of list){
+      if(o.draw){ g.globalAlpha = Math.min(1, Math.max(0, (fog - o.p.d) / (fog * 0.3))); o.draw(g); g.globalAlpha = 1; continue; }
       const {p, pic} = o, w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = o.fixed ? 1 : p.k * (o.scale || 1);
       const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2) + shake, y0 = Math.round(p.y - sh);
       g.globalAlpha = (o.alpha ?? 1) * Math.min(1, Math.max(0, (fog - p.d) / (fog * 0.3)));

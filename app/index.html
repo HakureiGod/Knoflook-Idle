@@ -12214,8 +12214,8 @@ const AXES = {
 // ===== FARMING (the Farm screen, see CFG.farm) =====
 // A 3D view like the Hunting grounds (VIEW3D): forest-like ground (thick grass, paths of short grass, flowers and
 // pebbles) with fenced fields of plots on farm dirt (each opens at a Farming level), two by two, and the pens below
-// them. The ground, plots, fences and troughs are one flat picture (the map) the view lays on the ground; crops,
-// animals and goods stand up on it. The camera snaps from one field or pen to the next (Prev / Next, a swipe, or a
+// them. The ground, plots and troughs are one flat picture (the map) the view lays on the ground; crops, animals
+// and goods stand up on it, and the fences are flat panels standing on the ground (seen from either side). The camera snaps from one field or pen to the next (Prev / Next, a swipe, or a
 // tap on another one), looking down at it at a slight angle; All shows the whole farm. Taps act on the one in view.
 // A plot: tap it while empty to plant a seed (a little window lists your seeds); it grows for the seed's time
 // (a progress bar shows), then shows its crop: tap to harvest (the crops pop out, bounce, and are picked up
@@ -12459,7 +12459,7 @@ const FARMING = {
   },
 
   // The flat picture of the farm the view lays on the ground (made again a few times a second): the ground, the
-  // plots (sprouts, wet soil, manure, stalks), the fences, the troughs, and the dark over what's still locked.
+  // plots (sprouts, wet soil, manure, stalks), the troughs, the fences' shadows, and the dark over what's still locked.
   makeMap(now){
     const m = this.map ||= Object.assign(document.createElement('canvas'), {width: this.w, height: this.h});
     const g = this.mapG ||= m.getContext('2d', {willReadFrequently: true}), F = CFG.farm;
@@ -12475,7 +12475,7 @@ const FARMING = {
           if(food){ const c = itemOf(itemOf(food).prime || food).colors; g.fillStyle = c?.[1] || '#d9b44a'; g.fillRect(ix + 4, iy + ih - 6, 12, 2); }
           else if(P?.n){ g.fillStyle = '#ff5a4a'; g.fillRect(ix + 9, iy + ih - 16, 2, 5); g.fillRect(ix + 9, iy + ih - 10, 2, 2); }   // (nothing to eat: a red "!")
         }
-        this.fence(g, ix, iy, iw, ih);
+        this.fenceShadow(g, ix, iy, iw, ih);
         if(!owned){ g.fillStyle = '#000a'; g.fillRect(ix - 12, iy - 15, iw + 24, ih + 30); }
         continue;
       }
@@ -12493,7 +12493,7 @@ const FARMING = {
           for(const [dx, dy] of [[4, 6], [9, 4], [12, 9], [6, 11], [10, 12]]) g.fillRect(x + dx, y + dy, 1, 2);
         }
       }
-      this.fence(g, ix, iy, iw, ih);
+      this.fenceShadow(g, ix, iy, iw, ih);
       if(!this.areaOpen(a.k)){ g.fillStyle = '#000a'; g.fillRect(ix - 12, iy - 15, iw + 24, ih + 30); }   // (locked: dimmed)
     }
     this.mapPx = {px: new Uint32Array(g.getImageData(0, 0, this.w, this.h).data.buffer), w: this.w, h: this.h};
@@ -12510,6 +12510,7 @@ const FARMING = {
     const bars = [], labels = [], happy = [];
     for(const a of this.areas){
       const {ix, iy, iw, ih} = this.penBox(a), mid = [ix + iw / 2, iy + ih / 2];
+      this.fences(list, ix, iy, iw, ih, a.pen ? !owned : !this.areaOpen(a.k));
       if(!a.pen){
         if(!this.areaOpen(a.k)){ labels.push([...mid, `Farming Lv ${F.areas[a.k].level}`]); continue; }
         for(let i = 0; i < F.cols; i++) for(let j = 0; j < F.rows; j++){
@@ -12688,15 +12689,59 @@ const FARMING = {
       <div class="phrow"><span>${goods || '<span class="sockinfo">Nothing waiting</span>'}</span><button class="buy" data-ranchcollect="${id}"${goods ? '' : ' disabled'}><span>Collect</span></button></div>
       <div class="phrow"><span class="sockinfo">${RANCH.cropCount() ? '' : 'No crops: grow some!'}</span><button class="buy" data-ranchbuy="${id}"${P.n >= A.max || S.gold < price ? ' disabled' : ''}><span>${P.n >= A.max ? 'Full' : money(price) + GOLD()}</span><small>${P.n >= A.max ? '' : esc(A.one.toLowerCase())}</small></button></div></div>`);
   },
-  // The fence around an area's inside (ix, iy, iw × ih): its corners, then the top and bottom rails and the
-  // sides repeated along (the last piece cut to fit). Pieces: corners 12×15, rails 16×15, sides 12×14.
-  fence(g, ix, iy, iw, ih){
-    const img = this.pics.fence; if(!img.complete) return;
-    const piece = (sx, sy, w, h, x, y) => g.drawImage(img, sx, sy, w, h, x, y, w, h);
-    for(let x = 0; x < iw; x += 16){ const w = Math.min(16, iw - x); piece(13, 0, w, 15, ix + x, iy - 15); piece(13, 31, w, 15, ix + x, iy + ih); }
-    for(let y = 0; y < ih; y += 14){ const h = Math.min(14, ih - y); piece(0, 16, 12, h, ix - 12, iy + y); piece(30, 16, 12, h, ix + iw, iy + y); }
-    piece(0, 0, 12, 15, ix - 12, iy - 15); piece(30, 0, 12, 15, ix + iw, iy - 15);
-    piece(0, 31, 12, 15, ix - 12, iy + ih); piece(30, 31, 12, 15, ix + iw, iy + ih);
+  // The fences: flat panels standing on the ground around an area's inside (ix, iy, iw × ih), FENCE.out from it,
+  // FENCE.h high. They stay where they are (they don't turn to the camera) and show from both sides. The picture
+  // is the fence's straight piece (16 × 15, a post in the middle) repeated along, a post at each corner. Each
+  // panel goes in the list of things standing up (side panels in short pieces), so animals sort in front or behind.
+  FENCE: {out: 8, h: 15, piece: 8},
+  fences(list, ix, iy, iw, ih, dark){
+    const {out, piece} = this.FENCE, x0 = ix - out, x1 = ix + iw + out, y0 = iy - out, y1 = iy + ih + out;
+    const across = this.fenceStrip(x1 - x0, dark), along = this.fenceStrip(y1 - y0, dark); if(!across || !along) return;
+    for(const y of [y0, y1]){ const p = this.proj((x0 + x1) / 2, y); if(p) list.push({p, draw: g => this.panelAcross(g, x0, x1, y, across)}); }
+    for(const x of [x0, x1]) for(let y = y0; y < y1; y += piece){
+      const p = this.proj(x, y + piece / 2); if(p) list.push({p, draw: g => this.panelAlong(g, x, y, Math.min(y1, y + piece), y - y0, along)});
+    }
+  },
+  // A panel across the view (y the same all along): drawn a row of the picture at a time, each row from the
+  // panel's left end to its right end at that height.
+  panelAcross(g, x0, x1, y, strip){
+    const H = this.FENCE.h, L = strip.width;
+    for(let v = 0; v < H; v++){
+      const top = this.proj(x0, y, H - v), bot = this.proj(x0, y, H - v - 1), l = this.proj(x0, y, H - v - 0.5), r = this.proj(x1, y, H - v - 0.5);
+      if(!top || !bot || !l || !r) return;
+      const yt = Math.round(top.y), yb = Math.max(yt + 1, Math.round(bot.y)), xl = Math.round(l.x), xr = Math.round(r.x);
+      if(xr < 0 || xl > this.W) return;
+      g.drawImage(strip, 0, v, L, 1, xl, yt, xr - xl, yb - yt);
+    }
+  },
+  // A piece of a panel going away from the view (x the same all along), from y0 to y1 (u: how far along the
+  // fence's picture it starts): a column of the picture at a time, far ones first, each from the ground up to
+  // the top at that spot.
+  panelAlong(g, x, y0, y1, u, strip){
+    const H = this.FENCE.h;
+    for(let y = y0; y < y1; y++){
+      const bot = this.proj(x, y + 0.5), top = this.proj(x, y + 0.5, H), next = this.proj(x, y + 1.5); if(!bot || !top) continue;
+      const xs = Math.round(bot.x), w = Math.max(1, Math.round(Math.abs((next?.x ?? bot.x) - bot.x))), yt = Math.round(top.y), yb = Math.max(yt + 1, Math.round(bot.y));
+      if(xs < -2 || xs > this.W + 2) return;
+      g.drawImage(strip, u + y - y0, 0, 1, H, xs, yt, w, yb - yt);
+    }
+  },
+  // The fence's picture made L long (kept): the straight piece over and over, starting and ending in the middle
+  // of a post (lengths are whole pieces); dark: dimmed (still locked).
+  fenceStrip(L, dark){
+    const cache = this.strips ||= new Map(), key = L + (dark ? 'd' : '');
+    let c = cache.get(key); if(c) return c;
+    const img = this.pics.fence; if(!img.complete || !img.naturalWidth) return null;
+    c = Object.assign(document.createElement('canvas'), {width: L, height: this.FENCE.h});
+    const g = c.getContext('2d');
+    for(let u = 0; u < L; u++) g.drawImage(img, 13 + (u + 8) % 16, 0, 1, 15, u, 0, 1, 15);
+    if(dark){ g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#000a'; g.fillRect(0, 0, L, 15); }
+    cache.set(key, c); return c;
+  },
+  // Under the fences, on the ground picture: a soft dark line where the panels stand.
+  fenceShadow(g, ix, iy, iw, ih){
+    const o = this.FENCE.out, x0 = ix - o, y0 = iy - o, w = iw + o * 2, h = ih + o * 2;
+    g.fillStyle = '#0003'; g.fillRect(x0 - 1, y0, w + 2, 2); g.fillRect(x0 - 1, y0 + h - 1, w + 2, 2); g.fillRect(x0 - 1, y0, 2, h); g.fillRect(x0 + w - 1, y0, 2, h);
   },
 };
 for(const [name, src] of Object.entries({plot: CFG.farm.plot, fence: CFG.farm.fence, ground: CFG.farm.ground})){
@@ -19407,11 +19452,13 @@ const VIEW3D = {
   },
 
   // The upright pictures, farthest first, onto the canvas g. Each in list: {p (from proj), pic, scale, alpha, flip,
-  // flash, fixed (keeps its own pixel size: Workers and the miner)}. They fade out toward fog. each(o, box) is told
+  // flash, fixed (keeps its own pixel size: Workers and the miner)}, or {p, draw(g)} (something that draws itself
+  // at that distance: the Farm's fences). They fade out toward fog. each(o, box) is told
   // where each one was drawn ({x0, y0, x1, y1, sw, sh}), for taps and health bars. shake: pixels sideways.
   sprites(g, list, {fog, shake = 0, each}){
     list.sort((a, b) => b.p.d - a.p.d);
     for(const o of list){
+      if(o.draw){ g.globalAlpha = Math.min(1, Math.max(0, (fog - o.p.d) / (fog * 0.3))); o.draw(g); g.globalAlpha = 1; continue; }
       const {p, pic} = o, w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = o.fixed ? 1 : p.k * (o.scale || 1);
       const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2) + shake, y0 = Math.round(p.y - sh);
       g.globalAlpha = (o.alpha ?? 1) * Math.min(1, Math.max(0, (fog - p.d) / (fog * 0.3)));
