@@ -69,9 +69,31 @@ export const DAILY = {
     d.last = this.today(); d.step = (step + 1) % this.C().days.length;
     BOSS.note(`Daily reward: day ${step + 1}`, this.text(r));
     INBOX.add(`Daily reward: day ${step + 1}`, this.text(r));
-    drawCounters(); renderInventory(); save(); render();
+    drawCounters(); renderInventory(); save(); render(); this.fill();
+  },
+  // The login rewards window: the week's 7 days (claimed, today's, still to come) and Claim. Opens by itself the
+  // first time the game is open on a new day (once nothing else is showing: see maybeShow), and from the Inbox.
+  show(){ SCREEN.panel('Login rewards', ''); SCREEN.current = 'daily'; $('screen').classList.add('compact'); this.fill(); },
+  fill(){
+    if(SCREEN.current !== 'daily') return;
+    const now = this.stepNow(), ready = this.ready(), N = this.C().days.length;
+    const days = this.C().days.map((_, i) => {
+      const done = ready ? i < now : now === 0 || i < now, today = ready && i === now;   // (claimed today and back to day 1 next: the whole week is done)
+      return `<div class="dday${done ? ' done' : ''}${today ? ' today' : ''}${i === N - 1 ? ' big' : ''}"><b>Day ${i + 1}</b><small>${esc(this.text(this.reward(i)))}</small>${done ? '<i>✓</i>' : ''}</div>`;
+    }).join('');
+    screenBody().innerHTML = `<div class="furnace dailywin">${UI.list('This week', `<div class="brow noico"><span class="rtext"><small>Come back every day: each day's reward is better, and day 7 is the big one. Miss a day and you go back a step.</small></span></div><div class="ddays">${days}</div>`)}
+      <div class="btns">${ready ? UI.buy('daily', `Claim day ${now + 1}`, {wide: true}) : UI.buy('dailyclose', 'Come back tomorrow', {wide: true})}</div></div>`;
+  },
+  // The first time today with nothing else showing (no Welcome back, sign-in or other window, not away from the
+  // mine): the window opens by itself, once a day. (Not for the automatic checks in tests/, unless they ask.)
+  maybeShow(){
+    const d = this.data();
+    if(d.shown === this.today() || OFFLINE.quiet || (navigator.webdriver && !window.__dailyTest) || !$('screen').hidden || !$('signScreen').hidden || !$('settingsScreen').hidden || awayFromMine() || EXPED.revealing) return;
+    d.shown = this.today(); save();
+    if(this.ready()) this.show();
   },
 };
+setInterval(() => DAILY.maybeShow(), 1500);
 
 // ---- Coming back ----
 export const AWAY = {

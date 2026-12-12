@@ -21,6 +21,9 @@ parts are in, being polished), then 1.0.0.
   shrine or an abandoned camp, each with a choice.
 - Milestones: every 500 m, a big moment with the depth and the layer's name, and a burst of loot.
 - Friends in the shaft: a flag at each friend's deepest depth, and a note when you pass it.
+- Login rewards: the week's 7 daily rewards open by themselves on your first visit of the day.
+- The Inbox button now sits at the lower right of the mine.
+- Hunting, Farm and Raid are marked INCOMPLETE: they're still being made.
 - Weekly dig race (side menu): the same shaft for everyone all week, 3 minutes to dig as deep as you can, with its
   own leaderboard and a daily reward.
 

@@ -7,6 +7,7 @@
 //   - friends' flags: a flag shows at a friend's depth with their name, and passing it says so (once)
 //   - the dig race: the week's shaft is the same every time, a run digs, gold adds time, dynamite clears a line,
 //     the run ends and keeps your best, the daily reward comes once a day
+//   - the login rewards window (first visit of the day), the Inbox button in the mine, INCOMPLETE labels
 //   - the version shows as alpha
 // Fails on any error the game throws. Screenshots go to tests/out/.
 //
@@ -41,6 +42,25 @@ function hooked(){
   try{
     await page.goto(PAGE); await page.waitForFunction(() => window.__G, null, {timeout: 15000}); await page.waitForTimeout(1200);
     await G('SCREEN.message && SCREEN.close()'); await page.waitForTimeout(300);
+
+    current = 'login rewards';
+    await G('S.daily = {last: DAILY.today() - 1, step: 2}; window.__dailyTest = 1'); await page.waitForTimeout(2000);
+    expect(await G("SCREEN.current") === 'daily' && /Claim day 3/.test(await text()), 'the first visit of the day opens the login rewards');
+    expect(await page.locator('.dday').count() === 7 && await page.locator('.dday.done').count() === 2, 'the week: 7 days, 2 claimed');
+    await shot('0-daily');
+    const tk = await G('S.inv.chest || 0'); await page.click('[data-daily]'); await page.waitForTimeout(200);
+    expect(await G('S.inv.chest || 0') === tk + 1 && /Come back tomorrow/.test(await text()), "claiming gives today's reward");
+    await page.click('[data-dailyclose]'); await page.waitForTimeout(500);
+    await G('S.daily.last = DAILY.today() - 1'); await page.waitForTimeout(2000);
+    expect(await G("SCREEN.current") !== 'daily', 'only once a day');
+    await G('window.__dailyTest = 0');
+
+    current = 'inbox and labels';
+    const ib = await page.locator('#inboxBtn').boundingBox();
+    expect(ib && ib.x >= 280 && ib.y > 550 && await page.isVisible('#inboxBtn'), 'the Inbox button is at the lower right of the mine ' + JSON.stringify(ib));
+    await page.click('#inboxBtn'); await page.waitForTimeout(300);
+    expect(await G("SCREEN.current") === 'inbox', 'and opens the Inbox'); await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    expect(await page.locator('.stwip').count() === 3 && await page.evaluate(() => ['w-hunting', 'w-farm', 'w-raid'].every(id => document.querySelector('#' + id + ' .stwip'))), 'INCOMPLETE on Hunting, Farm and Raid');
 
     current = 'version';
     expect(/^Version \d+\.\d+\.\d+ \(alpha\)$/.test(await page.textContent('#version')), `shows "${await page.textContent('#version')}"`);

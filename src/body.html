@@ -20,6 +20,9 @@
        right, above the bottom menu), and the red flash at the screen's edges when the miner is hurt. -->
   <div class="threatc" id="threatC" hidden><span>Threat</span><span class="xpbar"><i id="threatBar"></i></span></div>
   <button class="equipbtn blockbtn" id="blockBtn" aria-label="Block" hidden><img alt="" id="blockIcon"></button>
+  <!-- Inbox: chests and rewards waiting, and what happened lately (a treasure chest in it; glows when something waits).
+       Lower right of the mine (moves left of the shield button during a fight). -->
+  <button class="equipbtn mineinbox" id="inboxBtn" aria-label="Inbox"><img alt="" id="inboxIcon"></button>
   <div class="hurtedge" id="hurtEdge"></div>
   <!-- The level of the activity on screen (Mining, Woodcutting or Fishing), top middle of the play area. -->
   <div class="skillc" id="skillHud"></div>
@@ -88,8 +91,6 @@
         <button class="equipbtn" id="equipBtn" aria-label="Equipment" hidden><img alt="" id="equipIcon"></button>
       </div></div>
       <div class="sidegroup"><p class="sidehead">Progress</p><div class="sidegrid">
-        <!-- Inbox: chests and rewards waiting, and what happened lately (a treasure chest in it; glows when something waits) -->
-        <button class="equipbtn" id="inboxBtn" aria-label="Inbox"><img alt="" id="inboxIcon"></button>
         <!-- Total Levels: with the levels sign in it -->
         <button class="equipbtn" id="levelsBtn" aria-label="Total levels"><img alt="" id="levelsIcon"></button>
         <!-- Level up: the play area's stats, bought with level tokens (a blank button for now; glows while there are tokens) -->
