@@ -3,6 +3,7 @@ import {DEVMODE} from './00c-dev-mode.js';
 import {$, S, esc, save} from './01-basics.js';
 import {UI} from './07a-ui-kit.js';
 import {ONLINE} from './12u-online.js';
+import {LAKE} from './12x-lake.js';
 // ===== ACCOUNT: SIGNING IN (GOOGLE OR GUEST) AND THE SAVE ONLINE =====
 // Starting the game without an account shows the sign-in window: Continue with Google, or Play as guest (an
 // automatic Firebase account). Offline, "Play offline for now" lets you in and it asks again next time.
@@ -86,7 +87,7 @@ export const ACCOUNT = {
       if(D.refresh && !D.google) try{ r = await ONLINE.call(url, {...body, idToken: await ONLINE.idToken()}, {auth: false}); }
         catch(e){ if(e instanceof TypeError || !/ALREADY_LINKED|EMAIL_EXISTS|CREDENTIAL|ID_TOKEN|TOKEN_EXPIRED|USER_NOT_FOUND/.test(e.message)) throw e; }
       r ||= await ONLINE.call(url, body, {auth: false});
-      if(r.localId !== D.uid){ D.cloudAt = null; D.name = null; D.sentKey = null; D.sentAt = 0; this.synced = false; }   // (another account: its own save and name)
+      if(r.localId !== D.uid){ D.cloudAt = D.name = D.code = D.profileName = D.friends = D.sentKey = null; D.board = false; D.sentAt = 0; this.synced = false; }   // (another account: its own save, name and friends)
       D.uid = r.localId; D.refresh = r.refreshToken; D.google = r.email || 'Google';
       ONLINE.token = r.idToken; ONLINE.tokenUntil = Date.now() + (+r.expiresIn - 120) * 1000;
       save(); this.busy = false; this.hide(); this.paint(); this.sync();
@@ -103,7 +104,7 @@ export const ACCOUNT = {
   async signOut(){
     if(!this.sure){ this.sure = true; this.paint(); return; }
     this.sure = false; await this.upload(true);
-    const D = this.D(); D.refresh = D.uid = D.google = D.cloudAt = D.name = D.sentKey = null; D.sentAt = 0;
+    LAKE.leave(); const D = this.D(); D.refresh = D.uid = D.google = D.cloudAt = D.name = D.code = D.profileName = D.friends = D.sentKey = null; D.board = false; D.sentAt = 0;
     ONLINE.token = null; this.synced = false; this.upAt = 0; save(); this.paint(); this.show('start');
   },
 

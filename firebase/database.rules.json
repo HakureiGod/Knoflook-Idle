@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "lakes": {
+      ".read": "auth != null",
+      "$room": {
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && data.child('t').val() < now - 120000))",
+          ".validate": "newData.hasChildren(['n', 'x', 'd', 't']) && $room.length <= 40",
+          "n": {".validate": "newData.isString() && newData.val().length <= 16"},
+          "x": {".validate": "newData.isNumber()"},
+          "d": {".validate": "newData.isNumber()"},
+          "h": {".validate": "newData.isNumber()"},
+          "m": {".validate": "newData.isString() && newData.val().length <= 2"},
+          "mv": {".validate": "newData.isNumber()"},
+          "k": {".validate": "newData.isNumber()"},
+          "cx": {".validate": "newData.isNumber()"},
+          "cd": {".validate": "newData.isNumber()"},
+          "f": {".validate": "newData.isString() && newData.val().length <= 40"},
+          "t": {".validate": "newData.val() === now"},
+          "$other": {".validate": false}
+        }
+      }
+    },
+    "stamps": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.val() === now"
+      }
+    }
+  }
+}

@@ -43,6 +43,7 @@ import {FISHBOSS} from './12s3-fish-bosses.js';
 import {SLIMEPEN} from './12t-slime-pen.js';
 import {ONLINE} from './12u-online.js';
 import {ACCOUNT} from './12v-account.js';
+import {FRIENDS} from './12w-friends.js';
 import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
 export function render(){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
@@ -192,6 +193,13 @@ const TAPS = [
   ['openchest', v => CHEST.open(v || 'chest')],
   ['lbboard', v => ONLINE.pick(v)],                                         // the Leaderboard window (12u-online.js)
   ['lbjoin', () => ONLINE.join()],
+  ['lbname', () => ONLINE.setName()],
+  ['ontab', v => ONLINE.pickTab(v)],
+  ['fradd', () => FRIENDS.add()],                                            // friends (12w-friends.js)
+  ['fryes', v => FRIENDS.accept(v)],
+  ['frno', v => FRIENDS.decline(v)],
+  ['frdel', v => FRIENDS.remove(v)],
+  ['frshare', () => FRIENDS.share()],
   ['lbrename', () => ONLINE.rename()],
   ['lbleave', () => ONLINE.leave()],
   ['lbrefresh', () => ONLINE.refresh()],

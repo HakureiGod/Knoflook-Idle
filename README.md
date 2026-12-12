@@ -42,7 +42,8 @@ Once, in this repository on GitHub: **Settings → Pages → Source: GitHub Acti
 
 Signing in (Google or guest), saves online and the leaderboards use the Firebase project **knoflook-idle**. The game talks to it by itself; the one thing to do by
 hand is the database rules: whenever `firebase/firestore.rules` changes, open the Firebase website → **Firestore
-Database → Rules**, replace everything with that file's contents and press **Publish**.
+Database → Rules**, replace everything with that file's contents and press **Publish**. The players at the lake use the
+Realtime Database: whenever `firebase/database.rules.json` changes, do the same under **Realtime Database → Rules**.
 
 ## Android APK
 

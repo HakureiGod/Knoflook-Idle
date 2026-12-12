@@ -23,6 +23,11 @@ Object.assign(CFG, {
     // Saves online (saves/<account id>, zipped): sent every "cloudEvery" seconds while playing and when you leave
     // the game, never sooner than "cloudGap" after the last one (the rules refuse within 10 s).
     cloudEvery: 180, cloudGap: 15,
+    // Players at the lake: the Realtime Database (fast, for moving about). Up to lakeMax players fish together
+    // (friends first, then anyone); you send where you are about sendEvery seconds while moving (every beat seconds
+    // standing still). Someone not heard from in "gone" seconds isn't shown.
+    rtdb: 'https://knoflook-idle-default-rtdb.europe-west1.firebasedatabase.app',
+    lakeMax: 6, sendEvery: 0.33, beat: 5, gone: 15,
     top: 50,              // how many players each board shows
     every: 180,           // seconds between automatic score updates while playing (only when a best went up)
     minGap: 30,           // never sooner than this after the last update (the rules refuse updates within 20 s)

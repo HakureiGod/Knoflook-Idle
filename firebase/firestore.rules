@@ -23,6 +23,38 @@ service cloud.firestore {
                     && request.time > resource.data.updated + duration.value(10, 's');
     }
 
+    // Friends: your name and friend code (anyone signed in can read them), which player a code belongs to (made
+    // once, never changed), who you've added (only you can change your list; others can look up one entry, to see
+    // whether you've added them back), and requests to be friends (the asker makes one, you accept or decline).
+    match /profiles/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if mine(uid)
+        && request.resource.data.keys().hasOnly(['name', 'code']) && request.resource.data.keys().hasAll(['name', 'code'])
+        && goodName(request.resource.data.name) && request.resource.data.code is string
+        && getAfter(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == uid;
+    }
+    match /codes/{code} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && code.matches('[A-Z0-9]{6}')
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+    }
+    match /friends/{uid}/list/{fid} {
+      allow get: if request.auth != null;
+      allow list: if mine(uid);
+      allow create, update: if mine(uid) && fid != uid
+        && request.resource.data.keys().hasOnly(['name']) && request.resource.data.name is string && request.resource.data.name.size() <= 16;
+      allow delete: if mine(uid);
+    }
+    match /requests/{uid}/from/{fid} {
+      allow read: if mine(uid);
+      allow create, update: if mine(fid) && fid != uid
+        && request.resource.data.keys().hasOnly(['name', 'code']) && goodName(request.resource.data.name) && request.resource.data.code is string;
+      allow delete: if mine(uid) || mine(fid);
+    }
+
+    function goodName(n) {
+      return n is string && n.matches('[A-Za-z0-9 _.-]{2,16}');
+    }
     function mine(uid) {
       return request.auth != null && request.auth.uid == uid;
     }

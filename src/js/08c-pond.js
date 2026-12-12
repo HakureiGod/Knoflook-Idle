@@ -21,6 +21,7 @@ import {BLOB3D} from './12r-lowpoly-blob.js';
 import {BOAT3D} from './12r2-lowpoly-boat.js';
 import {SHORE} from './12s2-shore.js';
 import {FISHBOSS} from './12s3-fish-bosses.js';
+import {LAKE} from './12x-lake.js';
 import {OFFLINE, SKILLS} from './13-skills-offline.js';
 import {SHEET} from './14-ui-loop.js';
 // ===== THE POND (Fishing): A 3D LAKE =====
@@ -1327,6 +1328,7 @@ export const POND = {
     if(c?.fish && c.phase === 'jump'){ const u = c.pt / c.fs.jump, at = this.reelAt(c), it = this.pic('fish_' + c.fish.kind.id, c.fish.kind.icon); if(it.complete) add(at.x, -at.d, -D + Math.sin(Math.PI * Math.min(1, u)) * 26, it, {scale: c.fish.trophy ? 2 : 1, flip: (at.x - m.x) * cY < 0}); }
     if(!first && c?.state === 'land' && c.fish){ const u = 1 - c.t / 0.6, it = this.pic('fish_' + c.fish.kind.id, c.fish.kind.icon); if(it.complete) add(m.x, -m.d - 2, -D + 6 + u * 12, it, {keep: true}); }
     for(const s of this.splashes) add(s.x, -s.d, -D + s.h, this.dot ||= fwArt(['W'], {W: '#e8f4ff'}), {keep: true});
+    LAKE.draw(add);                                          // (other players fishing here: see LAKE)
     list.sort((a, b) => b.p.d - a.p.d);
     let you = null;
     for(const o of list){
@@ -1344,6 +1346,7 @@ export const POND = {
       g.globalAlpha = 1;
       if(o.me) you = {x0, y0, w: sw, h: sh};
       if(o.show) this.drawShowcase(g, {x0, y0, w: sw, h: sh}, o.show.size);
+      if(o.mate) LAKE.label(g, o.mate, x0, y0, sw);
       if(o.shop) this.hits.push({shop: true, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40});
       if(o.shore) this.hits.push({shore: o.shore, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40});
       if(o.boat){ this.hits.push({boat: o.boat, x0: x0 - 3, y0: y0 - 3, x1: x0 + sw + 3, y1: y0 + sh + 3, d: p.d - 30});
