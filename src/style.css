@@ -1335,3 +1335,11 @@ span.rmember{cursor:default;color:#ffd84a}
 .lhelp{align-self:stretch;margin:calc(1*var(--sp)) calc(2*var(--sp));text-align:left;font-palette:--grey;color:var(--mute);line-height:1.4;white-space:normal}
 .lhelp b{color:#fff;font-weight:normal}
 .ledger .lico{width:calc(12*var(--sp))}.ledger .lico img{max-width:calc(12*var(--sp));max-height:calc(12*var(--sp));object-fit:contain}
+
+/* ---------- NEW VERSION DETECTED (see UPDATE) ----------
+   A small window over everything else, even the station screens and little windows. */
+.screen.updatescreen{z-index:90}
+.updatescreen > .row.mwin{width:min(100%,300px)!important}
+.updatebody{display:flex;flex-direction:column;gap:calc(4*var(--sp));padding:calc(2*var(--sp)) 0}
+.updatebody .btns{display:flex;gap:calc(4*var(--sp));justify-content:center}
+.updatebody .buy{min-width:calc(50*var(--sp))}

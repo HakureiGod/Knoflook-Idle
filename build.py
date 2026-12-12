@@ -49,14 +49,25 @@ parts = [unmodule(f.read_text(encoding='utf-8')).rstrip('\n') for f in sorted((s
 the_map = file_map or {**game_map, 'heights': game_map.get('heights'), 'things': None}
 parts.insert(sum(1 for f in (src / 'js').glob('00*settings*.js')), '// The fishing map (from src/fishmap.json, or the settings; put in by build.py).\nObject.assign(CFG.fishing.map, /*@fishmap*/' + json.dumps(the_map) + '/*@end*/);')
 page = page.replace('<!--@js-->', '\n'.join(parts))
+# The build id: a fingerprint of the whole game, so it changes whenever anything in it changes (and building the same
+# sources twice gives the same id). Put in the page (<meta name="build">) and in version.json next to it: the game
+# asks for version.json now and then and shows NEW VERSION DETECTED when the id there differs from its own (UPDATE).
+import hashlib
+assert page.count('<!--@build-->') == 1, 'the <meta name="build" content="<!--@build-->"> line is missing from src/index.html'
+page = page.replace('<!--@build-->', '%%BUILD%%')
 assert page.count('<!--DATA-->') == 1 and '<!--@' not in page
 page = page.replace('<!--DATA-->', (src / 'data.html').read_text(encoding='utf-8'))
+build_id = hashlib.sha256(page.encode('utf-8')).hexdigest()[:12]
+page = page.replace('%%BUILD%%', build_id, 1)
+version_json = json.dumps({'build': build_id}) + '\n'
 for name in ('idle.html', 'index.html'):
     (src.parent / name).write_text(page, encoding='utf-8', newline='\n')
+(src.parent / 'version.json').write_text(version_json, encoding='utf-8', newline='\n')
 # The app version: the same game as index.html, with the manifest, icons and service worker from src/app/. Put the
 # whole app/ folder on a website (e.g. GitHub Pages) and open it on your phone to install it.
 app = src.parent / 'app'; app.mkdir(exist_ok=True)
 (app / 'index.html').write_text(page, encoding='utf-8', newline='\n')
+(app / 'version.json').write_text(version_json, encoding='utf-8', newline='\n')
 for f in (src / 'app').iterdir(): (app / f.name).write_bytes(f.read_bytes())
 # The fishing map maker (src/mapmaker.html), with the game's current map in it: next to the game, and in app/ (so on
 # your website it can open the game to test a map).
@@ -74,4 +85,4 @@ assert len(trees) == 5, 'tree kinds not found in the settings (00a-settings-fore
 maker = (src / 'mapmaker.html').read_text(encoding='utf-8').replace('/*@GAME_MAP*/null', '/*@GAME_MAP*/' + json.dumps(game_map)).replace('/*@ART*/{}', json.dumps(art)).replace('/*@TREES*/[]', json.dumps(trees))
 (src.parent / 'mapmaker.html').write_text(maker.replace('/*@GAME_URL*/', 'index.html'), encoding='utf-8', newline='\n')
 (app / 'mapmaker.html').write_text(maker.replace('/*@GAME_URL*/', 'index.html'), encoding='utf-8', newline='\n')
-print('built', len(page.splitlines()), 'lines' + (', fishing map from src/fishmap.json' if file_map else ''))
+print('built', len(page.splitlines()), 'lines, build ' + build_id + (', fishing map from src/fishmap.json' if file_map else ''))

@@ -40,6 +40,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
+<!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
+<meta name="build" content="bbc20c57da59">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1391,6 +1393,14 @@ span.rmember{cursor:default;color:#ffd84a}
 .lhelp{align-self:stretch;margin:calc(1*var(--sp)) calc(2*var(--sp));text-align:left;font-palette:--grey;color:var(--mute);line-height:1.4;white-space:normal}
 .lhelp b{color:#fff;font-weight:normal}
 .ledger .lico{width:calc(12*var(--sp))}.ledger .lico img{max-width:calc(12*var(--sp));max-height:calc(12*var(--sp));object-fit:contain}
+
+/* ---------- NEW VERSION DETECTED (see UPDATE) ----------
+   A small window over everything else, even the station screens and little windows. */
+.screen.updatescreen{z-index:90}
+.updatescreen > .row.mwin{width:min(100%,300px)!important}
+.updatebody{display:flex;flex-direction:column;gap:calc(4*var(--sp));padding:calc(2*var(--sp)) 0}
+.updatebody .btns{display:flex;gap:calc(4*var(--sp));justify-content:center}
+.updatebody .buy{min-width:calc(50*var(--sp))}
 </style>
 </head>
 
@@ -1526,6 +1536,17 @@ span.rmember{cursor:default;color:#ffd84a}
     </div>
   </div>
 
+  <!-- A new version of the game is online (see UPDATE): reload to play it. Above every other window. -->
+  <div class="screen updatescreen" id="updateScreen" hidden>
+    <div class="row mwin" role="alertdialog" aria-labelledby="updateTitle">
+      <div class="mwin-title"><span id="updateTitle">NEW VERSION DETECTED</span><button id="updateClose" aria-label="Close">×</button></div>
+      <div class="updatebody">
+        <p class="ds">A newer version of the game is out. Reload to play it: your game is saved first.</p>
+        <div class="btns"><button class="buy" id="updateReload">Reload</button><button class="ghost" id="updateLater">Later</button></div>
+      </div>
+    </div>
+  </div>
+
   <!-- A station's own screen (e.g. the Furnace). Hidden until opened from the Workshop tab. -->
   <div class="screen" id="screen" hidden>
     <div class="row mwin" role="dialog" aria-labelledby="screenTitle">
@@ -1604,6 +1625,10 @@ function spriteSize(name){
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
   version: '0.5',    // the game's version, shown at the bottom of Settings (raise it with each build you hand out)
+  // ---- New version check (see UPDATE, 14c-update.js) ----
+  // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
+  // the tab; a different build than the one running shows the NEW VERSION DETECTED window.
+  update: {checkMinutes: 5, firstCheckSeconds: 10},
   // ---- Boss blocks ----
   // Every "every" lines (from startDepth down) the whole line is one boss. Everything that digs (your taps,
   // Auto mine, Workers, Drills, and anything added later, since it all goes through hit()) damages it instead.
@@ -22096,6 +22121,63 @@ document.addEventListener('change', e => { const el = e.target.closest('[data-de
 DEV.settingsBox();
 DEV.hook();
 DEV.badge();
+// ===== NEW VERSION CHECK =====
+// build.py puts a build id (a fingerprint of the whole game) in the page (<meta name="build">) and in version.json
+// next to it. On a website the game asks for version.json every few minutes (CFG.update) and whenever you come back
+// to the tab, always from the website itself (no kept copy: see app/sw.js too). A different id there means a newer
+// game is online: the NEW VERSION DETECTED window offers Reload, which saves first and then loads the new game.
+//
+// Opened as a plain file, in the Android app, offline, or with no version.json: the check quietly does nothing.
+// Later (or ×) hides it until the next new version: the id you said no to is remembered on this device, outside the
+// save (so it isn't part of any save and old saves are untouched).
+const UPDATE = {
+  mine: document.querySelector('meta[name="build"]')?.content || '',   // this game's build id
+  KEY: 'knoflook-idle-update-skip',                         // localStorage: the build id you said Later to
+  newer: '',                                                // the build id online, when it differs
+  busy: false, last: 0,
+  on(){ return /^https?:$/.test(location.protocol) && /^[0-9a-f]{6,}$/.test(this.mine); },
+  skipped(){ try{ return localStorage.getItem(this.KEY) || ''; }catch(_){ return ''; } },
+  async check(){
+    if(!this.on() || this.busy || DEVMODE.leaving) return;
+    if(Date.now() - this.last < 5000) return;              // (coming back to the tab twice in a row: once is enough)
+    this.busy = true; this.last = Date.now();
+    try{
+      const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'});
+      if(!r.ok) return;
+      const id = String((await r.json())?.build || '');
+      if(!/^[0-9a-f]{6,}$/.test(id) || id === this.mine) return;
+      this.newer = id;
+      if(id !== this.skipped()) this.show();
+    }catch(_){                                               // offline, no file, not JSON: try again next time
+    }finally{ this.busy = false; }
+  },
+  show(){ $('updateScreen').hidden = false; },
+  later(){
+    $('updateScreen').hidden = true;
+    try{ localStorage.setItem(this.KEY, this.newer); }catch(_){}
+  },
+  // Save, then reload with the browser's (and the service worker's) kept copy of the page refreshed first, so the
+  // reload really gets the new game and not the one already on the phone.
+  async reload(){
+    $('updateReload').disabled = true;
+    save();
+    try{
+      const ask = fetch(location.href.split('#')[0], {cache: 'reload'});
+      await Promise.race([ask, new Promise(ok => setTimeout(ok, 4000))]);
+    }catch(_){}
+    location.reload();
+  },
+};
+
+$('updateReload').addEventListener('click', () => UPDATE.reload());
+$('updateLater').addEventListener('click', () => UPDATE.later());
+$('updateClose').addEventListener('click', () => UPDATE.later());
+if(UPDATE.on()){
+  setTimeout(() => UPDATE.check(), CFG.update.firstCheckSeconds * 1000);
+  setInterval(() => { if(!document.hidden) UPDATE.check(); }, CFG.update.checkMinutes * 60000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) UPDATE.check(); });
+  addEventListener('focus', () => UPDATE.check());
+}
 </script>
 
 <!-- ==========================================================================

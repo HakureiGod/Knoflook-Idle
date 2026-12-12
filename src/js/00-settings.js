@@ -21,6 +21,10 @@ export function spriteSize(name){
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
   version: '0.5',    // the game's version, shown at the bottom of Settings (raise it with each build you hand out)
+  // ---- New version check (see UPDATE, 14c-update.js) ----
+  // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
+  // the tab; a different build than the one running shows the NEW VERSION DETECTED window.
+  update: {checkMinutes: 5, firstCheckSeconds: 10},
   // ---- Boss blocks ----
   // Every "every" lines (from startDepth down) the whole line is one boss. Everything that digs (your taps,
   // Auto mine, Workers, Drills, and anything added later, since it all goes through hit()) damages it instead.
