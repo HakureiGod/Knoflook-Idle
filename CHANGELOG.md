@@ -15,6 +15,13 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.7.3 (alpha)
+
+- Smoother 3D: the lake's ground is drawn up to 12× faster while you stand and fish (only the water is redrawn),
+  and faster while you move; the forest's ground twice as fast, with new ground prepared ahead of time so walking
+  doesn't stutter; the dungeon, farm, hunting grounds, quarry and raid draw their figures faster. The pictures are
+  exactly the same.
+
 ## 0.7.2 (alpha)
 
 - Clean-up: unused code, settings and styles removed, and the online code simplified. Nothing to see in the game:

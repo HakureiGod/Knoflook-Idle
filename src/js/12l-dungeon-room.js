@@ -493,13 +493,13 @@ export const DGROOM = {
     if(hatPic) g.drawImage(hatPic, Math.round(foot.x - hat.w * hs / 2), y - (hat.h - 1) * hs, hat.w * hs, hat.h * hs);
     g.globalAlpha = alpha * (down ? 0.3 : 1);
     const hit = this.flashes.get(a), flash = hit && now >= hit && now < hit + 150;   // (just hit: a bright flash)
-    if('filter' in g) g.filter = flash ? 'brightness(2.2)' : 'none';
+    if(flash && 'filter' in g) g.filter = 'brightness(2.2)';   // (only when flashing: a filter is slow to set)
     const fx = !party && !down && DUNGEON.trait();   // (the floor's slime variant: see traitFx)
     if(fx?.id === 'dodge') g.globalAlpha *= 0.55 + 0.3 * Math.sin(now / 160 + a.type);   // (shadow slimes: flickering)
     if(img) g.drawImage(img, x, y, w, h);
     else { g.fillStyle = '#000'; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = '#ffc94a'; g.fillRect(x, y, w, h); }   // the miner (a placeholder)
     if(fx) this.traitFx(fx.id, a, x, y, w, h, now);
-    if('filter' in g) g.filter = 'none';
+    if(flash && 'filter' in g) g.filter = 'none';
     if(!down){   // the health bar: 14×3 with a black edge (the boss: 26 wide, higher up)
       const bw = (a.boss ? 26 : 14) * SC, u = SC, bx = Math.round(foot.x - bw / 2), by = y - (hat ? (hat.h - 1) * hs + 4 * SC : 5 * SC), f = Math.max(0, Math.min(1, hp / max));
       g.fillStyle = '#000'; g.fillRect(bx, by, bw, 3 * u);

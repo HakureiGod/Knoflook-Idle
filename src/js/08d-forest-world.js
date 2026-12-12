@@ -180,6 +180,10 @@ export const FWORLD = {
     // The chunks around the camera exist, so landmarks show far away (in the haze).
     const cx = Math.floor(FOREST.cam.x / (16 * FOREST.CH)), cy = Math.floor(FOREST.cam.y / (16 * FOREST.CH));
     for(let i = -2; i <= 2; i++) for(let j = -2; j <= 1; j++) FOREST.chunk(cx + i, cy + j);
+    // Their ground pictures are made ahead of time, one a frame (each takes a while), so walking into new ground
+    // or a new season never has to make several in the same frame (see FOREST.groundOf).
+    const season = WORLD.season().id;
+    ahead: for(let i = -2; i <= 2; i++) for(let j = -2; j <= 1; j++){ const ch = FOREST.chunk(cx + i, cy + j); if(!ch.px || ch.season !== season){ FOREST.groundOf(ch); break ahead; } }
     this.campTick(dt);
     this.animalTick(dt);
     this.sparkTick(dt);

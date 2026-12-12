@@ -550,9 +550,10 @@ export const RAID = {
     for(const o of list){
       const {p, pic} = o, k = o.member ? 1 : p.k * (o.scale || 1), sw = Math.round(pic.width * k), sh = Math.round(pic.height * k), x0 = Math.round(p.x - sw / 2), y0 = Math.round(p.y - sh);
       g.globalAlpha = o.alpha ?? 1;
-      if('filter' in g) g.filter = o.slam ? 'brightness(2) sepia(1) hue-rotate(-50deg) saturate(4)' : o.tint ? 'hue-rotate(80deg)' : 'none';
+      const fx = o.slam ? 'brightness(2) sepia(1) hue-rotate(-50deg) saturate(4)' : o.tint ? 'hue-rotate(80deg)' : null;   // (only set when needed: a filter is slow to set)
+      if(fx && 'filter' in g) g.filter = fx;
       g.drawImage(pic, x0, y0, sw, sh);
-      if('filter' in g) g.filter = 'none'; g.globalAlpha = 1;
+      if(fx && 'filter' in g) g.filter = 'none'; g.globalAlpha = 1;
       if(o.boss) this.bossBox = {x0, y0, x1: x0 + sw, y1: y0 + sh};
     }
     // The slam: a shockwave line towards the crew it hit.

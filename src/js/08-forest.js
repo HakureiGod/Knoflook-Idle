@@ -502,22 +502,21 @@ export const FOREST = {
     // The sky (above the far haze) and the haze everything fades into far away.
     const haze = WORLD.haze(), sky = y => { const k = y / H; return [110 + 80 * k, 160 + 54 * k, 220 + 2 * k]; };
     const pack = (r, g, b) => (0xff000000 | (b & 255) << 16 | (g & 255) << 8 | (r & 255)) >>> 0;
-    let last = null, lastKey = -1;
-    const pit = this.pitPx();
+    let last = null, lastKey = -1, lastPit = null;
+    const pit = this.pitPx(), hz = pack(...haze);
     for(let y = 0; y < H; y++){
       const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
       if(vy >= -1e-4){ const s = sky(y), col = pack(...s); for(let x = 0; x < W; x++) px[row + x] = col; continue; }
       const t = eye / -vy, fwd = (dyc * sp + cp) * t, gy = C.y - fwd, mix = Math.min(1, Math.max(0, (t - fog * 0.55) / (fog * 0.45)));
-      const hz = pack(...haze);
       if(mix >= 1){ for(let x = 0; x < W; x++) px[row + x] = hz; continue; }
       const r = Math.floor(gy / T);
       for(let x = 0; x < W; x++){
         const gx = C.x + (x - W / 2) / f * t, c = Math.floor(gx / T), cx = Math.floor(c / N), cy = Math.floor(r / N), k = this.key(cx, cy);
-        if(k !== lastKey){ lastKey = k; last = this.groundOf(this.chunk(cx, cy)); }
+        if(k !== lastKey){ lastKey = k; const ch = this.chunk(cx, cy); last = this.groundOf(ch); lastPit = pit && ch.pit; }
         if(!last){ px[row + x] = hz; continue; }
         const lx = Math.floor(gx) - cx * N * T, ly = Math.floor(gy) - cy * N * T;
         let col = last[ly * N * T + lx];
-        if(pit && this.chunks.get(k).pit?.[ly * N * T + lx]){ col = this.sunk(x, t, vy, dyc, gx, gy, pit); }
+        if(lastPit?.[ly * N * T + lx]) col = this.sunk(x, t, vy, dyc, gx, gy, pit);
         px[row + x] = mix ? pack((col & 255) * (1 - mix) + haze[0] * mix, (col >> 8 & 255) * (1 - mix) + haze[1] * mix, (col >> 16 & 255) * (1 - mix) + haze[2] * mix) : col;
       }
     }
@@ -541,22 +540,22 @@ export const FOREST = {
   sunk(x, t0, vy, dyc, gx0, gy0, pit){
     const T = this.T, N = this.CH, D = this.pitDepth, ax = (x - this.W / 2) / this.camF, ay = this.camPitch, C = this.cam;
     const fy = dyc * Math.sin(ay) + Math.cos(ay), t1 = t0 + D / -vy;
-    const at = t => [C.x + ax * t, C.y - fy * t];
+    // (where the ray is at t: C.x + ax * t, C.y - fy * t; worked out in place, for every pixel of water)
     const steps = Math.min(32, Math.max(2, Math.ceil(Math.hypot(ax, fy) * (t1 - t0))));
     let py = Math.floor(gy0), ta = t0;
     for(let k = 1; k <= steps; k++){
-      const tb = t0 + (t1 - t0) * k / steps, [bx, by] = at(tb);
-      if(this.pitAt(bx, by)){ py = Math.floor(by); ta = tb; continue; }
+      const tb = t0 + (t1 - t0) * k / steps, by = C.y - fy * tb;
+      if(this.pitAt(C.x + ax * tb, by)){ py = Math.floor(by); ta = tb; continue; }
       // The wall: find where the ray meets it (a few halvings), then that pixel of your picture.
       let lo = ta, hi = tb;
-      for(let n = 0; n < 4; n++){ const m = (lo + hi) / 2, [mx, my] = at(m); if(this.pitAt(mx, my)) lo = m; else hi = m; }
-      const [hx, hy] = at(hi), depth = (hi - t0) * -vy, v = Math.min(7, Math.max(0, Math.floor(depth / D * 8)));
+      for(let n = 0; n < 4; n++){ const m = (lo + hi) / 2; if(this.pitAt(C.x + ax * m, C.y - fy * m)) lo = m; else hi = m; }
+      const hx = C.x + ax * hi, hy = C.y - fy * hi, depth = (hi - t0) * -vy, v = Math.min(7, Math.max(0, Math.floor(depth / D * 8)));
       const u = Math.floor(hy) !== py ? Math.floor(hx) : Math.floor(hy), p = pit[v * 16 + ((u % 16) + 16) % 16];
       const dark = 1 - 0.25 * depth / D;   // (a little darker further down)
       return (0xff000000 | ((p >> 16 & 255) * dark) << 16 | ((p >> 8 & 255) * dark) << 8 | ((p & 255) * dark)) >>> 0;
     }
     // The water at the bottom.
-    const [wx, wy] = at(t1), cx = Math.floor(wx / T / N), cy = Math.floor(wy / T / N), ground = this.groundOf(this.chunk(cx, cy));
+    const wx = C.x + ax * t1, wy = C.y - fy * t1, cx = Math.floor(wx / T / N), cy = Math.floor(wy / T / N), ground = this.groundOf(this.chunk(cx, cy));
     if(!ground) return 0xff000000;
     return ground[(Math.floor(wy) - cy * N * T) * N * T + (Math.floor(wx) - cx * N * T)];
   },
