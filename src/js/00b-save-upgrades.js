@@ -1,6 +1,7 @@
 import {S} from './01-basics.js';
 import {DRILLS} from './05-mine-helpers.js';
 import {CREW} from './12a-crew.js';
+import {FISHBOSS} from './12s3-fish-bosses.js';
 import {CRAFTERS} from './13-skills-offline.js';
 // ===== SAVE UPGRADES =====
 // A save remembers which upgrades it has had: S.saveVersion. When an old save loads, load() runs the upgrades it
@@ -30,6 +31,8 @@ const SAVE_UPGRADES = [
   {v: 7, when: 'ready', what: 'Drills need a rider: each Drill without one gets a free mine Worker (the least buffed first)',
    run(S){ if(S.ridersFilled) return; S.ridersFilled = true;
      DRILLS.riders().forEach((r, k) => { if(r == null){ const w = CREW.free('mine').at(-1); if(w != null){ DRILLS.seat(k, w); CREW.memo.clear(); } } }); }},
+  {v: 8, when: 'ready', what: 'Boss fish open each water: waters a save could already go to stay open',
+   run(){ FISHBOSS.keepOpen(); }},
 ];
 export const SAVE_VERSION = SAVE_UPGRADES.at(-1).v;   // (what a new game starts at)
 

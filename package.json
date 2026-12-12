@@ -3,7 +3,7 @@
   "private": true,
   "description": "Tools and checks for Knoflook Idle (the game itself needs none of this: python3 build.py builds it).",
   "scripts": {
-    "check": "node tools/modules.js --check && node tests/save-loading.js && node tests/areas.js --no-build && node tests/dungeon.js --no-build && node tests/shore.js --no-build && node tests/farm.js --no-build && node tests/dev.js --no-build",
+    "check": "node tools/modules.js --check && node tests/save-loading.js && node tests/areas.js --no-build && node tests/dungeon.js --no-build && node tests/shore.js --no-build && node tests/farm.js --no-build && node tests/dev.js --no-build && node tests/fish-bosses.js --no-build",
     "fix-imports": "node tools/modules.js --fix"
   },
   "devDependencies": {
