@@ -55,14 +55,15 @@ export const VIEW3D = {
   // where each one was drawn ({x0, y0, x1, y1, sw, sh}), for taps and health bars. shake: pixels sideways.
   sprites(g, list, {fog, shake = 0, each}){
     list.sort((a, b) => b.p.d - a.p.d);
+    if('filter' in g && g.filter !== 'none') g.filter = 'none';   // (a filter is slow to set, even to 'none': only the flashing ones get one)
     for(const o of list){
       if(o.draw){ g.globalAlpha = Math.min(1, Math.max(0, (fog - o.p.d) / (fog * 0.3))); o.draw(g); g.globalAlpha = 1; continue; }
       const {p, pic} = o, w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = o.fixed ? 1 : p.k * (o.scale || 1);
       const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2) + shake, y0 = Math.round(p.y - sh);
       g.globalAlpha = (o.alpha ?? 1) * Math.min(1, Math.max(0, (fog - p.d) / (fog * 0.3)));
-      if('filter' in g) g.filter = o.flash ? 'brightness(2.4)' : 'none';
+      if(o.flash && 'filter' in g) g.filter = 'brightness(2.4)';
       if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
-      if('filter' in g) g.filter = 'none';
+      if(o.flash && 'filter' in g) g.filter = 'none';
       g.globalAlpha = 1;
       each?.(o, {x0, y0, x1: x0 + sw, y1: y0 + sh, sw, sh});
     }

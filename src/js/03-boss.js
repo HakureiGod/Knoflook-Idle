@@ -1,4 +1,4 @@
-import {CFG, SPRITES} from './00-settings.js';
+import {CFG} from './00-settings.js';
 import {$, S, esc, fmt, gain, randomInt, save, setTransform, tally} from './01-basics.js';
 import {LAYERPICS, M, freshLine, giveOres, layerOfRow, rollCoins} from './02-mine.js';
 import {CAM, MOVE, layout, snapPx} from './04-movement.js';
@@ -6,7 +6,7 @@ import {DRILLS, LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
 import {EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
-import {itemOf, make, pixelIcon} from './10-items-pictures.js';
+import {make, pixelIcon} from './10-items-pictures.js';
 import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {BLOCK, FX, ROLES, TROPHIES} from './12f-combat.js';
 import {BONUS} from './12h-bonus.js';
@@ -501,13 +501,7 @@ export const BOSS = {
   },
   // Is the mine on screen (not the forest, pond or base)? Only then does anything of a fight show.
   watching: () => !awayFromMine(),
-  drawFood(){
-    $('food').parentElement.hidden = true;                    // (the food counter isn't shown any more: food still heals in boss fights)
-    const B = CFG.boss, total = Object.keys(B.heal).reduce((sum, id) => sum + (S.inv[id] || 0), 0);
-    if(!$('foodIcon').src) $('foodIcon').src = itemOf(Object.keys(B.heal)[0])?.icon || '';
-    if(!$('foodBox').style.backgroundImage) $('foodBox').style.backgroundImage = `url(${SPRITES.equipButton})`;
-    $('food').textContent = fmt(total);
-  },
+  drawFood(){ $('food').parentElement.hidden = true; },   // (the food counter isn't shown any more: food still heals in boss fights),
   // A big note at the top (like a level-up), with a second line underneath.
   note(title, sub){
     if(OFFLINE.quiet || !title || !this.watching()) return;  // (not over the forest, pond or base)

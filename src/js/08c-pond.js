@@ -1089,10 +1089,11 @@ export const POND = {
   },
 
   // ---- Drawing ----
-  proj(x, y, h = 0){
+  // lift: the ground's height there, if already known (things that never move keep theirs: see draw).
+  proj(x, y, h = 0, lift = null){
     const C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch);
     const Y = this.yaw, dx = x - C.x, dy = y - C.y, rx = dx * Math.cos(Y) + dy * Math.sin(Y), rz = dx * Math.sin(Y) - dy * Math.cos(Y);
-    const ry = h + (this._map?.hilly ? this.liftAt(x, -y) : 0) - this.camEye - (this.camZ || 0), yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
+    const ry = h + (lift ?? (this._map?.hilly ? this.liftAt(x, -y) : 0)) - this.camEye - (this.camZ || 0), yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
     if(zc <= 1) return null;
     const k = this.camF / zc; return {x: this.w / 2 + rx * k, y: this.h / 2 - yc * k, d: zc, k};
   },
@@ -1285,15 +1286,17 @@ export const POND = {
       this.hits.push({fish: fsh, x0: x0 - 4, y0: y0 - 4, x1: x0 + sw + 4, y1: y0 + sh + 4, d: p.d});
     }
     // Standing up, farthest first: trees, bushes, boats and their Workers, your boat (from behind), leaps, splashes.
-    const list = [], add = (x, y, h, pic, o = {}) => { if(!pic) return; const p = this.proj(x, y, h); if(!p || p.d > fog * 1.15 || Math.abs(p.x - W / 2) > W || (o.near && p.d < 30)) return; list.push({p, pic, rz: (x - C.x) * sY - (y - C.y) * cY, ...o}); };
+    const list = [], add = (x, y, h, pic, o = {}) => { if(!pic) return; const p = this.proj(x, y, h, o.lift); if(!p || p.d > fog * 1.15 || Math.abs(p.x - W / 2) > W || (o.near && p.d < 30)) return; list.push({p, pic, rz: (x - C.x) * sY - (y - C.y) * cY, ...o}); };
     const tree = FWORLD.seasonPic(FOREST.pics.tree, true), bits = {}, far2 = (fog * 1.15) ** 2;
+    const hilly = !!this._map?.hilly;
     for(const s of this.sceneryList()){
       const ex = s.x - C.x, ey = s.y - C.y; if(ex * ex + ey * ey > far2 || ex * sY - ey * cY < 8) continue;   // (too far, or behind the camera)
-      if(s.kind === 'shop'){ add(s.x, s.y, 0, this.shopPic, {shop: true, scale: 2.4}); continue; }
-      if(s.kind === 'shore'){ add(s.x, s.y, 0, SHORE.pic(s.id), {shore: s.id, scale: 2.2}); continue; }
-      if(s.kind === 'thing'){ const pic = this.thingPic(s.ch); if(pic) add(s.x, s.y, 0, pic, {near: !this.THING_INFO[s.ch].block}); continue; }
+      const lift = s.lift ??= hilly ? this.liftAt(s.x, -s.y) : 0;   // (the scenery never moves: its ground height is worked out once)
+      if(s.kind === 'shop'){ add(s.x, s.y, 0, this.shopPic, {shop: true, scale: 2.4, lift}); continue; }
+      if(s.kind === 'shore'){ add(s.x, s.y, 0, SHORE.pic(s.id), {shore: s.id, scale: 2.2, lift}); continue; }
+      if(s.kind === 'thing'){ const pic = this.thingPic(s.ch); if(pic) add(s.x, s.y, 0, pic, {near: !this.THING_INFO[s.ch].block, lift}); continue; }
       const pic = s.kind === 'tree' ? tree : bits[s.kind] ||= (s.kind === 'rock' || s.kind.startsWith('bit') ? FOREST.bit(s.kind) : FWORLD.seasonPic(FOREST.bit(s.kind), true));
-      if(pic && pic.complete !== false) add(s.x, s.y, 0, pic, {near: true});
+      if(pic && pic.complete !== false) add(s.x, s.y, 0, pic, {near: true, lift});
     }
     // Your boat, waiting at its mooring while you're on foot.
     // (it and the Workers' boats are as big as yours would be there: smaller further off, drawn with fewer pixels)
@@ -1374,6 +1377,8 @@ export const POND = {
   // bit of ground that shows above what's nearer: grass lit by its tile's slope (flat-shaded, low-poly), the bridge,
   // the water; where the ground steps up (a bank, a cliff) a wall. What's left above is sky. It also keeps, per column,
   // how high up the nearer ground reaches at each distance (horizon), so trees and people behind a hill are hidden.
+  // While the camera stands still (most of fishing) the ground doesn't change: the last picture is kept, with where
+  // each bit of water was drawn, and only the water (it ripples and sparkles) is drawn again.
   zSteps(){
     const fog = this.L.fog; if(this._zs?.fog === fog) return this._zs.z;
     const a = []; for(let z = 1; z < fog * 1.15; z += Math.max(0.4, z * 0.018)) a.push(z);
@@ -1383,66 +1388,105 @@ export const POND = {
   drawHills(px, o){
     const {shade, grass, water, wall, hills, angs, haze, stars, skyTop, winter, t, wob} = o;
     const W = this.w, H = this.h, L = this.L, C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF;
-    const alt = this.camEye + (this.camZ || 0), D = L.pitDepth, fog = L.fog, Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
+    const eye = this.camEye, alt = eye + (this.camZ || 0), D = L.pitDepth, fog = L.fog, Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
     const Mp = this.map(), grid = Mp.grid, dist = Mp.dist, COLS = Mp.cols, ROWS = Mp.rows, inv = 1 / Mp.cell, maxD = Mp.max || 1, light = Mp.light;
-    const zs = this.zSteps(), N = zs.length, LF = Mp.lift, VC = Mp.VC, FT = this.floorTex();
+    const zs = this.zSteps(), N = zs.length, LF = Mp.lift, VC = Mp.VC, FT = this.floorTex(), hr = haze[0], hg = haze[1], hb = haze[2];
     // (the ground's height, inline: this runs for every step of every column)
     const liftAt = (X, d) => { let u = X * inv, v = ROWS - d * inv; u = u < 0 ? 0 : u > COLS ? COLS : u; v = v < 0 ? 0 : v > ROWS ? ROWS : v;
       let c = u | 0, r = v | 0; if(c >= COLS) c = COLS - 1; if(r >= ROWS) r = ROWS - 1; const fu = u - c, fv = v - r, i = r * VC + c;
       return (LF[i] + (LF[i + 1] - LF[i]) * fu) * (1 - fv) + (LF[i + VC] + (LF[i + VC + 1] - LF[i + VC]) * fu) * fv; };
+    const lit = (p, l) => { const r = Math.min(255, (p & 255) * l), g = Math.min(255, (p >> 8 & 255) * l), b = Math.min(255, (p >> 16 & 255) * l); return (0xff000000 | b << 16 | g << 8 | r) >>> 0; };
     if(this.horizon?.length !== W * N) this.horizon = new Int16Array(W * N);
-    const hz = this.horizon, hazeC = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0;
-    // (the sky, row by row)
+    const hz = this.horizon, hazeC = (0xff000000 | hb << 16 | hg << 8 | hr) >>> 0;
+    // What's the same for every column, worked out once: per row, the sky; per step forward, how far ahead it is
+    // (× the camera's tilt) and how much haze.
     if(this._skyRow?.length !== H) this._skyRow = new Uint32Array(H), this._hillRow = new Uint32Array(H), this._vyRow = new Float32Array(H);
     const skyRow = this._skyRow, hillRow = this._hillRow, vyRow = this._vyRow;
     for(let y = 0; y < H; y++){ const vy = (H / 2 - y) / f * cp - sp; vyRow[y] = vy;
-      if(vy >= -1e-4){ const up = Math.min(1, Math.max(0, vy * 6)); skyRow[y] = shade(skyTop, 1 - up, haze[0], haze[1], haze[2]); hillRow[y] = shade(0xff6a8a5a, Math.min(1, 0.35 + vy * 12), haze[0], haze[1], haze[2]); } else skyRow[y] = hazeC; }
-    const lit = (p, l) => { const r = Math.min(255, (p & 255) * l), g = Math.min(255, (p >> 8 & 255) * l), b = Math.min(255, (p >> 16 & 255) * l); return (0xff000000 | b << 16 | g << 8 | r) >>> 0; };
+      if(vy >= -1e-4){ const up = Math.min(1, Math.max(0, vy * 6)); skyRow[y] = shade(skyTop, 1 - up, hr, hg, hb); hillRow[y] = shade(0xff6a8a5a, Math.min(1, 0.35 + vy * 12), hr, hg, hb); } else skyRow[y] = hazeC; }
+    if(this._zcp?.length !== N) this._zcp = new Float64Array(N), this._zsp = new Float64Array(N), this._zmix = new Float64Array(N);
+    const zcp = this._zcp, zsp = this._zsp, zmix = this._zmix;
+    for(let k = 0; k < N; k++){ const rz = zs[k]; zcp[k] = rz * cp; zsp[k] = rz * sp; zmix[k] = Math.min(1, Math.max(0, (rz - fog * 0.55) / (fog * 0.45))); }
+    // A bit of water: its colour now (the ripples and sparkles move with the time).
+    const waterPx = (X, Yw, ci, k) => {
+      const sx = Math.floor(X + Math.sin(Yw * 0.15 + wob) * 1.5), syy = Math.floor(Yw + wob * 0.6), deep = Math.min(1, dist[ci] / maxD), rz = zs[k];
+      let p = water ? water[(syy & 15) * 16 + (sx & 15)] : 0xff8a5a2a;
+      p = winter ? shade(p, 0.62 + 0.1 * deep, 222, 238, 246) : shade(p, deep * 0.45, 14, 38, 66);
+      if(!winter && rz > 45 && ((Math.floor(X * 0.7) * 73 + Math.floor(Yw * 0.9) * 37 + Math.floor(t * 2)) % 97) === 0) p = 0xfff4f0e0;
+      if(winter && rz > 35 && ((Math.floor(X) * 13 + Math.floor(Yw) * 7) % 53) === 0) p = 0xffc8b8a8;
+      return p;
+    };
+    // Nothing's moved since last time: the kept picture, and the water drawn again.
+    const key = [C.x, C.y, Y, this.camPitch, alt, f, W, H, fog, D, winter, stars, skyTop, hr, hg, hb].join();
+    const K = this._kept;
+    if(K && K.key === key && K.map === Mp && K.light === light && K.ft === FT && K.water === water && K.grass === grass && K.wall === wall && K.px.length === W * H){
+      px.set(K.px);
+      const WS = K.ws;
+      for(let i = 0; i < WS.n; i++){
+        const k = WS.k[i], mix = zmix[k]; let p = waterPx(WS.X[i], WS.Yw[i], WS.ci[i], k);
+        if(mix > 0) p = shade(p, mix, hr, hg, hb);
+        const x = WS.x[i]; for(let y = WS.top[i], end = WS.end[i]; y < end; y++) px[y * W + x] = p;
+      }
+      return;
+    }
+    // (otherwise drawn in full, noting each bit of water: which column, which rows, where on the ground)
+    const cap = W * N;
+    if(this._waterSpans?.cap !== cap) this._waterSpans = {cap, n: 0, x: new Int32Array(cap), top: new Int32Array(cap), end: new Int32Array(cap), ci: new Int32Array(cap), k: new Int32Array(cap), X: new Float64Array(cap), Yw: new Float64Array(cap)};
+    const WS = this._waterSpans; WS.n = 0;
+    let keepable = true;                                     // (water with a face under it, which never happens on a real map: not kept)
     for(let x = 0; x < W; x++){
-      const ax = (x - W / 2) / f; let ybuf = H, lastH = null, k = 0;
+      const ax = (x - W / 2) / f; let ybuf = H, lastH = NaN, k = 0;   // (lastH: the step before's ground height; NaN: none yet (a number either way, so it stays fast))
       for(; k < N; k++){
-        const rz = zs[k], ryG = (lastH ?? -this.camEye) - alt, rx = ax * (rz * cp - ryG * sp);   // (the column leans with the view: aim at the height we're likely at)
+        const rz = zs[k], ryG = (Number.isNaN(lastH) ? -eye : lastH) - alt, rx = ax * (zcp[k] - ryG * sp);   // (the column leans with the view: aim at the height we're likely at)
         const X = C.x + sY * rz + cY * rx, Yw = C.y - cY * rz + sY * rx, d = -Yw;
         const c = Math.floor(X * inv), r = ROWS - 1 - Math.floor(d * inv), ci = c < 0 || r < 0 || c >= COLS || r >= ROWS ? -1 : r * COLS + c, code = ci < 0 ? 0 : grid[ci];
-        const h = code === 2 ? -D : liftAt(X, d), ry = h - alt, zc = -ry * sp + rz * cp;
+        const h = code === 2 ? -D : liftAt(X, d), ry = h - alt, zc = -ry * sp + zcp[k];
         if(zc <= 0.5){ hz[x * N + k] = ybuf; lastH = h; continue; }
-        const sy = H / 2 - (ry * cp + rz * sp) * f / zc, top = Math.max(0, Math.ceil(sy));
+        const sy = H / 2 - (ry * cp + zsp[k]) * f / zc, top = Math.max(0, Math.ceil(sy));
         if(top < ybuf){
           // (the wall: from this ground's top down to where the lower ground before it would be, at this distance)
           let faceEnd = top, syP = sy;
-          if(lastH != null && h - lastH > 1.5){ const ryP = lastH - alt, zcP = -ryP * sp + rz * cp; if(zcP > 0.5){ syP = H / 2 - (ryP * cp + rz * sp) * f / zcP; faceEnd = Math.min(ybuf, Math.ceil(syP)); } }
+          if(!Number.isNaN(lastH) && h - lastH > 1.5){ const ryP = lastH - alt, zcP = -ryP * sp + zcp[k]; if(zcP > 0.5){ syP = H / 2 - (ryP * cp + zsp[k]) * f / zcP; faceEnd = Math.min(ybuf, Math.ceil(syP)); } }
           let p;
           if(code === 3){ const lx = X * inv - Math.floor(X * inv), plank = ((Math.floor(-Yw * 0.5) % 3) + 3) % 3;
             p = lx < 0.08 || lx > 0.92 ? 0xff102a4a : plank === 0 ? 0xff1a3a5a : (Math.floor(-Yw * 0.5) % 7 === 0 ? 0xff2e5a86 : 0xff386a9a); p = lit(p, light[ci]); }
           else if(code === 2){
-            const sx = Math.floor(X + Math.sin(Yw * 0.15 + wob) * 1.5), syy = Math.floor(Yw + wob * 0.6), deep = Math.min(1, dist[ci] / maxD);
-            p = water ? water[(((syy % 16) + 16) % 16) * 16 + (((sx % 16) + 16) % 16)] : 0xff8a5a2a;
-            p = winter ? shade(p, 0.62 + 0.1 * deep, 222, 238, 246) : shade(p, deep * 0.45, 14, 38, 66);
-            if(!winter && rz > 45 && ((Math.floor(X * 0.7) * 73 + Math.floor(Yw * 0.9) * 37 + Math.floor(t * 2)) % 97) === 0) p = 0xfff4f0e0;
-            if(winter && rz > 35 && ((Math.floor(X) * 13 + Math.floor(Yw) * 7) % 53) === 0) p = 0xffc8b8a8;
+            p = waterPx(X, Yw, ci, k);
+            const n = WS.n++; WS.x[n] = x; WS.top[n] = top; WS.end[n] = ybuf; WS.ci[n] = ci; WS.k[n] = k; WS.X[n] = X; WS.Yw[n] = Yw;
+            if((faceEnd < ybuf ? faceEnd : ybuf) > top) keepable = false;
           } else { const tex = code >= 5 && FT ? FT[ci] : null;
             if(tex){ const u = X * inv, v = d * inv; p = tex[Math.min(15, ((1 - (v - Math.floor(v))) * 16) | 0) * 16 + (((u - Math.floor(u)) * 16) | 0)]; }
-            else p = grass[(((Math.floor(Yw) % 16) + 16) % 16) * 16 + (((Math.floor(X) % 16) + 16) % 16)];
+            else p = grass[(Math.floor(Yw) & 15) * 16 + (Math.floor(X) & 15)];
             if(ci >= 0) p = lit(p, light[ci]); }
-          const mix = Math.min(1, Math.max(0, (rz - fog * 0.55) / (fog * 0.45)));
-          if(mix > 0) p = shade(p, mix, haze[0], haze[1], haze[2]);
-          const bank = lastH != null && lastH <= -D + 0.01, slopeP = lit(p, 0.86);   // (a bank: up from the water, the dirt wall)
-          const u = ((Math.floor(X - Yw) % 16) + 16) % 16, span = Math.max(1e-3, syP - sy), tall = h - (lastH ?? h);
-          for(let y = top; y < ybuf; y++){
-            let q = p;
-            if(y < faceEnd && !bank) q = slopeP;   // (a steep grassy slope: the grass, a little darker)
-            else if(y < faceEnd){ const below = (y - sy) / span * tall, v = Math.floor(below) % 8, w0 = wall ? wall[v * 16 + u] : 0xff2a3a4a, dk = 1 - 0.3 * Math.min(1, below / Math.max(D, tall));
-              q = (0xff000000 | ((w0 >> 16 & 255) * dk) << 16 | ((w0 >> 8 & 255) * dk) << 8 | ((w0 & 255) * dk)) >>> 0; if(mix > 0) q = shade(q, mix, haze[0], haze[1], haze[2]); }
-            px[y * W + x] = q;
+          const mix = zmix[k];
+          if(mix > 0) p = shade(p, mix, hr, hg, hb);
+          // The rows from the top: first the face (a steep grassy slope: the grass a little darker; a bank up from the
+          // water: the dirt wall), then this ground.
+          let y = top;
+          const faceTo = faceEnd < ybuf ? faceEnd : ybuf;
+          if(faceTo > top){
+            if(!(lastH <= -D + 0.01)){ const slopeP = lit(p, 0.86); for(; y < faceTo; y++) px[y * W + x] = slopeP; }
+            else {
+              const u = Math.floor(X - Yw) & 15, span = Math.max(1e-3, syP - sy), tall = h - lastH;
+              for(; y < faceTo; y++){ const below = (y - sy) / span * tall, w0 = wall ? wall[(Math.floor(below) % 8) * 16 + u] : 0xff2a3a4a, dk = 1 - 0.3 * Math.min(1, below / Math.max(D, tall));
+                let q = (0xff000000 | ((w0 >> 16 & 255) * dk) << 16 | ((w0 >> 8 & 255) * dk) << 8 | ((w0 & 255) * dk)) >>> 0; if(mix > 0) q = shade(q, mix, hr, hg, hb);
+                px[y * W + x] = q; }
+            }
           }
+          for(; y < ybuf; y++) px[y * W + x] = p;
           ybuf = top;
         }
         hz[x * N + k] = ybuf; lastH = h;
         if(ybuf <= 0){ for(let j = k + 1; j < N; j++) hz[x * N + j] = 0; break; }
       }
+      // What's left above the ground: haze below the horizon; above it the distant hills, the sky and the stars.
+      const hx = hills[x], sa = angs[x] * 73;
       for(let y = 0; y < ybuf; y++){ const vy = vyRow[y];
-        px[y * W + x] = vy >= -1e-4 ? (vy < hills[x] ? hillRow[y] : (stars && (((angs[x] * 73 + y * 151) % 211) + 211) % 211 === 0 ? 0xffffffff : skyRow[y])) : hazeC; }
+        px[y * W + x] = vy >= -1e-4 ? (vy < hx ? hillRow[y] : (stars && (sa + y * 151) % 211 === 0 ? 0xffffffff : skyRow[y])) : hazeC; }
     }
+    if(!keepable){ this._kept = null; return; }
+    const kept = this._kept?.px.length === W * H ? this._kept.px : new Uint32Array(W * H); kept.set(px);
+    this._kept = {key, map: Mp, light, ft: FT, water, grass, wall, px: kept, ws: WS};
   },
   // Showing off a catch, over you: the fish held up beside you (bobbing; bigger as the camera comes in), its name
   // above your head, and NEW! (blinking) the first time you catch that kind.
