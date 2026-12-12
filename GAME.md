@@ -243,6 +243,16 @@ Resets the run for ascension points, which are spent in a perk tree.
   recipes in `fishCooking`; new effects `bite` and `bigFish`). Catches give Fish scales and, from oily kinds, Fish oil
   (`CFG.fishing.materials`): scales buy tackle, oil makes Axe grease and Lamp oil at the Herbalist. Bluegill and Ice
   perch are live bait (`live: true`, trophies come sooner).
+- **Boss fish** (`FISHBOSS`, `12s3-fish-bosses.js`; each water's `boss` in `CFG.fishing.waters`): the path from water to
+  water. Your catches at a water fill its boss bar (each fish's xp ÷ `barXp`), shown at the top of the lake's screen;
+  full, a BOSS button calls a huge named fish (`fish` its kind, `kg`, `power` its fight instead of the kind's pull) far out,
+  or within casting reach without a boat. Landing it pays `reward` (gold, fish tickets, chests, a lasting `bonus` the first
+  time) and opens the next water in the list (which still needs its own `unlock`). Lost: the bar stays full. Beaten: the
+  bar fills again for a rematch (`bossRematch` × the reward). Order: lake (Old Snapjaw), Willow river (The River King),
+  Cave pool (The Pale One), Mountain lake (Frostjaw), Misty marsh (The Bog Gar, Fishing 42), Sunken quarry (Granite
+  Grandfather, 55), Storm bay (The Leviathan, 70); the last three waters have 4 fish each up to level 86. Saves from before
+  keep the river, cave and mountain lake if they could reach them (save upgrade 8). Saved: `S.fishBoss` = {bar, beaten,
+  open}. Check: `node tests/fish-bosses.js`.
 - **Other waters** (`CFG.fishing.waters`, `S.fishWater`; the Waters list at the top of the fish log): Willow river
   (a current carries your line, boat and fish), Cave pool (unlocked by digging to 300 m once, `S.fishDeepest`; always
   night, dark, no weather) and Mountain lake (frozen except in summer). Each has its own map (made with the map

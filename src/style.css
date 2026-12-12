@@ -869,6 +869,10 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .pondbtns .equipbtn.on{filter:brightness(1.35) drop-shadow(0 0 calc(1*var(--sp)) #ffd84a)}   /* (the oar, while rowing is on) */
 /* The lake: the time and weather line (top middle), and the catch card */
 .pondsky{position:absolute;top:calc(34*var(--sp));left:50%;transform:translateX(-50%);z-index:3;color:#fff;font-size:calc(5*var(--sp));text-shadow:0 1px 0 #000,0 0 2px #000;pointer-events:none;white-space:nowrap}
+.pondboss{position:absolute;top:calc(41*var(--sp));left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:calc(2*var(--sp));align-items:center;font-size:calc(5*var(--sp));color:#fff;text-shadow:0 1px 0 #000,0 0 2px #000;white-space:nowrap}
+.pondboss .cbar{display:block;width:calc(30*var(--sp));height:calc(3*var(--sp))}
+.pondboss .buy{font-size:calc(7*var(--sp));min-width:0;padding:calc(1*var(--sp)) calc(5*var(--sp));animation:qpulse 1s ease-in-out infinite}
+.pondboss .buy small{display:block;font-size:calc(4*var(--sp))}
 .pondcard{position:absolute;top:calc(44*var(--sp));left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:calc(3*var(--sp));background:#000c;color:#fff;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(5*var(--sp));line-height:1.35;pointer-events:none;max-width:90%;animation:pondcard .25s ease-out}
 .pondcard[hidden]{display:none}
 .pondcard.ask{pointer-events:auto}
