@@ -147,8 +147,8 @@ export const SHORE = {
       return `<div class="brow${r ? '' : ' eqoff'}">${k ? `<img alt="" src="${k.icon}"${iconSize(k)}>` : `<img alt="" src="${sf.icon}"${iconSize(sf)}>`}<span class="rtext"><b>Rack ${i + 1}${k ? ': ' + esc(k.name) : ''}</b><small id="shoreRack${i}">${r ? '' : 'Empty'}</small></span></div>`; }).join('');
     const fish = this.smokable().map(k => `<div class="brow"><img alt="" src="${k.icon}"${iconSize(k)}><span class="rtext"><b>${esc(k.name)}</b><small>You have ${fmt(S.inv[k.id])} · ${this.smokedFrom(k)} smoked each</small></span>
       <span class="bbtns">${UI.buy('shoresmoke', 'Smoke', {value: k.id, off: !free || logs < Sm.fuel})}</span></div>`).join('');
-    return `<p class="rtitle">Smokery</p><div class="stub"><img alt="" src="${sf.icon}"${iconSize(sf)}> Each rack takes a fish and ${Sm.fuel} oak log${Sm.fuel === 1 ? '' : 's'} (you have ${fmt(logs)}) and smokes it in ${this.rackClock(this.lvl('smokery'))}. Smoked fish heals in boss fights and the raid, and feeds forest Workers. You have ${fmt(S.inv.smokedFish || 0)}.</div>
-      ${racks}<p class="rtitle">Fish to smoke</p>${fish || '<div class="stub">Catch some fish first.</div>'}`;
+    return `<p class="lhead">Smokery</p><div class="stub"><img alt="" src="${sf.icon}"${iconSize(sf)}> Each rack takes a fish and ${Sm.fuel} oak log${Sm.fuel === 1 ? '' : 's'} (you have ${fmt(logs)}) and smokes it in ${this.rackClock(this.lvl('smokery'))}. Smoked fish heals in boss fights and the raid, and feeds forest Workers. You have ${fmt(S.inv.smokedFish || 0)}.</div>
+      ${UI.list('', racks)}${UI.list('Fish to smoke', fish) || '<p class="lhead">Fish to smoke</p><div class="stub">Catch some fish first.</div>'}`;
   },
   fill(){
     if(!this.open()) return;

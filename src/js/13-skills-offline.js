@@ -7,11 +7,12 @@ import {AUTO} from './04-movement.js';
 import {DRILLS, LAYER} from './05-mine-helpers.js';
 import {hitInterval, minerOf, renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {POND} from './08c-pond.js';
 import {AREATOOL, BASE, EQUIP, FARM} from './09-pond-tools-equipment.js';
 import {BENCH} from './09c-bench.js';
-import {ITEMS, LEVEL_SLOT_WAIT, clock, slotStill, welcomeShow} from './10-items-pictures.js';
+import {ITEMS, LEVEL_SLOT_WAIT, clock, iconSize, itemOf, slotStill, welcomeShow} from './10-items-pictures.js';
 import {BOMBS, MADE, makeCrafter} from './11-bombs-crafting.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
@@ -75,14 +76,16 @@ export const SKILLS = {
   },
 };
 
-// The Total Levels window (the button under the gold counter): every activity's level in a little box, and
-// all of them added up underneath.
+// The Total Levels window (the button under the gold counter): every activity's level in one list (with the xp
+// to the next level), and all of them added up in the bar on top.
 export function showLevels(){
-  const ids = Object.keys(CFG.skills), boxes = ids.map(id => { const k = SKILLS.info(id), share = k.max ? 100 : Math.floor(k.have / k.need * 100);
-    return `<div class="lvbox"><b>${esc(CFG.skills[id].name)}</b><span>Lv ${k.level}</span><span class="xpbar"><i style="width:${share}%"></i></span></div>`; }).join('');
-  SCREEN.panel('Total Levels', `<div class="furnace"><div class="lvgrid">${boxes}</div>
-    <p class="lvtotal">Total Level: ${fmt(ids.reduce((n, id) => n + SKILLS.level(id), 0))}</p></div>`);
-  SCREEN.current = 'levels';
+  const ids = Object.keys(CFG.skills), total = ids.reduce((n, id) => n + SKILLS.level(id), 0);
+  const rows = ids.map(id => { const k = SKILLS.info(id), it = CFG.skills[id].item && itemOf(CFG.skills[id].item), share = k.max ? 100 : Math.floor(k.have / k.need * 100);
+    const pic = it ? `<img alt="" src="${it.icon}"${iconSize(it, true)}>` : `<img alt="" src="${SPRITES.workerIcon}" style="width:calc(11*var(--sp));height:calc(11*var(--sp))">`;
+    return UI.row({icon: `<span class="lico">${pic}</span>`, name: esc(CFG.skills[id].name),
+      sub: k.max ? 'Max level' : `${fmt(k.have)} / ${fmt(k.need)} xp`, right: `Lv ${k.level}<span class="bar"><i style="width:${share}%"></i></span>`}); });
+  SCREEN.panel('Total Levels', `<div class="furnace">${UI.top([`<img alt="" src="${SPRITES.totalLevels}" style="width:calc(14*var(--sp));height:calc(15*var(--sp))"> Total level ${fmt(total)}`])}${UI.list('', rows)}</div>`);
+  SCREEN.current = 'levels'; $('screen').classList.add('compact');
 }
 $('levelsBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;
 $('levelsIcon').src = SPRITES.totalLevels;

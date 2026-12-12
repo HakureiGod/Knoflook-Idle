@@ -510,10 +510,6 @@ body.atbase .tabs > *, body.atbase main > *{visibility:hidden}
 .srow .sbin .ds{padding-top:calc(3*var(--sp));text-align:center}
 .srow .sbin .buy{width:70%}
 #levelsIcon{width:calc(14*var(--sp));height:calc(15*var(--sp));left:calc(6*var(--sp));top:calc(5*var(--sp))}
-.lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(64*var(--sp)),1fr));gap:calc(3*var(--sp));width:100%}
-.lvbox{display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:calc(3*var(--sp)) calc(2*var(--sp));background:var(--card);border:var(--sp) solid var(--line);text-align:center}
-.lvbox b{font-size:calc(9*var(--sp))}.lvbox .xpbar{width:90%}
-.lvtotal{margin-top:calc(5*var(--sp));font-family:BigFont,SmallFont,sans-serif}
 .nestbtns{display:flex;gap:calc(3*var(--sp))}.nestbtns .buy{flex:1}
 .opbtn{display:flex;align-items:center;gap:calc(3*var(--sp));margin:calc(2*var(--sp)) auto 0;padding:calc(2*var(--sp)) calc(5*var(--sp))}   /* a station's worker: under the middle slot */
 .opbtn small{opacity:.8}
@@ -1013,8 +1009,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .dhall{position:relative}
 .dfame{position:absolute;top:calc(2*var(--sp));right:calc(2*var(--sp));z-index:1;font-family:BiggerNumbers,sans-serif;font-size:calc(9*var(--fp));line-height:1;
   padding:calc(2*var(--sp)) calc(3*var(--sp));background:rgba(0,0,0,.55);color:var(--gold);border:var(--sp) solid var(--gold);border-radius:0}   /* the hall of fame */
-.ascwin .abranch{margin-top:calc(4*var(--sp));color:var(--gold)}
-.ascwin .aperk.deep{margin-left:calc(6*var(--sp))}.ascwin .aperk.locked{opacity:.45}.ascwin .aperk.unlock b{color:#9fd8ff}
+.ascwin .aperk.unlock b{font-palette:--cyan;color:#9fd8ff}.ledger .rtext b small.alv{display:inline;font-palette:--grey}
 .dfame.on{background:var(--gold);color:#000}
 .darrow{position:absolute;top:50%;transform:translateY(-50%);z-index:1;font-family:BiggerNumbers,sans-serif;font-size:calc(11*var(--fp));line-height:1;
   padding:calc(4*var(--sp)) calc(3*var(--sp));background:rgba(0,0,0,.55);color:#fff;border:var(--sp) solid #fff;border-radius:0;min-height:0}   /* the hall of fame: previous / next */
@@ -1353,6 +1348,49 @@ span.rmember{cursor:default;color:#ffd84a}
 .dsynline{margin:calc(1*var(--sp)) 0 calc(2*var(--sp))}
 .dmile{position:absolute;top:calc(14*var(--sp));left:calc(30*var(--sp));right:calc(30*var(--sp));z-index:1;background:none;border:0;padding:0;min-height:0;font:inherit;
   font-size:calc(6*var(--fp));color:#ffd84a;text-shadow:0 0 calc(2*var(--sp)) #000,0 0 calc(2*var(--sp)) #000}   /* the next milestone: tap for them all */
+
+/* ---------- The ledger: every list window (see UI.list, UI.row and UI.top in 07a-ui-kit.js) ----------
+   A section is a gold heading and one black panel in the roll-window frame; its rows sit in it with dashed lines
+   between them: a small picture, the name (big font) with a grey line under it, and a button or value on the right. */
+.lhead{align-self:stretch;margin:calc(4*var(--sp)) 0 calc(-1*var(--sp)) calc(2*var(--sp));text-align:left;
+  font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));font-palette:--yellow;color:var(--gold)}
+.ledger{align-self:stretch;display:flex;flex-direction:column;box-sizing:border-box;width:100%;padding:0 var(--sp);
+  border:calc(5*var(--sp)) solid;border-image:var(--img-roll-window) 6 fill/calc(5*var(--sp)) stretch;image-rendering:pixelated}
+.ledger .brow{grid-template-columns:auto minmax(0,1fr) auto;gap:calc(3*var(--sp));padding:calc(2*var(--sp)) 0;margin:0;
+  background:none;border:0;border-top:var(--sp) dashed #2f3b46;text-align:left}
+.ledger .brow:first-child{border-top:0}
+.ledger .brow.noico{grid-template-columns:minmax(0,1fr) auto}
+.ledger .brow:not(.noico) > .rtext:first-child{grid-column:1/3}   /* (a row without a picture: its text takes the picture's room too) */
+.ledger .brow > img,.ledger .brow > .lico img{image-rendering:pixelated;justify-self:center}
+.ledger .lico{display:grid;place-items:center;width:calc(11*var(--sp))}
+.ledger .rtext b{display:block;font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(11*var(--sp));font-weight:normal;color:#fff}
+.ledger .rtext small{display:block;white-space:normal;font-palette:--grey;color:var(--mute);line-height:calc(10*var(--sp))}
+.ledger .bbtns{grid-column:auto;justify-content:flex-end}
+.ledger .lright{justify-self:end;white-space:nowrap;font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));color:#fff}
+.ledger .lright.g{font-palette:--yellow;color:var(--gold)}
+.ledger .buy{border-width:calc(4*var(--sp));padding:0 calc(2*var(--sp))}
+.ledger .eqoff .rtext b,.ledger .locked .rtext b{font-palette:--grey;color:#6c7a86;opacity:.7}
+.ledger .eqoff > img,.ledger .locked > img{opacity:.5}
+.ledger .done .rtext b{font-palette:--grey;opacity:.7;color:#6c7a86;text-decoration:line-through}
+.ledger .lright .bar{width:calc(30*var(--sp))}
+.ledger .bar{display:block;height:calc(3*var(--sp));margin-top:var(--sp);background:#000;border:var(--sp) solid #fff}
+.ledger .bar i{display:block;height:100%;background:var(--gold)}
+.ledger + .stub,.lhead + .stub{align-self:stretch}
+/* The bar on top: framed counters, then the ? button for the window's help text. */
+.ltop{align-self:stretch;display:flex;align-items:center;gap:calc(3*var(--sp))}
+.ltop .lgap{flex:1}
+.lchip{display:inline-flex;align-items:center;gap:calc(2*var(--sp));padding:var(--sp) calc(3*var(--sp));white-space:nowrap;
+  font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;
+  border:calc(5*var(--sp)) solid;border-image:var(--img-roll-window) 6 fill/calc(5*var(--sp)) stretch}
+.lchip img{image-rendering:pixelated}
+.lchip.wide{flex:1;min-width:0;white-space:normal}.lchip small{font-family:SmallFont,sans-serif;line-height:1.3}
+.lhelpbtn{flex:none;width:calc(16*var(--sp));height:calc(16*var(--sp));min-height:0;padding:0;border-radius:0;color:#fff;
+  font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:1;background:none;
+  border:calc(4*var(--sp)) solid;border-image:var(--img-roll-window) 6 fill/calc(4*var(--sp)) stretch}
+.lhelpbtn.on{border-image-source:var(--img-button-on)}
+.lhelp{align-self:stretch;margin:calc(1*var(--sp)) calc(2*var(--sp));text-align:left;font-palette:--grey;color:var(--mute);line-height:1.4;white-space:normal}
+.lhelp b{color:#fff;font-weight:normal}
+.ledger .lico{width:calc(12*var(--sp))}.ledger .lico img{max-width:calc(12*var(--sp));max-height:calc(12*var(--sp));object-fit:contain}
 </style>
 </head>
 
@@ -2236,18 +2274,19 @@ const CFG = {
     farm:   {skill: 'farming',     who: 'Farmer',     stats: []},
   },
 
+  // item: whose picture stands for the skill in the Total Levels list (none: the Worker icon)
   skills: {
-    mining:      {name: 'Mining', extraXp: 40},   // extraXp: added to every level's xp, so the first levels go slower (later ones hardly change)
-    woodcutting: {name: 'Woodcutting'},
-    fishing:     {name: 'Fishing'},
-    smelting:    {name: 'Smelting'},
-    cooking:     {name: 'Cooking'},
-    smithing:    {name: 'Smithing'},
-    crafting:    {name: 'Crafting'},
-    farming:     {name: 'Farming'},
-    herblore:    {name: 'Herblore'},   // (brewing potions at the Herbalist)
-    quarrying:   {name: 'Quarrying'},  // (breaking rocks at the Mountain quarry)
-    combat:      {name: 'Miner combat', extraXp: 80},    // from hitting bosses: unlocks better equipment (CFG.equipment.levels)
+    mining:      {name: 'Mining', item: 'copper', extraXp: 40},   // extraXp: added to every level's xp, so the first levels go slower (later ones hardly change)
+    woodcutting: {name: 'Woodcutting', item: 'oakLog'},
+    fishing:     {name: 'Fishing', item: 'fish'},
+    smelting:    {name: 'Smelting', item: 'copperBar'},
+    cooking:     {name: 'Cooking', item: 'bread'},
+    smithing:    {name: 'Smithing', item: 'bronzeSword'},
+    crafting:    {name: 'Crafting', item: 'copperRod'},
+    farming:     {name: 'Farming', item: 'wheat'},
+    herblore:    {name: 'Herblore', item: 'herb'},   // (brewing potions at the Herbalist)
+    quarrying:   {name: 'Quarrying', item: 'granite'},  // (breaking rocks at the Mountain quarry)
+    combat:      {name: 'Miner combat', item: 'ironSword', extraXp: 80},    // from hitting bosses: unlocks better equipment (CFG.equipment.levels)
     workerCombat:{name: 'Worker combat', extraXp: 80},   // the same for the Workers (all of them share one level)
   },
   blockXp: [1, 2, 3, 5, 8],            // normal, tier 1, 2, 3, obsidian
@@ -8087,6 +8126,32 @@ const UI = {
   buy(action, label, {value, off = false, wide = false, note} = {}){
     return `<button class="buy${wide ? ' wide' : ''}" data-${action}${value !== undefined ? `="${value}"` : ''}${off ? ' disabled' : ''}><span>${label}</span>${note !== undefined ? `<small>${note}</small>` : ''}</button>`;
   },
+
+  // ---- The ledger: how every list window looks (one black framed panel per section, dashed lines between rows) ----
+  // UI.list('Buy', rows) gives a gold section heading (none if the title is empty) and the panel with the rows in
+  // it. rows: an HTML string or a list of them, each a <div class="brow"> (UI.row makes one); nothing to show: ''.
+  list(title, rows){
+    const html = Array.isArray(rows) ? rows.join('') : rows || '';
+    return (title ? `<p class="lhead">${title}</p>` : '') + (html ? `<div class="ledger">${html}</div>` : '');
+  },
+  // One row: a small picture, the name with a line under it, and what's on the right (a button, a level).
+  //   UI.row({icon: '<img …>', name: 'Iron rod', sub: 'Casts further', right: UI.buy(…), cls: 'eqoff', attrs: ' data-x="1"'})
+  // name and sub are HTML (esc() what comes from data).
+  row({icon = '', name = '', sub = '', right = '', cls = '', attrs = ''} = {}){
+    return `<div class="brow${icon ? '' : ' noico'}${right ? ' hasright' : ''}${cls ? ' ' + cls : ''}"${attrs}>${icon}<span class="rtext"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right ? `<span class="lright">${right}</span>` : ''}</div>`;
+  },
+  // The bar at the top of a list window: little framed counters (points, tickets…) and, with help text, a ? button
+  // that shows or hides it (the long explanations live there instead of above the list).
+  //   UI.top(['6 pts', `${ticketImg} 40`], 'How you earn tickets…')
+  // A chip given as {html, wide: true} takes the rest of the row, and its text may wrap.
+  top(chips, help){
+    if(help !== this.helpText){ this.helpText = help; this.helpOpen = false; }   // (another window: the help starts hidden)
+    return `<div class="ltop">${chips.filter(Boolean).map(c => `<span class="lchip${c.wide ? ' wide' : ''}">${c.html ?? c}</span>`).join('')}${chips.some(c => c?.wide) ? '' : '<span class="lgap"></span>'}${help ? `<button class="lhelpbtn${this.helpOpen ? ' on' : ''}" data-lhelp aria-label="What is this?">?</button>` : ''}</div>`
+      + (help ? `<div class="lhelp"${this.helpOpen ? '' : ' hidden'}>${help}</div>` : '');
+  },
+  // (the ? button: show or hide the help under the bar; it stays as you left it while the window is redrawn)
+  helpOpen: false, helpText: null,
+  toggleHelp(btn){ this.helpOpen = !this.helpOpen; for(const h of document.querySelectorAll('.lhelp')) h.hidden = !this.helpOpen; btn?.classList.toggle('on', this.helpOpen); },
 };
 // ===== THE FOREST (Woodcutting) =====
 // A window (like the Dungeon) looking at an endless field from behind and above, in the same style as the
@@ -9738,18 +9803,19 @@ const POND = {
   openShop(){
     SCREEN.panel('Fishing shop', ''); SCREEN.current = 'fishshop'; $('screen').classList.add('compact');
     const tk = itemOf('fishTicket'), have = this.tickets();
-    const rows = this.shopItems().map(s => `<div class="brow${s.have ? ' eqoff' : ''}"><img alt="" src="${s.icon}"${iconSize(s.it || {iconW: 11, iconH: 11})}><span class="rtext"><b>${esc(s.name)}</b><small>${esc(s.info)}</small></span>
-      <span class="bbtns"><button class="buy" data-fshop="${s.id}"${s.have || s.locked || have < s.price ? ' disabled' : ''}>${s.have ? '<span>Owned</span>' : `<span>${fmt(s.price)} <img alt="" src="${tk.icon}"${iconSize(tk)}></span>`}</button></span></div>`).join('');
-    const tasks = this.daily().tasks.map(t2 => `<div class="brow${t2.done ? ' eqoff' : ''}"><img alt="" src="${tk.icon}"${iconSize(tk)}><span class="rtext"><b>${esc(this.taskText(t2))}</b><small>${t2.done ? 'Done!' : `${Math.min(t2.got, t2.n)} / ${t2.n}`} · pays ${t2.pay} ticket${t2.pay === 1 ? '' : 's'}</small></span></div>`).join('');
+    const T = c => `${c} <img alt="" src="${tk.icon}"${iconSize(tk)}>`;
+    const rows = this.shopItems().map(s => UI.row({icon: `<img alt="" src="${s.icon}"${iconSize(s.it || {iconW: 11, iconH: 11})}>`, name: esc(s.name), sub: esc(s.info), cls: s.have ? 'eqoff' : '',
+      right: UI.buy('fshop', s.have ? 'Owned' : T(fmt(s.price)), {value: s.id, off: s.have || s.locked || have < s.price})}));
+    const tasks = this.daily().tasks.map(t2 => UI.row({icon: `<img alt="" src="${tk.icon}"${iconSize(tk)}>`, name: esc(this.taskText(t2)), cls: t2.done ? 'done' : '',
+      sub: t2.done ? 'Done!' : `${Math.min(t2.got, t2.n)} / ${t2.n}`, right: `<span class="lright g">+${T(t2.pay)}</span>`}));
     const log = this.log(), trades = CFG.fishItems.filter(k => log[k.id]?.n).map(k => { const n = this.tradeN(k), own = S.inv[k.id] || 0;
-      return `<div class="brow"><img alt="" src="${k.icon}"${iconSize(k)}><span class="rtext"><b>${n} ${esc(k.name)}</b><small>You have ${fmt(own)}</small></span>
-        <span class="bbtns"><button class="buy" data-ftrade="${k.id}"${own < n ? ' disabled' : ''}><span>1 <img alt="" src="${tk.icon}"${iconSize(tk)}></span></button></span></div>`; }).join('');
-    screenBody().innerHTML = `<div class="furnace baitwin"><div class="stub"><img alt="" src="${tk.icon}"${iconSize(tk)}> You have ${fmt(have)} fish ticket${have === 1 ? '' : 's'}. Earn them fishing (new kinds, records, medals, trophies, perfect hooks, bottles, crates, ticket spots, these tasks) or find them in chests, slimes, the Dungeon, nests, traps and orders.</div>
-      <div class="stub">${esc(this.marketText())}</div>
-      ${this.waterId() === 'lake' ? UI.buy('shoreopen', 'Build up the shore', {wide: true, note: 'Pier, boathouse, lighthouse, smokery'}) : ''}
-      <p class="rtitle">Today's tasks</p>${tasks}<p class="rtitle">Buy</p>${rows}
-      <p class="rtitle">Trade fish for tickets</p>${trades || '<div class="stub">Catch some fish first.</div>'}
-      <div class="stub">Bait is used up as fish are hooked; rods and lures are kept.</div></div>`;
+      return UI.row({icon: `<img alt="" src="${k.icon}"${iconSize(k)}>`, name: `${n} ${esc(k.name)}`, sub: `You have ${fmt(own)}`, right: UI.buy('ftrade', T(1), {value: k.id, off: own < n})}); });
+    // The bar on top: your tickets and today's market; where tickets come from is behind the ? button.
+    screenBody().innerHTML = `<div class="furnace baitwin">${UI.top([T(fmt(have)), {html: `<small>${esc(this.marketText())}</small>`, wide: true}],
+        'Earn fish tickets fishing (new kinds, records, medals, trophies, perfect hooks, bottles, crates, ticket spots, these tasks) or find them in chests, slimes, the Dungeon, nests, traps and orders. Bait is used up as fish are hooked; rods and lures are kept.')}
+      ${this.waterId() === 'lake' ? UI.buy('shoreopen', 'Build up the shore', {wide: true}) : ''}
+      ${UI.list("Today's tasks", tasks)}${UI.list('Buy', rows)}
+      ${UI.list('Trade fish for tickets', trades) || '<p class="lhead">Trade fish for tickets</p><div class="stub">Catch some fish first.</div>'}</div>`;
   },
   buy(id){
     const s = this.shopItems().find(x => x.id === id); if(!s || s.have || s.locked || this.tickets() < s.price) return;
@@ -10784,10 +10850,10 @@ const POND = {
     const lures = CFG.crafting.filter(t => t.lure).map(l => { const have = S.inv[l.id] || 0, on = this.lure() === l, names = l.lure.fish.map(id => itemOf(id)?.name).filter(Boolean).join(', ');
       return `<div class="brow${have ? '' : ' eqoff'}">${pic(l)}<span class="rtext"><b>${esc(l.name)}</b><small>Kept. For ${esc(names)}: more of them, sooner, easier · ${have ? 'have ' + fmt(have) : 'make at Crafting'}</small></span>
         <span class="bbtns">${UI.buy('lure', `${on ? 'Take off' : 'Use'}`, {value: `${on ? '' : l.id}`, off: !(have)})}</span></div>`; }).join('');
-    screenBody().innerHTML = `<div class="furnace baitwin"><div class="brow"><img alt="" src="${this.wormIcon}"${iconSize({})}><span class="rtext"><b>No bait</b><small>fish bite at the normal pace</small></span>
-      <span class="bbtns">${UI.buy('bait', `${this.bait() ? 'Use' : 'In use'}`, {value: '', off: !(this.bait())})}</span></div>${rows}
-      <div class="stub">One bait is used up each time a fish is hooked. Seaweed comes from the lake; the rest from the forest. A Bluegill (or in winter an Ice perch) is live bait.</div>
-      ${this.benchHtml()}<p class="rtitle">Lures</p>${lures}${this.tackleRows()}</div>`;
+    screenBody().innerHTML = `<div class="furnace baitwin">${UI.top([], 'One bait is used up each time a fish is hooked. Seaweed comes from the lake; the rest from the forest. A Bluegill (or in winter an Ice perch) is live bait.')}
+      ${UI.list('Bait', `<div class="brow"><img alt="" src="${this.wormIcon}"${iconSize({})}><span class="rtext"><b>No bait</b><small>fish bite at the normal pace</small></span>
+      <span class="bbtns">${UI.buy('bait', `${this.bait() ? 'Use' : 'In use'}`, {value: '', off: !(this.bait())})}</span></div>${rows}`)}
+      ${this.benchHtml()}${UI.list('Lures', lures)}${this.tackleRows()}</div>`;
   },
   // The line and hook rows in the Tackle window (yours to pick; the rest are at the fishing shop).
   tackleRows(){
@@ -10795,7 +10861,7 @@ const POND = {
     const rows = (kind, list) => list.map(t => { const own = this.ownsTackle(t), on = cur[kind] === t;
       return `<div class="brow${own ? '' : ' eqoff'}"><img alt="" src="${this.tackleIcon(t)}" style="width:calc(11*var(--sp));height:calc(10*var(--sp))"><span class="rtext"><b>${esc(t.name)}</b><small>${esc(t.says)}${own ? '' : ' · at the fishing shop'}</small></span>
         <span class="bbtns">${UI.buy('tackle', `${on ? 'In use' : 'Use'}`, {value: `${kind}:${t.id}`, off: !(own && !on)})}</span></div>`; }).join('');
-    return `<p class="rtitle">Line</p>${rows('line', T.lines)}<p class="rtitle">Hook</p>${rows('hook', T.hooks)}`;
+    return UI.list('Line', rows('line', T.lines)) + UI.list('Hook', rows('hook', T.hooks));
   },
   showLog(){
     SCREEN.panel('Fish log', ''); SCREEN.current = 'fishlog'; $('screen').classList.add('compact');
@@ -10809,14 +10875,14 @@ const POND = {
     const odd = log.odd || {}, odds = CFG.oddCatches.map(([id]) => itemOf(id)).filter(it => odd[it.id]);
     const C = this.contest(), ck = itemOf(C.kind), rivals = [...this.contestRivals(C), {name: 'You', kg: C.best, you: true}].sort((a, b) => b.kg - a.kg);
     const left = clock(((this.week() + 1) * 7 - 3) * 86400 - Date.now() / 1000);
-    const contest = `<p class="rtitle">This week's contest: biggest ${esc(ck?.name || '')}</p><div class="stub">${rivals.map((r, i) => `${i + 1}. ${r.you ? '<b>You</b>' : esc(r.name)}: ${r.kg ? r.kg + ' kg' : '-'}`).join('<br>')}<br><small>Ends in ${left}. Places 1 to 3 win a prize.</small></div>`;
+    const contest = `<p class="lhead">This week's contest: biggest ${esc(ck?.name || '')}</p><div class="stub">${rivals.map((r, i) => `${i + 1}. ${r.you ? '<b>You</b>' : esc(r.name)}: ${r.kg ? r.kg + ' kg' : '-'}`).join('<br>')}<br><small>Ends in ${left}. Places 1 to 3 win a prize.</small></div>`;
     const trophies = this.questHtml(), tank = this.tankHtml();
     const here = this.waterId(), lvF = SKILLS.level('fishing');
     const waters = this.waters().map(w => { const open = this.waterOpen(w), on = w.id === here, U = w.unlock || {};
       const need = [U.level > lvF ? `Fishing Lv ${U.level}` : '', U.depth && (S.fishDeepest || 0) < U.depth ? `dig to ${U.depth} m` : ''].filter(Boolean).join(' and ');
       return `<div class="brow${open ? '' : ' eqoff'}"><span class="rtext"><b>${esc(w.name)}</b><small>${esc(w.says)}${open ? '' : ' · needs ' + need}</small></span><span class="bbtns">${UI.buy('fwater', `${on ? 'Here' : 'Go'}`, {value: `${w.id}`, off: !(open && !on)})}</span></div>`; }).join('');
-    screenBody().innerHTML = `<div class="furnace fishlog"><div class="stub">${esc(this.forecast())}${this.event() ? `<br><b>${esc(this.event().def.name)}</b>: ${esc(this.event().def.says)} (${Math.ceil(this.event().left)}s left)` : ''}<br>${esc(this.marketText())}</div><p class="rtitle">Waters</p>${waters}${tank}<div class="stub">${seen} of ${CFG.fishItems.length} kinds caught · medals: +${this.medalBonus('fish')}% chance of an extra fish</div>${rows}
-      <p class="rtitle">Today's tasks (fish tickets)</p><div class="stub">${this.daily().tasks.map(t2 => `${t2.done ? '✓' : '·'} ${esc(this.taskText(t2))}: ${t2.done ? 'done' : `${Math.min(t2.got, t2.n)}/${t2.n}`} (${t2.pay})`).join('<br>')}</div>
+    screenBody().innerHTML = `<div class="furnace fishlog"><div class="stub">${esc(this.forecast())}${this.event() ? `<br><b>${esc(this.event().def.name)}</b>: ${esc(this.event().def.says)} (${Math.ceil(this.event().left)}s left)` : ''}<br>${esc(this.marketText())}</div>${UI.list('Waters', waters)}${tank}${UI.list(`Fish ${seen}/${CFG.fishItems.length}`, rows)}<div class="stub">Medals: +${this.medalBonus('fish')}% chance of an extra fish</div>
+      <p class="lhead">Today's tasks (fish tickets)</p><div class="stub">${this.daily().tasks.map(t2 => `${t2.done ? '✓' : '·'} ${esc(this.taskText(t2))}: ${t2.done ? 'done' : `${Math.min(t2.got, t2.n)}/${t2.n}`} (${t2.pay})`).join('<br>')}</div>
       ${contest}${trophies}${this.achHtml()}
       <div class="stub">Odd catches: ${odds.length ? odds.map(it => `<img alt="" src="${it.icon}"${iconSize(it)}> ${esc(it.name)} ×${fmt(odd[it.id])}`).join(', ') : 'none yet'}</div></div>`;
     if(tank) this.aquarium();
@@ -10956,7 +11022,7 @@ Object.assign(POND, {
     const rows = T.map((id, i) => { const it = itemOf(id); return `<div class="brow">${pic(it)}<span class="rtext"><b>${esc(it.name)}</b><small>${BONUS.text(B.bonus[id] || B.other)}</small></span><span class="bbtns">${UI.buy('ftank', 'Take out', {value: `take:${i}`})}</span></div>`; }).join('');
     const can = T.length < n ? CFG.fishItems.filter(k => S.inv[k.id] > 0 && !T.includes(k.id)) : [];
     const add = can.length ? `<div class="stub">Put one in: ${can.map(k => `<button class="buy" data-ftank="put:${k.id}" title="${esc(k.name)}: ${esc(BONUS.text(B.bonus[k.id] || B.other))}">${pic(k)}</button>`).join(' ')}</div>` : '';
-    return `<p class="rtitle">Aquarium ${T.length}/${n}</p><canvas class="fcanvas aquarium" id="aquarium"></canvas>${rows}${add}<div class="stub">Each kind in the tank adds its bonus for as long as it lives there (one kind each). Taking one out puts it back in your inventory.</div>`;
+    return `<p class="lhead">Aquarium ${T.length}/${n}</p><canvas class="fcanvas aquarium" id="aquarium"></canvas>${UI.list('', rows)}${add}<div class="stub">Each kind in the tank adds its bonus for as long as it lives there (one kind each). Taking one out puts it back in your inventory.</div>`;
   },
 
   // ---- Legendary fish quests: find a trophy's clues before it turns up ----
@@ -10980,7 +11046,7 @@ Object.assign(POND, {
   questHtml(){
     const got = S.fishTrophies || {}, Q = this.P().quest, C = this.clues();
     const L = this.P().trophies, known = L.filter(t => got[t.name] || C[t.name]), unknown = L.length - known.length;
-    return `<p class="rtitle">Legendary fish ${Object.keys(got).length}/${L.length}</p><div class="stub">${known.map(t => { const n = Math.min(Q.clues, C[t.name] || 0);
+    return `<p class="lhead">Legendary fish ${Object.keys(got).length}/${L.length}</p><div class="stub">${known.map(t => { const n = Math.min(Q.clues, C[t.name] || 0);
       return got[t.name] ? `<b>${esc(t.name)}</b>: caught, ${got[t.name]} kg` : `<b>${esc(t.name)}</b> ${n}/${Q.clues}: ${esc(Array.from({length: n}, (_, i) => this.clueText(t, i + 1)).join(' '))}${n >= Q.clues ? ' <b>It may turn up now.</b>' : ''}`; }).join('<br>')}${unknown ? `${known.length ? '<br>' : ''}${unknown} more legend${unknown === 1 ? '' : 's'}: no clues yet.` : ''}
       <br><small>Clues turn up in bottles, old crates, your boats' catches and when you finish a day's tasks. With all ${Q.clues}, its huge shadow appears now and then.</small></div>`;
   },
@@ -10988,9 +11054,9 @@ Object.assign(POND, {
   // ---- The bait bench (in the Tackle window) ----
   benchHtml(){
     const pic = it => `<img alt="" src="${it.icon}"${iconSize(it)}>`;
-    return `<p class="rtitle">Bait bench</p>${this.P().baitBench.map(r => { const it = itemOf(r.item), b = CFG.bait.find(x => x.item === r.item), ok = Object.entries(r.inputs).every(([id, n]) => (S.inv[id] || 0) >= n);
+    return UI.list('Bait bench', this.P().baitBench.map(r => { const it = itemOf(r.item), b = CFG.bait.find(x => x.item === r.item), ok = Object.entries(r.inputs).every(([id, n]) => (S.inv[id] || 0) >= n);
       const need = Object.entries(r.inputs).map(([id, n]) => `${n} ${itemOf(id)?.name || id} (${fmt(S.inv[id] || 0)})`).join(', ');
-      return `<div class="brow${ok ? '' : ' eqoff'}">${pic(it)}<span class="rtext"><b>${r.n} ${esc(it.name)}</b><small>${esc(b?.says || '')} · from ${esc(need)}</small></span><span class="bbtns">${UI.buy('fbench', 'Make', {value: `${r.item}`, off: !(ok)})}</span></div>`; }).join('')}`;
+      return `<div class="brow${ok ? '' : ' eqoff'}">${pic(it)}<span class="rtext"><b>${r.n} ${esc(it.name)}</b><small>${esc(b?.says || '')} · from ${esc(need)}</small></span><span class="bbtns">${UI.buy('fbench', 'Make', {value: `${r.item}`, off: !(ok)})}</span></div>`; }));
   },
   benchMake(item){
     const r = this.P().baitBench.find(x => x.item === item); if(!r || !Object.entries(r.inputs).every(([id, n]) => (S.inv[id] || 0) >= n)) return;
@@ -11027,7 +11093,7 @@ Object.assign(POND, {
     for(const a of this.P().achievements) if(!A[a.id] && this.statOf(a) >= a.n){ A[a.id] = 1; gain('fishTicket', a.pay); this.pop(`Achievement: ${a.name}! +${a.pay} tickets`, '#ffd84a'); INBOX.add(`Fishing achievement: ${a.name}`, `${a.says}: +${a.pay} fish tickets`, itemOf('fishTicket')); }
   },
   achHtml(){ const A = S.fishAch || {}, L = this.P().achievements;
-    return `<p class="rtitle">Achievements ${L.filter(a => A[a.id]).length}/${L.length}</p><div class="stub">${L.map(a => `${A[a.id] ? '✓' : '·'} <b>${esc(a.name)}</b>: ${esc(a.says)} (${A[a.id] ? 'done' : `${Math.floor(Math.min(this.statOf(a), a.n)).toLocaleString('en')}/${a.n.toLocaleString('en')}`}, ${a.pay} tickets)`).join('<br>')}
+    return `<p class="lhead">Achievements ${L.filter(a => A[a.id]).length}/${L.length}</p><div class="stub">${L.map(a => `${A[a.id] ? '✓' : '·'} <b>${esc(a.name)}</b>: ${esc(a.says)} (${A[a.id] ? 'done' : `${Math.floor(Math.min(this.statOf(a), a.n)).toLocaleString('en')}/${a.n.toLocaleString('en')}`}, ${a.pay} tickets)`).join('<br>')}
       <br><small>Journal: ${this.pagesDone()} page${this.pagesDone() === 1 ? '' : 's'} finished (${this.P().journal.catches} catches and a gold medal), each ${BONUS.text(this.P().journal.pageBonus)} for good.</small></div>`; },
 });
 
@@ -12310,7 +12376,7 @@ const AXES = {
     const rows = [...Array(owned('woodWorker')).keys()].map(i => { const t = EXPED.forestAxe(i);
       return `<div class="brow">${EXPED.icon(i, 'forest')}<span class="rtext"><b>${esc(EXPED.name('forest', i))}</b><small>${t ? `${pic(t)} ${esc(t.name)} (${t.chop}×) · ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</small></span>
         <span class="bbtns">${UI.buy('axepick', 'Change', {value: `${i}`})}</span></div>`; }).join('');
-    screenBody().innerHTML = `<div class="furnace axeswin">${rows || '<div class="stub">No Workers in the forest yet: move some there in the Crew window.</div>'}
+    screenBody().innerHTML = `<div class="furnace axeswin">${UI.list('', rows) || '<div class="stub">No Workers in the forest yet: move some there in the Crew window.</div>'}
       ${AXE.list().some(t => S.inv[t.id] > 0) ? '' : '<div class="stub">Make axes at the Anvil.</div>'}
       ${UI.buy('axebest', 'Equip best', {wide: true})}</div>`;
   },
@@ -16164,8 +16230,8 @@ const INBOX = {
       <button class="buy" ${attr}><span>${label}</span></button></div>`).join('');
     const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m / 60) + 'h ago' : Math.floor(m / 1440) + 'd ago'; };
     const news = N.map(e => `<div class="brow inews">${e.icon ? `<img alt="" src="${e.icon}" style="width:calc(${e.w}*var(--sp));height:calc(${e.h}*var(--sp))">` : '<span class="noimg"></span>'}<span class="rtext"><b>${esc(e.title)}</b><small>${esc(e.text)}</small><small class="iago">${ago(e.t)}</small></span></div>`).join('');
-    screenBody().innerHTML = `<div class="furnace inboxwin"><p class="sockinfo wcap"><b>Waiting</b></p>${wait || '<div class="stub">Nothing to open or claim.</div>'}
-      <p class="sockinfo wcap"><b>Lately</b></p>${news || '<div class="stub">No news yet.</div>'}</div>`;
+    screenBody().innerHTML = `<div class="furnace inboxwin">${UI.list('Waiting', wait) || '<p class="lhead">Waiting</p><div class="stub">Nothing to open or claim.</div>'}
+      ${UI.list('Lately', news) || '<p class="lhead">Lately</p><div class="stub">No news yet.</div>'}</div>`;
   },
   // The button: glows while something waits or there's unseen news.
   render(){
@@ -16399,30 +16465,30 @@ const ASC = {
   fill(){
     if(SCREEN.current !== 'asc') return;
     const A = this.data(), C = this.C();
+    // The bar on top: points and ascensions, with what starts over and what's kept behind the ? button.
+    const help = `<b>Starts over:</b> depth, gold, items, upgrades, equipment, Workers${this.friendsMax() ? ' (but the ones you bring along)' : ''}, levels, Expeditions and the Base.<br>
+      <b>Kept:</b> the collection book (with relics and trophies), your perks, the Workshop, Surface and the places bought there, the Dungeon's progress (best floor, charms, milestones, hall of fame) and the forest's camp and animal friends.`;
+    const head = UI.top([`${A.points} pts`, `Ascended ${A.count}×`], help);
     const top = this.can()
-      ? `<p class="sockinfo">Start over from the top for <b>+${this.earn()} points</b>: ${this.parts().filter(([, v]) => v).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}.</p>
-         <p class="sockinfo"><small><b>Starts over:</b> depth, gold, items, upgrades, equipment, Workers${this.friendsMax() ? ' (but the ones you bring along)' : ''}, levels, Expeditions and the Base.</small></p>
-         <p class="sockinfo"><small><b>Kept:</b> the collection book (with relics and trophies), your perks, the Workshop, Surface and the places bought there, the Dungeon's progress (best floor, charms, milestones, hall of fame) and the forest's camp and animal friends.</small></p>
-         <button class="buy wide asclaunch" data-ascend><span>${this.armed ? 'Tap again to ascend' : 'Ascend'}</span></button>`
+      ? `<button class="buy wide asclaunch" data-ascend><span>${this.armed ? 'Tap again to ascend' : `Ascend for +${this.earn()} pts`}</span><small>${this.parts().filter(([, v]) => v).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}</small></button>`
       : `<p class="sockinfo">Reach depth ${C.from} to ascend (now ${S.depth}).</p>`;
     const n = this.friendsMax(), P = n && this.can() ? this.friends() : null;
-    const friends = P ? `<p class="sockinfo wcap"><b>Bring along</b> ${P.size}/${n} <small>(tap to pick)</small></p>
+    const friends = P ? `<p class="lhead">Bring along ${P.size}/${n} <small>(tap to pick)</small></p>
       <div class="wscroll wgrid">${ROSTER.all().map(w => { const i = CREW.index(w);
         return `<button class="wcard${P.has(w.id) ? ' picked' : ' away'}${EXPED.rarityClass(i, w.job)}" data-ascfriend="${w.id}">${EXPED.icon(i, w.job)}<span>${esc(w.name)}</span></button>`; }).join('')}</div>` : '';
-    // The perk tree: a column per branch; each perk under the one it needs (greyed until that's met).
+    // The perks: a list per branch; a perk that needs another is greyed (saying what it needs) until that's met.
     const perk = p => { const lv = this.level(p.id), max = lv >= p.max, cost = this.cost(p), open = this.open_(p), need = p.needs && C.perks.find(x => x.id === p.needs[0]);
-      return `<div class="brow aperk${open ? '' : ' locked'}${p.unlock ? ' unlock' : ''}${p.needs ? ' deep' : ''}"><span class="rtext"><b>${esc(p.name)}${p.unlock ? '' : ` ${lv}/${p.max}`}</b>
-        <small>${esc(this.perkText(p))}${p.unlock ? '' : ' per level'}</small>${open ? '' : `<small>Needs ${esc(need.name)} ${p.needs[1]}</small>`}</span>
-        ${UI.buy('ascperk', `${max ? (p.unlock ? 'Yours' : 'Max') : cost + ' pts'}`, {value: `${p.id}`, off: max || !open || A.points < cost})}</div>`; };
-    const tree = C.branches.map(b => `<p class="sockinfo wcap abranch"><b>${esc(b.name)}</b></p>${C.perks.filter(p => p.branch === b.id).map(perk).join('')}`).join('');
+      return UI.row({name: `${esc(p.name)}${p.unlock ? '' : ` <small class="alv">${lv}/${p.max}</small>`}`, cls: `aperk${open ? '' : ' locked'}${p.unlock ? ' unlock' : ''}`,
+        sub: open ? `${esc(this.perkText(p))}${p.unlock ? '' : ' per level'}` : `Needs ${esc(need.name)} ${p.needs[1]}`,
+        right: UI.buy('ascperk', `${max ? (p.unlock ? 'Yours' : 'Max') : cost + ' pts'}`, {value: `${p.id}`, off: max || !open || A.points < cost})}); };
+    const tree = C.branches.map(b => UI.list(esc(b.name), C.perks.filter(p => p.branch === b.id).map(perk))).join('');
     const tw = this.twist(), next = this.twistFor(A.count + 1);
-    const twist = tw || next ? `<p class="sockinfo"><small>${tw ? `<b>This run's twist:</b> ${esc(tw.name)} (${esc(tw.desc)})` : ''}${tw && next ? '<br>' : ''}${next ? `<b>Next run's twist:</b> ${esc(next.name)} (${esc(next.desc)})` : ''}</small></p>`
+    const twist = tw || next ? UI.list('Twists', [tw && UI.row({name: `This run: ${esc(tw.name)}`, sub: esc(tw.desc)}), next && UI.row({name: `Next run: ${esc(next.name)}`, sub: esc(next.desc)})].filter(Boolean))
       : `<p class="sockinfo"><small>From ascension ${C.twistFrom}, every run has a twist.</small></p>`;
     const H = A.history || [], hours = ms => ms >= 3600000 ? `${Math.floor(ms / 3600000)}h ${Math.floor(ms / 60000) % 60}m` : `${Math.max(1, Math.floor(ms / 60000))}m`;
-    const memorial = H.length ? `<p class="sockinfo wcap"><b>Past runs</b></p>${H.map(h => `<div class="brow"><span class="rtext"><b>Run ${h.n}: depth ${fmt(h.depth)}</b>
-        <small>+${h.points} points · ${hours(h.ms)}${h.dungeon ? ` · Dungeon floor ${h.dungeon}` : ''}${h.forest ? ` · ${h.forest} forest boss${h.forest > 1 ? 'es' : ''}` : ''}${h.twist ? ` · ${esc(h.twist)}` : ''}</small></span></div>`).join('')}` : '';
-    screenBody().innerHTML = `<div class="furnace inboxwin ascwin"><p class="sockinfo wcap"><b>Ascended ${A.count}×</b> · ${A.points} points</p>${top}${twist}${friends}
-      <p class="sockinfo wcap"><b>Perks</b></p>${tree}${memorial}</div>`;
+    const memorial = UI.list(H.length ? 'Past runs' : '', H.map(h => UI.row({name: `Run ${h.n}: depth ${fmt(h.depth)}`, right: `+${h.points} pts`,
+      sub: `${hours(h.ms)}${h.dungeon ? ` · Dungeon floor ${h.dungeon}` : ''}${h.forest ? ` · ${h.forest} forest boss${h.forest > 1 ? 'es' : ''}` : ''}${h.twist ? ` · ${esc(h.twist)}` : ''}`})));
+    screenBody().innerHTML = `<div class="furnace inboxwin ascwin">${head}${top}${friends}${tree}${twist}${memorial}</div>`;
   },
   buy(id){
     const p = this.C().perks.find(x => x.id === id), A = this.data(); if(!p) return;
@@ -20330,8 +20396,8 @@ const SHORE = {
       return `<div class="brow${r ? '' : ' eqoff'}">${k ? `<img alt="" src="${k.icon}"${iconSize(k)}>` : `<img alt="" src="${sf.icon}"${iconSize(sf)}>`}<span class="rtext"><b>Rack ${i + 1}${k ? ': ' + esc(k.name) : ''}</b><small id="shoreRack${i}">${r ? '' : 'Empty'}</small></span></div>`; }).join('');
     const fish = this.smokable().map(k => `<div class="brow"><img alt="" src="${k.icon}"${iconSize(k)}><span class="rtext"><b>${esc(k.name)}</b><small>You have ${fmt(S.inv[k.id])} · ${this.smokedFrom(k)} smoked each</small></span>
       <span class="bbtns">${UI.buy('shoresmoke', 'Smoke', {value: k.id, off: !free || logs < Sm.fuel})}</span></div>`).join('');
-    return `<p class="rtitle">Smokery</p><div class="stub"><img alt="" src="${sf.icon}"${iconSize(sf)}> Each rack takes a fish and ${Sm.fuel} oak log${Sm.fuel === 1 ? '' : 's'} (you have ${fmt(logs)}) and smokes it in ${this.rackClock(this.lvl('smokery'))}. Smoked fish heals in boss fights and the raid, and feeds forest Workers. You have ${fmt(S.inv.smokedFish || 0)}.</div>
-      ${racks}<p class="rtitle">Fish to smoke</p>${fish || '<div class="stub">Catch some fish first.</div>'}`;
+    return `<p class="lhead">Smokery</p><div class="stub"><img alt="" src="${sf.icon}"${iconSize(sf)}> Each rack takes a fish and ${Sm.fuel} oak log${Sm.fuel === 1 ? '' : 's'} (you have ${fmt(logs)}) and smokes it in ${this.rackClock(this.lvl('smokery'))}. Smoked fish heals in boss fights and the raid, and feeds forest Workers. You have ${fmt(S.inv.smokedFish || 0)}.</div>
+      ${UI.list('', racks)}${UI.list('Fish to smoke', fish) || '<p class="lhead">Fish to smoke</p><div class="stub">Catch some fish first.</div>'}`;
   },
   fill(){
     if(!this.open()) return;
@@ -20569,14 +20635,16 @@ const SKILLS = {
   },
 };
 
-// The Total Levels window (the button under the gold counter): every activity's level in a little box, and
-// all of them added up underneath.
+// The Total Levels window (the button under the gold counter): every activity's level in one list (with the xp
+// to the next level), and all of them added up in the bar on top.
 function showLevels(){
-  const ids = Object.keys(CFG.skills), boxes = ids.map(id => { const k = SKILLS.info(id), share = k.max ? 100 : Math.floor(k.have / k.need * 100);
-    return `<div class="lvbox"><b>${esc(CFG.skills[id].name)}</b><span>Lv ${k.level}</span><span class="xpbar"><i style="width:${share}%"></i></span></div>`; }).join('');
-  SCREEN.panel('Total Levels', `<div class="furnace"><div class="lvgrid">${boxes}</div>
-    <p class="lvtotal">Total Level: ${fmt(ids.reduce((n, id) => n + SKILLS.level(id), 0))}</p></div>`);
-  SCREEN.current = 'levels';
+  const ids = Object.keys(CFG.skills), total = ids.reduce((n, id) => n + SKILLS.level(id), 0);
+  const rows = ids.map(id => { const k = SKILLS.info(id), it = CFG.skills[id].item && itemOf(CFG.skills[id].item), share = k.max ? 100 : Math.floor(k.have / k.need * 100);
+    const pic = it ? `<img alt="" src="${it.icon}"${iconSize(it, true)}>` : `<img alt="" src="${SPRITES.workerIcon}" style="width:calc(11*var(--sp));height:calc(11*var(--sp))">`;
+    return UI.row({icon: `<span class="lico">${pic}</span>`, name: esc(CFG.skills[id].name),
+      sub: k.max ? 'Max level' : `${fmt(k.have)} / ${fmt(k.need)} xp`, right: `Lv ${k.level}<span class="bar"><i style="width:${share}%"></i></span>`}); });
+  SCREEN.panel('Total Levels', `<div class="furnace">${UI.top([`<img alt="" src="${SPRITES.totalLevels}" style="width:calc(14*var(--sp));height:calc(15*var(--sp))"> Total level ${fmt(total)}`])}${UI.list('', rows)}</div>`);
+  SCREEN.current = 'levels'; $('screen').classList.add('compact');
 }
 $('levelsBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;
 $('levelsIcon').src = SPRITES.totalLevels;
@@ -21020,6 +21088,7 @@ const TAPS = [
   ['usemap', () => MAPS.use()],
   ['daily', () => DAILY.claim()],
   ['#ascBtn', () => ASC.open()],
+  ['lhelp', (v, el) => UI.toggleHelp(el)],                                   // a list window's ? button: its help (see UI.top)
   ['ascend', () => ASC.ascend()],
   ['ascperk', v => ASC.buy(v)],
   ['ascfriend', v => ASC.pickFriend(+v)],

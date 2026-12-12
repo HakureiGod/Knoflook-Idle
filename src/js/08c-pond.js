@@ -590,18 +590,19 @@ export const POND = {
   openShop(){
     SCREEN.panel('Fishing shop', ''); SCREEN.current = 'fishshop'; $('screen').classList.add('compact');
     const tk = itemOf('fishTicket'), have = this.tickets();
-    const rows = this.shopItems().map(s => `<div class="brow${s.have ? ' eqoff' : ''}"><img alt="" src="${s.icon}"${iconSize(s.it || {iconW: 11, iconH: 11})}><span class="rtext"><b>${esc(s.name)}</b><small>${esc(s.info)}</small></span>
-      <span class="bbtns"><button class="buy" data-fshop="${s.id}"${s.have || s.locked || have < s.price ? ' disabled' : ''}>${s.have ? '<span>Owned</span>' : `<span>${fmt(s.price)} <img alt="" src="${tk.icon}"${iconSize(tk)}></span>`}</button></span></div>`).join('');
-    const tasks = this.daily().tasks.map(t2 => `<div class="brow${t2.done ? ' eqoff' : ''}"><img alt="" src="${tk.icon}"${iconSize(tk)}><span class="rtext"><b>${esc(this.taskText(t2))}</b><small>${t2.done ? 'Done!' : `${Math.min(t2.got, t2.n)} / ${t2.n}`} · pays ${t2.pay} ticket${t2.pay === 1 ? '' : 's'}</small></span></div>`).join('');
+    const T = c => `${c} <img alt="" src="${tk.icon}"${iconSize(tk)}>`;
+    const rows = this.shopItems().map(s => UI.row({icon: `<img alt="" src="${s.icon}"${iconSize(s.it || {iconW: 11, iconH: 11})}>`, name: esc(s.name), sub: esc(s.info), cls: s.have ? 'eqoff' : '',
+      right: UI.buy('fshop', s.have ? 'Owned' : T(fmt(s.price)), {value: s.id, off: s.have || s.locked || have < s.price})}));
+    const tasks = this.daily().tasks.map(t2 => UI.row({icon: `<img alt="" src="${tk.icon}"${iconSize(tk)}>`, name: esc(this.taskText(t2)), cls: t2.done ? 'done' : '',
+      sub: t2.done ? 'Done!' : `${Math.min(t2.got, t2.n)} / ${t2.n}`, right: `<span class="lright g">+${T(t2.pay)}</span>`}));
     const log = this.log(), trades = CFG.fishItems.filter(k => log[k.id]?.n).map(k => { const n = this.tradeN(k), own = S.inv[k.id] || 0;
-      return `<div class="brow"><img alt="" src="${k.icon}"${iconSize(k)}><span class="rtext"><b>${n} ${esc(k.name)}</b><small>You have ${fmt(own)}</small></span>
-        <span class="bbtns"><button class="buy" data-ftrade="${k.id}"${own < n ? ' disabled' : ''}><span>1 <img alt="" src="${tk.icon}"${iconSize(tk)}></span></button></span></div>`; }).join('');
-    screenBody().innerHTML = `<div class="furnace baitwin"><div class="stub"><img alt="" src="${tk.icon}"${iconSize(tk)}> You have ${fmt(have)} fish ticket${have === 1 ? '' : 's'}. Earn them fishing (new kinds, records, medals, trophies, perfect hooks, bottles, crates, ticket spots, these tasks) or find them in chests, slimes, the Dungeon, nests, traps and orders.</div>
-      <div class="stub">${esc(this.marketText())}</div>
-      ${this.waterId() === 'lake' ? UI.buy('shoreopen', 'Build up the shore', {wide: true, note: 'Pier, boathouse, lighthouse, smokery'}) : ''}
-      <p class="rtitle">Today's tasks</p>${tasks}<p class="rtitle">Buy</p>${rows}
-      <p class="rtitle">Trade fish for tickets</p>${trades || '<div class="stub">Catch some fish first.</div>'}
-      <div class="stub">Bait is used up as fish are hooked; rods and lures are kept.</div></div>`;
+      return UI.row({icon: `<img alt="" src="${k.icon}"${iconSize(k)}>`, name: `${n} ${esc(k.name)}`, sub: `You have ${fmt(own)}`, right: UI.buy('ftrade', T(1), {value: k.id, off: own < n})}); });
+    // The bar on top: your tickets and today's market; where tickets come from is behind the ? button.
+    screenBody().innerHTML = `<div class="furnace baitwin">${UI.top([T(fmt(have)), {html: `<small>${esc(this.marketText())}</small>`, wide: true}],
+        'Earn fish tickets fishing (new kinds, records, medals, trophies, perfect hooks, bottles, crates, ticket spots, these tasks) or find them in chests, slimes, the Dungeon, nests, traps and orders. Bait is used up as fish are hooked; rods and lures are kept.')}
+      ${this.waterId() === 'lake' ? UI.buy('shoreopen', 'Build up the shore', {wide: true}) : ''}
+      ${UI.list("Today's tasks", tasks)}${UI.list('Buy', rows)}
+      ${UI.list('Trade fish for tickets', trades) || '<p class="lhead">Trade fish for tickets</p><div class="stub">Catch some fish first.</div>'}</div>`;
   },
   buy(id){
     const s = this.shopItems().find(x => x.id === id); if(!s || s.have || s.locked || this.tickets() < s.price) return;
@@ -1636,10 +1637,10 @@ export const POND = {
     const lures = CFG.crafting.filter(t => t.lure).map(l => { const have = S.inv[l.id] || 0, on = this.lure() === l, names = l.lure.fish.map(id => itemOf(id)?.name).filter(Boolean).join(', ');
       return `<div class="brow${have ? '' : ' eqoff'}">${pic(l)}<span class="rtext"><b>${esc(l.name)}</b><small>Kept. For ${esc(names)}: more of them, sooner, easier · ${have ? 'have ' + fmt(have) : 'make at Crafting'}</small></span>
         <span class="bbtns">${UI.buy('lure', `${on ? 'Take off' : 'Use'}`, {value: `${on ? '' : l.id}`, off: !(have)})}</span></div>`; }).join('');
-    screenBody().innerHTML = `<div class="furnace baitwin"><div class="brow"><img alt="" src="${this.wormIcon}"${iconSize({})}><span class="rtext"><b>No bait</b><small>fish bite at the normal pace</small></span>
-      <span class="bbtns">${UI.buy('bait', `${this.bait() ? 'Use' : 'In use'}`, {value: '', off: !(this.bait())})}</span></div>${rows}
-      <div class="stub">One bait is used up each time a fish is hooked. Seaweed comes from the lake; the rest from the forest. A Bluegill (or in winter an Ice perch) is live bait.</div>
-      ${this.benchHtml()}<p class="rtitle">Lures</p>${lures}${this.tackleRows()}</div>`;
+    screenBody().innerHTML = `<div class="furnace baitwin">${UI.top([], 'One bait is used up each time a fish is hooked. Seaweed comes from the lake; the rest from the forest. A Bluegill (or in winter an Ice perch) is live bait.')}
+      ${UI.list('Bait', `<div class="brow"><img alt="" src="${this.wormIcon}"${iconSize({})}><span class="rtext"><b>No bait</b><small>fish bite at the normal pace</small></span>
+      <span class="bbtns">${UI.buy('bait', `${this.bait() ? 'Use' : 'In use'}`, {value: '', off: !(this.bait())})}</span></div>${rows}`)}
+      ${this.benchHtml()}${UI.list('Lures', lures)}${this.tackleRows()}</div>`;
   },
   // The line and hook rows in the Tackle window (yours to pick; the rest are at the fishing shop).
   tackleRows(){
@@ -1647,7 +1648,7 @@ export const POND = {
     const rows = (kind, list) => list.map(t => { const own = this.ownsTackle(t), on = cur[kind] === t;
       return `<div class="brow${own ? '' : ' eqoff'}"><img alt="" src="${this.tackleIcon(t)}" style="width:calc(11*var(--sp));height:calc(10*var(--sp))"><span class="rtext"><b>${esc(t.name)}</b><small>${esc(t.says)}${own ? '' : ' · at the fishing shop'}</small></span>
         <span class="bbtns">${UI.buy('tackle', `${on ? 'In use' : 'Use'}`, {value: `${kind}:${t.id}`, off: !(own && !on)})}</span></div>`; }).join('');
-    return `<p class="rtitle">Line</p>${rows('line', T.lines)}<p class="rtitle">Hook</p>${rows('hook', T.hooks)}`;
+    return UI.list('Line', rows('line', T.lines)) + UI.list('Hook', rows('hook', T.hooks));
   },
   showLog(){
     SCREEN.panel('Fish log', ''); SCREEN.current = 'fishlog'; $('screen').classList.add('compact');
@@ -1661,14 +1662,14 @@ export const POND = {
     const odd = log.odd || {}, odds = CFG.oddCatches.map(([id]) => itemOf(id)).filter(it => odd[it.id]);
     const C = this.contest(), ck = itemOf(C.kind), rivals = [...this.contestRivals(C), {name: 'You', kg: C.best, you: true}].sort((a, b) => b.kg - a.kg);
     const left = clock(((this.week() + 1) * 7 - 3) * 86400 - Date.now() / 1000);
-    const contest = `<p class="rtitle">This week's contest: biggest ${esc(ck?.name || '')}</p><div class="stub">${rivals.map((r, i) => `${i + 1}. ${r.you ? '<b>You</b>' : esc(r.name)}: ${r.kg ? r.kg + ' kg' : '-'}`).join('<br>')}<br><small>Ends in ${left}. Places 1 to 3 win a prize.</small></div>`;
+    const contest = `<p class="lhead">This week's contest: biggest ${esc(ck?.name || '')}</p><div class="stub">${rivals.map((r, i) => `${i + 1}. ${r.you ? '<b>You</b>' : esc(r.name)}: ${r.kg ? r.kg + ' kg' : '-'}`).join('<br>')}<br><small>Ends in ${left}. Places 1 to 3 win a prize.</small></div>`;
     const trophies = this.questHtml(), tank = this.tankHtml();
     const here = this.waterId(), lvF = SKILLS.level('fishing');
     const waters = this.waters().map(w => { const open = this.waterOpen(w), on = w.id === here, U = w.unlock || {};
       const need = [U.level > lvF ? `Fishing Lv ${U.level}` : '', U.depth && (S.fishDeepest || 0) < U.depth ? `dig to ${U.depth} m` : ''].filter(Boolean).join(' and ');
       return `<div class="brow${open ? '' : ' eqoff'}"><span class="rtext"><b>${esc(w.name)}</b><small>${esc(w.says)}${open ? '' : ' · needs ' + need}</small></span><span class="bbtns">${UI.buy('fwater', `${on ? 'Here' : 'Go'}`, {value: `${w.id}`, off: !(open && !on)})}</span></div>`; }).join('');
-    screenBody().innerHTML = `<div class="furnace fishlog"><div class="stub">${esc(this.forecast())}${this.event() ? `<br><b>${esc(this.event().def.name)}</b>: ${esc(this.event().def.says)} (${Math.ceil(this.event().left)}s left)` : ''}<br>${esc(this.marketText())}</div><p class="rtitle">Waters</p>${waters}${tank}<div class="stub">${seen} of ${CFG.fishItems.length} kinds caught · medals: +${this.medalBonus('fish')}% chance of an extra fish</div>${rows}
-      <p class="rtitle">Today's tasks (fish tickets)</p><div class="stub">${this.daily().tasks.map(t2 => `${t2.done ? '✓' : '·'} ${esc(this.taskText(t2))}: ${t2.done ? 'done' : `${Math.min(t2.got, t2.n)}/${t2.n}`} (${t2.pay})`).join('<br>')}</div>
+    screenBody().innerHTML = `<div class="furnace fishlog"><div class="stub">${esc(this.forecast())}${this.event() ? `<br><b>${esc(this.event().def.name)}</b>: ${esc(this.event().def.says)} (${Math.ceil(this.event().left)}s left)` : ''}<br>${esc(this.marketText())}</div>${UI.list('Waters', waters)}${tank}${UI.list(`Fish ${seen}/${CFG.fishItems.length}`, rows)}<div class="stub">Medals: +${this.medalBonus('fish')}% chance of an extra fish</div>
+      <p class="lhead">Today's tasks (fish tickets)</p><div class="stub">${this.daily().tasks.map(t2 => `${t2.done ? '✓' : '·'} ${esc(this.taskText(t2))}: ${t2.done ? 'done' : `${Math.min(t2.got, t2.n)}/${t2.n}`} (${t2.pay})`).join('<br>')}</div>
       ${contest}${trophies}${this.achHtml()}
       <div class="stub">Odd catches: ${odds.length ? odds.map(it => `<img alt="" src="${it.icon}"${iconSize(it)}> ${esc(it.name)} ×${fmt(odd[it.id])}`).join(', ') : 'none yet'}</div></div>`;
     if(tank) this.aquarium();
