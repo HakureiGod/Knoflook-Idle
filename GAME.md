@@ -40,6 +40,11 @@ APK builder exists in `android/`.
   Open file); both load through `load()`.
 - **Window kit** (`UI`, `07a-ui-kit.js`): shared pieces of window HTML. Buy-style buttons are
   `UI.buy(action, label, {value, off, wide, note})` (gives `<button class="buy" data-action="value">`).
+  Lists use the **ledger** look (Dennis's pick): `UI.list(title, rows)` gives a gold heading and one black framed
+  panel (the roll-window sprite) with dashed lines between rows; `UI.row({icon, name, sub, right, cls})` makes a row
+  (older `<div class="brow">` rows also work inside it). `UI.top(chips, help)` is the bar on top: framed counters
+  (points, tickets) and a ? button that shows the window's explanation, so long text doesn't sit above the list.
+  A new list window should use these rather than its own row styles.
 - **Input:** one click dispatcher (`14-ui-loop.js`) maps `data-*` attributes on buttons to actions.
 - **Drops and bonuses:** where extra items (bombs, fish tickets) turn up is one table, `CFG.drops` (chests, slimes,
   Dungeon floors, traps, quarry rubble; read through `DROPS`). Lasting bonuses add up in `BONUS` from its `sources`

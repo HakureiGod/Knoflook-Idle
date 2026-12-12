@@ -9,6 +9,7 @@ import {AUTO, CAM, MOVE, drawCounters, layout} from './04-movement.js';
 import {DRILLPOP, DRILLS, LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
 import {INVUI, SELL_HOLD, buildMiners, buildShop, buildWorkshop, buyMiner, buyShop, buySpeed, fitInvNames, invSeen, invToggle, openShop, renderInventory, renderMiners, renderShop, sellAll, sellOne, setBuyAmount, shopNeeds, showWorkshopTab, stationForSale, stationInfo, stationReady} from './06-upgrades-inventory-shop.js';
 import {FULL, SCREEN, SIDEMENU, WIN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {REGION, forestHud} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
@@ -189,6 +190,7 @@ const TAPS = [
   ['usemap', () => MAPS.use()],
   ['daily', () => DAILY.claim()],
   ['#ascBtn', () => ASC.open()],
+  ['lhelp', (v, el) => UI.toggleHelp(el)],                                   // a list window's ? button: its help (see UI.top)
   ['ascend', () => ASC.ascend()],
   ['ascperk', v => ASC.buy(v)],
   ['ascfriend', v => ASC.pickFriend(+v)],

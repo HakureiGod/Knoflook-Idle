@@ -239,30 +239,30 @@ export const ASC = {
   fill(){
     if(SCREEN.current !== 'asc') return;
     const A = this.data(), C = this.C();
+    // The bar on top: points and ascensions, with what starts over and what's kept behind the ? button.
+    const help = `<b>Starts over:</b> depth, gold, items, upgrades, equipment, Workers${this.friendsMax() ? ' (but the ones you bring along)' : ''}, levels, Expeditions and the Base.<br>
+      <b>Kept:</b> the collection book (with relics and trophies), your perks, the Workshop, Surface and the places bought there, the Dungeon's progress (best floor, charms, milestones, hall of fame) and the forest's camp and animal friends.`;
+    const head = UI.top([`${A.points} pts`, `Ascended ${A.count}×`], help);
     const top = this.can()
-      ? `<p class="sockinfo">Start over from the top for <b>+${this.earn()} points</b>: ${this.parts().filter(([, v]) => v).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}.</p>
-         <p class="sockinfo"><small><b>Starts over:</b> depth, gold, items, upgrades, equipment, Workers${this.friendsMax() ? ' (but the ones you bring along)' : ''}, levels, Expeditions and the Base.</small></p>
-         <p class="sockinfo"><small><b>Kept:</b> the collection book (with relics and trophies), your perks, the Workshop, Surface and the places bought there, the Dungeon's progress (best floor, charms, milestones, hall of fame) and the forest's camp and animal friends.</small></p>
-         <button class="buy wide asclaunch" data-ascend><span>${this.armed ? 'Tap again to ascend' : 'Ascend'}</span></button>`
+      ? `<button class="buy wide asclaunch" data-ascend><span>${this.armed ? 'Tap again to ascend' : `Ascend for +${this.earn()} pts`}</span><small>${this.parts().filter(([, v]) => v).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}</small></button>`
       : `<p class="sockinfo">Reach depth ${C.from} to ascend (now ${S.depth}).</p>`;
     const n = this.friendsMax(), P = n && this.can() ? this.friends() : null;
-    const friends = P ? `<p class="sockinfo wcap"><b>Bring along</b> ${P.size}/${n} <small>(tap to pick)</small></p>
+    const friends = P ? `<p class="lhead">Bring along ${P.size}/${n} <small>(tap to pick)</small></p>
       <div class="wscroll wgrid">${ROSTER.all().map(w => { const i = CREW.index(w);
         return `<button class="wcard${P.has(w.id) ? ' picked' : ' away'}${EXPED.rarityClass(i, w.job)}" data-ascfriend="${w.id}">${EXPED.icon(i, w.job)}<span>${esc(w.name)}</span></button>`; }).join('')}</div>` : '';
-    // The perk tree: a column per branch; each perk under the one it needs (greyed until that's met).
+    // The perks: a list per branch; a perk that needs another is greyed (saying what it needs) until that's met.
     const perk = p => { const lv = this.level(p.id), max = lv >= p.max, cost = this.cost(p), open = this.open_(p), need = p.needs && C.perks.find(x => x.id === p.needs[0]);
-      return `<div class="brow aperk${open ? '' : ' locked'}${p.unlock ? ' unlock' : ''}${p.needs ? ' deep' : ''}"><span class="rtext"><b>${esc(p.name)}${p.unlock ? '' : ` ${lv}/${p.max}`}</b>
-        <small>${esc(this.perkText(p))}${p.unlock ? '' : ' per level'}</small>${open ? '' : `<small>Needs ${esc(need.name)} ${p.needs[1]}</small>`}</span>
-        ${UI.buy('ascperk', `${max ? (p.unlock ? 'Yours' : 'Max') : cost + ' pts'}`, {value: `${p.id}`, off: max || !open || A.points < cost})}</div>`; };
-    const tree = C.branches.map(b => `<p class="sockinfo wcap abranch"><b>${esc(b.name)}</b></p>${C.perks.filter(p => p.branch === b.id).map(perk).join('')}`).join('');
+      return UI.row({name: `${esc(p.name)}${p.unlock ? '' : ` <small class="alv">${lv}/${p.max}</small>`}`, cls: `aperk${open ? '' : ' locked'}${p.unlock ? ' unlock' : ''}`,
+        sub: open ? `${esc(this.perkText(p))}${p.unlock ? '' : ' per level'}` : `Needs ${esc(need.name)} ${p.needs[1]}`,
+        right: UI.buy('ascperk', `${max ? (p.unlock ? 'Yours' : 'Max') : cost + ' pts'}`, {value: `${p.id}`, off: max || !open || A.points < cost})}); };
+    const tree = C.branches.map(b => UI.list(esc(b.name), C.perks.filter(p => p.branch === b.id).map(perk))).join('');
     const tw = this.twist(), next = this.twistFor(A.count + 1);
-    const twist = tw || next ? `<p class="sockinfo"><small>${tw ? `<b>This run's twist:</b> ${esc(tw.name)} (${esc(tw.desc)})` : ''}${tw && next ? '<br>' : ''}${next ? `<b>Next run's twist:</b> ${esc(next.name)} (${esc(next.desc)})` : ''}</small></p>`
+    const twist = tw || next ? UI.list('Twists', [tw && UI.row({name: `This run: ${esc(tw.name)}`, sub: esc(tw.desc)}), next && UI.row({name: `Next run: ${esc(next.name)}`, sub: esc(next.desc)})].filter(Boolean))
       : `<p class="sockinfo"><small>From ascension ${C.twistFrom}, every run has a twist.</small></p>`;
     const H = A.history || [], hours = ms => ms >= 3600000 ? `${Math.floor(ms / 3600000)}h ${Math.floor(ms / 60000) % 60}m` : `${Math.max(1, Math.floor(ms / 60000))}m`;
-    const memorial = H.length ? `<p class="sockinfo wcap"><b>Past runs</b></p>${H.map(h => `<div class="brow"><span class="rtext"><b>Run ${h.n}: depth ${fmt(h.depth)}</b>
-        <small>+${h.points} points · ${hours(h.ms)}${h.dungeon ? ` · Dungeon floor ${h.dungeon}` : ''}${h.forest ? ` · ${h.forest} forest boss${h.forest > 1 ? 'es' : ''}` : ''}${h.twist ? ` · ${esc(h.twist)}` : ''}</small></span></div>`).join('')}` : '';
-    screenBody().innerHTML = `<div class="furnace inboxwin ascwin"><p class="sockinfo wcap"><b>Ascended ${A.count}×</b> · ${A.points} points</p>${top}${twist}${friends}
-      <p class="sockinfo wcap"><b>Perks</b></p>${tree}${memorial}</div>`;
+    const memorial = UI.list(H.length ? 'Past runs' : '', H.map(h => UI.row({name: `Run ${h.n}: depth ${fmt(h.depth)}`, right: `+${h.points} pts`,
+      sub: `${hours(h.ms)}${h.dungeon ? ` · Dungeon floor ${h.dungeon}` : ''}${h.forest ? ` · ${h.forest} forest boss${h.forest > 1 ? 'es' : ''}` : ''}${h.twist ? ` · ${esc(h.twist)}` : ''}`})));
+    screenBody().innerHTML = `<div class="furnace inboxwin ascwin">${head}${top}${friends}${tree}${twist}${memorial}</div>`;
   },
   buy(id){
     const p = this.C().perks.find(x => x.id === id), A = this.data(); if(!p) return;
