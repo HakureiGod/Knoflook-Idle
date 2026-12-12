@@ -205,10 +205,11 @@ export const GOALS = {
       : `<div class="mwin-title"><span>Goal</span></div><b>${esc(g.text)}</b><small>${fmt(Math.max(0, Math.min(g.target, this.have(g))))}/${fmt(g.target)}</small>`);
     // the "+1 item" windows go above it. (Measured only when the window changed: measuring makes the browser lay
     // the page out there and then, and a new page-wide value makes it work out every style again.)
-    const key = chip.hidden ? '' : chip.innerHTML;
+    // (The goal window is in the middle now: what sits at the lower left is the crew button, so they go above that.)
+    const crew = $('crewChip'), key = crew.hidden ? '' : 'crew';
     if(key !== this.liftKey){
       this.liftKey = key;
-      const lift = chip.hidden ? '0px' : chip.offsetHeight + 4 + 'px';
+      const lift = crew.hidden ? '0px' : crew.offsetHeight + 4 + 'px';
       if(lift !== this.lift){ this.lift = lift; document.documentElement.style.setProperty('--goallift', lift); }
     }
     if(SCREEN.current === 'goals' && this.shown !== this.key()) this.fill();
@@ -225,7 +226,8 @@ export const COLLECTION = {
             crops: CFG.crops, fossils: CFG.treasures.filter(t => t.fossil), relics: CFG.relics, animals: CFG.animalItems,
             elite: CFG.eliteLoot, trophies: TROPHIES.list()}[set] || [];
   },
-  found: id => !!(S.found || {})[id],
+  // (A fish counts once you've caught one yourself: it's in your fish log. Workers' catches don't count.)
+  found: id => CFG.fishItems.some(f => f.id === id) ? !!(S.fishLog || {})[id] : !!(S.found || {})[id],
   complete(set){ const list = this.items(set); return list.length > 0 && list.every(it => this.found(it.id)); },
   // Started up: everything you already have (or had) counts as found.
   init(){

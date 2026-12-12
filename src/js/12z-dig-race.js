@@ -5,6 +5,7 @@ import {drawCounters} from './04-movement.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
+import {pixelIcon} from './10-items-pictures.js';
 import {INBOX} from './12i-inbox.js';
 import {DGROOM} from './12l-dungeon-room.js';
 import {ONLINE} from './12u-online.js';
@@ -171,3 +172,8 @@ export const RACE = {
 };
 
 $('raceBtn').addEventListener('click', () => RACE.open());
+// The side menu button's picture: a stopwatch (drawn here, in the meantime).
+$('raceIcon').src = pixelIcon(['....OOO....', '.....O.....', '...OOOOO...', '..OWWWWWO..', '.OWWWKWWWO.', '.OWWWKWWWO.', '.OWWWKKKWO.', '.OWWWWWWWO.', '..OWWWWWO..', '...OOOOO...'],
+  {O: '#000', W: '#f4eee0', K: '#d42335'}, true);
+Object.assign($('raceIcon').style, {width: 'calc(11*var(--sp))', height: 'calc(10*var(--sp))', left: 'calc(7.5*var(--sp))', top: 'calc(7*var(--sp))'});
+$('raceBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;

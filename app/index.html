@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="1844d02503be">
+<meta name="build" content="22f3b1b46739">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -148,6 +148,8 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 .drill .rider{position:absolute;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none}   /* the Worker riding it (placed by the code) */
 .drill::after{content:"";position:absolute;inset:0;background:inherit;pointer-events:none}   /* the Drill again, in front of its rider */
 .drillpop .buy{display:block;margin:0 auto calc(2*var(--sp))}
+.drilllv{display:flex;flex-direction:column;align-items:center;gap:var(--sp);margin:0 0 calc(3*var(--sp));text-align:center}
+.drilllv small{font-size:calc(6*var(--sp));opacity:.85}
 
 /* ---------- Progress bar on a part-dug block ----------
    .pbar is the empty bar; the <i> inside it shows the full bar, cut off at the right width.
@@ -180,8 +182,8 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
    rows 9 to 15 of the sprite: centred in the bar. */
 .depth,.goldc{position:absolute;left:8px;z-index:1;pointer-events:none;height:calc(20*var(--sp));
   background:0 0/100% 100% no-repeat;image-rendering:pixelated}
-.depth{top:8px;width:calc(53*var(--sp));background-image:var(--img-depth-counter);pointer-events:auto;cursor:pointer}   /* tap it: what depth unlocks */
-.goldc{top:calc(8px + 22*var(--sp));width:calc(45*var(--sp));background-image:var(--img-gold-counter)}
+.depth{top:calc(8px + 34*var(--sp));width:calc(53*var(--sp));background-image:var(--img-depth-counter);pointer-events:auto;cursor:pointer}   /* tap it: what depth unlocks */
+.goldc{top:calc(8px + 56*var(--sp));width:calc(45*var(--sp));background-image:var(--img-gold-counter)}
 .depth b,.goldc b{position:absolute;left:calc(5*var(--sp));top:calc(6*var(--sp));
   font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));white-space:nowrap;color:#fff}
 /* The depth and gold numbers' slot machine reels (heights set by the code), and the coins flying to the counter. */
@@ -210,6 +212,9 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 .rewards .ritem small{display:block;color:var(--mute)}                            /* with a short description under it */
 .rewards .now{text-align:center;margin:0 0 calc(2*var(--sp))}
 .skillc[hidden]{display:none}
+/* In the mine: top left, over the depth and gold counters: Mining, then "Lv 30" with the bar under it */
+.skillc.topleft{left:8px;transform:none;align-items:flex-start !important;margin-left:0 !important}
+.skillc.topleft .xprow{flex-direction:column;align-items:flex-start;gap:calc(1*var(--sp))}
 .skillc,.skillline{display:flex;flex-direction:column;align-items:flex-start;gap:calc(1*var(--sp));
   font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;white-space:nowrap}
 .skillline{align-items:center;margin-bottom:calc(3*var(--sp))}
@@ -446,7 +451,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 .sidemenu{position:absolute;top:0;bottom:0;right:0;width:max(50%,calc(122*var(--sp)));z-index:7;display:flex;transform:translateX(100%);transition:transform .22s ease-out}   /* (the panel: the whole height of the play area, half its width, but at least wide enough for a row of 4 buttons: 26+27+26+26, 3 gaps of 2 and its edges 6+5) */
 .sidemenu.dragging{transition:none}   /* (following a finger) */
 .sidemenu.open{transform:none}
-.sidetab{position:absolute;right:calc(100% - var(--sp));top:calc(8px + 4*var(--sp));width:calc(12*var(--sp));height:calc(20*var(--sp));padding:0;margin:0;min-height:0;
+.sidetab{position:absolute;right:calc(100% - var(--sp));top:calc(8px + 4*var(--sp));width:calc(16*var(--sp));height:calc(30*var(--sp));padding:0;margin:0;min-height:0;
   border:0;border-radius:0;background:var(--img-side-tab) 0 0/100% 100% no-repeat;image-rendering:pixelated;cursor:pointer;touch-action:none}
 /* While one of its buttons pulses (Workers back, an order ready, level tokens), the tab pulses too: the same faint
    red pulse as the Upgrades tab (a red copy of its black pixels fading in and out on top). */
@@ -462,7 +467,6 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 .sidebody .sideeffects:not([hidden]){margin-top:auto}   /* (Rested and a rumor: down there with it, just above it) */
 .sidebody .sideeffects:not([hidden]) + #settingsBtn{margin-top:0}
 .sidebody #baseBtn[hidden]{display:none}
-.sidebody #bountyBtn{margin-top:auto}.sidebody #bountyBtn ~ #settingsBtn,.sidebody #bountyBtn ~ .sideeffects:not([hidden]){margin-top:0}   /* the Bounty board: at the bottom, just above Settings */
 /* The Level up window: the skill, the miner and the tokens, then a row per stat: name, value, + button. */
 .lvup .lvuptop{display:flex;align-items:center;justify-content:center;gap:calc(6*var(--sp));margin:calc(4*var(--sp)) 0}
 .lvup .lvminer{width:calc(26*var(--sp));height:calc(26*var(--sp));background:var(--gold);flex:none}   /* the miner (as in the mine) */
@@ -485,9 +489,9 @@ body.atbase .tabs > *, body.atbase main > *{visibility:hidden}
 .foodc img{width:calc(11*var(--sp));height:calc(12*var(--sp));image-rendering:pixelated}
 /* Boss fights: the boss's health and time left at the top, the boss itself over its line, health bars over
    everyone, the warnings and attacks, and anyone knocked out lying on their side. */
-.bosshud{position:absolute;left:50%;top:calc(8px + 64*var(--sp));transform:translateX(-50%);z-index:6;pointer-events:none;
+.bosshud{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;pointer-events:none;
   display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--sp));font-size:calc(9*var(--sp));color:#fff;white-space:nowrap}
-  /* (BOSS on top, the bar, then health · time under it; placed just under the Mining level by the code) */
+  /* (BOSS on top, the bar, then health · time under it: at the top of the screen, in the middle) */
 .bosshud .bname{font-family:BigFont,SmallFont,sans-serif;color:#ff5a4a}
 .bbar{position:relative;width:calc(70*var(--sp));height:calc(13*var(--sp));background:var(--img-boss-bar) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 /* (your boss life bar: the empty one, with the green bar filling it from the left as far as the boss's health) */
@@ -851,7 +855,6 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   /* The menu's rounded top sticks up 14 pixels over the play area, so anything pinned to the bottom of the
      play area is lifted above it (food counter, Back and axe buttons, the "+1 item" windows) */
   .foodc{bottom:calc(8px + 14*var(--sp))}
-  .blockbtn{bottom:calc(8px + 14*var(--sp))}   /* (the shield button: above the menu's top; the Inbox button's at the end) */
   .forestback,#pond .pondbtns{bottom:calc(12px + 14*var(--sp))}
   .farmnav{bottom:calc(12px + 40*var(--sp))}
   /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
@@ -861,7 +864,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   .sidemenu.open{z-index:25;transition:transform .22s ease-out,z-index 0s}
   .sidemenu.dragging{z-index:25;transition:none}   /* (being dragged out: over the bottom menu already) */
   #pond .pondhint{bottom:calc(12px + 44*var(--sp))}
-  .madebox{bottom:calc(var(--peek,96px) + 8px + 14*var(--sp))}
+  .madebox{bottom:calc(var(--peek,96px) + 8px + 14*var(--sp) + var(--goallift,0px))}
   .screen{padding-bottom:calc(16px + 14*var(--sp))}   /* (big windows too: never under the menu's rounded top) */
   /* The menu as a sheet sliding up from the bottom (your sheet sprites): a rounded blue top bar with the handle
      in the middle (the drag handle: corners, a stretch either side, the handle), then the window's sides and a
@@ -957,15 +960,16 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   background:linear-gradient(rgba(0,0,0,0) 0, rgba(0,0,0,.45) calc(var(--sp)*8), rgba(0,0,0,.75) calc(var(--sp)*20), #000 calc(var(--sp)*32))}
 /* Lava blocks (see LAYERRULE): glowing orange. */
 .blk.lava{filter:sepia(1) saturate(5) hue-rotate(-18deg) brightness(1.25)}
-/* The goal window: an inventory window at the lower left of the mine, just above the bottom menu. The first goal
+/* The goal window: an inventory window at the bottom middle of the mine, just above the bottom menu. The first goal
    and how far along it is; tap for all of them. A goal that's done turns the window gold and makes it pulse. */
-.goalchip{position:absolute;left:8px;bottom:8px;z-index:6;justify-content:center;gap:var(--sp);
-  min-width:calc(64*var(--sp));max-width:calc(50% - 16px);min-height:0;border-radius:0;background:none;color:#fff;
+.goalchip{position:absolute;left:calc(8px + 60*var(--sp));right:calc(8px + 30*var(--sp));margin:0 auto;width:fit-content;bottom:8px;z-index:6;justify-content:center;gap:var(--sp);
+  min-width:0;max-width:none;min-height:0;border-radius:0;background:none;color:#fff;
   padding:calc(1*var(--sp)) calc(1*var(--sp));font:calc(7*var(--fp))/1.2 SmallFont,sans-serif}
 .goalchip[hidden]{display:none}
 .goalchip b{font-weight:normal;white-space:normal}.goalchip small{font-size:inherit;color:var(--mute)}
 .goalchip.ready{animation:goalpulse 1.2s ease-in-out infinite}.goalchip.ready small{color:#ffd84a;font-palette:--yellow}
 @keyframes goalpulse{50%{filter:brightness(1.35)}}
+
 @media (max-width:759px){.goalchip{bottom:calc(8px + 14*var(--sp))}}
 .goals{display:flex;flex-direction:column;gap:calc(4*var(--sp))}
 .goalrow{display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--sp));padding:calc(3*var(--sp)) 0;border-bottom:var(--sp) solid #ffffff22}
@@ -1099,17 +1103,12 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 @keyframes hitshake{0%{transform:translate(2px,0)}33%{transform:translate(-2px,1px)}66%{transform:translate(1px,-1px)}100%{transform:none}}
 .hurtedge{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;box-shadow:inset 0 0 calc(18*var(--sp)) calc(4*var(--sp)) rgba(220,30,30,.75)}
 
-/* The shield button: lower right of the mine, above the bottom menu, only in a fight. Dim while the shield is up or
-   cooling down. The miner holds a small shield while it's up. */
-.blockbtn{position:absolute;right:8px;bottom:8px;z-index:6}
-.blockbtn img{left:calc(6*var(--sp));top:calc(5*var(--sp));width:calc(13*var(--sp));height:calc(15*var(--sp))}
-.blockbtn.cool{filter:brightness(.55)}
-@media (max-width:759px){.blockbtn{bottom:calc(8px + 14*var(--sp))}}
+/* Blocking (hold a finger on the mine in a fight): the miner holds a small shield while it's up. */
 #miner.shielded::after{content:'';position:absolute;right:calc(-3*var(--sp));top:calc(5*var(--sp));width:calc(7*var(--sp));height:calc(7*var(--sp));
   background:var(--shield-small) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 
 /* The threat meter: under the gold counter. It glows red when nearly full. */
-.threatc{position:absolute;left:8px;top:calc(8px + 44*var(--sp));z-index:6;display:flex;align-items:center;gap:calc(2*var(--sp));pointer-events:none;
+.threatc{position:absolute;left:8px;top:calc(8px + 78*var(--sp));z-index:6;display:flex;align-items:center;gap:calc(2*var(--sp));pointer-events:none;
   font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;white-space:nowrap}
 .threatc[hidden]{display:none}
 .threatc .xpbar i{background:#d42335}
@@ -1159,6 +1158,19 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .slotpop .wdetail .wtext{min-width:0}
 .slotpop .wdetail .wtext p{white-space:normal;overflow-wrap:anywhere}
 .slotpop .wnext{margin-top:0}
+/* A Worker's window: tabs on top; the Worker tab is their picture with gear under it | level, bar, buffs, button */
+.wwin{display:flex;flex-direction:column;align-items:stretch;gap:calc(3*var(--sp))}
+.wtabs{align-self:stretch;gap:2px}.wtabs button{flex:1;min-height:30px;padding:0 2px;font-size:.85em}
+.wmain{display:flex;align-items:flex-start;gap:calc(6*var(--sp));padding:calc(2*var(--sp))}
+.wleft{display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp))}
+.wmain .wtext{flex:1;gap:calc(2*var(--sp))}
+.wmain .wtext p{margin:0}
+.wmain .whp,.wmain .stambar{display:block;width:100%;height:calc(4*var(--sp))}
+.wmain .whp i{background:#3fd14a}
+.wmain .wbuffs{display:grid;grid-template-columns:auto auto;gap:calc(2*var(--sp)) calc(6*var(--sp));justify-content:start}
+.wmain .healbtn,.wmain .buy{margin-top:calc(2*var(--sp))}
+.wleft .faxe{display:flex;flex-direction:column;align-items:center;gap:var(--sp);margin:0}
+.wcombat{align-self:flex-end;margin-top:calc(4*var(--sp))}
 /* The Inbox (see 12i-inbox.js): what's waiting (each with its button), then the news. */
 .inboxwin{align-items:stretch;width:100%}
 .inboxwin .brow{grid-template-columns:auto minmax(0,1fr) auto;align-self:stretch}
@@ -1172,12 +1184,15 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .sidegroup + .sidegroup{margin-top:calc(3*var(--sp))}
 .sidegroup:not(:has(.equipbtn:not([hidden]))){display:none}
 .sidehead{margin:0;width:calc(110*var(--sp));color:var(--mute);font-size:calc(6*var(--sp));text-align:left}
-/* The crew chip (see CREWCHIP): top right under the menu tab, over the mine and the forest alike. */
-.crewchip{position:absolute;right:8px;top:calc(8px + 26*var(--sp));z-index:6;display:flex;align-items:center;gap:var(--sp);min-height:0;margin:0;
-  padding:var(--sp) calc(2*var(--sp));background:#000a;border:var(--sp) solid #7a7a7a;border-radius:0;font-size:calc(8*var(--sp));color:inherit}
-.crewchip[hidden]{display:none}
-.crewchip img{width:calc(14*var(--sp));height:calc(14*var(--sp));image-rendering:pixelated}
-.crewchip.warn{border-color:#d42335}.crewchip.warn b{color:#ff7a7a}
+/* The crew button (see CREWCHIP): lower left, a button like the Inbox (the Worker on it, here / room under it), over
+   the mine and the forest alike. Red edge when someone needs looking after. */
+.equipbtn.crewchip{position:absolute;left:8px;bottom:8px;z-index:6;align-self:auto;color:#fff}
+.crewchip img{left:calc(6*var(--sp));top:calc(3*var(--sp));width:calc(14*var(--sp));height:calc(14*var(--sp))}
+.crewchip b{position:absolute;left:0;right:0;bottom:calc(2*var(--sp));text-align:center;font-weight:normal;font-size:calc(5*var(--fp));line-height:1;text-shadow:0 0 2px #000}
+.crewchip.warn{filter:drop-shadow(0 0 var(--sp) #d42335)}.crewchip.warn b{color:#ff7a7a}
+/* The red blip: unopened treasure (Inbox), a new order or bounty (Orders & bounties) */
+.iblip{position:absolute;right:calc(-1*var(--sp));top:calc(-1*var(--sp));width:calc(5*var(--sp));height:calc(5*var(--sp));background:#e8322a;border:var(--sp) solid #fff;box-sizing:border-box;pointer-events:none;display:none}
+#inboxBtn.blip .iblip,#orderBtn.blip .iblip{display:block;animation:goalpulse 1.2s ease-in-out infinite}
 /* ===== Inventory: tabs, small windows, new dots ===== */
 /* The tabs on top stay put while the items scroll under them. */
 .invtabs{position:sticky;top:0;z-index:2;margin-bottom:calc(3*var(--sp))}
@@ -1447,9 +1462,19 @@ span.rmember{cursor:default;color:#ffd84a}
 .stcard{position:relative}
 .stcard .stwip{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-8deg);z-index:2;pointer-events:none;line-height:1;max-width:96%;overflow:hidden;
   font-family:SmallFont,sans-serif;font-size:calc(5*var(--fp));color:#fff;background:#c8281e;border:calc(1*var(--sp)) solid #4a0a06;padding:calc(1*var(--sp));white-space:nowrap}
-/* The Inbox button: lower right of the mine (left of the shield button while it shows) */
+/* Orders & bounties: wide enough for its title and both tabs */
+.screen.compact > .mwin:not(.slotpop):has(.jobtabs){min-width:min(100%,320px)}
+/* The Inbox's Recent Loot button and window: wide and not too tall, the list scrolling inside it */
+.inboxwin .recentbtn{display:flex;flex-direction:column;align-items:center;align-self:center;margin-top:calc(4*var(--sp))}
+.screen.compact > .mwin:not(.slotpop):has(.recentwin){width:min(100%,520px)}
+.recentlist{max-height:min(42vh,calc(130*var(--sp)));overflow-y:auto;display:flex;flex-direction:column;gap:calc(2*var(--sp));padding-right:calc(2*var(--sp))}
+.recentlist .brow{width:100%;padding-top:calc(1*var(--sp));padding-bottom:calc(1*var(--sp))}
+.recentlist .rhead{display:flex;justify-content:space-between;align-items:baseline;gap:calc(4*var(--sp))}.recentlist .rhead .iago{flex:none;margin:0}
+/* The Inbox button: lower right of the mine */
 .equipbtn.mineinbox{position:absolute;right:8px;bottom:8px;z-index:6;align-self:auto}
-#blockBtn:not([hidden]) ~ .mineinbox{right:calc(8px + 30*var(--sp))}
+/* Orders & bounties: right of the crew button (lower left) */
+.equipbtn.mineorders{position:absolute;left:calc(8px + 30*var(--sp));bottom:8px;z-index:6;align-self:auto}
+/* (the goal window: between those two and the Inbox) */
 .boosthud{bottom:calc(8px + 30*var(--sp))}
 /* The login rewards window (DAILY.show) */
 .dailywin .ddays{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(2*var(--sp));padding:calc(2*var(--sp)) 0;width:100%}
@@ -1461,7 +1486,7 @@ span.rmember{cursor:default;color:#ffd84a}
 .dailywin .dday.done{opacity:.55}
 .dailywin .dday i{position:absolute;right:calc(1*var(--sp));top:0;font-style:normal;color:#7fe07f}
 @media(max-width:759px){   /* (phones: the menu's rounded top sticks up over the play area, so these sit above it) */
-  .equipbtn.mineinbox{bottom:calc(8px + 14*var(--sp))}
+  .equipbtn.mineinbox,.equipbtn.crewchip,.equipbtn.mineorders{bottom:calc(8px + 14*var(--sp))}
   .boosthud{bottom:calc(8px + 44*var(--sp))}
 }
 /* A play area over the whole screen (the lake, the forest, the farm...): the mine under it isn't drawn (it still
@@ -1484,17 +1509,18 @@ span.rmember{cursor:default;color:#ffd84a}
   <div class="depth" aria-label="Depth"><b id="depth">0</b></div>
   <div class="goldc" aria-label="Gold"><b id="gold">0</b></div>
   <button class="slot goalchip" id="goalChip" hidden></button>
-  <!-- The crew chip (top right, in the mine and the forest): Workers here / room; tap for the Crew list (see CREWCHIP) -->
-  <button class="crewchip" id="crewChip" hidden></button>   <!-- the goals, in an inventory window at the lower left: the first one (or "Goal done!"), tap for all of them (see GOALS) -->
-  <!-- Combat (see 12f-combat.js): the threat meter under the gold counter, the shield button (only in a fight: lower
-       right, above the bottom menu), and the red flash at the screen's edges when the miner is hurt. -->
+  <!-- The goals, in an inventory window at the bottom middle: the first one (or "Goal done!"), tap for all of them (see GOALS) -->
+  <!-- The crew button (lower left, in the mine and the forest): Workers here / room; tap for the Crew list (see CREWCHIP) -->
+  <button class="equipbtn crewchip" id="crewChip" hidden></button>
+  <!-- Combat (see 12f-combat.js): the threat meter under the gold counter (block and parry: hold a finger on the mine), and the red flash at the screen's edges when the miner is hurt. -->
   <div class="threatc" id="threatC" hidden><span>Threat</span><span class="xpbar"><i id="threatBar"></i></span></div>
-  <button class="equipbtn blockbtn" id="blockBtn" aria-label="Block" hidden><img alt="" id="blockIcon"></button>
   <!-- Inbox: chests and rewards waiting, and what happened lately (a treasure chest in it; glows when something waits).
        Lower right of the mine (moves left of the shield button during a fight). -->
   <button class="equipbtn mineinbox" id="inboxBtn" aria-label="Inbox"><img alt="" id="inboxIcon"></button>
+  <!-- Orders & bounties: with a clipboard; right of the crew button (one window, two tabs: see ORDERS) -->
+  <button class="equipbtn mineorders" id="orderBtn" aria-label="Orders and bounties" hidden><img alt="" id="orderIcon"></button>
   <div class="hurtedge" id="hurtEdge"></div>
-  <!-- The level of the activity on screen (Mining, Woodcutting or Fishing), top middle of the play area. -->
+  <!-- The level of the activity on screen (Mining, Woodcutting or Fishing): top middle of the play area (top left in the mine). -->
   <div class="skillc" id="skillHud"></div>
   <div class="boosthud" id="boostHud" hidden></div>   <!-- boosts that are on (see BOOSTS): bottom middle of the play area -->
   <div class="foodc" aria-label="Cooked food" hidden><span class="foodbox" id="foodBox"><img alt="" id="foodIcon"></span><b id="food">0</b></div>   <!-- cooked food (boss fights): lower left -->
@@ -1570,15 +1596,14 @@ span.rmember{cursor:default;color:#ffd84a}
         <!-- Ascension: start over from depth 1500 for lasting perks (shown once you can; an arrow in it) -->
         <button class="equipbtn" id="ascBtn" aria-label="Ascension" hidden><img alt="" id="ascIcon"></button>
       </div></div>
-      <div class="sidegroup"><p class="sidehead">Trade</p><div class="sidegrid">
-        <!-- Orders (from a Mining level): with a clipboard; for the play area you're in -->
-        <button class="equipbtn" id="orderBtn" aria-label="Orders" hidden><img alt="" id="orderIcon"></button>
+      <div class="sidegroup"><p class="sidehead">Online</p><div class="sidegrid">
+        <!-- The leaderboards (a podium) and your friends (two Workers): the Online window, on that tab -->
+        <button class="equipbtn" id="lbSideBtn" aria-label="Leaderboard"><img alt="" id="lbSideIcon"></button>
+        <button class="equipbtn" id="friendsBtn" aria-label="Friends"><img alt="" id="friendsIcon"></button>
+        <!-- The weekly dig race (see RACE): the same shaft for everyone, a timed dash (a stopwatch) -->
+        <button class="equipbtn" id="raceBtn" aria-label="Dig race"><img alt="" id="raceIcon"></button>
       </div></div>
       <button class="buy" id="baseBtn" hidden>Base</button>   <!-- once Base is bought (not away from the mine) -->
-      <!-- The bounty board: three daily jobs with rewards (see BOUNTIES), in a window -->
-      <button class="buy" id="bountyBtn">Bounty board</button>
-      <!-- The weekly dig race (see RACE): the same shaft for everyone, a timed dash -->
-      <button class="buy" id="raceBtn">Dig race</button>
       <!-- Rested and a rumor, while on (see AWAY.side): above the Settings button -->
       <div class="sideeffects" id="sideEffects" hidden></div>
       <button class="buy settingsbtn" id="settingsBtn">Settings</button>
@@ -1605,6 +1630,9 @@ span.rmember{cursor:default;color:#ffd84a}
         <div class="box"><h2>Vibration</h2>
           <p>Taps: a tiny buzz with every tap.</p><div class="btns"><button class="ghost" id="vibBtn">On</button></div>
           <p>Drops: a buzz every time a dropped item lands or bounces.</p><div class="btns"><button class="ghost" id="vibDropBtn">On</button></div></div>
+        <div class="box"><h2>Bug report</h2><p>Found something wrong? Say what happened and what you were doing. The game's version and your device are sent with it.</p>
+          <textarea id="bugTxt" maxlength="1000" placeholder="What went wrong?"></textarea>
+          <div class="btns"><button class="ghost" id="bugSend">Send report</button></div><div class="note" id="bugNote"></div></div>
         <div class="box"><h2>Wipe everything</h2><p>Deletes your save.</p><button class="ghost danger" id="wipe">Wipe save</button></div>
         <p class="version" id="version"></p>   <!-- the game's version (CFG.version) -->
       </div>
@@ -1708,7 +1736,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.7.4',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.8.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2014,7 +2042,7 @@ const CFG = {
     // (The Ranch is part of the Farm now: its pens are bought there, see CFG.ranch.unlock. S.shop.ranch = bought.)
     {id:'dungeon', name:'Dungeon', desc:'Fight down its floors for loot and relics.', tab:'out', cost:25000, req:{depth:300, bosses:3}},
     {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{depth:400, shop:['dungeon']}, incomplete:true},
-    {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, bosses:2}},   // (see QUARRY)
+    {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, bosses:2}, incomplete:true},   // (see QUARRY)
   ],
   // (skill = which level it counts towards; see Levels below.)
   // Each tab's list is padded with greyed-out entries up to "slots", as placeholders for stations
@@ -2508,14 +2536,21 @@ const CFG = {
     // Every worker gets one of these colours at random (its bodies standing, walking left, walking right).
     colors: ['', 'Blue2', 'Green', 'Green2', 'Red', 'Red2', 'Orange', 'Orange2'].map(c => ({
       stand: SPRITES['workerStand' + c], left: SPRITES['workerLeft' + c], right: SPRITES['workerRight' + c]})),
-    faces: SPRITES.workerFaces,                          // 8×8 faces drawn on top of the body
-    faceAt: {stand: [7, 10], left: [4, 10], right: [7, 10]},   // where the face goes on each body (art pixels)
-    faceEvery: [2, 8],                                   // a new random face every 2 to 8 seconds
+    // Faces: your eyes and mouths, every pair of eyes with every mouth (face number = eyes × 6 + mouth), drawn on
+    // top of the faceless body. Each Worker gets one at random the first time it's needed and keeps it for good
+    // (their record's "face": see faceOf). downFace: knocked out (closed eyes, a flat mouth).
+    faces: SPRITES.workerFaces, faceW: 8, faceH: 10,
+    faceAt: {stand: [7, 6], left: [4, 6], right: [7, 6]},   // where the face goes on each body (art pixels)
+    mouths: 6, downFace: 4 * 6 + 5,
     // the lowest pixel in each column of the standing body: a worker rests on whichever part of its
     // outline touches the ground first
     feet: [10, 10, 10, 14, 16, 17, 18, 19, 19, 20, 20, 20, 20, 19, 19, 18, 17, 16, 14],
   },
 
+  // ---- Drills: levels (each Drill its own) ----
+  // Every pass (a landing that hits the line) gives that Drill 1 xp; level n needs need × grow^(n-1) xp for the next.
+  // Each level after 1: speed (fires sooner) and damage (more hits, the fraction as a chance of one more) up a little.
+  drillLevel: {need: 8, grow: 1.18, max: 50, speed: 0.02, damage: 0.03},
   // ---- Drills: looks and movement ----
   drillCap: 10,                         // most drills drawn on screen (more still fire, unseen)
   drillSprite: {w: 15, h: 24, tipX: 7}, // size in art pixels, and the column of its tip
@@ -4043,12 +4078,13 @@ Object.assign(CFG, {
     {id:'rock', name:'Rock', value:4, colors:['#4a5462', '#6d758d', '#8b93af']},
     {id:'obsidian', name:'Obsidian', value:300, colors:['#120a1e', '#2c1a46', '#6a4c9c']},   // (from obsidian blocks in the mine)
     // From the Mountain quarry (CFG.quarry): cut stone, then minerals (mineral: drawn as a crystal, not a stone).
+    // (Copal was called Amber, the same id as the Caverns' gem: the two got mixed up.)
     {id:'granite',   name:'Granite',   value:12,   colors:['#5a4a4a', '#9a8682', '#c8b4ae']},
     {id:'slate',     name:'Slate',     value:20,   colors:['#22283a', '#3e4a62', '#6a7a96']},
     {id:'marble',    name:'Marble',    value:35,   colors:['#9a9aa6', '#e2e2ea', '#ffffff']},
     {id:'basalt',    name:'Basalt',    value:55,   colors:['#141416', '#2e2e34', '#55555e']},
     {id:'quartz',    name:'Quartz',    value:90,   colors:['#8ab0c4', '#d8f0fa', '#ffffff'], mineral:true},
-    {id:'amber',     name:'Amber',     value:160,  colors:['#8a4a0a', '#e89a2a', '#ffd88a'], mineral:true},
+    {id:'copal',     name:'Copal',     value:160,  colors:['#8a4a0a', '#e89a2a', '#ffd88a'], mineral:true},
     {id:'jade',      name:'Jade',      value:260,  colors:['#1a5a3a', '#3aa86a', '#9ae8b8'], mineral:true},
     {id:'moonstone', name:'Moonstone', value:450,  colors:['#5a6aa0', '#b4c4f0', '#f4f8ff'], mineral:true},
     {id:'starstone', name:'Starstone', value:900,  colors:['#5a2a8a', '#c06ae8', '#ffe0ff'], mineral:true},
@@ -4342,7 +4378,7 @@ Object.assign(CFG, {
       {id: 'basalt',    name: 'Basalt column',  hp: 34,  xp: 20, stone: 'basalt',    drops: [['basalt', 2, 3]]},
       // Veins: a rock with a mineral showing (vein: the mineral's colours sparkle on it).
       {id: 'quartzV',   name: 'Quartz vein',    hp: 12,  xp: 10, stone: 'granite',   vein: 'quartz',    drops: [['quartz', 1, 2], ['granite', 0, 2]]},
-      {id: 'amberV',    name: 'Amber vein',     hp: 20,  xp: 16, stone: 'slate',     vein: 'amber',     drops: [['amber', 1, 2], ['slate', 0, 2]]},
+      {id: 'copalV',    name: 'Copal vein',     hp: 20,  xp: 16, stone: 'slate',     vein: 'copal',     drops: [['copal', 1, 2], ['slate', 0, 2]]},
       {id: 'jadeV',     name: 'Jade vein',      hp: 30,  xp: 24, stone: 'marble',    vein: 'jade',      drops: [['jade', 1, 1], ['marble', 0, 2]]},
       {id: 'moonV',     name: 'Moonstone vein', hp: 44,  xp: 34, stone: 'basalt',    vein: 'moonstone', drops: [['moonstone', 1, 1], ['basalt', 0, 2]]},
       {id: 'starV',     name: 'Starstone vein', hp: 60,  xp: 50, stone: 'basalt',    vein: 'starstone', drops: [['starstone', 1, 1], ['moonstone', 0, 1]]},
@@ -4354,10 +4390,10 @@ Object.assign(CFG, {
         rocks: [['boulder', 6], ['granite', 3], ['quartzV', 1]],
         boss: {name: 'Rubble golem',   hp: 120,  damage: 1,  slamEvery: 2.6, colors: ['#3a3430', '#7a6e64', '#a89a8a', '#ffcc4a']}, reward: {gold: 5000, quartz: 3}},
       {id: 'ridge',     name: 'Granite ridge', level: 10, tint: '#a08a84', tree: 'yew',  hp: 1.6, drops: 1.2,
-        rocks: [['granite', 5], ['slate', 3], ['quartzV', 2], ['amberV', 1]],
-        boss: {name: 'Granite golem',  hp: 300,  damage: 2,  slamEvery: 2.4, colors: ['#4a3a3a', '#9a8682', '#c8b4ae', '#ff8a4a']}, reward: {gold: 15000, amber: 3}},
+        rocks: [['granite', 5], ['slate', 3], ['quartzV', 2], ['copalV', 1]],
+        boss: {name: 'Granite golem',  hp: 300,  damage: 2,  slamEvery: 2.4, colors: ['#4a3a3a', '#9a8682', '#c8b4ae', '#ff8a4a']}, reward: {gold: 15000, copal: 3}},
       {id: 'cliffs',    name: 'Marble cliffs', level: 20, tint: '#d0ccd4', tree: null,   hp: 2.5, drops: 1.4,
-        rocks: [['slate', 3], ['marble', 4], ['amberV', 2], ['jadeV', 1]],
+        rocks: [['slate', 3], ['marble', 4], ['copalV', 2], ['jadeV', 1]],
         boss: {name: 'Marble warden',  hp: 700,  damage: 4,  slamEvery: 2.2, colors: ['#6a6a76', '#e2e2ea', '#ffffff', '#4ae0ff']}, reward: {gold: 40000, jade: 3}},
       {id: 'peaks',     name: 'Slate peaks',   level: 30, tint: '#6a7488', tree: null,   hp: 4,   drops: 1.7,
         rocks: [['marble', 3], ['basalt', 3], ['jadeV', 2], ['moonV', 1]],
@@ -4391,11 +4427,11 @@ Object.assign(CFG, {
     //   bunk: +per crew Workers. at: where it stands (beside the cart).
     yard: {
       rails: {name: 'Rail line', says: 'A bigger cart on rails', per: 0.5, at: [-52, 30],
-        levels: [{level: 5,  needs: {rock: 80, granite: 40}}, {level: 15, needs: {granite: 150, slate: 80}}, {level: 30, needs: {marble: 150, basalt: 80, amber: 10}}]},
+        levels: [{level: 5,  needs: {rock: 80, granite: 40}}, {level: 15, needs: {granite: 150, slate: 80}}, {level: 30, needs: {marble: 150, basalt: 80, copal: 10}}]},
       crane: {name: 'Crane', says: 'The crew cuts stone faster', per: 0.3, at: [-84, 14],
         levels: [{level: 8,  needs: {granite: 60, oakLog: 40}}, {level: 20, needs: {slate: 120, marble: 60, willowLog: 60}}, {level: 35, needs: {basalt: 150, jade: 8, yewLog: 80}}]},
       shed:  {name: 'Blasting shed', says: 'More blasting charges, sooner', per: 1, drop: 3, at: [-100, -26],
-        levels: [{level: 10, needs: {granite: 80, quartz: 10}}, {level: 25, needs: {marble: 100, amber: 12}}]},
+        levels: [{level: 10, needs: {granite: 80, quartz: 10}}, {level: 25, needs: {marble: 100, copal: 12}}]},
       bunk:  {name: 'Bunkhouse', says: 'Room for more crew', per: 1, at: [-92, -76],
         levels: [{level: 12, needs: {rock: 150, oakLog: 80}}, {level: 28, needs: {marble: 120, willowLog: 120}}]},
     },
@@ -4978,6 +5014,15 @@ function setState(state){ S = state; }
 // How many of a miner you own. (Workers: how many have that job in the roster, see ROSTER.)
 const ROSTER_JOBS = {worker: 'mine', woodWorker: 'forest', bench: 'bench'};
 const owned = id => ROSTER_JOBS[id] ? ROSTER.list(ROSTER_JOBS[id]).length : S.miners[id] || 0;
+
+// A Worker's face (which of CFG.workerSprite.faces: their eyes and mouth): picked at random the first time it's
+// needed, then kept in their record for good. Not a Worker (no record): the first face.
+const faceOf = rec => {
+  const n = CFG.workerSprite.faces.length;
+  if(!rec?.id) return 0;
+  if(!(rec.face >= 0 && rec.face < n)) rec.face = randomInt(n);
+  return rec.face;
+};
 
 // ===== THE ROSTER: every Worker =====
 // Each Worker is one record in S.workers, in the order they joined:
@@ -6356,11 +6401,6 @@ const BOSS = {
     this.place(S.depth, true);
     if($('food').parentElement.hidden) this.drawFood();     // (back in the mine: the food counter again)
     $('bossHud').hidden = false;
-    if(this.hudTop == null){                                 // (just under the Mining level and its xp bar; measured once, not every frame)
-      const skill = $('skillHud');
-      this.hudTop = skill.offsetTop + skill.offsetHeight + 3 * parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sp'));
-      $('bossHud').style.top = this.hudTop + 'px';
-    }
     const share = Math.max(0, Math.min(1, f.hp / this.maxHp()));
     $('bossBar').style.width = `calc(${Math.round(share * 64)}*var(--sp))`;   // (in whole pixels of the bar: 64 across)
     this.cover(1 - share);
@@ -6759,7 +6799,7 @@ const CAM = {
 // snap = the size may have changed (a resize, the start): measure the play area again. Otherwise (after every
 // dug block) the size measured last time is used, so digging never makes the page lay itself out again.
 function layout(snap){
-  if(snap || !M.viewW){ const stage = $('tap'); M.viewW = stage.clientWidth; M.viewH = stage.clientHeight; BOSS.hudTop = null; ONSCREEN.forget(); }
+  if(snap || !M.viewW){ const stage = $('tap'); M.viewW = stage.clientWidth; M.viewH = stage.clientHeight; ONSCREEN.forget(); }
   const W = M.viewW, H = M.viewH;                           // (kept, so nothing measures the play area every frame)
   const dpr = window.devicePixelRatio || 1;                  // real screen pixels per screen unit
 
@@ -6887,17 +6927,11 @@ const WORKERS = {
   blockX(c){ return 6 + c * M.cell + (M.cell - this.width()) / 2; },            // standing in the middle of block c
   randomX(){ return 6 + Math.random() * (M.cell * CFG.cols - this.width()); },   // anywhere along the shaft
 
-  // Draw the right body (standing, walking left or right) with its face on top. Now and then the face changes.
+  // Draw the right body (standing, walking left or right) with their own face on top.
   drawLook(w, dt){
     const P = CFG.workerSprite;
     const body = w.tx < w.x ? 'left' : w.tx > w.x ? 'right' : 'stand';
-    w.faceTimer = (w.faceTimer ?? 0) - dt;
-    if(w.face == null || w.faceTimer <= 0){                  // time for a new random face (never the same one twice)
-      let n = randomInt(P.faces.length);
-      if(P.faces.length > 1 && n === w.face) n = (n + 1) % P.faces.length;
-      w.face = n;
-      w.faceTimer = P.faceEvery[0] + Math.random() * (P.faceEvery[1] - P.faceEvery[0]);
-    }
+    w.face = faceOf(ROSTER.byId(w.id));
     if(w.color == null) w.color = randomInt(P.colors.length);  // (normally set by sync: the Worker's own colour)
     const look = body + w.face + ':' + w.color + ':' + M.px;
     if(w.look === look) return;                              // nothing changed since last time
@@ -6906,7 +6940,7 @@ const WORKERS = {
     Object.assign(w.el.style, {                              // two pictures: the face on top of the body
       backgroundImage: `url(${P.faces[w.face]}), url(${P.colors[w.color][body]})`,
       backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`,
-      backgroundSize: `${8 * px}px ${8 * px}px, 100% 100%`,
+      backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, 100% 100%`,
       backgroundRepeat: 'no-repeat',
     });
   },
@@ -7529,28 +7563,41 @@ const LAYER = {
   },
 };
 
-// A tap on a Drill (in the mine): it gets a white outline and a little window opens above it, with the Bit
-// button (which drill bit the Drills wear: tap it for the list of bits you have).
+// Holding a Drill (in the mine, holdMs): it gets a white outline and a little window opens above it, with its
+// level, the rider buttons and the Bit button (which drill bit it wears: tap it for the list of bits you have).
+// A plain tap on a Drill just digs, like anywhere else.
 const DRILLPOP = {
-  el: null, drill: null, at: 0,
-  tapAt(x, y){
-    if(LAYER.busy) return false;
-    const d = DRILLS.list.find(d => { const b = d.el.getBoundingClientRect(), pad = 6; return x >= b.left - pad && x <= b.right + pad && y >= b.top - pad && y <= b.bottom + pad; });
-    if(!d) return false;
-    if(this.drill === d){ this.close(); return true; }
+  el: null, drill: null, at: 0, holdMs: 400, holding: null,
+  drillAt(x, y){ return DRILLS.list.find(d => { const b = d.el.getBoundingClientRect(), pad = 6; return x >= b.left - pad && x <= b.right + pad && y >= b.top - pad && y <= b.bottom + pad; }); },
+  // A finger down: an open window closes (a tap on its own Drill too); on a Drill, holding it opens its window.
+  // Returns true if the press was used up (closing the window), so it doesn't dig.
+  down(x, y){
+    this.cancelHold();
+    if(this.el){ const was = this.drill; this.close(); if(was && this.drillAt(x, y) === was) return true; }
+    if(LAYER.busy || BLOCK.fight()) return false;            // (in a fight, holding is for the shield)
+    const d = this.drillAt(x, y); if(!d) return false;
+    this.holding = {d, x, y, t: setTimeout(() => { this.holding = null; if(DRILLS.list.includes(d)) this.open(d); }, this.holdMs)};
+    return false;
+  },
+  // Lifting the finger (or moving it away) before the hold time: no window.
+  move(x, y){ const h = this.holding; if(h && Math.hypot(x - h.x, y - h.y) > 12) this.cancelHold(); },
+  cancelHold(){ if(this.holding){ clearTimeout(this.holding.t); this.holding = null; } },
+  open(d){
     this.close();
     this.drill = d; this.at = performance.now();
     d.el.classList.add('picked');
     const k = DRILLS.list.indexOf(d), r = DRILLS.riders()[k], bit = DRILLS.bitOf(k);
     const pic = bit ? `<img class="cardicon" alt="" src="${bit.icon}" style="width:calc(${bit.iconW || 11}*var(--sp));height:calc(${bit.iconH || 12}*var(--sp));left:calc(${17.5 - (bit.iconW || 11) / 2}*var(--sp));top:calc(${12 - (bit.iconH || 12) / 2}*var(--sp))">` : '';
+    const lv = DRILLS.level(k), next = DRILLS.need(lv.lvl), maxed = lv.lvl >= CFG.drillLevel.max;
     this.el = WIN.pop('drillpop', `<div class="mwin-title"><span>${r == null ? 'Drill (idle)' : esc(EXPED.label(r))}</span></div>
+      <div class="drilllv"><b>Lv. ${lv.lvl}</b><small>Speed +${Math.round(DRILLS.speedOf(k) * 100 - 100)}% · Damage +${Math.round(DRILLS.damageOf(k) * 100 - 100)}%</small>
+        <i class="xpbar"><i style="width:${maxed ? 100 : lv.xp / next * 100}%"></i></i><small>${maxed ? 'Max level' : `${fmt(lv.xp)} / ${fmt(next)} xp`}</small></div>
       <div class="nestbtns col">${UI.buy('riderlist', `${r == null ? 'Add rider' : 'Swap rider'}`, {value: `${k}`})}
       ${r == null ? '' : `${UI.buy('rideroff', 'Remove rider', {value: `${k}`})}`}</div>
       <button class="rgroup on" data-bitpick="${k}"${S.shop.furnace ? '' : ' hidden'} aria-label="Drill bit"><div class="ico card blank">${pic}<i class="wearbar"${bit ? '' : ' hidden'}><b style="width:${bit ? DRILLS.bitLeft(k) / bit.lasts * 100 : 0}%"></b></i><span class="tablabel">Bit</span></div></button>`);
     const b = d.el.getBoundingClientRect(), w = this.el.offsetWidth, h = this.el.offsetHeight;   // (just above the Drill)
     this.el.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px';
     this.el.style.top = Math.max(8, b.top - h - 6 * M.px) + 'px';
-    return true;
   },
   close(){ WIN.unpop(this.el); this.el = null; this.drill?.el.classList.remove('picked'); this.drill = null; },
 };
@@ -7665,8 +7712,22 @@ const DRILLS = {
   // Take the rider off Drill k: they walk again, and the Drill stands idle until someone gets on.
   riderOff(k){ this.getOff(k); this.seat(k, null); WORKERS.colorKey = null; CREW.memo.clear(); save(); render(); },
 
-  // How Drill k's rider makes it work: sooner with their speed, harder (and crits) in a boss fight.
-  pace(k){ const r = this.riders()[k]; return r == null ? 1 : EQUIP.pace(r); },
+  // ---- Levels: S.drillLevels[k] = {lvl, xp}, each Drill its own (CFG.drillLevel) ----
+  levels(){ const L = S.drillLevels ||= []; L.length = owned('drill'); for(let k = 0; k < L.length; k++) if(!L[k] || !(L[k].lvl >= 1)) L[k] = {lvl: 1, xp: 0}; return L; },
+  level(k){ return this.levels()[k] || {lvl: 1, xp: 0}; },
+  need(lvl){ const D = CFG.drillLevel; return Math.round(D.need * D.grow ** (lvl - 1)); },
+  speedOf(k){ return 1 + CFG.drillLevel.speed * (this.level(k).lvl - 1); },
+  damageOf(k){ return k == null ? 1 : 1 + CFG.drillLevel.damage * (this.level(k).lvl - 1); },
+  // A pass by Drill k: 1 xp, and a level up when it's enough (a little note, unless catching up offline).
+  addXp(k){
+    const L = this.levels()[k], D = CFG.drillLevel; if(!L || L.lvl >= D.max) return;
+    if(++L.xp < this.need(L.lvl)) return;
+    L.xp = 0; L.lvl++;
+    if(!OFFLINE.quiet) MADE.note('Drill level up!', [`Drill ${k + 1}: Lv. ${L.lvl}`, `Speed +${Math.round(this.speedOf(k) * 100 - 100)}% · Damage +${Math.round(this.damageOf(k) * 100 - 100)}%`]);
+  },
+
+  // How Drill k's rider makes it work: sooner with their speed, harder (and crits) in a boss fight. Its level adds a little.
+  pace(k){ const r = this.riders()[k]; return (r == null ? 1 : EQUIP.pace(r)) * this.speedOf(k); },
   power(k){ const r = this.riders()[k]; return r == null || !BOSS.active() ? 1 : EQUIP.attack(r) * EQUIP.crit(r); },
 
   // Fire: schedule each column's hits, one step later for each column further from the landing spot.
@@ -7674,13 +7735,15 @@ const DRILLS = {
   fire(info, origin = randomInt(CFG.cols), k = null, power = 1){
     const step = CFG.drillAnim.waveStep * 1000, bit = k == null ? null : this.bitOf(k);   // (Drill k's own bit, if it has one)
     for(let c = 0; c < CFG.cols; c++)
-      setTimeout(() => this.fireColumn(info, c, bit, power), Math.abs(c - origin) * step);
+      setTimeout(() => this.fireColumn(info, c, bit, power, k), Math.abs(c - origin) * step);
     if(bit) this.wearBit(k);
+    if(k != null) this.addXp(k);
   },
 
   // The hits on one column.
-  fireColumn(info, c, bit = null, power = 1){
-    const hits = Math.round(info.pulseHits * (bit ? bit.drill : 1));   // (a drill bit: more hits)
+  fireColumn(info, c, bit = null, power = 1, k = null){
+    const want = info.pulseHits * (bit ? bit.drill : 1) * this.damageOf(k);   // (a drill bit: more hits; its level: a few more)
+    const hits = Math.floor(want + 1e-9) + (Math.random() < want % 1 ? 1 : 0);  // (the fraction: a chance of one more)
     // Always the line being dug right now (even if it moved down since the drill fired), so every column
     // gets hit: the top block takes what it can, the rest carries into the block below.
     if(!S.line) S.line = freshLine(S.depth);
@@ -7775,14 +7838,14 @@ const DRILLS = {
     // (only those with a rider, and not in battle; each with its own bit)
     const hidden = battle ? [] : [...Array(Math.max(0, owned('drill') - this.list.length)).keys()].map(j => this.list.length + j).filter(k => this.riders()[k] != null && !HEALTH.injured('mine', this.riders()[k]));
     if(hidden.length){
-      this.hiddenTimer += dt * hidden.length * BOOSTS.mult('fast') / hitInterval(info);
+      this.hiddenTimer += dt * hidden.reduce((n, k) => n + this.speedOf(k), 0) * BOOSTS.mult('fast') / hitInterval(info);
       while(this.hiddenTimer >= 1){ this.hiddenTimer--; this.fire(info, undefined, hidden[randomInt(hidden.length)]); }
     }
   },
 
   // The rider on top: their whole standing picture, feet 3 art pixels down into the Drill and 2 to the left of
   // it (they're wider). The Drill's picture is drawn again in front of them (.drill::after), so only what the
-  // Drill really covers is hidden. Their face changes now and then, like a walking Worker's.
+  // Drill really covers is hidden. Their own face, as when walking.
   drawRider(d, i, dt){
     if(i == null){ d.rider?.remove(); d.rider = null; return; }
     const P = CFG.workerSprite, px = M.px, [fx, fy] = P.faceAt.stand;
@@ -7791,14 +7854,13 @@ const DRILLS = {
       if(d.hopOn) d.rider.animate([{translate: `0 ${6 * M.px}px`}, {translate: `0 ${-8 * M.px}px`, offset: 0.45}, {translate: '0 0'}], {duration: 320, easing: 'ease-out'});   // (just got on: a little hop)
     }
     d.hopOn = false;
-    d.faceTimer = (d.faceTimer ?? 0) - dt;
-    if(d.face == null || d.faceTimer <= 0){ d.face = randomInt(P.faces.length); d.faceTimer = P.faceEvery[0] + Math.random() * (P.faceEvery[1] - P.faceEvery[0]); }
+    d.face = faceOf(EXPED.rec(i));
     const look = i + ':' + EXPED.color(i) + ':' + d.face + ':' + px;
     if(d.riderLook === look) return;
     d.riderLook = look;
     Object.assign(d.rider.style, {left: -2 * px + 'px', top: -18 * px + 'px', width: P.w * px + 'px', height: P.h * px + 'px',
       backgroundImage: `url(${P.faces[d.face]}), url(${P.colors[EXPED.color(i)].stand})`,
-      backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${8 * px}px ${8 * px}px, ${P.w * px}px ${P.h * px}px`});
+      backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, ${P.w * px}px ${P.h * px}px`});
   },
 
   reset(){ this.list.forEach(d => d.el.remove()); this.list = []; this.hiddenTimer = 0; },
@@ -9316,7 +9378,7 @@ const FOREST = {
   workerPic(w){
     const S2 = CFG.workerSprite, padX = 12, padY = 10, c = w.pic ||= Object.assign(document.createElement('canvas'), {width: S2.w + padX * 2, height: S2.h + padY});
     const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false;
-    w.color = EXPED.rec(w.wi ?? 0, 'forest').look ?? 0;
+    const rec = EXPED.rec(w.wi ?? 0, 'forest'); w.color = rec.look ?? 0; w.face = faceOf(rec);   // (their colour and face)
     const body = this.pics['w_' + w.facing + w.color], face = this.pics.faces?.[w.face], x = padX, y = padY;
     if(body?.complete) g.drawImage(body, x, y);
     const [fx, fy] = S2.faceAt[w.facing] || S2.faceAt.stand;
@@ -9464,9 +9526,9 @@ const FOREST = {
   workers: [],         // {x, y (feet), z (hop), mode: 'roam' | 'chop' | 'log' | 'talk' | 'leave', t, route, target, chop, shake, face, faceT, facing}
 
   stepWorkers(dt){
-    const info = CFG.woodUpgrades[0], want = owned(info.id) - CREW.away('forest'), S2 = CFG.workerSprite;
+    const info = CFG.woodUpgrades[0], want = owned(info.id) - CREW.away('forest');
     while(this.workers.length < want) this.workers.push({mode: 'roam', t: 0, placed: false, chop: 0, shake: 0,
-                                                         face: randomInt(S2.faces.length), faceT: 2, facing: 'stand'});
+                                                         facing: 'stand'});
     while(this.workers.length > want){ const w = this.workers.pop(); if(w.target) this.unclaim(w.target, w); if(w.log) w.log.by = null; }
     const home = CREW.home('forest');
     this.workers.forEach((w, k) => { w.wi = home[k] ?? k; });   // (which forest Worker each one is: for their axe)
@@ -9476,8 +9538,6 @@ const FOREST = {
       w.shake -= dt;
       w.chatCool = (w.chatCool || 0) - dt;
       if(w.vz || w.z > 0){ w.vz -= CFG.bench.gravity * dt; w.z = Math.max(0, (w.z || 0) + w.vz * dt); if(!w.z) w.vz = 0; }   // (a hop: up and back down)
-      w.faceT -= dt;
-      if(w.faceT <= 0){ w.face = randomInt(S2.faces.length); w.faceT = S2.faceEvery[0] + Math.random() * (S2.faceEvery[1] - S2.faceEvery[0]); }
       const x0 = w.x;
       FWORLD.regroup(w, dt);                                    // (wandered off too far from the others: back to them)
       if(w.mode === 'roam' && FWORLD.pick(w)){}                // (something else to do: see FWORLD.pick)
@@ -10079,6 +10139,7 @@ const POND = {
   trophyWait(){ const [a, b] = this.P().trophy.every; return a + Math.random() * (b - a); },
 
   // ---- The fish log (S.fishLog), medals and the weekly contest ----
+  // (Only your own catches count: fish the Workers' boats bring in go to the Inventory, not the log or the collection.)
   log(){ return S.fishLog ||= {}; },
   note(id, kg){
     const log = this.log(), e = log[id] ||= {n: 0, kg: 0}, first = !e.n;
@@ -10659,7 +10720,7 @@ const POND = {
     }
   },
   caughtByBoat(b, f){
-    const k = f.kind; this.remove(f); gain(k.id); this.note(k.id, null); this.materials(k, null, this.P().materials.boat); if(Math.random() < this.T().boatJob * (this.boatTrait(b.k).tickets || 1)) this.giveTickets(1, 'boat'); this.flushTickets();
+    const k = f.kind; this.remove(f); gain(k.id); this.materials(k, null, this.P().materials.boat); if(Math.random() < this.T().boatJob * (this.boatTrait(b.k).tickets || 1)) this.giveTickets(1, 'boat'); this.flushTickets();
     SKILLS.add('fishing', Math.round(k.xp * this.P().boat.xpShare)); if(Math.random() < this.P().quest.boat) this.giveClue(`Boat ${b.k + 1}'s catch`);
     this.popAt(b.x, b.d, k); renderInventory(); save();
   },
@@ -10675,7 +10736,7 @@ const POND = {
   },
   jobCatch(b){
     let xp = 0;
-    for(const [id, n] of this.jobLoot(this.job(b.k), b.k)){ gain(id, n); const k = CFG.fishItems.find(x => x.id === id); if(k){ this.note(id, null); xp += k.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + 1; xp += 3; }
+    for(const [id, n] of this.jobLoot(this.job(b.k), b.k)){ gain(id, n); const k = CFG.fishItems.find(x => x.id === id); if(k) xp += k.xp * this.P().boat.xpShare; else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + 1; xp += 3; }
       const it = itemOf(id); if(it) this.popAt(b.x, b.d, it); }
     if(xp) SKILLS.add('fishing', Math.round(xp));
     this.flushTickets(); renderInventory(); save();
@@ -10696,7 +10757,7 @@ const POND = {
     for(let k = 0; k < owned('fishWorker'); k++){
       // (time left over from last time counts too: called every 10 seconds, a catch takes longer than that)
       const every = this.awayEvery(k), left = ((this.awayLeft ||= [])[k] || 0) + seconds, n = Math.min(5000, Math.floor(left / every)); this.awayLeft[k] = n >= 5000 ? 0 : left - n * every;
-      for(let i = 0; i < n; i++) for(const [id, c] of this.jobLoot(this.job(k), k)){ gain(id, c); const kind = CFG.fishItems.find(x => x.id === id); if(kind){ this.note(id, null); xp += kind.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + c; } }
+      for(let i = 0; i < n; i++) for(const [id, c] of this.jobLoot(this.job(k), k)){ gain(id, c); const kind = CFG.fishItems.find(x => x.id === id); if(kind){ xp += kind.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + c; } }
     }
     this.forceLake = false;
     if(xp) SKILLS.add('fishing', Math.round(xp));
@@ -11054,7 +11115,7 @@ const POND = {
       const pic = size && this.boatPic({empty: true, size, angle: Math.PI - (this.moor.heading - this.yaw)}); if(pic) add(this.moor.x, -this.moor.d, h, pic, {keep: true}); }
     for(const b of this.boats){
       const bob = winter ? 0 : Math.floor((performance.now() / 600 + b.look) % 2), h = (winter ? -D : -D - 8) + bob, size = this.sizeAt(b.x, -b.d, h); if(!size) continue;
-      const pic = this.boatPic({look: b.look, size, angle: Math.PI - ((b.h || 0) - this.yaw)}); if(!pic) continue;   // (facing the way it rows)
+      const pic = this.boatPic({look: b.look, face: b.face, size, angle: Math.PI - ((b.h || 0) - this.yaw)}); if(!pic) continue;   // (facing the way it rows)
       add(b.x, -b.d, h, pic, {boat: b, keep: true});
     }
     // You (from behind): the low-poly blob, turned the way you face as the camera sees it, hopping as you walk;
@@ -11271,9 +11332,9 @@ const POND = {
   },
   // A boat rower's colour (not your blue): one of the low-poly blob's tints, by their look.
   tintOf(look){ const T = BLOB3D.TINTS; return T[look % T.length]; },
-  blobBack(crown, size = 1, angle = Math.PI, tint = null){
-    const key = 'blobBack' + (crown ? 'c' : '') + size + (tint ? tint + angle.toFixed(2) : ''); if(this.pics[key]) return this.pics[key];
-    const src = BLOB3D.pic(angle, {crown, flat: true, size, tint}), g0 = src.getContext('2d'), d = g0.getImageData(0, 0, src.width, src.height).data;
+  blobBack(crown, size = 1, angle = Math.PI, tint = null, face){
+    const key = 'blobBack' + (crown ? 'c' : '') + size + (tint ? tint + angle.toFixed(2) : '') + (face ?? ''); if(this.pics[key]) return this.pics[key];
+    const src = BLOB3D.pic(angle, {crown, flat: true, size, tint, face}), g0 = src.getContext('2d'), d = g0.getImageData(0, 0, src.width, src.height).data;
     let x0 = src.width, y0 = src.height, x1 = 0, y1 = 0;
     for(let y = 0; y < src.height; y++) for(let x = 0; x < src.width; x++) if(d[(y * src.width + x) * 4 + 3]){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(src, -x0, -y0);
@@ -11287,10 +11348,10 @@ const POND = {
     const winter = this.winter();
     const size = Math.round((o.size || 1) * 8) / 8, k = BOAT3D.turn(o.angle || 0), ang = k / BOAT3D.TURNS * Math.PI * 2, cache = this.pics.boats ||= {};
     // (a Worker rows facing the way their boat goes, in their own colour; on the ice they stand, the whole blob)
-    if(winter && !o.empty && !o.me) return BLOB3D.pic(ang, {flat: true, size, tint: this.tintOf(o.look)});
-    const key = (o.empty ? 'empty' : o.me ? 'me' + (RAID.owns('crown') ? 'c' : '') : 'bt' + o.look) + (winter ? 'i' : '@' + k) + 'x' + size;
+    if(winter && !o.empty && !o.me) return BLOB3D.pic(ang, {flat: true, size, tint: this.tintOf(o.look), face: o.face});
+    const key = (o.empty ? 'empty' : o.me ? 'me' + (RAID.owns('crown') ? 'c' : '') : 'bt' + o.look + 'f' + (o.face ?? '')) + (winter ? 'i' : '@' + k) + 'x' + size;
     if(cache[key]) return cache[key];
-    const body = o.empty ? null : o.me ? this.blobBack(RAID.owns('crown'), size) : this.blobBack(false, size, ang, this.tintOf(o.look));
+    const body = o.empty ? null : o.me ? this.blobBack(RAID.owns('crown'), size) : this.blobBack(false, size, ang, this.tintOf(o.look), o.face);
     const bwid = body ? body.naturalWidth || body.width : 0, bhei = body ? body.naturalHeight || body.height : 0;
     if(winter){ if(!body) return null; return cache[key] = body; }
     const B = BOAT3D.pic(ang, false, size), N = BOAT3D.pic(ang, true, size), BW = B.pic.width, BH = B.pic.height;
@@ -13627,10 +13688,10 @@ const BENCH = {
   // ---- Every frame (only while the Bench is showing) ----
   step(dt){
     if(!this.open() || !this.w) return;
-    const B = CFG.bench, n = CREW.count('bench'), floor = B.floorTop, P = CFG.workerSprite, range = ([a, b]) => a + Math.random() * (b - a);
-    while(this.people.length < n) this.people.push({x: 10 + Math.random() * (this.w - 20), y: floor, vy: 0, tx: null, facing: 'stand', face: randomInt(P.faces.length), faceT: range(P.faceEvery), mode: 'idle', t: range([0.5, 2])});
+    const B = CFG.bench, n = CREW.count('bench'), floor = B.floorTop, range = ([a, b]) => a + Math.random() * (b - a);
+    while(this.people.length < n) this.people.push({x: 10 + Math.random() * (this.w - 20), y: floor, vy: 0, tx: null, facing: 'stand', mode: 'idle', t: range([0.5, 2])});
     this.people.length = Math.min(this.people.length, n);
-    this.people.forEach((p, i) => { p.look = EXPED.rec(i, 'bench').look ?? 0; });
+    this.people.forEach((p, i) => { const rec = EXPED.rec(i, 'bench'); p.look = rec.look ?? 0; p.face = faceOf(rec); });   // (their colour and face)
     // Now and then two who are just standing about walk up to each other for a chat.
     if((this.chatIn -= dt) <= 0){
       this.chatIn = range(B.chatEvery);
@@ -13642,8 +13703,6 @@ const BENCH = {
       }
     }
     for(const p of this.people){
-      p.faceT -= dt;
-      if(p.faceT <= 0){ p.face = randomInt(P.faces.length); p.faceT = range(P.faceEvery); }
       // Hopping (any time): up, and back down onto the floor.
       if(p.vy || p.y < floor){ p.vy += B.gravity * dt; p.y += p.vy * dt; if(p.y >= floor){ p.y = floor; p.vy = 0; } }
       const hop = () => { if(p.y >= floor) p.vy = -Math.sqrt(2 * B.gravity * B.hop); };
@@ -14818,7 +14877,7 @@ function openNest(anchor, all = false){
 // WORKER TICKETS: 10 tickets (CFG.workerTicket.cost) roll a new Worker with starting buffs. The window: one
 // reel spinning through Workers in every colour, slowing down, then a flash on the new Worker with its name,
 // rarity and buffs. They join straight away (and keep their buffs; see EQUIP.total).
-// A Worker standing (body in colour look, with face), drawn as one picture (made once per colour and face).
+// A Worker standing (body in colour look, with face number face), drawn as one picture (made once per colour and face).
 const WORKER_PICS = new Map();
 function workerPicture(look, face = 0){
   const key = look + ':' + face;
@@ -14878,13 +14937,13 @@ const GACHA = {
       <button class="buy wide" id="gachaDone" hidden><span>${this.canPay(id) && this.room() ? 'Recruit again' : 'Nice!'}</span></button>`, look, EXPED.name(area, i), perks.rarity, () => {
       $('gachaRes').innerHTML = `${this.perksHtml(perks, true)}${WTRAITS.html(w, false)}${WTRAITS.of(w)?.rare ? '<p class="sockinfo wtrare">A rare trait!</p>' : ''}<p class="sockinfo">${area === 'mine' ? 'Joined the mine' : 'Waiting on the bench'}</p>`;
       $('gachaDone').hidden = false;
-    });
+    }, faceOf(w));
   },
 
   // The ticket window: your roll window with Workers (every colour) rolling down through it like a slot machine,
   // slowing down and stopping on look; then a flash, sparkles on the Worker, their name above the window and
   // their rarity under it, and done() fills in the rest.
-  show(title, html, look, name, rarity, done){
+  show(title, html, look, name, rarity, done, face = 0){   // (face: the new Worker's)
     SCREEN.panel(title, `<div class="chestwin gachawin">
       <p class="gname" id="gachaName">&nbsp;</p>
       <div class="rollwin" id="gachaReel" style="background-image:url(${SPRITES.rollWindow})"><div class="rollclip"><div class="rollstrip" id="gachaStrip"></div></div></div>
@@ -14895,11 +14954,11 @@ const GACHA = {
     // The strip: Workers in random colours one under the other (every pitch art pixels), the new one last. It
     // slides up through the window, slowing down, until the new one stands in the middle.
     const C = this.T().roll, n = C.workers, P = CFG.workerSprite, colors = P.colors.length;
-    const looks = Array.from({length: n - 1}, () => randomInt(colors)).concat(look);
+    const looks = Array.from({length: n - 1}, () => randomInt(colors)).concat(look), faces = looks.map((_, k) => k === n - 1 ? face : randomInt(P.faces.length));
     const strip = $('gachaStrip');
     strip.innerHTML = looks.map((lk, k) => `<img alt="" style="top:calc(${k * C.pitch}*var(--sp));width:calc(${P.w}*var(--sp));height:calc(${P.h}*var(--sp))">`).join('');
     const imgs = [...strip.children];
-    Promise.all(looks.map((lk, k) => workerPicture(lk).then(src => { imgs[k].src = src; }))).catch(() => {});
+    Promise.all(looks.map((lk, k) => workerPicture(lk, faces[k]).then(src => { imgs[k].src = src; }))).catch(() => {});
     const start = performance.now(), dist = (n - 1) * C.pitch;   // (how far it slides, art pixels)
     const tick = now => {
       if(!$('gachaStrip')){ this.spinning = false; return; }   // (the window was closed)
@@ -15076,7 +15135,7 @@ const EXPED = {
   bigPic(look, face = 0){
     const P = CFG.workerSprite, [fx, fy] = P.faceAt.stand;
     return `<div class="wbig" style="width:calc(${P.w}*var(--sp));height:calc(${P.h}*var(--sp));background-image:url(${P.faces[face]}), url(${P.colors[look].stand});
-      background-position:calc(${fx}*var(--sp)) calc(${fy}*var(--sp)), 0 0;background-size:calc(8*var(--sp)) calc(8*var(--sp)), 100% 100%"></div>`;
+      background-position:calc(${fx}*var(--sp)) calc(${fy}*var(--sp)), 0 0;background-size:calc(${P.faceW}*var(--sp)) calc(${P.faceH}*var(--sp)), 100% 100%"></div>`;
   },
   // A mine Worker's colour (picked once, kept in the save), buffs from a ticket roll, name with "+level", and
   // its small picture with the "+level" on it.
@@ -15164,10 +15223,10 @@ const EXPED = {
     requestAnimationFrame(() => {
       const scene = $('expScene'), W = scene.clientWidth, n = party.length, gap = 44 * px, w = P.w * px, h = P.h * px;
       party.forEach((f, i) => {
-        const color = this.rec(f.i, area).look ?? 0, face = randomInt(P.faces.length);
+        const rec = this.rec(f.i, area), color = rec.look ?? 0, face = faceOf(rec);
         const el = document.createElement('div'); el.className = 'expw';
         const look = body => { const [fx, fy] = P.faceAt[body]; Object.assign(el.style, {backgroundImage: `url(${P.faces[face]}), url(${P.colors[color][body]})`,
-          backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${8 * px}px ${8 * px}px, 100% 100%`}); };
+          backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, 100% 100%`}); };
         look('left');
         const x = W / 2 + (i - (n - 1) / 2) * gap - w / 2;
         Object.assign(el.style, {width: w + 'px', height: h + 'px', left: W + i * gap + 'px'});
@@ -15605,20 +15664,34 @@ const ORDERS = {
       st.slots[k] = this.make(); st.next += every;
     }
   },
-  // The button (everywhere, from the Mining level): it glows while an order can be delivered.
+  // The Orders & bounties button (lower left, right of the crew button): one window with two tabs, Orders (from the
+  // Mining level) and the Bounty board. It glows while an order can be delivered or a bounty claimed.
   update(){
-    const btn = $('orderBtn');
-    btn.hidden = !this.open();
-    if(btn.hidden) return;
-    btn.classList.toggle('ready', this.state().slots.some(o => o && (S.inv[o.item] || 0) >= o.n));
+    const btn = $('orderBtn'), orders = this.open() && this.state().slots.some(o => o && (S.inv[o.item] || 0) >= o.n);
+    btn.hidden = false;
+    btn.classList.toggle('ready', orders || BOUNTIES.data().list.some(b => !b.done && BOUNTIES.have(b) >= b.n));
+    if(!btn.querySelector('.iblip')) btn.insertAdjacentHTML('beforeend', '<i class="iblip"></i>');
+    const seen = S.jobsSeen ||= this.entries();                 // (an old save: what's there now counts as seen)
+    btn.classList.toggle('blip', this.entries().some(e => !seen.includes(e)));
     if(SCREEN.current === 'orders') this.live();
   },
+  tab: 'orders',       // the tab the button opens (the last one looked at)
+  // Every order and bounty there is now, as a short name: one you haven't seen yet (since you last opened the
+  // window) gives the button a red blip.
+  entries(){ return [...(this.open() ? this.state().slots.map((o, k) => o && `o${k}:${o.item}:${o.n}`).filter(Boolean) : []), 'b' + BOUNTIES.data().day]; },
+  seen(){ S.jobsSeen = this.entries(); $('orderBtn').classList.remove('blip'); },
+  openBoard(){ if(this.tab === 'orders' && this.open()) this.show(); else BOUNTIES.show(); },
+  // The two tabs on top of both windows (Orders only once they're unlocked).
+  tabs(cur){ return `<div class="seg anviltabs jobtabs">${[['orders', 'Orders', !this.open()], ['bounties', 'Bounties']].map(([id, name, off]) =>
+    `<button data-jobtab="${id}" class="${cur === id ? 'on' : ''}"${off ? ' disabled' : ''}>${name}${off ? ` <small>(Mining Lv ${CFG.orders.level})</small>` : ''}</button>`).join('')}</div>`; },
+  pickTab(t){ this.tab = t; if(t === 'orders') this.show(); else BOUNTIES.show(); },
 
   // The Orders window: 3 slots, each an order's picture and how many (or empty, with the time to the next one).
   show(){
     if(!this.open()) return;
     this.tick();
-    SCREEN.panel('Orders', `<div class="furnace"><div class="oslots" id="oslots"></div><p class="sockinfo" id="onext">&nbsp;</p></div>`);
+    this.tab = 'orders'; this.seen();
+    SCREEN.panel('Orders & bounties', `<div class="furnace">${this.tabs('orders')}<div class="oslots" id="oslots"></div><p class="sockinfo" id="onext">&nbsp;</p></div>`);
     SCREEN.current = 'orders';
     $('screen').classList.add('compact');
     this.fill();
@@ -15658,7 +15731,7 @@ const ORDERS = {
     save(); renderInventory(); render(); this.fill();
   },
 };
-// The button's picture: a clipboard (drawn here, in the meantime).
+// The button's picture: a clipboard (drawn here, in the meantime): Orders and the Bounty board.
 $('orderIcon').src = pixelIcon(['..OOOOOO..', '.OBOKKOBO.', 'OBWWWWWWBO', 'OBWKKKKWBO', 'OBWWWWWWBO', 'OBWKKKWWBO', 'OBWWWWWWBO', 'OBWKKKKWBO', 'OBWWWWWWBO', 'OBWKKWWWBO', 'OBBBBBBBBO', 'OOOOOOOOOO'],
   {O: '#000', B: '#9a6b3a', W: '#f4eee0', K: '#3a3a4a'}, true);
 Object.assign($('orderIcon').style, {width: 'calc(10*var(--sp))', height: 'calc(12*var(--sp))', left: 'calc(8*var(--sp))', top: 'calc(6*var(--sp))'});
@@ -15880,10 +15953,11 @@ const GOALS = {
       : `<div class="mwin-title"><span>Goal</span></div><b>${esc(g.text)}</b><small>${fmt(Math.max(0, Math.min(g.target, this.have(g))))}/${fmt(g.target)}</small>`);
     // the "+1 item" windows go above it. (Measured only when the window changed: measuring makes the browser lay
     // the page out there and then, and a new page-wide value makes it work out every style again.)
-    const key = chip.hidden ? '' : chip.innerHTML;
+    // (The goal window is in the middle now: what sits at the lower left is the crew button, so they go above that.)
+    const crew = $('crewChip'), key = crew.hidden ? '' : 'crew';
     if(key !== this.liftKey){
       this.liftKey = key;
-      const lift = chip.hidden ? '0px' : chip.offsetHeight + 4 + 'px';
+      const lift = crew.hidden ? '0px' : crew.offsetHeight + 4 + 'px';
       if(lift !== this.lift){ this.lift = lift; document.documentElement.style.setProperty('--goallift', lift); }
     }
     if(SCREEN.current === 'goals' && this.shown !== this.key()) this.fill();
@@ -15900,7 +15974,8 @@ const COLLECTION = {
             crops: CFG.crops, fossils: CFG.treasures.filter(t => t.fossil), relics: CFG.relics, animals: CFG.animalItems,
             elite: CFG.eliteLoot, trophies: TROPHIES.list()}[set] || [];
   },
-  found: id => !!(S.found || {})[id],
+  // (A fish counts once you've caught one yourself: it's in your fish log. Workers' catches don't count.)
+  found: id => CFG.fishItems.some(f => f.id === id) ? !!(S.fishLog || {})[id] : !!(S.found || {})[id],
   complete(set){ const list = this.items(set); return list.length > 0 && list.every(it => this.found(it.id)); },
   // Started up: everything you already have (or had) counts as found.
   init(){
@@ -16368,21 +16443,20 @@ const BLOCK = {
     if(src && typeof src === 'object' && SLIMES.list.includes(src) && !src.dead) SLIMES.hurt(src, dmg, 'miner');
     else if(!src && BOSS.active()){ BOSS.damage(dmg); EQUIP.xp('miner', dmg); }
   },
-  // The button (only while there's a fight) and the miner's raised shield.
+  // The miner's raised shield.
   draw(force){
-    const btn = $('blockBtn'), now = performance.now(), on = this.fight();
+    const now = performance.now(), on = this.fight();
     const state = !on ? 'off' : this.raised(now) ? 'up' : this.ready(now) ? 'ready' : 'cool';
     if(state === this.shown && !force) return;
     this.shown = state;
-    btn.hidden = !on;
-    btn.classList.toggle('cool', state === 'cool' || state === 'up');
     M.miner.classList.toggle('shielded', state === 'up');
   },
+  // Holding a finger on the mine during a fight (holdMs) raises the shield, as the button used to: taps still hit.
+  holdMs: 200, hold: null,
+  down(){ this.up(); if(this.fight()) this.hold = setTimeout(() => { this.hold = null; this.tap(); }, this.holdMs); },
+  up(){ if(this.hold){ clearTimeout(this.hold); this.hold = null; } },
 };
 document.documentElement.style.setProperty('--shield-small', `url(${BLOCK.small})`);
-$('blockIcon').src = BLOCK.pic;
-$('blockBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;
-$('blockBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); BLOCK.tap(); });
 
 // ----- TRAITS: enemy behaviours and elites (see CFG.combat.traits and .elite) -----
 const TRAITS = {
@@ -16595,8 +16669,8 @@ const BOUNTIES = {
     drawCounters(); renderInventory(); save(); buzz(30, 'drop');
     this.fill();
   },
-  show(){ SCREEN.panel('Bounty board', ''); SCREEN.current = 'bounties'; this.fill(); },
-  fill(){ if(SCREEN.current === 'bounties') screenBody().innerHTML = `<div class="placewin bountywin">${this.html() || '<div class="stub">No bounties today.</div>'}</div>`; },
+  show(){ ORDERS.tab = 'bounties'; ORDERS.seen(); SCREEN.panel('Orders & bounties', ''); SCREEN.current = 'bounties'; $('screen').classList.add('compact'); this.fill(); },
+  fill(){ if(SCREEN.current === 'bounties') screenBody().innerHTML = `<div class="placewin bountywin">${ORDERS.tabs('bounties')}${this.html() || '<div class="stub">No bounties today.</div>'}</div>`; },
   rewardHtml(get){ return Object.entries(get).map(([id, n]) => id === 'gold' ? `<span class="tpic">${money(n)}${GOLD()}</span>` : itemPic(id, n)).join(''); },
   html(){
     const D = this.data();
@@ -16646,8 +16720,9 @@ const CREWWIN = {
         ${n ? `<div class="wscroll wgrid">${cards}</div>` : '<div class="stub">Nobody here yet.</div>'}`;
     }).join('');
     const tools = CREW.count('mine') ? `<div class="wbtns crewtools">${UI.buy('healall', 'Heal all')}${UI.buy('bestgear', 'Best gear')}</div>` : '';
-    screenBody().innerHTML = `<div class="furnace">${EXPED.switchHtml()}<div class="skillline">${SKILLS.html('workerCombat')}</div>${tabs}${tools}${sections}
-      <button class="buy wbenchbtn" data-benchopen><span>Bench screen</span><small>${CREW.count('bench')}/${BENCH.max()}</small></button></div>`;
+    screenBody().innerHTML = `<div class="furnace">${EXPED.switchHtml()}${tabs}${tools}${sections}
+      <button class="buy wbenchbtn" data-benchopen><span>Bench screen</span><small>${CREW.count('bench')}/${BENCH.max()}</small></button>
+      <div class="skillline wcombat">${SKILLS.html('workerCombat')}</div></div>`;   // (Worker combat: bottom right)
   },
   // A Worker's card: their picture, name, role and what they're doing (or where they are). Busy ones are dimmed.
   card(job, i, busy){
@@ -16660,43 +16735,58 @@ const CREWWIN = {
   refresh(){ if(SCREEN.current === 'exped' && EXPED.view === 'workers') this.fill(); BENCH.list(); },
 
   // ---- A Worker's window ----
+  // Tabs, so it stays small: Worker (their picture and rarity, their gear under it; on the right their level, health
+  // or condition, buffs and the Heal or Change axe button), Traits, Role, and Manage (upgrade, move, retire).
+  tab: 'main',         // the tab showing (back to Worker each time a Worker's window is opened)
+  tabs: [['main', 'Worker'], ['traits', 'Traits'], ['role', 'Role'], ['manage', 'Manage']],
   detail(id, anchor = SLOTPOP.anchor){
     FOREST.infoFor = null;                                   // (their full window now, not the forest's little one)
     const w = ROSTER.byId(id);
     if(!w) return SLOTPOP.close();
+    this.shown = id;
     const job = w.job, i = CREW.index(w), busy = CREW.busy(job).has(i), doing = CREW.doing(job, i), U = CFG.expeditions.workerUpgrade;
     const lv = w.up || 0, cost = this.upCost(w), maxed = lv >= U.max;
-    const st = STATS.ids.map(k => statHtml(k, k === 'def' ? Math.min(CFG.equipment.defMax, this.stat(w, k)) : this.stat(w, k))).join('');
-    const face = WORKERS.list.find(x => x.id === w.id)?.face ?? 0;
-    // On the left: their gear in the mine (tap: their page in Equipment, once it's open), their axe in the forest.
-    let left = '', extra = '';
-    if(job === 'mine'){
-      const slots = CFG.equipment.slots.map(sl => {
-        const item = EQUIP.worn(i, sl.id), iw = item?.iconW || 11, ih = item?.iconH || 12;
-        return `<span class="eqslot" style="left:calc(${sl.x}*var(--sp));top:calc(${sl.y}*var(--sp))">${item ? `<span class="eqfill"></span><img alt="${esc(item.name)}" src="${item.icon}" style="width:calc(${iw}*var(--sp));height:calc(${ih}*var(--sp));left:calc(${Math.floor((18 - iw) / 2)}*var(--sp));top:calc(${Math.floor((18 - ih) / 2)}*var(--sp))">` : ''}</span>`;
-      }).join('');
-      left = S.shop.furnace ? `<button class="eqgrid eqgo" data-wequip="${i}" aria-label="Equipment" style="background-image:url(${SPRITES.equipSlots})">${slots}</button>`
-                            : `<div class="eqgrid" style="background-image:url(${SPRITES.equipSlots})">${slots}</div>`;
-      extra = `<p>HP ${fmt(HEALTH.now(i))}/${fmt(HEALTH.full(i))}</p>${w.medals || w.scars ? `<p>Dungeon: ${w.medals || 0} medal${w.medals === 1 ? '' : 's'}, ${w.scars || 0} scar${w.scars === 1 ? '' : 's'}</p>` : ''}
-        ${HEALTH.now(i) < HEALTH.full(i) ? `<button class="buy healbtn" data-cwheal="${id}"${HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span><small>cooked food</small></button>` : ''}`;
-    } else if(job === 'forest'){
-      const axe = EXPED.forestAxe(i);
-      extra = `${STAMINA.html(i)}<p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}> ${esc(axe.name)}: ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</p>
-        <div class="nestbtns">${UI.buy('faxelist', 'Change axe', {value: `${i}`})}${UI.buy('fview', 'View', {value: `${id}`})}</div>`;
+    const tabs = `<div class="seg wtabs">${this.tabs.map(([t, name]) => `<button data-cwtab="${t}" class="${this.tab === t ? 'on' : ''}">${name}</button>`).join('')}</div>`;
+    let body = '';
+    if(this.tab === 'main'){
+      const st = STATS.ids.map(k => statHtml(k, k === 'def' ? Math.min(CFG.equipment.defMax, this.stat(w, k)) : this.stat(w, k))).join('');
+      // Under their picture: their gear in the mine (tap: their page in Equipment, once it's open), their axe in the forest.
+      let gear = '', bar = '', button = '';
+      if(job === 'mine'){
+        const slots = CFG.equipment.slots.map(sl => {
+          const item = EQUIP.worn(i, sl.id), iw = item?.iconW || 11, ih = item?.iconH || 12;
+          return `<span class="eqslot" style="left:calc(${sl.x}*var(--sp));top:calc(${sl.y}*var(--sp))">${item ? `<span class="eqfill"></span><img alt="${esc(item.name)}" src="${item.icon}" style="width:calc(${iw}*var(--sp));height:calc(${ih}*var(--sp));left:calc(${Math.floor((18 - iw) / 2)}*var(--sp));top:calc(${Math.floor((18 - ih) / 2)}*var(--sp))">` : ''}</span>`;
+        }).join('');
+        gear = S.shop.furnace ? `<button class="eqgrid eqgo" data-wequip="${i}" aria-label="Equipment" style="background-image:url(${SPRITES.equipSlots})">${slots}</button>`
+                              : `<div class="eqgrid" style="background-image:url(${SPRITES.equipSlots})">${slots}</div>`;
+        const hp = HEALTH.now(i), full = HEALTH.full(i);
+        bar = `<p class="wbarline">${HEALTH.injured(job, i) ? bandagePic() + ' ' : ''}HP ${fmt(hp)}/${fmt(full)}</p><span class="cbar whp"><i style="width:${full ? hp / full * 100 : 0}%"></i></span>`;
+        button = `<button class="buy healbtn" data-cwheal="${id}"${hp < full && HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span><small>cooked food</small></button>`;
+      } else if(job === 'forest'){
+        const axe = EXPED.forestAxe(i);
+        gear = `<p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}><small>${AXEWEAR.left(i)} trees</small>` : '<small>No axe</small>'}</p>`;
+        bar = STAMINA.html(i);
+        button = UI.buy('faxelist', 'Change axe', {value: `${i}`});
+      }
+      body = `<div class="wmain"><div class="wleft"><div class="wmid">${EXPED.bigPic(w.look || 0, faceOf(w))}${w.perks ? rarityPic(w.perks.rarity) : ''}</div>${gear}</div>
+        <div class="wtext"><p>Level ${lv}/${U.max}</p>${bar}<span class="stats wbuffs">${st || '<small>No buffs yet</small>'}</span>${button}</div></div>`;
+    } else if(this.tab === 'traits'){
+      body = `${WTRAITS.html(w)}${w.medals || w.scars ? `<p class="sockinfo">Dungeon: ${w.medals || 0} medal${w.medals === 1 ? '' : 's'}, ${w.scars || 0} scar${w.scars === 1 ? '' : 's'}</p>` : ''}`;
+    } else if(this.tab === 'role'){
+      body = ROLES.html(w);
+    } else {
+      const where = HEALTH.injured(job, i) ? bandagePic() + ' ' + esc(doing) : esc(this.jobName(job)) + (doing ? ': ' + esc(doing) : '');
+      const moves = this.jobs().filter(j => j !== job).map(j => { const full = this.room(j) <= 0;
+        return `<button class="buy" data-cwmove="${id}:${j}"${busy || full ? ' disabled' : ''}><span>${this.jobName(j)}</span>${full ? '<small>full</small>' : ''}</button>`; }).join('');
+      body = `<p class="sockinfo">${where}</p>${maxed ? '' : `<p class="sockinfo"><small>Next level: +${U.hp} HP, +${U.speed}% speed${w.perks ? `, buffs +${Math.round(U.perks * 100)}%` : ''}</small></p>`}
+        <div class="wbtns">${UI.buy('cwup', `${maxed ? 'Max' : money(cost) + GOLD()}`, {value: `${id}`, off: maxed || S.gold < cost, note: `${maxed ? '' : 'upgrade'}`})}
+          ${job === 'forest' ? UI.buy('fview', 'View', {value: `${id}`}) : ''}</div>
+        <p class="sockinfo cwlabel">${busy ? 'Busy: can\'t move now' : 'Move to'}</p><div class="wbtns">${moves}</div>
+        <div class="wbtns"><button class="buy fire" data-cwretire="${id}"${busy ? ' disabled' : ''}><span>${this.armed === id ? 'Sure?' : 'Retire'}</span></button></div>`;
     }
-    const where = HEALTH.injured(job, i) ? bandagePic() + ' ' + esc(doing) : esc(this.jobName(job)) + (doing ? ': ' + esc(doing) : '');
-    const moves = this.jobs().filter(j => j !== job).map(j => { const full = this.room(j) <= 0;
-      return `<button class="buy" data-cwmove="${id}:${j}"${busy || full ? ' disabled' : ''}><span>${this.jobName(j)}</span>${full ? '<small>full</small>' : ''}</button>`; }).join('');
-    SLOTPOP.custom(anchor, w.name + (lv ? ' +' + lv : ''), `<div class="popin"><div class="wdetail">${left}
-      <div class="wmid">${EXPED.bigPic(w.look || 0, face)}${w.perks ? rarityPic(w.perks.rarity) : ''}</div>
-      <div class="wtext"><p>${where}</p><p>Level ${lv}/${U.max}</p>${maxed ? '' : `<p class="wnext"><small>Next: +${U.hp} HP, +${U.speed}% speed${w.perks ? `, buffs +${Math.round(U.perks * 100)}%` : ''}</small></p>`}${extra}
-        <span class="stats col">${st || 'No buffs yet'}</span></div></div>${WTRAITS.html(w)}${ROLES.html(w)}</div>
-      <p class="sockinfo cwlabel">${busy ? 'Busy: can\'t move now' : 'Move to'}</p><div class="wbtns">${moves}</div>
-      <div class="wbtns">
-        ${UI.buy('cwup', `${maxed ? 'Max' : money(cost) + GOLD()}`, {value: `${id}`, off: maxed || S.gold < cost, note: `${maxed ? '' : 'upgrade'}`})}
-        <button class="buy fire" data-cwretire="${id}"${busy ? ' disabled' : ''}><span>${this.armed === id ? 'Sure?' : 'Retire'}</span></button>
-      </div>`);
+    SLOTPOP.custom(anchor, w.name + (lv ? ' +' + lv : ''), `<div class="popin wwin">${tabs}${body}</div>`);
   },
+  showTab(t){ if(!this.tabs.some(([k]) => k === t)) return; this.tab = t; if(this.shown != null) this.detail(this.shown); },
   // Their window again, next to their card if it's showing (it's drawn again with the list).
   // (Only if a window is open: with none, there's nothing to reopen or place it by.)
   reopen(id){ this.refresh(); const at = document.querySelector(`[data-cwdetail="${id}"]`) || SLOTPOP.anchor;
@@ -16734,7 +16824,7 @@ const CREWWIN = {
   heal(id){ const w = ROSTER.byId(id); if(!w || w.job !== 'mine') return; HEALTH.feed(CREW.index(w)); this.reopen(id); },
 };
 
-// ===== THE CREW CHIP (top right, in the mine and the forest) =====
+// ===== THE CREW BUTTON (lower left, in the mine and the forest) =====
 // The same little button in every place that has Workers: a Worker, how many are here and how many fit. Red when
 // someone needs looking after (hurt in the mine, worn out in the forest). Tap: the Crew list, on this place's tab.
 const CREWCHIP = {
@@ -16747,6 +16837,7 @@ const CREWCHIP = {
     el.hidden = !job || (!n && !S.shop.furnace && job === 'mine' && owned('worker') === 0);
     if(!job) return;
     el.classList.toggle('warn', warn);
+    el.style.backgroundImage = `url(${SPRITES.equipButton})`;
     el.innerHTML = `<img alt="" src="${SPRITES.workerIcon}"><b>${n}/${CREWWIN.cap(job)}</b>`;
     el.setAttribute('aria-label', `${CREWWIN.jobName(job)} crew: ${n} of ${CREWWIN.cap(job)}`);
   },
@@ -16786,9 +16877,11 @@ const BONUS = {
 // geodes and bird's nests to open, treasure maps to use,
 // Workers back from an expedition, goals done), each with its button. Under it: what happened lately (newest
 // first): trophies, relics, collection sets, Base parts, bounties, and what came in while you were away. The
-// button glows while something waits or there's news you haven't seen. (Notes still pop up at the top as before.)
+// button glows while something waits or there's news you haven't seen, and has a red blip while treasure waits
+// unopened. (Notes still pop up at the top as before.)
 const INBOX = {
   max: 30,                                                   // (how many news lines are kept)
+  treasure: ['chest', 'nightCrate', 'geode', 'birdNest', 'treasureMap'],   // (unopened treasure: the button's red blip)
   news(){ return S.inbox ||= []; },
   // Something worth keeping: a news line (title, text, and the picture of "it" if there is one: an item).
   add(title, text = '', it = null){
@@ -16800,8 +16893,9 @@ const INBOX = {
   // The time away, as one news line: depth, gold and the most of what came in.
   away(away, depthFrom, gold, gained){
     const top = gained.sort((a, b) => b[1] * b[0].value - a[1] * a[0].value).slice(0, 4).map(([o, n]) => `+${fmt(n)} ${o.name}`);
+    if(!(gold > 0) && !top.length) return;                   // (no rewards while away: not worth a line)
     const bits = [depthFrom !== S.depth ? `depth ${depthFrom} → ${S.depth}` : '', gold > 0 ? `+${fmt(gold)} gold` : '', ...top].filter(Boolean);
-    this.add('Away for ' + away, bits.join(', ') || 'Nothing new');
+    this.add('Away for ' + away, bits.join(', '));
   },
   // What's waiting for a tap: [picture, name, how many, button attribute, button text, a note].
   waiting(){
@@ -16821,21 +16915,30 @@ const INBOX = {
   open(){ SCREEN.panel('Inbox', ''); SCREEN.current = 'inbox'; $('screen').classList.add('compact'); S.inboxNew = 0; this.fill(); this.render(); save(); },
   fill(){
     if(SCREEN.current !== 'inbox') return;
-    const W = this.waiting(), N = this.news();
+    const W = this.waiting();
     const wait = W.map(([it, name, n, attr, label, note]) => `<div class="brow"><img alt="" src="${it.icon}"${iconSize(it)}><span class="rtext"><b>${esc(name)}</b>${n ? `<small>×${fmt(n)}</small>` : ''}${note ? `<small>${esc(note)}</small>` : ''}</span>
       <button class="buy" ${attr}><span>${label}</span></button></div>`).join('');
-    const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m / 60) + 'h ago' : Math.floor(m / 1440) + 'd ago'; };
-    const news = N.map(e => `<div class="brow inews">${e.icon ? `<img alt="" src="${e.icon}" style="width:calc(${e.w}*var(--sp));height:calc(${e.h}*var(--sp))">` : '<span class="noimg"></span>'}<span class="rtext"><b>${esc(e.title)}</b><small>${esc(e.text)}</small><small class="iago">${ago(e.t)}</small></span></div>`).join('');
     screenBody().innerHTML = `<div class="furnace inboxwin">${UI.list('Waiting', wait) || '<p class="lhead">Waiting</p><div class="stub">Nothing to open or claim.</div>'}
-      ${UI.list('Lately', news) || '<p class="lhead">Lately</p><div class="stub">No news yet.</div>'}</div>`;
+      <button class="buy recentbtn" data-recentloot><span>Recent Loot</span>${this.recent().length ? `<small>${this.recent().length}</small>` : ''}</button></div>`;
+  },
+  // What happened lately, newest first, without the times away that brought nothing (old saves have those).
+  recent(){ return this.news().filter(e => !(e.title.startsWith('Away for') && (!e.text || e.text === 'Nothing new'))); },
+  // The Recent Loot window: the same lines, scrolling inside a wide, not too tall box; the X closes it.
+  openRecent(){
+    const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m / 60) + 'h ago' : Math.floor(m / 1440) + 'd ago'; };
+    const news = this.recent().map(e => `<div class="brow inews">${e.icon ? `<img alt="" src="${e.icon}" style="width:calc(${e.w}*var(--sp));height:calc(${e.h}*var(--sp))">` : '<span class="noimg"></span>'}<span class="rtext"><span class="rhead"><b>${esc(e.title)}</b><small class="iago">${ago(e.t)}</small></span>${e.text ? `<small>${esc(e.text)}</small>` : ''}</span></div>`).join('');
+    SCREEN.panel('Recent Loot', `<div class="furnace recentwin"><div class="recentlist">${news || '<div class="stub">Nothing yet.</div>'}</div></div>`);
+    SCREEN.current = 'recent'; $('screen').classList.add('compact');
   },
   // The button: glows while something waits or there's unseen news.
   render(){
     const btn = $('inboxBtn');
     if(!btn.dataset.ready){ btn.dataset.ready = 1; btn.style.backgroundImage = `url(${SPRITES.equipButton})`; $('inboxIcon').src = SPRITES.chestClosed;
-      Object.assign($('inboxIcon').style, {width: 'calc(17*var(--sp))', height: 'calc(17*var(--sp))', left: 'calc(4*var(--sp))', top: 'calc(4*var(--sp))'}); }
+      Object.assign($('inboxIcon').style, {width: 'calc(17*var(--sp))', height: 'calc(17*var(--sp))', left: 'calc(4*var(--sp))', top: 'calc(4*var(--sp))'});
+      btn.insertAdjacentHTML('beforeend', '<i class="iblip"></i>'); }
     const W = this.waiting(), key = W.map(w => w[1] + w[2]).join('|');
     btn.classList.toggle('ready', W.length > 0 || (S.inboxNew || 0) > 0);
+    btn.classList.toggle('blip', this.treasure.some(id => S.inv[id] > 0));   // (the red blip: unopened treasure)
     if(key !== this.key){ this.key = key; this.fill(); }     // (something opened or claimed: the list again)
   },
 };
@@ -17359,9 +17462,9 @@ const DGROOM = {
     const i = this.pics.get(src); return i.complete && i.naturalWidth ? i : null;
   },
   // A Worker's standing picture (body and face), once it's been made.
-  workerImg(look){
-    const key = 'w' + look;
-    if(!this.pics.has(key)){ this.pics.set(key, null); workerPicture(look).then(src => { const i = new Image(); i.src = src; this.pics.set(key, i); }); }
+  workerImg(look, face = 0){
+    const key = 'w' + look + ':' + face;
+    if(!this.pics.has(key)){ this.pics.set(key, null); workerPicture(look, face).then(src => { const i = new Image(); i.src = src; this.pics.set(key, i); }); }
     const i = this.pics.get(key); return i && i.complete && i.naturalWidth ? i : null;
   },
 
@@ -17764,7 +17867,7 @@ const DGROOM = {
     const g = this.g, D = DUNGEON;
     const hp = party ? D.hp(a) : a.hp, max = party ? D.full(a) : a.max, down = hp <= 0;
     let img = null, w = 12, h = 12;
-    if(party){ if(a.who !== 'miner'){ img = this.workerImg(ROSTER.byId(a.who)?.look ?? 0); w = 19; h = 21; } }   // (a Worker, even one who has since left the mine)
+    if(party){ if(a.who !== 'miner'){ const rec = ROSTER.byId(a.who); img = this.workerImg(rec?.look ?? 0, faceOf(rec)); w = 19; h = 21; } }   // (a Worker, even one who has since left the mine)
     else { img = this.img(SLIMES.look(a.type, 'ground')); w = 19; h = 11; }
     const SC = this.SC || 1, big = !party && DGBOSS.big(a) ? 2 : 1; w *= SC * big; h *= SC * big;   // (the close view: twice the size, whole pixels; a boss: twice again)
     const x = Math.round(foot.x - w / 2), y = Math.round(foot.y - h + 1);
@@ -18160,7 +18263,7 @@ const DUNGEON = {
       this.remember(R, false);
       // The window shows them coming home with it (see homeFill): who's still standing, each carrying a chest,
       // and the loot shared out over the chests.
-      const people = R.party.filter(m => this.hp(m) > 0).map(m => ({who: m.who, look: ROSTER.byId(m.who)?.look ?? 0}));
+      const people = R.party.filter(m => this.hp(m) > 0).map(m => ({who: m.who, look: ROSTER.byId(m.who)?.look ?? 0, face: faceOf(ROSTER.byId(m.who))}));
       const loot = [{gold: R.bag.gold}, ...Object.entries(R.bag.items).map(([id, n]) => ({id, n})), ...R.bag.relics.map(relic => ({relic})), ...(R.bag.charms || []).map(charm => ({charm})), ...(R.bag.gear || []).map(gear => ({gear}))];
       const chests = people.map(() => []);
       loot.forEach((x, i) => chests[i % chests.length].push(x));
@@ -18453,7 +18556,7 @@ const DUNGEON = {
       : x.gear ? (p => p ? `<span class="tpic" title="${esc(p.name)}"><img alt="${esc(p.name)}" src="${this.gearIcon(p)}" style="width:calc(11*var(--sp));height:auto;image-rendering:pixelated"></span>` : '')(this.C().gear.pieces.find(p => p.id === x.gear))
       : itemPic(x.id, x.n);
     const person = (p, i) => `<div class="dret" style="--x:${(i + 1) / (n + 1) * 100}%;--d:${i * 0.25}s">
-        <div class="dbody"><img class="dchest" alt="" src="${SPRITES.chestClosed}">${p.who === 'miner' ? '<span class="dminer small"></span>' : `<img class="dworker" alt="" data-look="${p.look}">`}</div>
+        <div class="dbody"><img class="dchest" alt="" src="${SPRITES.chestClosed}">${p.who === 'miner' ? '<span class="dminer small"></span>' : `<img class="dworker" alt="" data-look="${p.look}" data-face="${p.face ?? 0}">`}</div>
         <div class="dloot">${H.chests[i].map(x => `<span class="dl">${lootPic(x)}</span>`).join('')}</div></div>`;
     put(`<div class="furnace dungeonwin"><p class="sockinfo wcap"><b>Back from floor ${H.floor}</b></p>
       <div class="dhome" style="height:calc(${62 + Math.max(...H.chests.map(c => c.length), 1) * 15}*var(--sp))">${H.people.map(person).join('')}</div>
@@ -18461,7 +18564,7 @@ const DUNGEON = {
     const box = screenBody().querySelector('.dhome');
     if(!box || box.dataset.on) return;
     box.dataset.on = 1;
-    for(const img of box.querySelectorAll('.dworker')) workerPicture(+img.dataset.look).then(src => { img.src = src; });
+    for(const img of box.querySelectorAll('.dworker')) workerPicture(+img.dataset.look, +img.dataset.face || 0).then(src => { img.src = src; });
     const rets = [...box.querySelectorAll('.dret')];
     const opened = r => { const c = r.querySelector('.dchest'); c.src = SPRITES.chestOpen; c.classList.add('open'); return c; };
     if(H.started){   // (seen before: straight to the end)
@@ -18628,7 +18731,7 @@ const DGEVENT = {
     if(room === 'lost'){
       const rare = CFG.workerTraits.rare;
       R.lostSeen = true;
-      R.event = {kind: 'lost', look: randomInt(CFG.workerSprite.colors.length), name: ROSTER.freshName(), trait: rare[randomInt(rare.length)].id, state: 'ask'};
+      R.event = {kind: 'lost', look: randomInt(CFG.workerSprite.colors.length), face: randomInt(CFG.workerSprite.faces.length), name: ROSTER.freshName(), trait: rare[randomInt(rare.length)].id, state: 'ask'};
       R.log = 'Someone is lost down here!';
     }
   },
@@ -18678,7 +18781,7 @@ const DGEVENT = {
   lost(yes){
     const R = DUNGEON.run, E = R?.event; if(E?.kind !== 'lost' || E.state !== 'ask') return;
     E.state = yes ? 'joined' : 'left';
-    if(yes){ R.bag.lost = {look: E.look, name: E.name, trait: E.trait}; R.log = `${E.name} follows you. Get out alive!`; }
+    if(yes){ R.bag.lost = {look: E.look, face: E.face, name: E.name, trait: E.trait}; R.log = `${E.name} follows you. Get out alive!`; }
     else R.log = `${E.name} waves you on`;
     save(); DUNGEON.fill();
   },
@@ -18689,7 +18792,7 @@ const DGEVENT = {
     const area = GACHA.dest();
     if(!area){ gain('epicTicket', 1); BOSS.note(`${L.name} went home`, 'No room for them: they left you an epic ticket'); return; }
     const perks = GACHA.rollPerks({least: this.C('lost').rarity, pity: false});
-    const w = CREW.add(area, {rec: {perks, look: L.look, name: L.name, traits: {born: L.trait}, rescued: true}});
+    const w = CREW.add(area, {rec: {perks, look: L.look, face: L.face, name: L.name, traits: {born: L.trait}, rescued: true}});   // (the face you met them with)
     (S.found ||= {})['rarity:' + perks.rarity] = 1;
     BOSS.note(`${w.name} joins you!`, `A rare trait: ${WTRAITS.get(L.trait)?.name || L.trait}`);
     renderInventory();
@@ -18742,7 +18845,7 @@ const DGEVENT = {
           g.drawImage(img, Math.round(foot.x - 8.5 * SC), Math.round(foot.y - 16 * SC), 17 * SC, 17 * SC);
           if(E.seen && E.mimics.includes(k) && E.opened == null){ g.fillStyle = '#ff4a4a'; g.fillRect(Math.round(foot.x - SC), Math.round(foot.y - 24 * SC), 2 * SC, 4 * SC); g.fillRect(Math.round(foot.x - SC), Math.round(foot.y - 19 * SC), 2 * SC, SC * 1); }
         } else if(E.kind === 'lost' && E.state !== 'joined'){
-          const img = DGROOM.workerImg(E.look); if(!img) return;
+          const img = DGROOM.workerImg(E.look, E.face ?? 0); if(!img) return;
           if(E.state === 'left') g.globalAlpha *= 0.4;
           g.drawImage(img, Math.round(foot.x - 9.5 * SC), Math.round(foot.y - 20 * SC), 19 * SC, 21 * SC);
         }
@@ -19997,10 +20100,10 @@ const RAID = {
     return this.tilePx = new Uint32Array(x.getImageData(0, 0, 16, 16).data.buffer);
   },
   // A crew member's picture (Workers keep their own pixel size): the miner, or a Worker in their colours.
-  // (Their face: one of yours, the same each time; knocked out, the dizzy one.)
+  // (Their own face; knocked out, closed eyes.)
   memberPic(m, down){
     if(m.kind === 'miner') return (this.owns('crown') ? HUNT_PICS.crowned : HUNT_PICS.miner)[0];
-    const nf = FOREST.pics.faces?.length || 1, fi = down ? 0 : 1 + ((m.wi ?? 0) * 3 + (m.look ?? 0)) % Math.max(1, nf - 1);
+    const fi = down ? CFG.workerSprite.downFace : faceOf(ROSTER.byId(m.id));
     const key = 'm' + m.look + (m.axe ? 'a' + (EXPED.forestAxe(m.wi)?.id || '') : '') + 'f' + fi, cache = this.mpics ||= {};
     if(cache[key]) return cache[key];
     const S2 = CFG.workerSprite, body = FOREST.pics['w_stand' + (m.look ?? 0)], face = FOREST.pics.faces?.[fi];
@@ -20134,19 +20237,22 @@ AREAS.add({id: 'raid', station: 'raid', show: () => RAID.show(), step: dt => RAI
 // facing right); pose: {hop: 0..1 (the hop's height), squash (1: none), lean (forward tilt), crown (the raid
 // crown on), size (bigger, with more pixels: never scaled up, so its pixels stay the size of all the others),
 // flat (one flat blue, no shading: the outline, eyes and antenna stay), tint (another colour instead of the blues: a
-// name in BLOB3D.TINTS, e.g. the lake's boat rowers)}.
-// Pictures are kept, so each pose is drawn once.
+// name in BLOB3D.TINTS, e.g. the lake's boat rowers), face (which of the Workers' faces: CFG.workerSprite.faces;
+// left out: the miner's own, open eyes and a smile)}.
+// The face is your eyes and mouth: each of their pixels a little tile on the front of the body, in their colours
+// (read from the face pictures once they've loaded). Pictures are kept, so each pose is drawn once.
 
 const BLOB3D = (() => {
   const W0 = 32, H0 = 34, PITCH = 0.3;   // (the canvas at size 1, its feet 2 pixels up from the bottom; seen from a little above)
-  const C = {light: [86, 140, 232], base: [40, 92, 196], mid: [32, 76, 166], dark: [26, 62, 136], line: [20, 52, 100], eye: [18, 32, 32], gold: [255, 216, 74], goldD: [196, 140, 34]};
+  const C = {light: [86, 140, 232], base: [40, 92, 196], mid: [32, 76, 166], dark: [26, 62, 136], line: [20, 52, 100], gold: [255, 216, 74], goldD: [196, 140, 34]};
+  const MINER_FACE = 1 * 6 + 0;   // (the miner's face: the 2nd eyes, the 1st mouth)
   // Other colours (tint): each the body's main colour; its lighter, darker and outline shades are worked out from it.
   const TINTS = {green: [52, 150, 70], red: [196, 56, 52], orange: [222, 120, 36], purple: [128, 72, 186], teal: [32, 150, 150], pink: [214, 92, 150], yellow: [214, 176, 40], brown: [140, 92, 52]};
   const shade = (c, m) => c.map(v => Math.max(0, Math.min(255, Math.round(v * m))));
   const palette = tint => { const b = TINTS[tint]; return b ? {...C, light: shade(b, 1.45), base: b, mid: shade(b, 0.82), dark: shade(b, 0.66), line: shade(b, 0.45)} : C; };
 
   // ---- The model (y up, the face toward +z; one unit is one art pixel) ----
-  const tris = [];   // {p: [a, b, c], col: 'body' | 'eye' | 'gold', two: two-sided}
+  const tris = [];   // {p: [a, b, c], col: 'body' | 'gold' | [r, g, b] (a face pixel), two: two-sided}
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   // A face, turned so it faces away from "inside" (and dropped if it has no size).
@@ -20170,10 +20276,27 @@ const BLOB3D = (() => {
   { const tip = [-10.4, 10.6, 0.6], base = [-6.4, 5.6, 0.3], ax = sub(tip, base), l = Math.hypot(...ax), u = [-ax[1] / l * 2.4, ax[0] / l * 2.4, 0], w = [0, 0, 2.4];
     const cs = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([s, t]) => [base[0] + u[0] * s + w[0] * t, base[1] + u[1] * s + w[1] * t, base[2] + u[2] * s + w[2] * t]);
     for(let k = 0; k < 4; k++) face(tip, cs[k], cs[(k + 1) % 4], 'body', [base[0] + ax[0] * 0.3, base[1] + ax[1] * 0.3, 0]); }
-  // The face: two eyes and a little mouth, just in front of the surface.
-  const quad = (x0, y0, x1, y1, col) => { const p = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, front(x, y)]); face(p[0], p[1], p[2], col, [0, 0, 0]); face(p[0], p[2], p[3], col, [0, 0, 0]); };
-  quad(-3.6, 1.4, -1.3, -1.4, 'eye'); quad(1.3, 1.4, 3.6, -1.4, 'eye');
-  quad(-1.4, -3.4, 1.4, -4.5, 'eye');
+  const body = tris.splice(0);   // (the body and ear: the same for everyone; each face is added to it, below)
+  // A face (8 × 10, as on the sprite: eyes in rows 3-6, the mouth in rows 8-9), each pixel a little square just in
+  // front of the surface: one unit (one art pixel, as on the sprite), row 0 at 5 up from the middle, so the eyes sit
+  // about the middle and the mouth under them; a little darker than on the sprite, so they still show on the lighter, shaded body. Kept per face; null
+  // until its picture has loaded.
+  const faces = new Map(), FACE_PX = 1, FACE_DARK = 0.6;
+  const faceTris = n => {
+    if(faces.has(n)) return faces.get(n);
+    const src = CFG.workerSprite.faces[n]; if(!src) return [];
+    const img = faceTris.imgs?.[n] || ((faceTris.imgs ||= {})[n] = Object.assign(new Image(), {src}));
+    if(!img.complete || !img.naturalWidth) return null;
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+    for(let r = 0; r < c.height; r++) for(let k = 0; k < c.width; k++){
+      const i = (r * c.width + k) * 4; if(!d[i + 3]) continue;
+      const x0 = (k - c.width / 2) * FACE_PX, x1 = x0 + FACE_PX, y0 = 5 - r * FACE_PX, y1 = y0 - FACE_PX;
+      const p = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, front(x, y)]), col = shade([d[i], d[i + 1], d[i + 2]], FACE_DARK);
+      face(p[0], p[1], p[2], col, [0, 0, 0]); face(p[0], p[2], p[3], col, [0, 0, 0]);
+    }
+    const out = tris.splice(0); faces.set(n, out); return out;
+  };
   // The curled antenna on top (drawn as a line), rising from the back right and hooking over.
   const antenna = [[4.6, 7.4, -2.4], [6.4, 9.2, -2.6], [7.4, 11.2, -2.6], [7.2, 13, -2.2], [6, 14.1, -1.8], [4.6, 13.6, -1.4]];
   // The raid crown: a gold band with five points, sitting on top.
@@ -20185,7 +20308,7 @@ const BLOB3D = (() => {
   const L = (() => { const v = [-0.45, 0.8, 0.45], l = Math.hypot(...v); return v.map(x => x / l); })();   // (light from above, front left)
   const cache = new Map();
   function render(angle, pose){
-    const {hop = 0, squash = 1, lean = 0, crown: crowned = false, size = 1, flat = false, tint = null} = pose, C = palette(tint);
+    const {hop = 0, squash = 1, lean = 0, crown: crowned = false, size = 1, flat = false, tint = null, faceTris: ft = []} = pose, C = palette(tint);
     const W = Math.ceil(W0 * size), H = Math.ceil(H0 * size), CX = Math.round(W / 2), GROUND = H - 2;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'), img = g.createImageData(W, H), px = img.data, zb = new Float32Array(W * H).fill(Infinity);
@@ -20200,12 +20323,13 @@ const BLOB3D = (() => {
     const toScreen = ([x, y, z]) => [CX + x, GROUND - hop - ((y * cp - z * sp) - feet), -y * sp - z * cp];
     const view = [0, sp, cp];
     const put = (x, y, z, rgb) => { if(x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if(z >= zb[i]) return; zb[i] = z; px[i * 4] = rgb[0]; px[i * 4 + 1] = rgb[1]; px[i * 4 + 2] = rgb[2]; px[i * 4 + 3] = 255; };
-    for(const t of crowned ? tris.concat(crown) : tris){
+    for(const t of [...body, ...ft, ...(crowned ? crown : [])]){
       const w = t.p.map(toWorld), n0 = cross(sub(w[1], w[0]), sub(w[2], w[0])), nl = Math.hypot(...n0); if(nl < 1e-6) continue;
       let n = n0.map(v => v / nl);
       if(dot(n, view) <= 0){ if(!t.two && t.col !== 'gold') continue; n = n.map(v => -v); }   // (facing away: hidden)
-      const b = dot(n, L), rgb = t.col === 'eye' ? C.eye : t.col === 'gold' ? (flat || b > 0.3 ? C.gold : C.goldD) : flat ? C.base : b > 0.8 ? C.light : b > 0.2 ? C.base : b > -0.25 ? C.mid : C.dark;
-      const s = w.map(toScreen), bias = t.col === 'eye' ? -0.3 : 0;
+      const isFace = Array.isArray(t.col), b = dot(n, L);
+      const rgb = isFace ? t.col : t.col === 'gold' ? (flat || b > 0.3 ? C.gold : C.goldD) : flat ? C.base : b > 0.8 ? C.light : b > 0.2 ? C.base : b > -0.25 ? C.mid : C.dark;
+      const s = w.map(toScreen), bias = isFace ? -0.3 : 0;
       const x0 = Math.max(0, Math.floor(Math.min(s[0][0], s[1][0], s[2][0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(s[0][0], s[1][0], s[2][0])));
       const y0 = Math.max(0, Math.floor(Math.min(s[0][1], s[1][1], s[2][1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(s[0][1], s[1][1], s[2][1])));
       const area = (s[1][0] - s[0][0]) * (s[2][1] - s[0][1]) - (s[2][0] - s[0][0]) * (s[1][1] - s[0][1]); if(Math.abs(area) < 1e-6) continue;
@@ -20235,9 +20359,11 @@ const BLOB3D = (() => {
     pic(angle, pose = {}){
       const k = ((Math.round(angle / (Math.PI * 2) * TURNS) % TURNS) + TURNS) % TURNS;
       const size = Math.round((pose.size || 1) * 8) / 8;   // (in eighths, so few pictures are kept)
-      const key = `${k}|${Math.round((pose.hop || 0) * 4)}|${Math.round((pose.squash || 1) * 20)}|${Math.round((pose.lean || 0) * 10)}|${pose.crown ? 1 : 0}|${size}|${pose.flat ? 1 : 0}|${pose.tint || ''}`;
+      const faceN = pose.face ?? MINER_FACE, ft = faceTris(faceN);   // (null: its face picture is still loading)
+      const key = `${k}|${Math.round((pose.hop || 0) * 4)}|${Math.round((pose.squash || 1) * 20)}|${Math.round((pose.lean || 0) * 10)}|${pose.crown ? 1 : 0}|${size}|${pose.flat ? 1 : 0}|${pose.tint || ''}|${faceN}`;
       let c = cache.get(key);
-      if(!c){ c = render(k / TURNS * Math.PI * 2, {...pose, size, hop: Math.round((pose.hop || 0) * 4) / 4 * 3 * size, squash: Math.round((pose.squash || 1) * 20) / 20, lean: Math.round((pose.lean || 0) * 10) / 10}); cache.set(key, c); }
+      if(!c){ c = render(k / TURNS * Math.PI * 2, {...pose, size, faceTris: ft || [], hop: Math.round((pose.hop || 0) * 4) / 4 * 3 * size, squash: Math.round((pose.squash || 1) * 20) / 20, lean: Math.round((pose.lean || 0) * 10) / 10});
+        if(ft) cache.set(key, c); }                          // (kept once it has its face)
       return c;
     },
   };
@@ -20977,7 +21103,7 @@ const QUARRY = {
     }
   },
   img_(key, src){ const i = this.pics[key] ||= Object.assign(new Image(), {src}); return i.complete && i.naturalWidth ? i : null; },
-  workerImg(look){ if(!this.workerImgs.has(look)){ const i = new Image(); this.workerImgs.set(look, i); workerPicture(look).then(src => { i.src = src; }); } const i = this.workerImgs.get(look); return i.complete && i.naturalWidth ? i : null; },
+  workerImg(look, face = 0){ const key = look + ':' + face; if(!this.workerImgs.has(key)){ const i = new Image(); this.workerImgs.set(key, i); workerPicture(look, face).then(src => { i.src = src; }); } const i = this.workerImgs.get(key); return i.complete && i.naturalWidth ? i : null; },
   bossPic(){ const L = this.ledge(), key = 'boss_' + L.id; return this.pics[key] ||= QUARRY_PICS.golem(L.boss.colors); },
   draw(){
     if(!this.canvas?.isConnected || !this.cam || OFFLINE.quiet) return;
@@ -21005,7 +21131,7 @@ const QUARRY = {
       add(x, y, 0, QUARRY_PICS[id], {yard: id, scale: 1.3 + lv * 0.15}); }
     // The cart, with the crew swinging their picks beside it.
     add(this.cartAt.x, this.cartAt.y, 0, D.cart ? QUARRY_PICS.cartFull : QUARRY_PICS.cart, {cart: true, scale: 1.4});
-    this.crew().forEach((c, k) => { const w = CREW.at(c.area, c.i), pic = this.workerImg(w?.look ?? 0), now = performance.now() / 1000 + k * 0.37;
+    this.crew().forEach((c, k) => { const w = CREW.at(c.area, c.i), pic = this.workerImg(w?.look ?? 0, faceOf(w)), now = performance.now() / 1000 + k * 0.37;
       const sx = this.cartAt.x - 6 + (k % 2) * 18, sy = this.cartAt.y - 22 - Math.floor(k / 2) * 14;   // (behind the cart)
       add(sx, sy, Math.abs(Math.sin(now * 3)) * 2, pic, {keep: true, fixed: true});
       add(sx + 9, sy + 1, 6 + Math.round(Math.sin(now * 6) * 3), QUARRY_PICS.pick, {keep: true, fixed: true, flip: Math.sin(now * 6) < 0}); });
@@ -21627,8 +21753,40 @@ const ONLINE = {
   },
 };
 
-// Settings → Online → Online (the window).
+// Settings → Online → Online (the window). The side menu's two buttons open it on its Leaderboard or Friends tab.
 $('lbBtn').addEventListener('click', () => ONLINE.open());
+for(const [id, tab] of [['lbSideBtn', 'board'], ['friendsBtn', 'friends']]) $(id).addEventListener('click', () => { ONLINE.tab = tab; ONLINE.open(); });
+// Their pictures (drawn here, in the meantime): a podium (gold in the middle, silver left, bronze right) and two Workers.
+$('lbSideIcon').src = pixelIcon(['.....OOO.....', '.....OYO.....', '.....OYO.....', 'OOOOOOYOOOOOO', 'OSSSOYYYOBBBO', 'OSSSOYYYOBBBO', 'OSWSOYWYOBWBO', 'OSSSOYYYOBBBO', 'OOOOOOOOOOOOO'],
+  {O: '#000', Y: '#ffd84a', S: '#c8d0dc', B: '#d0844a', W: '#fff'}, true);
+$('friendsIcon').src = pixelIcon(['..OOO....OOO..', '.ORRRO..OGGGO.', 'ORRRRROOGGGGGO', 'ORKRKROOGKGKGO', 'ORRRRROOGGGGGO', '.ORRRO..OGGGO.', '..OOO....OOO..'],
+  {O: '#000', R: '#e2603a', G: '#4ab84a', K: '#123'}, true);
+Object.assign($('lbSideIcon').style, {width: 'calc(13*var(--sp))', height: 'calc(9*var(--sp))', left: 'calc(6.5*var(--sp))', top: 'calc(8*var(--sp))'});
+Object.assign($('friendsIcon').style, {width: 'calc(14*var(--sp))', height: 'calc(7*var(--sp))', left: 'calc(6*var(--sp))', top: 'calc(9*var(--sp))'});
+for(const id of ['lbSideBtn', 'friendsBtn']) $(id).style.backgroundImage = `url(${SPRITES.equipButton})`;
+
+// ===== BUG REPORTS (Settings → Bug report) =====
+// What the player wrote, with the version, build, device and depth, saved in the Firestore database as
+// bugs/<account id>/reports/<time>. Nobody can read them in the game: you read them on the Firebase website
+// (Firestore Database → bugs). One a minute at most.
+const BUGREPORT = {
+  gap: 60000, max: 1000,
+  async send(){
+    const txt = $('bugTxt'), note = $('bugNote'), text = txt.value.trim().slice(0, this.max);
+    if(text.length < 5){ note.textContent = 'Write a little more about what went wrong.'; return; }
+    if(Date.now() - (this.at || 0) < this.gap){ note.textContent = 'Thanks! Wait a minute before sending another.'; return; }
+    note.textContent = 'Sending...'; $('bugSend').disabled = true;
+    try{
+      await ONLINE.idToken();
+      const D = ONLINE.data(), build = document.querySelector('meta[name="build"]')?.content || '';
+      await ONLINE.write(`bugs/${D.uid}/reports/${Date.now()}`, ONLINE.encode({text, version: CFG.version, build: build.slice(0, 20),
+        device: navigator.userAgent.slice(0, 200), depth: Math.floor(S.depth || 0), name: (D.name || '').slice(0, 16)}));
+      this.at = Date.now(); txt.value = ''; note.textContent = 'Sent. Thank you!';
+    } catch(e){ note.textContent = ONLINE.say(e).replace('the leaderboard', 'the bug reports').replace('The leaderboard', 'The bug reports'); }
+    $('bugSend').disabled = false;
+  },
+};
+$('bugSend').addEventListener('click', () => BUGREPORT.send());
 // While playing: an update every few minutes if a best went up, and one when you leave the game (or switch away).
 setInterval(() => { if(navigator.onLine) ONLINE.send(true).catch(() => {}); }, 60000);
 addEventListener('visibilitychange', () => { if(document.hidden && navigator.onLine) ONLINE.send().catch(() => {}); });
@@ -22453,6 +22611,11 @@ const RACE = {
 };
 
 $('raceBtn').addEventListener('click', () => RACE.open());
+// The side menu button's picture: a stopwatch (drawn here, in the meantime).
+$('raceIcon').src = pixelIcon(['....OOO....', '.....O.....', '...OOOOO...', '..OWWWWWO..', '.OWWWKWWWO.', '.OWWWKWWWO.', '.OWWWKKKWO.', '.OWWWWWWWO.', '..OWWWWWO..', '...OOOOO...'],
+  {O: '#000', W: '#f4eee0', K: '#d42335'}, true);
+Object.assign($('raceIcon').style, {width: 'calc(11*var(--sp))', height: 'calc(10*var(--sp))', left: 'calc(7.5*var(--sp))', top: 'calc(7*var(--sp))'});
+$('raceBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;
 const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
                         title: 'Smelting', verb: 'Smelt', activeWord: 'smelting', skill: 'smelting'}),
@@ -22767,8 +22930,9 @@ const OFFLINE = {
           const order = [...Array(CFG.cols).keys()].sort((a, b) => Math.abs(a - origin) - Math.abs(b - origin));
           const ridden = DRILLS.riders().map((r, k) => r == null ? -1 : k).filter(k => k >= 0), k = ridden[randomInt(ridden.length)];   // (one of the ridden Drills, with its own bit)
           const bit = DRILLS.bitOf(k);
-          for(const c of order) DRILLS.fireColumn(drill, c, bit);
+          for(const c of order) DRILLS.fireColumn(drill, c, bit, 1, k);
           if(bit) DRILLS.wearBit(k);
+          DRILLS.addXp(k);
         }
         for(; due.auto >= 1; due.auto--){                    // Auto mine: the miner's block, or a random one
           if(!S.line) S.line = freshLine(S.depth);
@@ -22822,17 +22986,19 @@ function render(){
   BASE.update(); BASE.work(Date.now()); BASE.plan(); BOOSTS.hud(); AREATOOL.update(); forestHud();
   if(SCREEN.current === 'bounties'){ const k = BOUNTIES.data().list.map(b => BOUNTIES.have(b) + (b.done ? 'd' : '')).join(); if(BOUNTIES.key !== k){ BOUNTIES.key = k; BOUNTIES.fill(); } }   // (progress while it's open)
   ROD.update(); BIT.update();
-  // The level of the activity on screen (top middle of the play area).
+  // The level of the activity on screen (top middle of the play area; top left in the mine, over depth and gold).
   const skill = areaSkill(), hud = $('skillHud');
   hud.hidden = !skill;
+  hud.classList.toggle('topleft', skill === 'mining');
   // Centred, but on narrow screens nudged left so it never runs into the side menu's tab. (Measured only when
   // its text or the screen size changed: measuring forces the page to lay itself out again.)
-  if(skill){ const html = SKILLS.html(skill), key = html + innerWidth; if(hud.dataset.key !== key){ hud.dataset.key = key;
+  // (In the mine just "Lvl 30" with the bar under it, without the activity's name.)
+  if(skill){ const html = skill === 'mining' ? SKILLS.html(skill).replace(/^<b>.*?<\/b>/, '').replace('Lv ', 'Lvl ') : SKILLS.html(skill), key = html + innerWidth; if(hud.dataset.key !== key){ hud.dataset.key = key;
     if(hud.innerHTML !== html) hud.innerHTML = html;
     hud.style.marginLeft = '';
-    const overlap = hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;
+    const overlap = skill === 'mining' ? 0 : hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;
     if(overlap > 0) hud.style.marginLeft = -overlap + 'px';
-    BOSS.hudTop = null; } }
+    } }
   for(const crafter of Object.values(CRAFTERS)){ crafter.update(Date.now()); crafter.render(); }
   // Station entries with requirements (the Anvil needs Smelting 5; Cooking and Crafting need Surface): greyed out until they're met.
   for(const st of CFG.stations) if(st.req && $('w-' + st.id)){
@@ -22935,7 +23101,10 @@ const SHEET = {
 // ===== BUTTONS, TAPS AND OTHER INPUT =====
 
 // Tapping (or pressing Space/Enter on) the shaft digs.
-$('tap').addEventListener('pointerdown', e => { e.preventDefault(); if(!MYSTERY.tapAt(e.clientX, e.clientY) && !DRILLPOP.tapAt(e.clientX, e.clientY) && !SLIMES.tapAt(e.clientX, e.clientY)) dig(); });   // (a mystery door: opens it)   // (a tap on a Drill: its window; on a slime: hits it)
+$('tap').addEventListener('pointerdown', e => { e.preventDefault(); if(!MYSTERY.tapAt(e.clientX, e.clientY) && !DRILLPOP.down(e.clientX, e.clientY) && !SLIMES.tapAt(e.clientX, e.clientY)) dig(); });   // (a mystery door: opens it; holding a Drill: its window)
+$('tap').addEventListener('pointerdown', () => BLOCK.down());   // (a fight: holding raises the shield)
+$('tap').addEventListener('pointermove', e => DRILLPOP.move(e.clientX, e.clientY));
+for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('tap').addEventListener(ev, () => { DRILLPOP.cancelHold(); BLOCK.up(); });
 $('tap').addEventListener('keydown', e => { if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); dig(); } });
 
 // Sell buttons react to being pressed down (so holding works)...
@@ -23046,11 +23215,13 @@ const TAPS = [
   ['drillbit', v => { const [k, id] = v.split(':'); DRILLS.fitBit(+k, id); }],
   ['rideroff', v => { DRILLPOP.close(); DRILLS.riderOff(+v); }],
   ['#expBtn', () => EXPED.open()],
-  ['#orderBtn', () => ORDERS.show()],
+  ['#orderBtn', () => ORDERS.openBoard()],
+  ['jobtab', v => ORDERS.pickTab(v)],                                         // Orders & bounties: a tab
   ['#levelsBtn', () => showLevels()],
   ['#lvupBtn', () => LEVELUP.open()],
   ['#colBtn', () => COLLECTION.open()],
   ['#inboxBtn', () => INBOX.open()],
+  ['recentloot', () => INBOX.openRecent()],                                    // the Inbox: the Recent Loot window
   ['invtab', v => { invSeen(); INVUI.tab = v; INVUI.pick = null; renderInventory(); $('invList').scrollTop = 0; }],   // an Inventory tab
   ['#crewChip', () => CREWCHIP.open()],
   ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : (EXPED.view = 'exped', EXPED.open())],   // (the Inbox: go there)
@@ -23081,7 +23252,7 @@ const TAPS = [
   ['raidsup', (v, el) => RAID.openSupplies(el)],                          //   the supply chest
   ['raidstock', v => RAID.stock(v)], ['raidtake', v => RAID.take(v)],      //     put in, take back
   ['raidcrews', (v, el) => RAID.openCrews(el)],                           //   who's in each crew, and their roles
-  ['raidwho', v => { CREWWIN.armed = null; CREWWIN.detail(+v, RAID.crewAnchor); }],   //     a Worker: their window                                          //   heal a knocked-out crew                                   //   sneaking on / off                                        // the Hunting grounds: another trap
+  ['raidwho', v => { CREWWIN.armed = null; CREWWIN.tab = 'main'; CREWWIN.detail(+v, RAID.crewAnchor); }],   //     a Worker: their window                                          //   heal a knocked-out crew                                   //   sneaking on / off                                        // the Hunting grounds: another trap
   ['ranchbuy', v => RANCH.buy(v)], ['ranchcollect', v => RANCH.collect(v)], // the Farm's pens: an animal; its products
   ['ranchfeed', v => RANCH.setFeed(v)], ['ranchunlock', () => RANCH.unlock()],   //   what a pen eats; buying the pens
   ['farmcare', v => FARMING.care(v)],                                       // the Farm: water or manure a growing plot
@@ -23117,9 +23288,10 @@ const TAPS = [
   ['expview', v => EXPED.setView(v)],                                       // Workers window: Worker / Expeditions
   // The Crew window (see CREWWIN): a tab, a Worker's card (their window), and the buttons in it.
   ['cwfilter', v => { CREWWIN.filter = v; SLOTPOP.close(); CREWWIN.fill(); }],
-  ['cwdetail', (v, el) => { CREWWIN.armed = null; CREWWIN.detail(+v, el); }],
+  ['cwdetail', (v, el) => { CREWWIN.armed = null; CREWWIN.tab = 'main'; CREWWIN.detail(+v, el); }],
   ['cwmove', v => { const [id, to] = v.split(':'); CREWWIN.move(+id, to); }],
   ['cwup', v => CREWWIN.upgrade(+v)],
+  ['cwtab', v => CREWWIN.showTab(v)],                                           // a tab in a Worker's window
   ['cwretire', v => CREWWIN.retire(+v)],
   ['cwrole', v => { const [id, r] = v.split(':'); CREWWIN.role(+id, r); }],
   ['cwheal', v => CREWWIN.heal(+v)],
@@ -23209,7 +23381,6 @@ showVibration();
 // The Settings button opens (or closes) the Settings window over the play area.
 // Settings shrinks away when closed (and grows open, below).
 const closeSettings = () => WIN.closeBig($('settingsScreen'));
-$('bountyBtn').addEventListener('click', () => BOUNTIES.show());   // the side menu's Bounty board button
 $('settingsBtn').addEventListener('click', () => {
   if(!$('settingsScreen').hidden) return closeSettings();
   WIN.openBig($('settingsScreen'));
@@ -24152,7 +24323,7 @@ window.SPRITES = {
   rollWindow: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAiCAYAAAA3WXuFAAAAh0lEQVR42u3YvRKAIAwD4MSB8/2f1mOpkx5I/WGgMqQjS7+rLgnhjyFm+PZgAGAW4yHZOEqQRUFuYCxBFaaQDx1nJ5eHM0Z+suofOq8TifEuRRILJhuBBBJIIIEEEkgggQQSSKDxIB557I8ofcmEbXKNRHm7pi0bpqxjugqrlNau5TlvnwqrHSuCLz5Mh6fQAAAAAElFTkSuQmCC',
   bossFaceApproach: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAAhCAYAAACFtMg3AAABR0lEQVR42u1ZQRKFIAgVp237btH9j9Et2ncA/qb+oIOFhUqTzLiQaeTBowQClxZkdODsSRZOyDjEmuO3MHruoGmcnxpr6uyOn31mUDAKhli9FG8BRE07gzIYsOqoJsMl2VbPHm+YkSKvincfk885nEynaZxxT6s7SyulsxfB3RkuyXIThq/Y7QwrslydYQm70sooaCbWbXEVOylJk0BxgRY45IxQkRq8mWVnNrN8AcWoQ4PGAfpXp0uX5uOaJr7iV5z1gov/jY6h5FpCZv+WawClvkFiLiWd+WLFYOCF/RTOYN7mc50gM1889rGuRIoSO4FOwGyg88zDdMU6t26Li4yngpHbUKSaAtbONM60tDzDDKVKy38QjqBkNBxsM0DPs/DbhzKHXCvJ7aku3gvOePzqQM0CJmZMyKAqVnhJ1QbmDlIKRHE8PyWv6CLnotwCAAAAAElFTkSuQmCC',
   drillFrames: ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAYCAYAAAAlBadpAAABH0lEQVR42q2UIW7DQBBF/1jWaK+QWEqkEKOikAYGVDlDeEhxYXFhcI7QMxgVNqQoyMRSLNm5QIC1ZAPSbTbe2W3Tdpi/9s3M/16bIBSzMn1N6476GklQeZ95DfNt4zUhF5QgqYltkIbWtJOkTZiV0bqjhFmZ4yoRp8R0ZmUS/KEoFlS+bUTNBpeEXkModfc8hQL7rrTuiJiVeVm/3uz3+WmJ/wvs5rXtwyAbm8XDY/DwriwAAG1d4dDsLzcMAIajSRS6yxefSoFDs/c/jOlsbuwhHzprH+9vX0zqwm1doa03GI4mV1CortK2XiSwP9WDQ953ZYG2rhD9GfS9Swm7lUrweUohJhxd2/Ue8hqFL9Mhev1RTWdz8+uLP8jGUfgEEjeMvY48EikAAAAASUVORK5CYII=', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAYCAYAAAAlBadpAAABJUlEQVR42q1SrW7DMBC+iyLLr9BFWqWRoKKRDQ5MfYbxkeHB4cHhPsKewRoobElRkEmkWIrzAgORiYfsuPHZVbYdsXK6776fHAJRjHE77xkz4ryHFEjeVdHC+thHSzAEUiBqiVtQpmQ6JkoJY9waM2LBGLffzwXJkuszxm0BfyjMBVUfe7LngitSvyGVejiPqcAulTEjImPcvn98Lvb79voE/xfYYtnuY1Wt7dX1DWzqbRYkvnYw9N10YQAAl4CNFH5u6DsAgMnz6bBHNzAHNVL4xafD3qstw0GtWtBqB9vHF8+UUxMdR8p7I8UZ65nsnPdGCtCqjZgjMOVdq9YnHFZJedGqhU09JZwq8sKGvsMwYYo1CXbs4bu4bu8f7K8Pf1Wts+AfC0GNa8SNT5IAAAAASUVORK5CYII=', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAYCAYAAAAlBadpAAABIUlEQVR42q1SMU7EMBCcjU6Wv3BE4iSaVPR8AN0b6GmoKakpqe8JvMG6gpJrrnLlJlIiOfkAReTGVOaceG0UwTSRVzs7O7MhMBBC+mXNuYmWNeJI5q5OBjYnmwyhmMiRuCFhwCa3ZlDiNhFCeucmqoSQ/uuxYlVKdSGkr/AHUCmo5mTZWgiuyp0hl3rcT7nAfoNzE5EQ0r++va/2+/L8gP8LbPXa4bGtd35//wRtFADgttmzJHU8YLTd5Q8DgKvrG2ijsqS4b7QdAFw8nz8/qETSRkEbNeubBTb0LdTxwJK4jTbxY7QdbeudD6TY+1I1Iee8a6Mw9G2inNyZ8z707U/CRXJoXm7DgSWPtqPgmfOa9TxX570WlYN6/F2NcLYcvgE0DJa//R6VSgAAAABJRU5ErkJggg==', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAYCAYAAAAlBadpAAABIElEQVR42q1UoW7DMBC9i6qTf6GLtEojQUMlKyyo+g3lI8ODw4PD+YR9Q1QwuJKhoZJKieTkBwYikxu6znHObrvtMZ/93r17doKggMhwWHOux7CGGml/l48Ei50diaBP1EiaiAhMYjalk+aEyLBzPWZEhr/uM7VLqk5kOIM/AFNBFTur1iS4LHYNsdT98xgL7BSc6xGJDD+/vF4879PjBv4vsItty2Kaz3i9ejhufu4rAAC4LdYDUrUtobP1zwsDALi6vkmS/HOdrccfxnyx5BhJhD/e346cQWBtc4BqW0aJbXMY1Cb+orM1TvMZhyQRlllVcmr2tikh+TOIze4n7EN9JOFs4uYscmdrFNthwifJfvfQxdmYL5b864cfXluIb9G3jDCWenaiAAAAAElFTkSuQmCC', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAYCAYAAAAlBadpAAABFElEQVR42q1UoW4CQRB9c2km+wvHJVxSc6oKAxLR8A14DBpZXVndT+g3kIrKYlAoDAkkBz+AuKxZ1NDldnYpLc/dZN6bee92l6CA2bh2zdqG2jXSSOt+EQhWizoQIZ+okTQREXiIrSmTtE2YjbO2oYzZuOMkU6ek6szGZfgHKBVUtajVmgSXxX5DLHW/n2KBXYO1DRGzca9vHzf7fZmNcb/Abl5bPvKidKPnadC0Ws8BAE/VCAAw/3zHod7+nDAA6HQfkyS/71Bvw4uRF6UTkTZJBJffX2dOENh+t1GJGi7I4kVDe+qF52ve97sNko9BzLufcHKywPftJxz17HuXdTWvSbLvUfP6K/QGQ/fng58XZZJ8AsXsgbFZQGIiAAAAAElFTkSuQmCC'],
-  sideTab: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAUCAYAAAC58NwRAAAAYUlEQVR42mNkIAz+I3MYCSkU8utkIKQBq0JsGvAqRNfwn5BCGGAiRTEDAwMDC7rA241lWBUK+3fBbUB1IyMjVozTBkLOG3USMU5iYmBgYHy3qZzomCY78ZGVvMnOQHizKAAj7h9zHd+TCQAAAABJRU5ErkJggg==', sidePanel: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAZCAYAAABD2GxlAAABGklEQVR42u2XsQ2DMBREz19ABU0KtwzAAkyRiilYgBmyAFOkYgoWYABaClLgihSkAhFiBxAOdpHfo3s6Hf73GYDhcr3B1nH2fiCa+rCoz0P9gKKp8ewaDNX9MOAjSuAGfBOocybYOEN1R78R1FmD68v8Z/kaQUWcKiHJFNx8+jJXZptMw61BSgGfXWPkSZHpksw9nT/E3kwuXSRb3FPpky3uqVwkWD5/QK2APg/BosQoEIuSt63y4aAbcKOAS32SVSFTLi7dU2bQlIsyXVIVSi9OT4XzFI2GvrXesyC9L3XLWavmIk61F9Z55g4V1ul+4CFEwLWBsh2Vn40rcOtld+bR1BbZBAgAAwDYcIK2RTYZyGSFwoINN3G9AAwhfsYTWgoIAAAAAElFTkSuQmCC',   // (end side menu)
+  sideTab: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAeCAYAAAAl+Z4RAAAAkElEQVR4XmNkIB38R9bCSIJ+sEYhv04ULcQYgFUjDOAzAK9GfAYQpRGbASRpRDfgP3rgEAuYGBjI1wwCIAMoAgNvAAs297/dWIbVW8L+XRjiWL3AyMiIFWMDWF1ASpSOegFHSqRrLAx8UqaKCxjfbSonO0sjF6oUFWnIgCSDaFKsowOyKxaiDMLnBVwApXIFAC+cJyPickf7AAAAAElFTkSuQmCC', sidePanel: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAZCAYAAABD2GxlAAABGklEQVR42u2XsQ2DMBREz19ABU0KtwzAAkyRiilYgBmyAFOkYgoWYABaClLgihSkAhFiBxAOdpHfo3s6Hf73GYDhcr3B1nH2fiCa+rCoz0P9gKKp8ewaDNX9MOAjSuAGfBOocybYOEN1R78R1FmD68v8Z/kaQUWcKiHJFNx8+jJXZptMw61BSgGfXWPkSZHpksw9nT/E3kwuXSRb3FPpky3uqVwkWD5/QK2APg/BosQoEIuSt63y4aAbcKOAS32SVSFTLi7dU2bQlIsyXVIVSi9OT4XzFI2GvrXesyC9L3XLWavmIk61F9Z55g4V1ul+4CFEwLWBsh2Vn40rcOtld+bR1BbZBAgAAwDYcIK2RTYZyGSFwoINN3G9AAwhfsYTWgoIAAAAAElFTkSuQmCC',   // (end side menu)
   workerIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAAxUlEQVR42o2SsQ3CMBRE31keACGqbMAM6QhrMAEb0ETMkjmgY4ZsQMkEkUzDt34cW+Iq+3/f+d/Z8ENyoAHfi1Y4Xl6bA5Lka8fLi5RSkqToFZehA8BE/A2S5MmxLC5DtxEoRQDkxzBCDfHxBmCeeiQp/EPyNlbheMVl6PjcTwDsxyfAam8egyTNU8889VltPz4Jh3Peh8M5i+RaGfu/CK3G7nqrrjdEG9m8mjfzZzlYqqp9q1rKnpTfsUX28KQmsfpTium+1bSH2N7bPVUAAAAASUVORK5CYII=',
   totalLevels: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAPCAYAAADUFP50AAAAdUlEQVR42q2Ryw3AIAxDbcQq7ND9T92BYdJDFZpGCaKovvCRXmwDAQjmYnRZAEDkZu2q+2xwSW1IC4cxRF1Ivpz92apayMK66vDWjwH1duZRZw8zOnoX45aqRlPlKSUzMJTvtPwdK1FttG/gSrTfom6D3O14ASDeOBYfJXGuAAAAAElFTkSuQmCC',   // the Total Levels button's picture (14x15)
   // The layer door (yours): frame, the black way in, the bars.
@@ -24243,27 +24414,27 @@ window.SPRITES = {
   coinSilver: 'data:image/gif;base64,R0lGODlhBQAFAIcAAAAAANbd5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQJFAAAACwAAAAABQAFAAAIDwABBBgocKDBgwgLBgAQEAAh+QQJFAAAACwBAAAAAwAFAIcAAADW3eQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDQABBBAYoKDBggIBBAQAIfkECRQAAAAsAgAAAAEABQCHAAAA1t3kAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAYAAwgUGBAAIfkECRQAAAAsAQAAAAMABQCHAAAA1t3kAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA0AAQQQGKCgwYICAQQEADs=',   // silver coin (the gold coin recoloured)
   coinCopper: 'data:image/gif;base64,R0lGODlhBQAFAIcAAAAAANl3OgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQJFAAAACwAAAAABQAFAAAIDwABBBgocKDBgwgLBgAQEAAh+QQJFAAAACwBAAAAAwAFAIcAAADZdzoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDQABBBAYoKDBggIBBAQAIfkECRQAAAAsAgAAAAEABQCHAAAA2Xc6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAYAAwgUGBAAIfkECRQAAAAsAQAAAAMABQCHAAAA2Xc6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA0AAQQQGKCgwYICAQQEADs=',   // copper coin
   // Workers in other colours (the blue worker recoloured): a second blue, two greens, two reds, two oranges.
-  workerStandBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR42rWU0RHDIAiGgXOTjJN54hA6D+Mwi32i1UqVaMpL7v4zH78gAGzEcV7lOK8CT4YCyRJXgdRajlvA0GeIAABvoHBGLwz7gsbmgHDqfqoT6E2EM4Z5LaIllxqqXxy5moVwalzSKkhd1w2jVZAFpI/dtP14h92sE6huaaqHu50clYSenNH/wYQzrjRC3xt5D4/Gy+ymZ0YtvRsnD3A2TujZoL9cfq8nvLOWZzvuBbuubv45ZvfuAAAAAElFTkSuQmCC',
-  workerStandGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAqklEQVR42rWUwQ2AMAhFgXQKr87klMzElTXqCYOKLbbKxeSnPn6hADARy7bWZVsrfBkGpEgcBdLF8hSwBBkAAA6gsmAWhkFBTweU5faTT2A3URYsiVpEcvVQ+2LLVS+U5eSSRkHm2jeMRkERkJzd6cfb7KZPYHqkmV7edrJVEvpyRv+DKQuONMLeG2UPt8Yr7GZmRiP9Nk4ZYG+cMLNBn1xe1xO+Wcu9HbcDcoRr0Utk070AAAAASUVORK5CYII=',
-  workerStandGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR42rWUURKFIAhFgXEdrqT11JpyPa6Ejfg+XjiWpGh1f5xh6nAFAeCBltWnZfUJ3pQASQvOAulkefOPgK7KsHkAgAyMgdEKw6qgf1hW3Ln6qUwgN4mB0XVrcYEfSiVUTmy56inufHJJsyBxXTaMZkEakLJdpdCjanazTCBxLSZxN9rJVknozRn9DhYD40wj5L2R9ePWeKndtMyoFq/GyQLsjRNaNuidy+t6wpG13NtxPwSobaAGLK0MAAAAAElFTkSuQmCC',
-  workerStandRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAr0lEQVR42rWU3RGEMAiEgUkVtKjlmBa3jdyLOFzk8qe3L447+rEGgeiBNtWyqRZ6UwaUyFwFir/ZVR8BU23sqkREFzADPArjOuoJu3QAt5d8AfuSDHDqVavhp4qH2pVbqXo6gK+Usgqy1L5hsgqKgGJxo4OeVbObvoD5kWd+mu1k60jkzRn9HywDvNII+99k9OHWeIXdHJnRyL+N0wiwN048skF/pazXE8+s5d6O+wDK52xW7IXE1AAAAABJRU5ErkJggg==',
-  workerStandRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR42rWU0RGEMAhEgUkxKSJtaRGmLYpIN7kfcbjIJSR6++O4o481CAAPtMVUt5gqvCkBkmWuAknf7DE9AobW2GMCALiAuTB6YdhGPWGXjsK3l3QB+ZJcGMOoWgs/VTVUrthLNdJR+CslrYIktW4YrYIsIElc66Bn1e2mLiC+5YkfZjvZOxJ6c0b/B8uFcaUR8r+R9+HeeJnd9Myo5d/GyQMcjRN6NuivlO16wpm1PNpxH0J2bprqq1ZQAAAAAElFTkSuQmCC',
-  workerStandOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAqklEQVR42rWUwQ2AMAhFgXQAR3IsR2AsRmKDesKgYoutcjH5qY9fKABMxLYudVuXCl+GASkSR4F0sTwFLEEGAIADyKKYhWFQ0NMBFr395BPYTVgUS6IWkVw91L7YctULFj25pFGQufYNo1FQBCRnd/rxNrvpE5geaaaXt51slYS+nNH/YCyKI42w90bZw63xCruZmdFIv41TBtgbJ8xs0CeX1/WEb9Zyb8ft7+Nt7edFbKEAAAAASUVORK5CYII=',
-  workerStandOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR42rWUwRGEMAhFgUkNWprWomdTiynNNJG9iMNGNiHR/RfHP/r4BgHggZZpSMs0JHhTDCTN7AWSvFnn8RHQ5cY6jwAAF9CHiFYY5lFP2KVtP24vyQL8JT5EdLVqOfxUklC+YilVTdt+fKWkXhCnlg2jXpAGJI6rHXSrit2UBdjXPPZdaydLR0Jvzuj/YD5E7GkE/29kfbg0Xmo3LTOq+bdxsgBr44SWDforZb6esGUt13bcB+9obywE7c1IAAAAAElFTkSuQmCC',
-  workerLeftBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR42rWUwRHEIAhFgUknKSf1xCK0HsqhFnNiV6Oi0YSLM44+vgIfYCH244z7cUZ4MxRItc1ZIOWS3RJwKzM4AIAfUDjgKAzLD3XZAWFfXEoT6EuEA279v3C17ZhCdUVLVS+EfaaSZkGqOi0YzYJqQPrL9cvNi1bTquI0UesVwr7ZZyMVLYLenNHvYMIBZwqh/UbWAWukutW8T4NCrAKkU4C2i7pH44QjDtpykrs94RNb7nncBZ82a/5HGDacAAAAAElFTkSuQmCC',
-  workerLeftGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR42rWUQQ7EIAhFgfQU3fZMPSVnYss17IoJtYhWO2xMjD6+Ah9gIfbzKPt5FPgyDEjR5iyQKslLwC3IAADwAyoLjsIw+NDbAWV5XPIJ7CXKgtvAX0TbxUNtxUxVL5TlppJmQabaF4xmQRGQnNzl5sWsaU2xT9R6hbI0+2ykoo+gL2f0fzBlwZlCWL9RdiAbqW4162kwSFYAPwXYcdFX44QjDtpyktqe8I0t9zzuAlYMaNEM5gioAAAAAElFTkSuQmCC',
-  workerLeftGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAvUlEQVR42rWU3RGEIAyEk4x1UIn1aE1QTypJI9zDXRjkJyB6++KMox9LNgnAA+2Hi/vhIrwpBVLr5SqQLpZP9wi4VSecDgAgATkIzsKwKugXlsReqp/yA/QmHAS3YS0K+E8xh+oTLVcjsZeLS1oFqes8MFoFtYCU7DYKfVdoNa06zg/q3YK9dPtsJtFK9OaM/g/GQXAlCO03sj6wRmqYZjkNCrECyKcAzS06SLEcJ5zZoL1NUq4nvLOWRzvuA+ghaqBnD0YBAAAAAElFTkSuQmCC',
-  workerLeftRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtklEQVR42rWU2xGFMAhEgbEKWtRykha3jdwfcRDz0OjdH8eMHjYhLNELraplVS30pQwotcVZoPiXTfUVcIkLmyoR0QHMAN+FcbS6ww4l4PKTL2A7yQAvo2oRvqt4qD2552qkBJxcyizIXPuGySyoBhSzWzvop+LepTXHvlBrFwlo3rM7Hb1IvpzR/8EywDONsPsmvQ96IzXsZpwGg/Qa4KeAe/k06mIcJ76ToK0kifHET2J5lHE/rm9pVr8tFu4AAAAASUVORK5CYII=',
-  workerLeftRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAu0lEQVR42rWUwRGFIAxEk4zFUARtaRHQVoqgG//FODFCQPTvxZHRl4WQBXihNcR9DXGHLyVAqi3OAkm/bCG+Ai52YQsRAOAE5sI4CkNr9YCdSoVvP+kCspNcGJdeNQs/tGuoPNFz1VMqfHFJsyBxrRtGs6AakMRu7aCfCr1LK451odYuUuHmPRvp6E305Yz+D5YL40wj5L6R94E3Ut1u2mkQiNcAPQXo5VOvi3accCRBW0li4wmfxHIv434l/muaOIThnAAAAABJRU5ErkJggg==',
-  workerLeftOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR42rWU0Q3FIAhFgXSAjtSxOgJjMRIb2C9eqEW02sePidHDVeACLMR57OU89gJfhgEp2pwFUiV5CbgFGQAAfkAWxVEYBh96O8Cij0s+gb2ERXEb+Itou3iorZip6gWL3lTSLMhU+4LRLCgCkpO73LyYNa0p9olar2DRZp+NVPQR9OWM/g/GojhTCOs3yg5kI9WtZj0NBskK4KcAOy76apxwxEFbTlLbE76x5Z7HXdNrau3sVTnPAAAAAElFTkSuQmCC',
-  workerLeftOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAvklEQVR42rWUwRGFIAxEk4w1aGlai56hFigNmuBfjMOPGBB1L46MviyELMADrfOY1nlM8KYYSKXFXiDlL9syPQIOcmFbJgCAA2h9xFYYSqs77JBx4fRTXoB3Yn3EoVZNwnelHMpP1FzVZFz4c0m9IHadN4x6QSUgsd3SQd8VapeWHeeFrnZhXLi8Zy0dPYnenNHvYNZH7GkE3zfSPtBGqtpNOQ0M0RqQTwFq+VTrohwnbEnQqySR8YR3YrmWcT/S8GwsPcjdIgAAAABJRU5ErkJggg==',
-  workerRightBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAArklEQVR42q2UwRHEIAhFwbETyqGeWERSj+VYS/ayTAhRdg3+izMKzw+DAnxFvJ3E2wlRLYEAQIqAbG6KgIjLDZjfOiEuj3PUQa0e6PXRAlrdbzlZIJJ8rWW6dOz1YUbaXYqApAKpBiMg6zBHB7XV/eqZ50oHSozesxOQf/XD27PgBAu1Ftbqgdbu7HxNOdOXeRfjv0MrEOLSdfXqOY1AD5j30MXZCNSFjb4gDyL6APJrbN9qLWh4AAAAAElFTkSuQmCC',
-  workerRightGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAqklEQVR42q2UQQ7EIAhFwXgKtpzJU3omt16j3QwZSpXW4t+YKDw/BAX4iQofVPiAqLZAACBFQDY3RUBU+ALMX51Q4ds56qBeG3p9tIBe2yUnC0SS1bpcOo76sCLtLkVAUoFUgxGQdZijg9pr+/fMc6UDJUbv2QnIT/3w9iw4wUbthfXa0Npdna8lZ/oy72J8O7QCocJDV5+e0wx0g3kPXZzNQEPY7AvyIKITN+xpY3xSqK8AAAAASUVORK5CYII=',
-  workerRightGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAArklEQVR42q2UwRHEIAhFwbEOKqGeWFNSj5XYSPayJIYoicF/cUbh8WVQgL94oZ0X2sGrKRAACB6Qzg0eECe6AONXJ5zodo51UN4KWn3UgLyWS04UiCQfa6Pyk7DVhxHV7oIHJDeQ26AHpB1G76DmtZw9s1zVgRJT7+kJiE/9sPY0OMBEzYXlraC2OzpfQ87qYlZhfDu0AuFETVefnlMPdINZD12c9UBNWO8LsiCiH7w2a177/9ByAAAAAElFTkSuQmCC',
-  workerRightRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAqUlEQVR42q2UUQ7EIAhEwXiKuWI9TntFrtH9WbKUKl2L82Oi8BgJSvTVBpwbcFJWSyBEVDIgn1syoAZcgPWtkwbcztkGHSIc9dEDdpFLTlWIJuvaq/wk7vVhRtZdyYD0BnobzoC8w5od1F3k17PIlQ3UGLvnJ6A+9SPa8+BCC7UWdoiwtzs7X1PObLGoMP87tAppQNfVq+c0At1g0UNXZyNQFzb6giKI6gMZEWnzNMie8AAAAABJRU5ErkJggg==',
-  workerRightRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAArklEQVR42q2UwRHEIAhFwbEYiqCtWETSlkXYTfayzBKiZA3+izMKjy+DAny1EZ8b8QlRLYEAQIqAbG6KgArxBZjfOinEt3PUQUer6PXRAvZWLzlZIJIsa6/yk7DXhxlpdykCkhvIbTACsg5zdFD3Vn8981zpQInRe3YC8lM/vD0LTrBQa2FHq2jtzs7XlDNdzCuM/w6tQApx19Wr5zQC3WDeQxdnI1AXNvqCPIjoAwwobHEHCz2TAAAAAElFTkSuQmCC',
-  workerRightOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAq0lEQVR42q2U0Q3FIAhFwTgAIzGWIziWI7lB+/PIo1RpLd4fE4XjhaAAPxWmozAdENUWCACkCMjmpgioMF2A+auTwnQ7Rx1UW0evjxZQW7/kZIFIslqXS8dRH1ak3aUISCqQajACsg5zdFBr6/+eea50oMToPTsB+akf3p4FJ9iovbDaOlq7q/O15Exf5l2Mb4dWIIVp6OrTc5qBbjDvoYuzGWgIm31BHkR0AgWXa7UpVf5DAAAAAElFTkSuQmCC',
-  workerRightOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsElEQVR42q2UQRKAIAhFwfEMebQ8S67rLHW0ukRtYiJSyvBvnFF4fBkU4NTQd/vQdztY1QQCAM4CkrnOAkox3ID+r5MUw+McedC0bKj1UQLGeb3leIJQMq25ym/CXB9qxN05C4huQLdBC0g69NZBHef16pnmigdSDN+TE+Df+qHtSbCDhmoLm5YNpd3a+apyxotphfHr0BIkxZB19es5lUAPmPbQyVkJlIWVviANQjoARpBtDeDJ+joAAAAASUVORK5CYII=',
+  workerStandBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4XtWU2w2AIAxFq3ETx3EeHULncRxn0RS8WIoPpPHDmxgTlcOxQIkMabt+5cuASANgLV9ZZuGxAeaVBxOw0dIMJKJQh2WeqtyaRB/CTmaZx4QlJ0Bp+FlidmGq48wBxT2YnVk9ha2lpVuAEpAfFy9YXQpCJNCZed200G/zuJq5YZnoBFjzExjvmZKFwH779jff2slTcGqWC9TH6ba9oCPsbSkEddXt6RZ2HJm4z2sIsgFXomLmGnmEJgAAAABJRU5ErkJggg==',
+  workerStandGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR4XtWUSw6AIAxE1XgKtp7JU3Imt15DU8OQtqBFGhdOYkxQhkd/w+BQWJeDHodFKRhO/JPnFNqbzRKyy3DW0GFdaCnHYY/b2BoT8SPouPa4FV78AISG1gqyG1KtixymeGeyGpUlouaUVwJ6jNI+kbCp1wiihIk6S7jWrUyZ2WwVAYkO8OonZlQztYq3hHr79ppv6XgXVMlaDXU7PY4XVHYaS1mIqx5Pj2asZcSc1ybQCTszYkV2mQ8CAAAAAElFTkSuQmCC',
+  workerStandGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR4XtWU0Q2DMAwFDeocTMI87UxlHibJIq1s9VmOk4YQiw+ehJCAXA4nMVEg63P58BVAlAFwtq8is/BYhYnyawkBH16agUSkddi3NPXWJPsQdjb7OxUsOwFKw88Ksz+mPmIOKO5qVrM6CltbS1mAEZCMcws2j4IQCxQz0a0U+mwOV7M3LJOdgGhuAuM9M7IQ2G/X/uZZO3sKqma9QH+cmu0FHeHXljSoq29PTZgeGdfnPQT5AvqMYqC4kDsfAAAAAElFTkSuQmCC',
+  workerStandRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR4XtWU7Q3DIAxEHdQpWLEZp12RNVIdyiFjaAJY/dGToihfjxcDFnHkGeOBw4FoQ2DQjzyj4NsCw8Ueowv4sNIAikipwzulbbQm1Yu003ml1LD0ACwN7jVmX0xtsjmhPBezntVdYK0t8wSsgBA7YWEVxGhgNoNur9CzuZ3N0UCm2gHe/AkMa2ZlIrjefvubs3Z6F3TNRoF2O122F3aEsy2VsK62PV3CGNuBLYT5AAjYYl6oSap3AAAAAElFTkSuQmCC',
+  workerStandRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4XtWU7Q2DMAxEXcQwDMFa7RBlLYbINq0u4iLHSUOI1R+chBBfLw8nsYgjz2X94HAgyhA46UeeUfBtguHitawu4GylARSRVIct7I/emmQv0k7nHfaCpQdgaXCvMPthahPNCeU5mdWszgJrbRknYASE2AmbRkGMBkYz6NYKfTWns9kbyGQ7wJubwLBmRiaC6+2/v3nVTu+Cqlkv0G6nZnthRzjaUgrrattTE8bYDmwhzBc94mLSACpDtAAAAABJRU5ErkJggg==',
+  workerStandOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR4XtWU3Q2AIAyE1TgAIzmWIzCWI7mBpoYjbUGLND54iTFBOT76NwwOrUs46HFYlILhxD95TqG92SwhuwxnDb0ugZZyHOK2j60xET+Cjitue+HFD0BoaK0guyHVushhincmq1FZImpOeSWgxyjtEwmbeo0gSpios4Rr3cqUmc1WEZDoAK9+YkY1U6t4S6i3b6/5lo53QZWs1VC30+N4QWWnsZSFuOrx9GjGWkbMeW0CnZnEYrEu44kuAAAAAElFTkSuQmCC',
+  workerStandOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR4XtWUWw6CMBBFR8IaZGm6FvzWteDScBOa23ib6bSW0gkf3oQQXqeHaTsijsyX8xuHA5GHwEE/8oyCbyMMF7fr5AKOVhpAEYl1eDxfp9aaJC/STue+rBlLD8DS4F5m9sPUJpgTynM0K1ltBdbaMkxADwixEzb0ghgNDGbQLRV6bzZnszWQSXaAN38Cw5rpmQiut2N/c6+d3gVFs1ag3U7V9sKO8G1LMayrbU9VGGM7sIUwH1F8YuwYs7kMAAAAAElFTkSuQmCC',
+  workerLeftBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4XtWU2w2AIAxFq3ETx3EeHULncRxn0RS8WIoPpPHDmxgTlcOxQIkMabt+5cuASANgLV9ZZuGxAeaVBxOw0dIMJKJQh2WeqtyaRB/CTmaZx4QlJ0Bp+FlidmGq48wBxT2YnVk9ha2lpVuAEpAfFy9YXQpCJNCZed200G/zuJq5YZnoBFjzExjvmZKFwH779jff2slTcGqWC9TH6ba9oCPsbSkEddXt6RZ2HJm4z2sIsgFXomLmGnmEJgAAAABJRU5ErkJggg==',
+  workerLeftGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR4XtWUSw6AIAxE1XgKtp7JU3Imt15DU8OQtqBFGhdOYkxQhkd/w+BQWJeDHodFKRhO/JPnFNqbzRKyy3DW0GFdaCnHYY/b2BoT8SPouPa4FV78AISG1gqyG1KtixymeGeyGpUlouaUVwJ6jNI+kbCp1wiihIk6S7jWrUyZ2WwVAYkO8OonZlQztYq3hHr79ppv6XgXVMlaDXU7PY4XVHYaS1mIqx5Pj2asZcSc1ybQCTszYkV2mQ8CAAAAAElFTkSuQmCC',
+  workerLeftGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR4XtWU0Q2DMAwFDeocTMI87UxlHibJIq1s9VmOk4YQiw+ehJCAXA4nMVEg63P58BVAlAFwtq8is/BYhYnyawkBH16agUSkddi3NPXWJPsQdjb7OxUsOwFKw88Ksz+mPmIOKO5qVrM6CltbS1mAEZCMcws2j4IQCxQz0a0U+mwOV7M3LJOdgGhuAuM9M7IQ2G/X/uZZO3sKqma9QH+cmu0FHeHXljSoq29PTZgeGdfnPQT5AvqMYqC4kDsfAAAAAElFTkSuQmCC',
+  workerLeftRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR4XtWU7Q3DIAxEHdQpWLEZp12RNVIdyiFjaAJY/dGToihfjxcDFnHkGeOBw4FoQ2DQjzyj4NsCw8Ueowv4sNIAikipwzulbbQm1Yu003ml1LD0ACwN7jVmX0xtsjmhPBezntVdYK0t8wSsgBA7YWEVxGhgNoNur9CzuZ3N0UCm2gHe/AkMa2ZlIrjefvubs3Z6F3TNRoF2O122F3aEsy2VsK62PV3CGNuBLYT5AAjYYl6oSap3AAAAAElFTkSuQmCC',
+  workerLeftRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4XtWU7Q2DMAxEXcQwDMFa7RBlLYbINq0u4iLHSUOI1R+chBBfLw8nsYgjz2X94HAgyhA46UeeUfBtguHitawu4GylARSRVIct7I/emmQv0k7nHfaCpQdgaXCvMPthahPNCeU5mdWszgJrbRknYASE2AmbRkGMBkYz6NYKfTWns9kbyGQ7wJubwLBmRiaC6+2/v3nVTu+Cqlkv0G6nZnthRzjaUgrrattTE8bYDmwhzBc94mLSACpDtAAAAABJRU5ErkJggg==',
+  workerLeftOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR4XtWU3Q2AIAyE1TgAIzmWIzCWI7mBpoYjbUGLND54iTFBOT76NwwOrUs46HFYlILhxD95TqG92SwhuwxnDb0ugZZyHOK2j60xET+Cjitue+HFD0BoaK0guyHVushhincmq1FZImpOeSWgxyjtEwmbeo0gSpios4Rr3cqUmc1WEZDoAK9+YkY1U6t4S6i3b6/5lo53QZWs1VC30+N4QWWnsZSFuOrx9GjGWkbMeW0CnZnEYrEu44kuAAAAAElFTkSuQmCC',
+  workerLeftOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAt0lEQVR4XtWUWw6CMBBFR8IaZGm6FvzWteDScBOa23ib6bSW0gkf3oQQXqeHaTsijsyX8xuHA5GHwEE/8oyCbyMMF7fr5AKOVhpAEYl1eDxfp9aaJC/STue+rBlLD8DS4F5m9sPUJpgTynM0K1ltBdbaMkxADwixEzb0ghgNDGbQLRV6bzZnszWQSXaAN38Cw5rpmQiut2N/c6+d3gVFs1ag3U7V9sKO8G1LMayrbU9VGGM7sIUwH1F8YuwYs7kMAAAAAElFTkSuQmCC',
+  workerRightBlue2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4Xs2U0Q2DMAxEDeomjNN5yhBlHsZhFqpLcXCM3cZpPvokhBLIcTkHEx1M98eOi8fNdBEhovEXIb12bN3OO5a5ELxFxKQTCGkGTPBL27qksZyTaIFtfRZrkjOIsOB5v375G9kJu7Hsf0K6ywXgQKPIIuTMoo40cBiqpgVEmBR8qytdzeZDa/HHYjiwMsRadF6g/zaj7ixXhbNaQU8IFP+m7BZWh+Cm4OXqPtBdVLYnjxfKFWGrCE0/iwAAAABJRU5ErkJggg==',
+  workerRightGreen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsklEQVR4Xs2UwQ2AIAxFK3EKr87ElMzE1TU0bSgptRiKHvyJMaB8H79YgKIt7idePJ7WJyYAEN4Y6bVhdjsllsZw9ZhJki3ut6ULzvBLR8o0lnNS2uBIuVlDZGjChuLugSZVEqax8J8k6WoBOFCv8OO8m5qZl0gLCV3VtIQmLAp+lkpXc/rQWvqxGR5YGeKodF6o77fppbOoGrJRw57R7d+U3cLqENwUerl2H+guKttTTxeQ/mBprLydFwAAAABJRU5ErkJggg==',
+  workerRightGreen2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR4Xs2UYQ6AIAiFyXUOT9J56kx1Hk/iRWqwcMhwifWjb2tNi9cDDICbZY0nXrwe5hMRAAhvhHRsGE2HyrLFSnD2iEknKKSZcINfSkemtdyTaIG05yqGnKEIC5a78eUnihN24xWR7koDuKBeZBNKzbyONOjQ1U0LFGGo8KOudDeHD63Fj8XwwMoi9qLrRVOjN7gHEvO6s1xVznoFW0JI9W/KaWFNCM6ilXLzgZ6icjy1uAClK2Ef+2aInQAAAABJRU5ErkJggg==',
+  workerRightRed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAsUlEQVR4Xs2U0Q2AMAhE0ThFV9RxdMWuoTkiDSU0luqHlxjTKs8DKkS31pROXLIe1icQIprfgGzsPJoOQFtKFXCJwLQTgKwmbMhLR8681ntaFrDnXMWwM0AEKHfvy08qTsRNFKLdlQZIQaPSTSg1izqygsNQNz0BIuLCj7qy3Rw+tJ5+DMOB1UXsla0XT43e4B4xLOrOc1U56wW2QFD1b+pp4U0IyaKVcvOBnaJ6PLV0AQUyYJt9zdWHAAAAAElFTkSuQmCC',
+  workerRightRed2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtElEQVR4Xs2U0Q2AMAhE0TiMQ7iWDqFrOYTbaI5IQwmNpfrhJca0yvOACtGteZxOXLJu1icQIurfgGxs35oOQMs4ZcAhAtNOALLqsCEvbcfOa72nZQHrsWcx7AwQAcrd+/KTkhNxE4Vod6kBUtCodBNSzaKOrOAw1E1PgIi48K2ubDebD62nH8NwYHURa2XrxVOjNrhGDIu681xlzmqBJRCU/Zt6WngTQrIopVx8YKeoHk8lXS7xYYM6wWVbAAAAAElFTkSuQmCC',
+  workerRightOrange: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAs0lEQVR4Xs2U0Q2AIAxEK3EAR3IsRmAsRnIDTRtKSi2Goh9eYgwo5+OKBSiK+3bixeNpfWICAOGNkV4bZrdTYmkMV4+ZJIn7dlu64Ay/lPJBYzknpQ1SPpo1RIYmbCjuHmhSJWEaC/9Jkq4WgAP1Cj/Ou6mZeYm0kNBVTUtowqLgZ6l0NacPraUfm+GBlSGOSueF+n6bXjqLqiEbNewZ3f5N2S2sDsFNoZdr94HuorI99XQBsSZhQUcV77UAAAAASUVORK5CYII=',
+  workerRightOrange2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAuUlEQVR4Xs2U0Q2DMAxEXdQZymgwS/tdZoHRYAmqs+rIsRwRBz44CaEE/DjbwUR/vYfXjkvWzboEQkTdGZCN7VrTAegz9hnwGYFpJwBZPbAhL03Lxmu9p2UB33nNYtgZIAKUu/flIyUn4iYK0e5SA6SgUekmpJpFHVnBYaibngARceFbXdluNh9aTzeG4cDqItbK1ounRm1wjRgWdee5ypzVAksgKPs39bTwJoRkUUq5+MBOUT2eSvoB8exhtxgz8/sAAAAASUVORK5CYII=',
   tabShop: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAiCAYAAAA3WXuFAAABt0lEQVR42r2YsW6DMBBA75AV+I2qn5ApS0kGxNCPycRXMPVjMiAGoAsTn1D1N0gUyR2QqR1sbGNjSxb44sTP57uL7xDkjUKYhjoBBQCgz3MYGtIuOHggGgpEAYY8kADDke/aJGsikdEeT5dAmmkW5oG8dlQwQ99If9AH+ND/QyFpgZh+sS7yhSwrK69wAGAOpIPMysoLVGQy6Xi6CNrYs0WmE3VQdZErbW0XIJXtyMZBgIa+mW2mLnLIykoAYe+uWnI+sqys4Pfjfe7BvYyH4gHevn8E7W31OCsgfpGhb2aI1xDgAuUtDqnszhYq2hrudTB1kW8KBcQHzOdXJ4xv1zRMHFLB3LtR6DygrZacbIjBxGkiyCdZt0lTxJfd3LsxbKQ2ba/aCur2PkG8AN2uKcRptziuOE1m+7ENkM7/ZRNUInQXtyeuVw+TOTYR2+r6MeVLlEvkqFLG3tnYNBZZeRmlFBBRWFT3+dp8b26PiLveqZFlqvR5XlWtbLe63TOtmeRkAICbUmn+aEyeNqm0cbEBSWsNMj81RQy+2ECEEyHtajlGt2sTrdiUY3YrWB0OCTweo1HB6g/u4Cc+gMxieAAAAABJRU5ErkJggg==',
   menuWindow: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAhCAYAAADdy1suAAAAkUlEQVR42mNkYGD4z0ADwMLAwMAg5NdJVUPfbSpnYGKgERg1eNTgUYOHlcEsyJwvrx5SZBiPmDymwV9ePWT4dWIaRQZ/sciCGz4aeaMGjxo8ajBJBvOIyTOwWWSRbRAbUgEEM5jx3aZyigxHNhRqFiMjkvx/WOOQ1HIZ3VA4gWw4Oa1PmI+RzWPEoZbUNjOGOQC0aSIGVkTfSgAAAABJRU5ErkJggg==',
   buttonOn: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAZklEQVR42pWSyw0AIQhEH/TgfRuw/0K2Ae8WwV40YQUPvMTEhJkBP5BjawUkETLfB4DWR9B5g23hyTIKgGbi1odP3x3NG860sPcjWTLzD19XiiggOzk79NFd9Ca4BZSvtfxwVL/GB+6pLwv3UrN5AAAAAElFTkSuQmCC',
@@ -24326,18 +24497,62 @@ window.SPRITES = {
   oreGoldBig: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAMCAYAAAC0qUeeAAABC0lEQVR42m2Rv0rDUBTGf4kZAhZsLYVbaiBQWimk0CVOXRwEfY2+gOAi4tyhi+Dm1MfQUQcX00WwmwhClFyoYoYUFVvi0lxuaD4423fO9+dAHulqCmHoxP0dAcDtmyzkmDoxWSzptZr4okYwqnN9VkZXMvUT/U4bAM9p4O9ucXR4kFswdXkdg6ENX09rntNo7CK2bU4uqzw+v9BrNYmTOdPwnZK1kWUwTIBw9guVLhfHnySLJQDl0ib9Thu3LlgppxZg7J1GaTC65yP+xnNcJRsncwB1IKsl9UUNz2ko4vj8h8HQ5jWSyoaVeZ/ImaoouKpCpcs0vMsFtPSw2cLNwx8gmci46HlrKHz7P+GuW/mFpDonAAAAAElFTkSuQmCC',
   oreGold: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAKCAYAAABmBXS+AAAAcUlEQVR42nWQsQ2AMAwEzwixTEagyj40MAg07OOKEViGJhQkwSThJVd+++yHVyFWpc4YmP1ozXlAkikaAFj34Wk6BZCuhVimq8aF0wOw6ZEbcUvGhWQSp1hsGuwBEaf28N/vaB0e8SJFTlh0kcBHVag3mPcm3+wjh18AAAAASUVORK5CYII=',
   cardWorker: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAiCAYAAAA3WXuFAAAB2ElEQVR42s2YMU8CMRTH/623HYOfgASMg3FzZJIZJycWFgYS44CDk4txEBcGNSFsLi7MKqMJH8HFxAQ9k1MTJ7kPYFIHUix3Pa7t3RXe0vbdu+uv7/VRXgnkwmBHSJKCAQBjdngIIREOEYjZAokBIyLQHIxAnqtI5iSOjJb97lrzTDgqRPSOTZgZgDOCOD/Na6LN2xuj93IDGjeaRlA075DoQtFFHzJ1expxslzhuNFMDUSzDg9fAG91IRemfZqQqYJopX2aEOSS9svY1DRPGP6Nbr+Nbr9tDpSlZ2r1Mnzfg+97SlDaWRb0Ogh6HWW9KCpQiYer6K2g18H64YlynydGrV7GRml7pisWyzg+uJJmmRaQafq3KgG+ijtSKGunPZdWJUDBdbH29Ii39+f0R0ecXJ7tzY2PTh8iNtX+Pgqui9ePT9y9lAB4qNWnz64v7s02temPYxRmKsOBh+HAs/v3Y+u8CgARmMwOV5mXxBCFw/U5CfD9M9GGkaa9LeHZrJRl3CDcyvqyZ2Ir2oh94ozS7yHGWKR0kZUy4VJH9HySPcWKSaRy5StQbcW9pzuW6AjNuvqUjePsZaGj/3ZkeWESLhuceT1hcWEL63UvFGTvJF3HrMSF1R+5+zQP5Ub4XQAAAABJRU5ErkJggg==',
-  workerStand: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAu0lEQVR42rWUwRGEIAxFkwwlWIQFWJAHy+JgQRRgEekBD7thULIQ0P0XZjL68klIAB5oWrY4LVuENyVA0oKjQLpYntdHQFdkmFcAgATk4NEKw6KgH1gSH3vxU55AbsLBo2vW4gb/KuZQObHmqiU+9otLGgWJ67xhNArSgJTsKoXuVbWbeQKJazGJu95O1kpCb87o/2AcPI40Qt4bWT+ujZfaTcuMavFinCzA1jihZYP+cnlfT9izlls77gSDU2ylaDBC1QAAAABJRU5ErkJggg==',
-  workerLeft: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAw0lEQVR42rWUzRGEIAyFk4wlWIQFWJAHy+JAQRRAEemBPeyGQX4Covsuzjj68chLAvBA636GdT8DvCkBUu3lLJAulrfjEXApTtgOAIAIZGdwFIZFQb+wKPa2+Ck9QG7CzuDSrUUG/ymkUHmi5qon9vbikmZB4joNjGZBNSBFu5VC3xVqTSuO04Nat2Bvm302kmghenNG/wdjZ3AmCOk30j7QRqqbZj4NAtECSKcA1S3aSTEfJxzZoK1Nkq8nvLOWezvuA2bbaaWL/eJGAAAAAElFTkSuQmCC',
-  workerRight: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAtUlEQVR42q2UwRHEIAhFwbEEirCAFOQhZeWQglJAirCH5LLsEqJkDf6LMwqPL4MCfETTfNA0H+DVEAgABA9I5wYPiFK+AONbJ5Ty7RxlUNkWtPqoAWVfLzmRIZz8XSuVn4S1PvRIugseEN+Ab4MekHYYvYNa9vXXM8uVDOQYuacnID71w9rT4AADNRZWtgW13d756nImi1mF8d+hZQilXHX16jm1QDeY9dDZWQtUhbW+IAvCOgHGvWpxTpxpIAAAAABJRU5ErkJggg==',
+  workerStand: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAvElEQVR4XtWUwQ2DMAxFXdQROgQDMFAPjNVDB+oADMEOIFt8yziBhFgc+iWEBOTl4SQmCuQ1jAtfAUQaADv7KjILj1WYKPfvEPDppRlIRFqH+fd51NZk9yHsbObpm7DsBCgNP0vMDkx9xBxQ3NUsZ1UKW1tLWYAWkIxzC9a1ghALFDPRzRT6aoqrWRuW2Z2AaP4ExnumZSGw3+79zat29hRkzWqB/jidthd0hK0taVBX355OYXpkXJ/3EGQFrGNiiQxIrW0AAAAASUVORK5CYII=',
+  workerLeft: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAvElEQVR4XtWUwQ2DMAxFXdQROgQDMFAPjNVDB+oADMEOIFt8yziBhFgc+iWEBOTl4SQmCuQ1jAtfAUQaADv7KjILj1WYKPfvEPDppRlIRFqH+fd51NZk9yHsbObpm7DsBCgNP0vMDkx9xBxQ3NUsZ1UKW1tLWYAWkIxzC9a1ghALFDPRzRT6aoqrWRuW2Z2AaP4ExnumZSGw3+79zat29hRkzWqB/jidthd0hK0taVBX355OYXpkXJ/3EGQFrGNiiQxIrW0AAAAASUVORK5CYII=',
+  workerRight: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAAAuklEQVR4Xs2UwQ2AMAhFsXEEh3AAB/LgWB4cyAEcojtoINJQQmOpHnyJMa3y/UAF4GaYlhMvXjfziQgAhDdCOja0pkNlGedMsPeISScopOlwg1+K+0pruSfRAvHYshhyhiIsmO7Gl59ITtiNV0S6Sw3ggnqRTUg18zrSoENXNy1QhKHCt7rS3Ww+tBY/FsMDK4tYi64XTY3a4BpIzOvOcpU5qxUsCSHZvymnhTUhOItSysUHeorK8VTiApHiYPEf5Hk5AAAAAElFTkSuQmCC',
+  // Your worker faces: every pair of eyes (workerEyes, left to right) with every mouth (workerMouths): face number
+  // = eyes × 6 + mouth. 8 × 10 each (eyes in rows 3-6, the mouth in rows 8-9), laid on the faceless body (see CFG.workerSprite.faceAt). Made from your two sheets.
+  workerEyes: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAAAECAYAAAAzvknjAAAAiElEQVR4XmNgYGBgEPLr/A+i0dkjGbCAAkXk7m6Gd9BQALEZ/Dr/v9tUzogtsGDiyIEJEkPnowcysnnIcujmoaujFVDTdgEnhltX98D9CQIwcTADzoFKIPNhgBh1uPShew4WiOj2kptiCbkNmz0wPdj8DhJjeaPsCnH31T1gCp0/kIDUVEhNAADpYWMDWgG9wwAAAABJRU5ErkJggg==',
+  workerMouths: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAACCAYAAABL0bx/AAAANklEQVR4XmMQ8uv8zwAFMDaIRsYgaRgfphYbIEYNI8wwEP1uUzmYj00M5hiYGmx8ZDl0dTAAALOhLPqeRvHhAAAAAElFTkSuQmCC',
   workerFaces: [
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAJklEQVR42mNgoAoQMUn5j1MMxkBWhE2MfMCIyx1vzsxhxOpYdIUAIekRWvcRZ+oAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAP0lEQVR42mNgIAAYRUxS/sM4b87MYWRgYGBAFmNgYGBgEFJQ+C+koPAfG5+JgeaAEcZAdxjMwShAxCTlP7pCAHdFEkr1Gdk0AAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAOUlEQVR42mNgIAAYRUxS/sM4b87MYWRgYGBAFmNgYGBgEFJQ+C+koPAfG5+JgX4A2WEYjkSWQJcEAGCDEZ9WIWvsAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAANklEQVR42mNgIAAYRUxS/sM4b87MYWRgYGBAFmNgYGBgEFJQ+C+koPAfG5+JYWAAhiORJdAlAQVpD/TSH7ShAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAOElEQVR42mNgIAAYRUxS/sM4b87MYWRgYGBAFmNgYGBgEFJQ+C+koPAfG5+Jgb5AxCTlP4YDCQEALGkOSTBd6TUAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAOklEQVR42mNgIAAYRUxS/sM4b87MYWRgYGBAFmNgYGBgEFJQ+C+koPAfG5+Jgb5AxCTlP4YDkSWxsQFggxGfzF91JAAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAKUlEQVR42mNgoDlgFDFJ+Q/jvDkzh5GBgYEBWYzKQMQk5T9O45ElkNkAMm4MWaJ7/zAAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAM0lEQVR42mMUMUn5zwAFb87MYWRgYGBAFiMOCCko/BdSUPiPjc/EQF8gYpLyH90HBN0AAOfXDkumFfx6AAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQklEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdTxzA5UgUAFKErBAEAL5ZG8McSdilAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAASklEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdjxcwYnMYCLzbVA6XgwOQw5B9AAIAwWUb9K7xjQAAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQ0lEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdTzwA2YvsQBAAuwEfAACCtRf1tuHxVgAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAP0lEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdT0UAchiyD0AAAASjF/OISG1zAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQUlEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdTzwA2YvsQBSAyxcAvlkbw+OOVg0AAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQ0lEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdTxlgxOZyEHi3qRwsBwABXhgkTzqbuQAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwm6nkC2V4MN8AASAJdEgDfNxPc5+ny9wAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAN0lEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwmij0BthObvTD3oACQ49AdCADiQxQNkhfm5AAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMUlEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwm6noCZDe6/QStAACjkxAOGPOa/gAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAL0lEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwmOnsC5Dh0BwIAJYEQDJ4xhXcAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwm6noCZDeG/TCALIHMBgDfNxPcqnWIxQAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMUlEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwm2nsC7ChsDoM5GAAiPBA9egcHFAAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAM0lEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBP1PIFsL4YbYAAkgS4JAA0YELTQHG7KAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANklEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBPFngDbic1emHtQAMhx6A4EABAkEOXRYl+5AAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBN1PQGyG91+glYAANFlDObDwVk4AAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALUlEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBOdPQFyHLoDAVNTDOSTCxKeAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAM0lEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBN1PQGyG8N+GECWQGYDAA0YELT20lPTAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBPtPQF2FDaHwRwMAFAODRUvwyafAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALUlEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkm6nkC3Q1YTUZ3LAgAAF+mFjt468xJAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkmij3BiGwvsmnvNpXD5eAA3bEgAABishZsEfkzqwAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKklEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkm6noC3S0gQNAKACQCEm0HgKWnAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKElEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkmOnsC3bEgAACl4RJr3zTuFwAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALElEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkm6noC3S0oAN2RMEkAX6YWO54hjicAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAL0lEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkm2nuCEdlhyNa921QOlgMAopwSnMTUdBoAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJklEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhixANkXThNAEmgSwIAs7INivv6YbUAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKUlEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhiBAFYBzZdMNNQAMhodOMBtr4NuwMBVycAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhipAGQTnTdTISMAAB4Dgm8KFJn/gAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIklEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhiVAYgo9GNBwD57Qm6vBqBIwAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhipAGQTpy6kSWQ2QCzsg2KVqH+2gAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhilAOwkdiMhVkHAPaoCesyryroAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJklEQVR4XmNgGCpATdvlPwjD3IvMZ6KeJ4T8OuFWILNRAEgCXRIAnEoN8zAc69cAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALklEQVR4XmNgGCpATdvlPwjD3IvMZ6LYE4wwE4T8OuFWgMC7TeVwOTgAKUJXCACfVg4kcIXDrgAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGCpATdvlPwjD3IvMZ6KuJ4T8Ov+DMLKpBK0AAGCmCiXmPtrsAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIUlEQVR4XmNgGCpATdvlPwjD3IvMZ6KzJ4T8Ov+DMLK1AOKFCiOsk+UZAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgGCpATdvlPwjD3IvMZ6KuJ4T8Ov+DMFZTkSWQ2QCcSg3zPij+8AAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKElEQVR4XmNgGCpATdvlPwjD3IvMZ6K9JxhhVgj5dcLdAALvNpWD5QDfQApUooLo2QAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGEpATdvlP8y9yGwm6nlCyK8TbgUyGwWAJNAlAcocCstmwPLGAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALElEQVR4XmNgGEpATdvlP8y9yGwmij3BCDNByK8TbgUIvNtUDpeDA5AidIUAzSgK/GXNt5cAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIklEQVR4XmNgGEpATdvlP8y9yGwm6npCyK/zPwgjm0rQCgCOeAb9iXVx8QAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIElEQVR4XmNgGEpATdvlP8y9yGwmOntCyK/zPwgjWwsAEGYG+9sDZh8AAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGEpATdvlP8y9yGwm6npCyK/zPwhjNRVZApkNAMocCsvgLLoKAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJ0lEQVR4XmNgGEpATdvlP8y9yGwm2nuCEWaFkF8n3A0g8G5TOVgOAA0hByw9hfpTAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANklEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroByIOTXCXYLCCCzUQBIAl0SANRcEGIvnv+LAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAPElEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroBsALdXyK8T7BYYeLepHMVNYABShK4QANdoEJM0mmpxAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMklEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroA6QMiv8z8II5tG0AoAmLgMlOaeqUAAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroBOQMiv8z8II1sHABqmDJK87bUoAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroA6QMiv8z8IYzUNWQKZDQDUXBBicOVkAQAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANklEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroB2AO4wIb9OsGNh4N2mcrAcABdhDMP61esyAAAAAElFTkSuQmCC',
   ],
   // Your sheet: the Dungeon map icons (top row) and the hall of fame banners, 1st to 5th (cut up by spriteCut)
   dungeonIcons: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAH0AAAApCAYAAAAYnybEAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAY6SURBVHhe7ZtPSFxHHMe/uz1seypsDxIaKaiHNWDTigsuPWwIpQ1FpJUeeqyCpxxKwNij9Fb/QPDQk2A8epJQllAllC4lKCitwdJ4iEVJjEirxJPsoU4P++a3v/ntzLy365+u2feBhzO/+c28ee87M++92Z8JVFAsnWBpSVS/mAYlyTOTMwVMzhQghOUo5nNZUJ7raUoM0TUO4dUlExsA1Eg+h3ymG0z8ph8Ecnk2hL073IfAx2UPQ97cKHXOEjWSzxmG1f0Sipu/4f/oS/D3os9bha0DVQLLvKMeR6GyYhBBXTjqywESFVtbGhXMcmRbUpgqLmu7r855oY5H2/DWxF+4oPMr13msRpfwUQWXYksc7aiTvUEkr9zHz59dF0UmNx8+gfa1tKNRP33zOWVuTT+Ax/eioGu09MW2EkS1SXznsT/TASTYrDxTweF+ZzhLVD7TjVvTD+iI0PfzIvI7xMlCD5ivOtkbxMneoGkr+/hQQR1Zl5Ci6w4qJjRgChV6EXeH++jw2c4BheA5nm1JYSSfg3iRk/DrsR1nwvFoGyK1l+si4bm4hi3XxSoArj4nUtecPnL004vPVHGZZrj+y8scM8c1WKpslpWDL0mhWJYvlc90I9uSMh0DHH12rkyW/iG4adLmtR+PtiF1J4/SvSJSvemyNdcl+w59/VGw1mUDIpG6BqQ+BEq/Q5X+LHssbyA5sAYACTnTE/plZySfowuPKDjhupEIKUMgJlvWrGnXzdGCT8xnMDGfMcpcs52vQCGrkB4gsg2X3SDVm0bii1VpNhje/gdjr96k/Msvn+PfkTcon1z4Hu//Ok15RiI5sAYsb0h7GSY4bMv7SD7H33INporLWnzvBcLc6LHmbSSv3DcOiaec3tI1o19tGnnHCpDQNyJK/+qldK9YWZarl2eDl69eGPn97W0j/8ffx0aeURYeKM9uNsu54DyhEMxuNpO1sFVpMTDkrFewLOsyb6tne2u/+fAJAFjf6IMy6hNnYj5jCB/yfU7LvJjtdH/4gGBLv8vOUcEzHQCQupMHKks0+P2l57hrYAQzWYsrzuV9PPBHgnHDoizdAVHqVD0vHTdFYxXdBxfd9zwPERxsUGukn0tcl11D7Wrhg+/0qglmvKRVlmPCUU6DkgQXdXk9LfzrIjpswjOxuZ8NOdMN4eR1IPBz2bWQfPXh70rCRv3XdteMFY80o48nCz3OFQCB+HqgJPjJQm6MJKyenD0amy88/mFUXaDAdT6OrHcWokMKD/Ze5JkssPRHE+bvKkdEn5jXFTnT6yVux09Dza6EbQnS8E+3EJ+4Hb9PQ4mO4KJUMKKN43i0jQ5ZJup525mcKdAhy2pppzDUSocsq6Wd2UyWDllWSzvp/nE6ZJmlnYaBli/jW5JtFxLBN2Jp5ZBM+vODt8NfbrIfmLtinNX1yje0+HZXAFAYaqXy9vfepbRka2eX0n2zz3WS2pnNZKn8k3feprRk6eCI0kObtHNG7aT7x6n88NOvKS1JL85R+vDHb3WyoWa67oz5602uq7Kl50pbdnoAqF9Wn7FshXxPO4prW9IMALiR7YBs5+l3vSxboaPzOp49LW/YSDrHViDbefHRxywbjauPH0G2gx/2WTYit1vQaIKjahuWffwTtrRrx0iQ72mnNBec22vFJXhMdEzRXRv2koh+rpntssdcDPIHl5gmIBa9CYlFb0Ji0ZuQhha9ozPar25R/WLKNLToUT/PovrFlGlo0WPOh1j0JiQWvQmJRW9C7HvvYUT1Y5xmvz3mbLHvvXNRbemIe+8aLXgsfGNgX96l+HWKDYvQMl8r8Tf56bGLrlneqBx1UlzbqjpOQ/xNfnq8opdWDpEcWDOiZephdX0TN7IdRrRMPWzt7KJzbMWIlqmHpYMjXH38yIiWqYf04hxwu8WIlrkMVEXOlFYOeRiU9qE4r+PRNgqn8kXOrK5v2v5FiNqZnClQOJUvcmZrZ5eHQUG2UxhqpXAqX+TM0sERD4OCbGc2k6VwKl/kTHpxjodBQbaT7h+vhFM1aOSMRgY/+lDC3ygTwY8+lPA3ykTwow8l/I0yEfzoQwl/o0wEP/pQwr+hqbWDLn+X3YXL32V34fJ32V24/F12F7X6Xxj/AYut2UTiR89fAAAAAElFTkSuQmCC',

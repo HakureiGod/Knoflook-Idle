@@ -60,7 +60,7 @@ function hooked(){
     expect(ib && ib.x >= 280 && ib.y > 550 && await page.isVisible('#inboxBtn'), 'the Inbox button is at the lower right of the mine ' + JSON.stringify(ib));
     await page.click('#inboxBtn'); await page.waitForTimeout(300);
     expect(await G("SCREEN.current") === 'inbox', 'and opens the Inbox'); await G('SCREEN.shut()'); await page.waitForTimeout(400);
-    expect(await page.locator('.stwip').count() === 3 && await page.evaluate(() => ['w-hunting', 'w-farm', 'w-raid'].every(id => document.querySelector('#' + id + ' .stwip'))), 'INCOMPLETE on Hunting, Farm and Raid');
+    expect(await page.locator('.stwip').count() === 4 && await page.evaluate(() => ['w-hunting', 'w-farm', 'w-raid', 'w-quarry'].every(id => document.querySelector('#' + id + ' .stwip'))), 'INCOMPLETE on Hunting, Farm, Raid and Quarry');
 
     current = 'version';
     expect(/^Version \d+\.\d+\.\d+ \(alpha\)$/.test(await page.textContent('#version')), `shows "${await page.textContent('#version')}"`);
@@ -146,6 +146,75 @@ function hooked(){
     expect(await G('S.inv.chest || 0') === c0 + 1, 'the reward only once a day');
     expect(await G('S.race.best') >= dug, 'a worse run keeps the best');
     await shot('7-race-done');
+    await G('SCREEN.shut()'); await page.waitForTimeout(400);
+
+    current = 'drills';
+    await G('SCREEN.shut(); S.miners.drill = 2; S.bought.drill = 2; DRILLS.seat(0, 0); DRILLS.seat(1, 1); S.drillLevels = null; render()'); await page.waitForTimeout(1500);
+    expect(await G('JSON.stringify(DRILLS.levels())') === '[{"lvl":1,"xp":0},{"lvl":1,"xp":0}]', 'every Drill starts at level 1');
+    await G('for(let n = 0; n < DRILLS.need(1); n++) DRILLS.addXp(0)');
+    expect(await G('DRILLS.level(0).lvl') === 2 && await G('DRILLS.level(1).lvl') === 1, 'passes level up that Drill only');
+    expect(await G('DRILLS.speedOf(0) > 1 && DRILLS.damageOf(0) > 1 && DRILLS.speedOf(1) === 1'), 'a level makes it a little faster and harder');
+    await G('save()'); expect(await G('JSON.parse(localStorage.getItem("knoflook-idle-v1")).drillLevels?.[0]?.lvl') === 2, 'levels are saved');
+    const db = await G('(() => { const b = DRILLS.list[0].el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()');
+    await page.mouse.move(db[0], db[1]); await page.mouse.down(); await page.waitForTimeout(120); await page.mouse.up(); await page.waitForTimeout(500);
+    expect(!(await G('!!DRILLPOP.el')), 'a tap on a Drill doesn\'t open its window');
+    await G('DRILLS.list[0].hopIn = 99; DRILLS.list[0].timer = 99');   // (stands still while it's held)
+    const db2 = await G('(() => { const b = DRILLS.list[0].el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()');
+    await page.mouse.move(db2[0], db2[1]); await page.mouse.down(); await page.waitForTimeout(650);
+    expect(await G('!!DRILLPOP.el') && /Lv\. 2/.test(await page.textContent('.drillpop')), 'holding it does, with its level'); await page.mouse.up();
+    await shot('8-drill'); await G('DRILLPOP.close()');
+
+    current = 'items and fish';
+    expect(await G('(() => { const c = {}; for(const it of ITEMS()) c[it.id] = (c[it.id] || 0) + 1; return Object.values(c).every(n => n === 1); })()'), 'no two items share an id (the two ambers)');
+    expect(await G("itemOf('amber').name === 'Amber' && itemOf('copal').mineral"), 'Amber is the gem, Copal the quarry mineral');
+    const fish = await G("CFG.fishItems.find(f => !(S.fishLog || {})[f.id]).id");
+    await G(`gain('${fish}', 1)`);
+    expect(!(await G(`COLLECTION.found('${fish}')`)), "a fish you didn't catch yourself isn't in the collection");
+    await G(`POND.note('${fish}', null)`);
+    expect(await G(`COLLECTION.found('${fish}')`), 'one you caught is');
+
+    current = 'mine screen';
+    const lvB = await page.locator('#skillHud').boundingBox(), dB = await page.locator('.depth').boundingBox(), cB = await page.locator('#crewChip').boundingBox();
+    expect(lvB.x < 30 && lvB.y < 30 && dB.y > lvB.y + lvB.height - 2, 'the level is at the top left, depth under it');
+    expect(cB && cB.x < 30 && cB.y > 550, 'the crew button is at the lower left ' + JSON.stringify(cB));
+    await G('S.inv.chest = 1; INBOX.render()'); expect(await G("$('inboxBtn').classList.contains('blip')"), 'unopened treasure: the Inbox has a blip');
+    await G('S.inv.chest = 0; S.inv.nightCrate = 0; S.inv.geode = 0; S.inv.birdNest = 0; S.inv.treasureMap = 0; INBOX.render()'); expect(!(await G("$('inboxBtn').classList.contains('blip')")), 'none: no blip');
+
+    current = 'inbox, side menu, orders, bug report';
+    await G("for(let i = 0; i < 12; i++) INBOX.add('Find ' + i, 'something'); S.inbox.push({t: Date.now(), title: 'Away for 2h', text: 'Nothing new'}); INBOX.away('1h', S.depth, 0, [])");
+    expect(!(await G("S.inbox.some(e => e.title === 'Away for 1h')")), 'a time away with no rewards adds no line');
+    await page.click('#inboxBtn'); await page.waitForTimeout(400);
+    expect(await page.locator('.inboxwin .lhead', {hasText: 'Lately'}).count() === 0 && await page.isVisible('[data-recentloot]'), 'the Inbox has a Recent Loot button instead of Lately');
+    await page.click('[data-recentloot]'); await page.waitForTimeout(400);
+    const rl = await page.locator('.recentlist').boundingBox();
+    expect(rl && rl.height < 430 && await G("$('screenBody').querySelector('.recentlist').scrollHeight > $('screenBody').querySelector('.recentlist').clientHeight"), 'Recent Loot: a short window that scrolls');
+    expect(!(await page.textContent('.recentlist')).includes('Nothing new'), "times away with nothing aren't shown");
+    expect(await page.isVisible('#screenClose'), 'with an X'); await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    await G("S.skills.mining = {xp: 1e9}; ORDERS.update()").catch(() => {});
+    const oB = await page.locator('#orderBtn').boundingBox(), cB2 = await page.locator('#crewChip').boundingBox(), gB = await page.locator('#goalChip').boundingBox();
+    expect(oB && oB.x > cB2.x && oB.x < cB2.x + 80 && Math.abs(oB.y - cB2.y) < 2, 'Orders & bounties sit right of the crew button ' + JSON.stringify(oB));
+    expect(!gB || gB.x >= oB.x + oB.width, "the goal window doesn't cover it");
+    expect(!(await G("!!document.getElementById('bountyBtn')")), 'no separate Bounty board button');
+    await G("S.jobsSeen = []; ORDERS.update()"); expect(await G("$('orderBtn').classList.contains('blip')"), 'something new: a blip');
+    await page.click('#orderBtn'); await page.waitForTimeout(400);
+    expect(await page.locator('.jobtabs button').count() === 2 && !(await G("$('orderBtn').classList.contains('blip')")), 'one window with Orders and Bounties tabs; opening it clears the blip');
+    await page.click('[data-jobtab="bounties"]'); await page.waitForTimeout(300);
+    expect(await G("SCREEN.current") === 'bounties', 'the Bounties tab'); await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    current = 'parry';
+    expect(!(await G("!!document.getElementById('blockBtn')")), 'no shield button');
+    await G("BOSS.watching = () => true; BOSS.active = () => true; BLOCK.at = -1e9; BLOCK.shown = null");
+    if(await G('BLOCK.fight()')){
+      await page.mouse.move(200, 560); await page.mouse.down(); await page.waitForTimeout(80);
+      expect(!(await G('BLOCK.raised()')), 'a tap is just a tap');
+      await page.waitForTimeout(220); expect(await G('BLOCK.raised()'), 'holding raises the shield (block and parry)'); await page.mouse.up();
+    } else expect(false, 'no fight to test in');
+    current = 'mine screen 2';
+    expect(/^Lvl \d+$/.test((await page.textContent('#skillHud')).trim()), 'the mine shows just "Lvl" and the number: ' + (await page.textContent('#skillHud')).trim());
+    expect(await G("['lbSideBtn', 'friendsBtn'].every(id => $(id).closest('#sideBody'))"), 'Leaderboard and Friends buttons in the side menu');
+    await G("$('friendsBtn').click()"); await page.waitForTimeout(300);
+    expect(await G("SCREEN.current === 'online' && ONLINE.tab === 'friends'"), 'Friends opens the Online window on Friends'); await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    await G("$('bugTxt').value = 'x'; BUGREPORT.send()");
+    expect(/more/.test(await page.textContent('#bugNote')), 'a bug report needs a few words');
   } catch(e){ failures++; console.log('  FAIL ' + current + ': ' + (e.stack || e.message)); }
   for(const e of errors){ failures++; console.log('  ERROR ' + e); }
   await browser.close();

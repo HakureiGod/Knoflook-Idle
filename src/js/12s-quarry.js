@@ -1,5 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, S, esc, fmt, gain, money, randomInt, save, tally} from './01-basics.js';
+import {$, S, esc, faceOf, fmt, gain, money, randomInt, save, tally} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
 import {WORLD} from './01d-world.js';
 import {M, buzz} from './02-mine.js';
@@ -549,7 +549,7 @@ export const QUARRY = {
     }
   },
   img_(key, src){ const i = this.pics[key] ||= Object.assign(new Image(), {src}); return i.complete && i.naturalWidth ? i : null; },
-  workerImg(look){ if(!this.workerImgs.has(look)){ const i = new Image(); this.workerImgs.set(look, i); workerPicture(look).then(src => { i.src = src; }); } const i = this.workerImgs.get(look); return i.complete && i.naturalWidth ? i : null; },
+  workerImg(look, face = 0){ const key = look + ':' + face; if(!this.workerImgs.has(key)){ const i = new Image(); this.workerImgs.set(key, i); workerPicture(look, face).then(src => { i.src = src; }); } const i = this.workerImgs.get(key); return i.complete && i.naturalWidth ? i : null; },
   bossPic(){ const L = this.ledge(), key = 'boss_' + L.id; return this.pics[key] ||= QUARRY_PICS.golem(L.boss.colors); },
   draw(){
     if(!this.canvas?.isConnected || !this.cam || OFFLINE.quiet) return;
@@ -577,7 +577,7 @@ export const QUARRY = {
       add(x, y, 0, QUARRY_PICS[id], {yard: id, scale: 1.3 + lv * 0.15}); }
     // The cart, with the crew swinging their picks beside it.
     add(this.cartAt.x, this.cartAt.y, 0, D.cart ? QUARRY_PICS.cartFull : QUARRY_PICS.cart, {cart: true, scale: 1.4});
-    this.crew().forEach((c, k) => { const w = CREW.at(c.area, c.i), pic = this.workerImg(w?.look ?? 0), now = performance.now() / 1000 + k * 0.37;
+    this.crew().forEach((c, k) => { const w = CREW.at(c.area, c.i), pic = this.workerImg(w?.look ?? 0, faceOf(w)), now = performance.now() / 1000 + k * 0.37;
       const sx = this.cartAt.x - 6 + (k % 2) * 18, sy = this.cartAt.y - 22 - Math.floor(k / 2) * 14;   // (behind the cart)
       add(sx, sy, Math.abs(Math.sin(now * 3)) * 2, pic, {keep: true, fixed: true});
       add(sx + 9, sy + 1, 6 + Math.round(Math.sin(now * 6) * 3), QUARRY_PICS.pick, {keep: true, fixed: true, flip: Math.sin(now * 6) < 0}); });

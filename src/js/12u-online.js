@@ -1,9 +1,10 @@
-import {CFG} from './00-settings.js';
+import {CFG, SPRITES} from './00-settings.js';
 import {DEVMODE} from './00c-dev-mode.js';
 import {$, S, esc, fmt, save} from './01-basics.js';
 import {screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
+import {pixelIcon} from './10-items-pictures.js';
 import {ACCOUNT} from './12v-account.js';
 import {FRIENDS} from './12w-friends.js';
 import {SKILLS} from './13-skills-offline.js';
@@ -195,8 +196,40 @@ export const ONLINE = {
   },
 };
 
-// Settings → Online → Online (the window).
+// Settings → Online → Online (the window). The side menu's two buttons open it on its Leaderboard or Friends tab.
 $('lbBtn').addEventListener('click', () => ONLINE.open());
+for(const [id, tab] of [['lbSideBtn', 'board'], ['friendsBtn', 'friends']]) $(id).addEventListener('click', () => { ONLINE.tab = tab; ONLINE.open(); });
+// Their pictures (drawn here, in the meantime): a podium (gold in the middle, silver left, bronze right) and two Workers.
+$('lbSideIcon').src = pixelIcon(['.....OOO.....', '.....OYO.....', '.....OYO.....', 'OOOOOOYOOOOOO', 'OSSSOYYYOBBBO', 'OSSSOYYYOBBBO', 'OSWSOYWYOBWBO', 'OSSSOYYYOBBBO', 'OOOOOOOOOOOOO'],
+  {O: '#000', Y: '#ffd84a', S: '#c8d0dc', B: '#d0844a', W: '#fff'}, true);
+$('friendsIcon').src = pixelIcon(['..OOO....OOO..', '.ORRRO..OGGGO.', 'ORRRRROOGGGGGO', 'ORKRKROOGKGKGO', 'ORRRRROOGGGGGO', '.ORRRO..OGGGO.', '..OOO....OOO..'],
+  {O: '#000', R: '#e2603a', G: '#4ab84a', K: '#123'}, true);
+Object.assign($('lbSideIcon').style, {width: 'calc(13*var(--sp))', height: 'calc(9*var(--sp))', left: 'calc(6.5*var(--sp))', top: 'calc(8*var(--sp))'});
+Object.assign($('friendsIcon').style, {width: 'calc(14*var(--sp))', height: 'calc(7*var(--sp))', left: 'calc(6*var(--sp))', top: 'calc(9*var(--sp))'});
+for(const id of ['lbSideBtn', 'friendsBtn']) $(id).style.backgroundImage = `url(${SPRITES.equipButton})`;
+
+// ===== BUG REPORTS (Settings → Bug report) =====
+// What the player wrote, with the version, build, device and depth, saved in the Firestore database as
+// bugs/<account id>/reports/<time>. Nobody can read them in the game: you read them on the Firebase website
+// (Firestore Database → bugs). One a minute at most.
+const BUGREPORT = {
+  gap: 60000, max: 1000,
+  async send(){
+    const txt = $('bugTxt'), note = $('bugNote'), text = txt.value.trim().slice(0, this.max);
+    if(text.length < 5){ note.textContent = 'Write a little more about what went wrong.'; return; }
+    if(Date.now() - (this.at || 0) < this.gap){ note.textContent = 'Thanks! Wait a minute before sending another.'; return; }
+    note.textContent = 'Sending...'; $('bugSend').disabled = true;
+    try{
+      await ONLINE.idToken();
+      const D = ONLINE.data(), build = document.querySelector('meta[name="build"]')?.content || '';
+      await ONLINE.write(`bugs/${D.uid}/reports/${Date.now()}`, ONLINE.encode({text, version: CFG.version, build: build.slice(0, 20),
+        device: navigator.userAgent.slice(0, 200), depth: Math.floor(S.depth || 0), name: (D.name || '').slice(0, 16)}));
+      this.at = Date.now(); txt.value = ''; note.textContent = 'Sent. Thank you!';
+    } catch(e){ note.textContent = ONLINE.say(e).replace('the leaderboard', 'the bug reports').replace('The leaderboard', 'The bug reports'); }
+    $('bugSend').disabled = false;
+  },
+};
+$('bugSend').addEventListener('click', () => BUGREPORT.send());
 // While playing: an update every few minutes if a best went up, and one when you leave the game (or switch away).
 setInterval(() => { if(navigator.onLine) ONLINE.send(true).catch(() => {}); }, 60000);
 addEventListener('visibilitychange', () => { if(document.hidden && navigator.onLine) ONLINE.send().catch(() => {}); });

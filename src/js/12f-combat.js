@@ -12,6 +12,7 @@ import {make, pixelIcon} from './10-items-pictures.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
+import {ORDERS} from './12b-orders.js';
 import {LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {itemPic} from './12e-finds-places.js';
 import {BONUS} from './12h-bonus.js';
@@ -238,21 +239,20 @@ export const BLOCK = {
     if(src && typeof src === 'object' && SLIMES.list.includes(src) && !src.dead) SLIMES.hurt(src, dmg, 'miner');
     else if(!src && BOSS.active()){ BOSS.damage(dmg); EQUIP.xp('miner', dmg); }
   },
-  // The button (only while there's a fight) and the miner's raised shield.
+  // The miner's raised shield.
   draw(force){
-    const btn = $('blockBtn'), now = performance.now(), on = this.fight();
+    const now = performance.now(), on = this.fight();
     const state = !on ? 'off' : this.raised(now) ? 'up' : this.ready(now) ? 'ready' : 'cool';
     if(state === this.shown && !force) return;
     this.shown = state;
-    btn.hidden = !on;
-    btn.classList.toggle('cool', state === 'cool' || state === 'up');
     M.miner.classList.toggle('shielded', state === 'up');
   },
+  // Holding a finger on the mine during a fight (holdMs) raises the shield, as the button used to: taps still hit.
+  holdMs: 200, hold: null,
+  down(){ this.up(); if(this.fight()) this.hold = setTimeout(() => { this.hold = null; this.tap(); }, this.holdMs); },
+  up(){ if(this.hold){ clearTimeout(this.hold); this.hold = null; } },
 };
 document.documentElement.style.setProperty('--shield-small', `url(${BLOCK.small})`);
-$('blockIcon').src = BLOCK.pic;
-$('blockBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;
-$('blockBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); BLOCK.tap(); });
 
 // ----- TRAITS: enemy behaviours and elites (see CFG.combat.traits and .elite) -----
 export const TRAITS = {
@@ -465,8 +465,8 @@ export const BOUNTIES = {
     drawCounters(); renderInventory(); save(); buzz(30, 'drop');
     this.fill();
   },
-  show(){ SCREEN.panel('Bounty board', ''); SCREEN.current = 'bounties'; this.fill(); },
-  fill(){ if(SCREEN.current === 'bounties') screenBody().innerHTML = `<div class="placewin bountywin">${this.html() || '<div class="stub">No bounties today.</div>'}</div>`; },
+  show(){ ORDERS.tab = 'bounties'; ORDERS.seen(); SCREEN.panel('Orders & bounties', ''); SCREEN.current = 'bounties'; $('screen').classList.add('compact'); this.fill(); },
+  fill(){ if(SCREEN.current === 'bounties') screenBody().innerHTML = `<div class="placewin bountywin">${ORDERS.tabs('bounties')}${this.html() || '<div class="stub">No bounties today.</div>'}</div>`; },
   rewardHtml(get){ return Object.entries(get).map(([id, n]) => id === 'gold' ? `<span class="tpic">${money(n)}${GOLD()}</span>` : itemPic(id, n)).join(''); },
   html(){
     const D = this.data();

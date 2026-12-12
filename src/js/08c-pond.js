@@ -340,6 +340,7 @@ export const POND = {
   trophyWait(){ const [a, b] = this.P().trophy.every; return a + Math.random() * (b - a); },
 
   // ---- The fish log (S.fishLog), medals and the weekly contest ----
+  // (Only your own catches count: fish the Workers' boats bring in go to the Inventory, not the log or the collection.)
   log(){ return S.fishLog ||= {}; },
   note(id, kg){
     const log = this.log(), e = log[id] ||= {n: 0, kg: 0}, first = !e.n;
@@ -920,7 +921,7 @@ export const POND = {
     }
   },
   caughtByBoat(b, f){
-    const k = f.kind; this.remove(f); gain(k.id); this.note(k.id, null); this.materials(k, null, this.P().materials.boat); if(Math.random() < this.T().boatJob * (this.boatTrait(b.k).tickets || 1)) this.giveTickets(1, 'boat'); this.flushTickets();
+    const k = f.kind; this.remove(f); gain(k.id); this.materials(k, null, this.P().materials.boat); if(Math.random() < this.T().boatJob * (this.boatTrait(b.k).tickets || 1)) this.giveTickets(1, 'boat'); this.flushTickets();
     SKILLS.add('fishing', Math.round(k.xp * this.P().boat.xpShare)); if(Math.random() < this.P().quest.boat) this.giveClue(`Boat ${b.k + 1}'s catch`);
     this.popAt(b.x, b.d, k); renderInventory(); save();
   },
@@ -936,7 +937,7 @@ export const POND = {
   },
   jobCatch(b){
     let xp = 0;
-    for(const [id, n] of this.jobLoot(this.job(b.k), b.k)){ gain(id, n); const k = CFG.fishItems.find(x => x.id === id); if(k){ this.note(id, null); xp += k.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + 1; xp += 3; }
+    for(const [id, n] of this.jobLoot(this.job(b.k), b.k)){ gain(id, n); const k = CFG.fishItems.find(x => x.id === id); if(k) xp += k.xp * this.P().boat.xpShare; else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + 1; xp += 3; }
       const it = itemOf(id); if(it) this.popAt(b.x, b.d, it); }
     if(xp) SKILLS.add('fishing', Math.round(xp));
     this.flushTickets(); renderInventory(); save();
@@ -957,7 +958,7 @@ export const POND = {
     for(let k = 0; k < owned('fishWorker'); k++){
       // (time left over from last time counts too: called every 10 seconds, a catch takes longer than that)
       const every = this.awayEvery(k), left = ((this.awayLeft ||= [])[k] || 0) + seconds, n = Math.min(5000, Math.floor(left / every)); this.awayLeft[k] = n >= 5000 ? 0 : left - n * every;
-      for(let i = 0; i < n; i++) for(const [id, c] of this.jobLoot(this.job(k), k)){ gain(id, c); const kind = CFG.fishItems.find(x => x.id === id); if(kind){ this.note(id, null); xp += kind.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + c; } }
+      for(let i = 0; i < n; i++) for(const [id, c] of this.jobLoot(this.job(k), k)){ gain(id, c); const kind = CFG.fishItems.find(x => x.id === id); if(kind){ xp += kind.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + c; } }
     }
     this.forceLake = false;
     if(xp) SKILLS.add('fishing', Math.round(xp));
@@ -1315,7 +1316,7 @@ export const POND = {
       const pic = size && this.boatPic({empty: true, size, angle: Math.PI - (this.moor.heading - this.yaw)}); if(pic) add(this.moor.x, -this.moor.d, h, pic, {keep: true}); }
     for(const b of this.boats){
       const bob = winter ? 0 : Math.floor((performance.now() / 600 + b.look) % 2), h = (winter ? -D : -D - 8) + bob, size = this.sizeAt(b.x, -b.d, h); if(!size) continue;
-      const pic = this.boatPic({look: b.look, size, angle: Math.PI - ((b.h || 0) - this.yaw)}); if(!pic) continue;   // (facing the way it rows)
+      const pic = this.boatPic({look: b.look, face: b.face, size, angle: Math.PI - ((b.h || 0) - this.yaw)}); if(!pic) continue;   // (facing the way it rows)
       add(b.x, -b.d, h, pic, {boat: b, keep: true});
     }
     // You (from behind): the low-poly blob, turned the way you face as the camera sees it, hopping as you walk;
@@ -1532,9 +1533,9 @@ export const POND = {
   },
   // A boat rower's colour (not your blue): one of the low-poly blob's tints, by their look.
   tintOf(look){ const T = BLOB3D.TINTS; return T[look % T.length]; },
-  blobBack(crown, size = 1, angle = Math.PI, tint = null){
-    const key = 'blobBack' + (crown ? 'c' : '') + size + (tint ? tint + angle.toFixed(2) : ''); if(this.pics[key]) return this.pics[key];
-    const src = BLOB3D.pic(angle, {crown, flat: true, size, tint}), g0 = src.getContext('2d'), d = g0.getImageData(0, 0, src.width, src.height).data;
+  blobBack(crown, size = 1, angle = Math.PI, tint = null, face){
+    const key = 'blobBack' + (crown ? 'c' : '') + size + (tint ? tint + angle.toFixed(2) : '') + (face ?? ''); if(this.pics[key]) return this.pics[key];
+    const src = BLOB3D.pic(angle, {crown, flat: true, size, tint, face}), g0 = src.getContext('2d'), d = g0.getImageData(0, 0, src.width, src.height).data;
     let x0 = src.width, y0 = src.height, x1 = 0, y1 = 0;
     for(let y = 0; y < src.height; y++) for(let x = 0; x < src.width; x++) if(d[(y * src.width + x) * 4 + 3]){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(src, -x0, -y0);
@@ -1548,10 +1549,10 @@ export const POND = {
     const winter = this.winter();
     const size = Math.round((o.size || 1) * 8) / 8, k = BOAT3D.turn(o.angle || 0), ang = k / BOAT3D.TURNS * Math.PI * 2, cache = this.pics.boats ||= {};
     // (a Worker rows facing the way their boat goes, in their own colour; on the ice they stand, the whole blob)
-    if(winter && !o.empty && !o.me) return BLOB3D.pic(ang, {flat: true, size, tint: this.tintOf(o.look)});
-    const key = (o.empty ? 'empty' : o.me ? 'me' + (RAID.owns('crown') ? 'c' : '') : 'bt' + o.look) + (winter ? 'i' : '@' + k) + 'x' + size;
+    if(winter && !o.empty && !o.me) return BLOB3D.pic(ang, {flat: true, size, tint: this.tintOf(o.look), face: o.face});
+    const key = (o.empty ? 'empty' : o.me ? 'me' + (RAID.owns('crown') ? 'c' : '') : 'bt' + o.look + 'f' + (o.face ?? '')) + (winter ? 'i' : '@' + k) + 'x' + size;
     if(cache[key]) return cache[key];
-    const body = o.empty ? null : o.me ? this.blobBack(RAID.owns('crown'), size) : this.blobBack(false, size, ang, this.tintOf(o.look));
+    const body = o.empty ? null : o.me ? this.blobBack(RAID.owns('crown'), size) : this.blobBack(false, size, ang, this.tintOf(o.look), o.face);
     const bwid = body ? body.naturalWidth || body.width : 0, bhei = body ? body.naturalHeight || body.height : 0;
     if(winter){ if(!body) return null; return cache[key] = body; }
     const B = BOAT3D.pic(ang, false, size), N = BOAT3D.pic(ang, true, size), BW = B.pic.width, BH = B.pic.height;

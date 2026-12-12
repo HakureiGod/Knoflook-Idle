@@ -28,7 +28,7 @@ import {ORDERS} from './12b-orders.js';
 import {BOOSTS} from './12c-boosts.js';
 import {COLLECTION, GOALS, HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {FINDS, RANCH} from './12e-finds-places.js';
-import {BOUNTIES, COMBAT_LOOP} from './12f-combat.js';
+import {BLOCK, BOUNTIES, COMBAT_LOOP} from './12f-combat.js';
 import {CREWCHIP, CREWWIN} from './12g-crew-window.js';
 import {INBOX} from './12i-inbox.js';
 import {ASC, AWAY, CREWTOOLS, DAILY, MAPS} from './12j-away-daily-ascension.js';
@@ -58,17 +58,19 @@ export function render(){
   BASE.update(); BASE.work(Date.now()); BASE.plan(); BOOSTS.hud(); AREATOOL.update(); forestHud();
   if(SCREEN.current === 'bounties'){ const k = BOUNTIES.data().list.map(b => BOUNTIES.have(b) + (b.done ? 'd' : '')).join(); if(BOUNTIES.key !== k){ BOUNTIES.key = k; BOUNTIES.fill(); } }   // (progress while it's open)
   ROD.update(); BIT.update();
-  // The level of the activity on screen (top middle of the play area).
+  // The level of the activity on screen (top middle of the play area; top left in the mine, over depth and gold).
   const skill = areaSkill(), hud = $('skillHud');
   hud.hidden = !skill;
+  hud.classList.toggle('topleft', skill === 'mining');
   // Centred, but on narrow screens nudged left so it never runs into the side menu's tab. (Measured only when
   // its text or the screen size changed: measuring forces the page to lay itself out again.)
-  if(skill){ const html = SKILLS.html(skill), key = html + innerWidth; if(hud.dataset.key !== key){ hud.dataset.key = key;
+  // (In the mine just "Lvl 30" with the bar under it, without the activity's name.)
+  if(skill){ const html = skill === 'mining' ? SKILLS.html(skill).replace(/^<b>.*?<\/b>/, '').replace('Lv ', 'Lvl ') : SKILLS.html(skill), key = html + innerWidth; if(hud.dataset.key !== key){ hud.dataset.key = key;
     if(hud.innerHTML !== html) hud.innerHTML = html;
     hud.style.marginLeft = '';
-    const overlap = hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;
+    const overlap = skill === 'mining' ? 0 : hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;
     if(overlap > 0) hud.style.marginLeft = -overlap + 'px';
-    BOSS.hudTop = null; } }
+    } }
   for(const crafter of Object.values(CRAFTERS)){ crafter.update(Date.now()); crafter.render(); }
   // Station entries with requirements (the Anvil needs Smelting 5; Cooking and Crafting need Surface): greyed out until they're met.
   for(const st of CFG.stations) if(st.req && $('w-' + st.id)){
@@ -171,7 +173,10 @@ export const SHEET = {
 // ===== BUTTONS, TAPS AND OTHER INPUT =====
 
 // Tapping (or pressing Space/Enter on) the shaft digs.
-$('tap').addEventListener('pointerdown', e => { e.preventDefault(); if(!MYSTERY.tapAt(e.clientX, e.clientY) && !DRILLPOP.tapAt(e.clientX, e.clientY) && !SLIMES.tapAt(e.clientX, e.clientY)) dig(); });   // (a mystery door: opens it)   // (a tap on a Drill: its window; on a slime: hits it)
+$('tap').addEventListener('pointerdown', e => { e.preventDefault(); if(!MYSTERY.tapAt(e.clientX, e.clientY) && !DRILLPOP.down(e.clientX, e.clientY) && !SLIMES.tapAt(e.clientX, e.clientY)) dig(); });   // (a mystery door: opens it; holding a Drill: its window)
+$('tap').addEventListener('pointerdown', () => BLOCK.down());   // (a fight: holding raises the shield)
+$('tap').addEventListener('pointermove', e => DRILLPOP.move(e.clientX, e.clientY));
+for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('tap').addEventListener(ev, () => { DRILLPOP.cancelHold(); BLOCK.up(); });
 $('tap').addEventListener('keydown', e => { if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); dig(); } });
 
 // Sell buttons react to being pressed down (so holding works)...
@@ -282,11 +287,13 @@ const TAPS = [
   ['drillbit', v => { const [k, id] = v.split(':'); DRILLS.fitBit(+k, id); }],
   ['rideroff', v => { DRILLPOP.close(); DRILLS.riderOff(+v); }],
   ['#expBtn', () => EXPED.open()],
-  ['#orderBtn', () => ORDERS.show()],
+  ['#orderBtn', () => ORDERS.openBoard()],
+  ['jobtab', v => ORDERS.pickTab(v)],                                         // Orders & bounties: a tab
   ['#levelsBtn', () => showLevels()],
   ['#lvupBtn', () => LEVELUP.open()],
   ['#colBtn', () => COLLECTION.open()],
   ['#inboxBtn', () => INBOX.open()],
+  ['recentloot', () => INBOX.openRecent()],                                    // the Inbox: the Recent Loot window
   ['invtab', v => { invSeen(); INVUI.tab = v; INVUI.pick = null; renderInventory(); $('invList').scrollTop = 0; }],   // an Inventory tab
   ['#crewChip', () => CREWCHIP.open()],
   ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : (EXPED.view = 'exped', EXPED.open())],   // (the Inbox: go there)
@@ -317,7 +324,7 @@ const TAPS = [
   ['raidsup', (v, el) => RAID.openSupplies(el)],                          //   the supply chest
   ['raidstock', v => RAID.stock(v)], ['raidtake', v => RAID.take(v)],      //     put in, take back
   ['raidcrews', (v, el) => RAID.openCrews(el)],                           //   who's in each crew, and their roles
-  ['raidwho', v => { CREWWIN.armed = null; CREWWIN.detail(+v, RAID.crewAnchor); }],   //     a Worker: their window                                          //   heal a knocked-out crew                                   //   sneaking on / off                                        // the Hunting grounds: another trap
+  ['raidwho', v => { CREWWIN.armed = null; CREWWIN.tab = 'main'; CREWWIN.detail(+v, RAID.crewAnchor); }],   //     a Worker: their window                                          //   heal a knocked-out crew                                   //   sneaking on / off                                        // the Hunting grounds: another trap
   ['ranchbuy', v => RANCH.buy(v)], ['ranchcollect', v => RANCH.collect(v)], // the Farm's pens: an animal; its products
   ['ranchfeed', v => RANCH.setFeed(v)], ['ranchunlock', () => RANCH.unlock()],   //   what a pen eats; buying the pens
   ['farmcare', v => FARMING.care(v)],                                       // the Farm: water or manure a growing plot
@@ -353,9 +360,10 @@ const TAPS = [
   ['expview', v => EXPED.setView(v)],                                       // Workers window: Worker / Expeditions
   // The Crew window (see CREWWIN): a tab, a Worker's card (their window), and the buttons in it.
   ['cwfilter', v => { CREWWIN.filter = v; SLOTPOP.close(); CREWWIN.fill(); }],
-  ['cwdetail', (v, el) => { CREWWIN.armed = null; CREWWIN.detail(+v, el); }],
+  ['cwdetail', (v, el) => { CREWWIN.armed = null; CREWWIN.tab = 'main'; CREWWIN.detail(+v, el); }],
   ['cwmove', v => { const [id, to] = v.split(':'); CREWWIN.move(+id, to); }],
   ['cwup', v => CREWWIN.upgrade(+v)],
+  ['cwtab', v => CREWWIN.showTab(v)],                                           // a tab in a Worker's window
   ['cwretire', v => CREWWIN.retire(+v)],
   ['cwrole', v => { const [id, r] = v.split(':'); CREWWIN.role(+id, r); }],
   ['cwheal', v => CREWWIN.heal(+v)],
@@ -445,7 +453,6 @@ showVibration();
 // The Settings button opens (or closes) the Settings window over the play area.
 // Settings shrinks away when closed (and grows open, below).
 const closeSettings = () => WIN.closeBig($('settingsScreen'));
-$('bountyBtn').addEventListener('click', () => BOUNTIES.show());   // the side menu's Bounty board button
 $('settingsBtn').addEventListener('click', () => {
   if(!$('settingsScreen').hidden) return closeSettings();
   WIN.openBig($('settingsScreen'));

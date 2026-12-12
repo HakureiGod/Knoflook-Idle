@@ -1,5 +1,5 @@
 import {CFG, spriteCut, spriteReady} from './00-settings.js';
-import {$, ROSTER, S, TALLY_HOOKS, esc, fmt, gain, randomInt, save, tally} from './01-basics.js';
+import {$, ROSTER, S, TALLY_HOOKS, esc, faceOf, fmt, gain, randomInt, save, tally} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
 import {M, buzz, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
@@ -478,10 +478,10 @@ export const RAID = {
     return this.tilePx = new Uint32Array(x.getImageData(0, 0, 16, 16).data.buffer);
   },
   // A crew member's picture (Workers keep their own pixel size): the miner, or a Worker in their colours.
-  // (Their face: one of yours, the same each time; knocked out, the dizzy one.)
+  // (Their own face; knocked out, closed eyes.)
   memberPic(m, down){
     if(m.kind === 'miner') return (this.owns('crown') ? HUNT_PICS.crowned : HUNT_PICS.miner)[0];
-    const nf = FOREST.pics.faces?.length || 1, fi = down ? 0 : 1 + ((m.wi ?? 0) * 3 + (m.look ?? 0)) % Math.max(1, nf - 1);
+    const fi = down ? CFG.workerSprite.downFace : faceOf(ROSTER.byId(m.id));
     const key = 'm' + m.look + (m.axe ? 'a' + (EXPED.forestAxe(m.wi)?.id || '') : '') + 'f' + fi, cache = this.mpics ||= {};
     if(cache[key]) return cache[key];
     const S2 = CFG.workerSprite, body = FOREST.pics['w_stand' + (m.look ?? 0)], face = FOREST.pics.faces?.[fi];

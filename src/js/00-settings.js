@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.7.4',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.8.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -326,7 +326,7 @@ export const CFG = {
     // (The Ranch is part of the Farm now: its pens are bought there, see CFG.ranch.unlock. S.shop.ranch = bought.)
     {id:'dungeon', name:'Dungeon', desc:'Fight down its floors for loot and relics.', tab:'out', cost:25000, req:{depth:300, bosses:3}},
     {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{depth:400, shop:['dungeon']}, incomplete:true},
-    {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, bosses:2}},   // (see QUARRY)
+    {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, bosses:2}, incomplete:true},   // (see QUARRY)
   ],
   // (skill = which level it counts towards; see Levels below.)
   // Each tab's list is padded with greyed-out entries up to "slots", as placeholders for stations
@@ -820,14 +820,21 @@ export const CFG = {
     // Every worker gets one of these colours at random (its bodies standing, walking left, walking right).
     colors: ['', 'Blue2', 'Green', 'Green2', 'Red', 'Red2', 'Orange', 'Orange2'].map(c => ({
       stand: SPRITES['workerStand' + c], left: SPRITES['workerLeft' + c], right: SPRITES['workerRight' + c]})),
-    faces: SPRITES.workerFaces,                          // 8×8 faces drawn on top of the body
-    faceAt: {stand: [7, 10], left: [4, 10], right: [7, 10]},   // where the face goes on each body (art pixels)
-    faceEvery: [2, 8],                                   // a new random face every 2 to 8 seconds
+    // Faces: your eyes and mouths, every pair of eyes with every mouth (face number = eyes × 6 + mouth), drawn on
+    // top of the faceless body. Each Worker gets one at random the first time it's needed and keeps it for good
+    // (their record's "face": see faceOf). downFace: knocked out (closed eyes, a flat mouth).
+    faces: SPRITES.workerFaces, faceW: 8, faceH: 10,
+    faceAt: {stand: [7, 6], left: [4, 6], right: [7, 6]},   // where the face goes on each body (art pixels)
+    mouths: 6, downFace: 4 * 6 + 5,
     // the lowest pixel in each column of the standing body: a worker rests on whichever part of its
     // outline touches the ground first
     feet: [10, 10, 10, 14, 16, 17, 18, 19, 19, 20, 20, 20, 20, 19, 19, 18, 17, 16, 14],
   },
 
+  // ---- Drills: levels (each Drill its own) ----
+  // Every pass (a landing that hits the line) gives that Drill 1 xp; level n needs need × grow^(n-1) xp for the next.
+  // Each level after 1: speed (fires sooner) and damage (more hits, the fraction as a chance of one more) up a little.
+  drillLevel: {need: 8, grow: 1.18, max: 50, speed: 0.02, damage: 0.03},
   // ---- Drills: looks and movement ----
   drillCap: 10,                         // most drills drawn on screen (more still fire, unseen)
   drillSprite: {w: 15, h: 24, tipX: 7}, // size in art pixels, and the column of its tip

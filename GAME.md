@@ -1,6 +1,6 @@
 # Knoflook Idle: game description (for AI assistants)
 
-Version 0.7.4, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
+Version 0.8.1, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
 (`index.html` in the project folder, built from `src/`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
 APK builder exists in `android/`.
 
@@ -96,11 +96,20 @@ APK builder exists in `android/`.
 - **Layers** change every so many metres: The Mine, The Caverns, Crystal Caves, The Deep Dark, Magma Depths, The Abyss
   and The Core. Each has its own colours, ores and random layer rules (e.g. "Slimes everywhere").
 - **Bosses** appear every 100 m. The miner and Workers fight them using equipment (attack, defence, HP, crit), food
-  for healing and a block (shield) button.
+  for healing, and blocking: hold a finger on the mine (`BLOCK.holdMs`) to raise the shield (block or parry).
+- **The mine's screen:** the Mining level at the top left ("Lvl 30", its bar under it), depth and gold under it; a
+  boss's bar at the top in the middle; at the lower left the crew button and Orders & bounties (`ORDERS.openBoard`:
+  one window, two tabs; a red blip for a new order or bounty, `ORDERS.entries`), the Inbox at the lower right (a red
+  blip while treasure waits unopened, `INBOX.treasure`; Recent Loot opens a window of what happened lately), the
+  goal window between them; the side menu's tab top right.
 - **Things you run into while digging:**
   - Slimes and encounters (enemy fights).
   - Finds and relics.
   - Geodes, chests (with sparkles flying to the miner) and a gacha.
+  - **Drills** (`DRILLS`, `05-mine-helpers.js`): each ridden by a mine Worker, with its own drill bit and its own
+    **level** (`S.drillLevels[k]` = {lvl, xp}; `CFG.drillLevel`): every pass gives it 1 xp, and each level makes it a
+    little faster and harder (the fraction of a hit is a chance of one more). Hold a Drill (`DRILLPOP.holdMs`) for its
+    window: level, rider, bit. A tap just digs.
   - Bombs and drills. Bombs are also an item (`bomb`, in `CFG.specials`; where it drops: `CFG.drops`): found in
     chests, slimes, Dungeon floors, bird's nests, traps and order rewards, and used from the Inventory in the mine
     (`BOMBS.useItem`) or stocked in the raid's supply chest.
@@ -114,6 +123,14 @@ APK builder exists in `android/`.
 - **Workers:**
   - Hired in Upgrades, they wander the shaft and mine. Each has a name, colour look, stats, equipment and a job
     (`ROSTER`).
+  - **Their window** (`CREWWIN.detail`, the same everywhere): tabs. Worker: their picture and rarity with their gear
+    under it; on the right their Level, HP bar (or condition in the forest), buffs in two columns and Heal (or
+    Change axe). Traits, Role, and Manage (upgrade, View, move, retire). Worker combat's level sits at the bottom
+    right of the Workers window.
+  - **Faces:** the body sprites are faceless; each Worker gets one of 48 faces (8 eyes × 6 mouths, from the
+    `workerEyes` and `workerMouths` sheets, put together in `workerFaces`) when first seen, kept in their record
+    (`faceOf`, `01-basics.js`), drawn on top at `CFG.workerSprite.faceAt`. The 3D model (`BLOB3D`, `face`) wears the
+    same face, each face pixel a little tile on its front.
   - Jobs: `mine`, `forest`, `bench`.
   - **Traits** (`WTRAITS`, `12a2-traits.js`; numbers in `CFG.workerTraits`): every Worker is born with one
     (`traits.born` in their record; a legendary ticket roll may give a rare one) and earns up to two more
@@ -136,10 +153,10 @@ APK builder exists in `android/`.
   - Workshop: Furnace, Anvil, Cooking, Crafting, Sawmill, Herbalist. These turn ores into bars, then into weapons and
     armour, food, planks and potions.
   - Surface: the play areas below, each bought once (7 of 8 slots used: the Ranch became part of the Farm).
-- **Side menu:**
-  - Inbox (rewards).
-  - Bounty board: daily tasks with rewards.
-  - Lasting bonuses and Settings.
+- **Side menu:** button groups: Crew (Workers, Equipment), Progress (levels, Level up, Collection, Ascension),
+  Online (Leaderboard, Friends, Dig race); then Base, lasting bonuses and Settings.
+- **Settings:** stats, save, account, online, vibration, a **bug report** (`BUGREPORT`, `12u-online.js`: sent to
+  Firestore `bugs/<account id>/reports/<time>`, read on the Firebase website), wipe.
 - **Away and daily:**
   - Offline progress when you come back.
   - A daily reward.
@@ -336,7 +353,8 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Trophy fish** (`CFG.fishing.trophies`): a big named shadow far out now and then. Each can be caught once.
 - **Time and weather:** the game's clock (`WORLD`) keeps running here. Night and dawn fish, rain makes bites
   sooner, fog brings rare fish, and in winter the lake freezes (ice fishing, 3 winter-only fish).
-- **Fish log:** bronze, silver and gold sizes per fish (each adds to the `fish` bonus), a weekly contest against
+- **Fish log:** only your own catches count (the Workers' boats bring fish to the Inventory, not to the log or the
+  collection book). Bronze, silver and gold sizes per fish (each adds to the `fish` bonus), a weekly contest against
   rivals (prizes in the Inbox), trophies, and the Aquarium (a Base part) showing your record fish.
 - **Bait, lures and chum:** a Bluegill is live bait. Lures (made at Crafting) are kept and suit certain fish. Chum
   draws fish to where you fish.
@@ -482,7 +500,7 @@ Resets the run for ascension points, which are spent in a perk tree.
   low-poly blob. Tap a rock to walk over and break it (strikes by itself once close; taps add strikes). A strike is
   (1 + Quarrying level × `perLevel`) × the best **quarry pick** you have (Anvil: copper to mithril, `shape: 'pick'`,
   `qLevel`, `cut`; made from bars plus quarry stone).
-- **Rocks** (`rocks`): boulders, granite, slate, marble, basalt, and veins that also give a mineral (quartz, amber,
+- **Rocks** (`rocks`): boulders, granite, slate, marble, basalt, and veins that also give a mineral (quartz, copal,
   jade, moonstone, starstone: new `CFG.stone` items with `mineral: true`, drawn as crystals).
 - **Ledges** (`ledges`): Foothills, Granite ridge, Marble cliffs, Slate peaks, Snowline, Summit. Each has its own
   rocks, ground colour and a boss. Breaking rocks fills the boss bar (`barPer`); a full bar shows BOSS. Beating the

@@ -14,17 +14,18 @@
   <div class="depth" aria-label="Depth"><b id="depth">0</b></div>
   <div class="goldc" aria-label="Gold"><b id="gold">0</b></div>
   <button class="slot goalchip" id="goalChip" hidden></button>
-  <!-- The crew chip (top right, in the mine and the forest): Workers here / room; tap for the Crew list (see CREWCHIP) -->
-  <button class="crewchip" id="crewChip" hidden></button>   <!-- the goals, in an inventory window at the lower left: the first one (or "Goal done!"), tap for all of them (see GOALS) -->
-  <!-- Combat (see 12f-combat.js): the threat meter under the gold counter, the shield button (only in a fight: lower
-       right, above the bottom menu), and the red flash at the screen's edges when the miner is hurt. -->
+  <!-- The goals, in an inventory window at the bottom middle: the first one (or "Goal done!"), tap for all of them (see GOALS) -->
+  <!-- The crew button (lower left, in the mine and the forest): Workers here / room; tap for the Crew list (see CREWCHIP) -->
+  <button class="equipbtn crewchip" id="crewChip" hidden></button>
+  <!-- Combat (see 12f-combat.js): the threat meter under the gold counter (block and parry: hold a finger on the mine), and the red flash at the screen's edges when the miner is hurt. -->
   <div class="threatc" id="threatC" hidden><span>Threat</span><span class="xpbar"><i id="threatBar"></i></span></div>
-  <button class="equipbtn blockbtn" id="blockBtn" aria-label="Block" hidden><img alt="" id="blockIcon"></button>
   <!-- Inbox: chests and rewards waiting, and what happened lately (a treasure chest in it; glows when something waits).
        Lower right of the mine (moves left of the shield button during a fight). -->
   <button class="equipbtn mineinbox" id="inboxBtn" aria-label="Inbox"><img alt="" id="inboxIcon"></button>
+  <!-- Orders & bounties: with a clipboard; right of the crew button (one window, two tabs: see ORDERS) -->
+  <button class="equipbtn mineorders" id="orderBtn" aria-label="Orders and bounties" hidden><img alt="" id="orderIcon"></button>
   <div class="hurtedge" id="hurtEdge"></div>
-  <!-- The level of the activity on screen (Mining, Woodcutting or Fishing), top middle of the play area. -->
+  <!-- The level of the activity on screen (Mining, Woodcutting or Fishing): top middle of the play area (top left in the mine). -->
   <div class="skillc" id="skillHud"></div>
   <div class="boosthud" id="boostHud" hidden></div>   <!-- boosts that are on (see BOOSTS): bottom middle of the play area -->
   <div class="foodc" aria-label="Cooked food" hidden><span class="foodbox" id="foodBox"><img alt="" id="foodIcon"></span><b id="food">0</b></div>   <!-- cooked food (boss fights): lower left -->
@@ -100,15 +101,14 @@
         <!-- Ascension: start over from depth 1500 for lasting perks (shown once you can; an arrow in it) -->
         <button class="equipbtn" id="ascBtn" aria-label="Ascension" hidden><img alt="" id="ascIcon"></button>
       </div></div>
-      <div class="sidegroup"><p class="sidehead">Trade</p><div class="sidegrid">
-        <!-- Orders (from a Mining level): with a clipboard; for the play area you're in -->
-        <button class="equipbtn" id="orderBtn" aria-label="Orders" hidden><img alt="" id="orderIcon"></button>
+      <div class="sidegroup"><p class="sidehead">Online</p><div class="sidegrid">
+        <!-- The leaderboards (a podium) and your friends (two Workers): the Online window, on that tab -->
+        <button class="equipbtn" id="lbSideBtn" aria-label="Leaderboard"><img alt="" id="lbSideIcon"></button>
+        <button class="equipbtn" id="friendsBtn" aria-label="Friends"><img alt="" id="friendsIcon"></button>
+        <!-- The weekly dig race (see RACE): the same shaft for everyone, a timed dash (a stopwatch) -->
+        <button class="equipbtn" id="raceBtn" aria-label="Dig race"><img alt="" id="raceIcon"></button>
       </div></div>
       <button class="buy" id="baseBtn" hidden>Base</button>   <!-- once Base is bought (not away from the mine) -->
-      <!-- The bounty board: three daily jobs with rewards (see BOUNTIES), in a window -->
-      <button class="buy" id="bountyBtn">Bounty board</button>
-      <!-- The weekly dig race (see RACE): the same shaft for everyone, a timed dash -->
-      <button class="buy" id="raceBtn">Dig race</button>
       <!-- Rested and a rumor, while on (see AWAY.side): above the Settings button -->
       <div class="sideeffects" id="sideEffects" hidden></div>
       <button class="buy settingsbtn" id="settingsBtn">Settings</button>
@@ -135,6 +135,9 @@
         <div class="box"><h2>Vibration</h2>
           <p>Taps: a tiny buzz with every tap.</p><div class="btns"><button class="ghost" id="vibBtn">On</button></div>
           <p>Drops: a buzz every time a dropped item lands or bounces.</p><div class="btns"><button class="ghost" id="vibDropBtn">On</button></div></div>
+        <div class="box"><h2>Bug report</h2><p>Found something wrong? Say what happened and what you were doing. The game's version and your device are sent with it.</p>
+          <textarea id="bugTxt" maxlength="1000" placeholder="What went wrong?"></textarea>
+          <div class="btns"><button class="ghost" id="bugSend">Send report</button></div><div class="note" id="bugNote"></div></div>
         <div class="box"><h2>Wipe everything</h2><p>Deletes your save.</p><button class="ghost danger" id="wipe">Wipe save</button></div>
         <p class="version" id="version"></p>   <!-- the game's version (CFG.version) -->
       </div>

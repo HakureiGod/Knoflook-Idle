@@ -44,7 +44,7 @@ export const DGEVENT = {
     if(room === 'lost'){
       const rare = CFG.workerTraits.rare;
       R.lostSeen = true;
-      R.event = {kind: 'lost', look: randomInt(CFG.workerSprite.colors.length), name: ROSTER.freshName(), trait: rare[randomInt(rare.length)].id, state: 'ask'};
+      R.event = {kind: 'lost', look: randomInt(CFG.workerSprite.colors.length), face: randomInt(CFG.workerSprite.faces.length), name: ROSTER.freshName(), trait: rare[randomInt(rare.length)].id, state: 'ask'};
       R.log = 'Someone is lost down here!';
     }
   },
@@ -94,7 +94,7 @@ export const DGEVENT = {
   lost(yes){
     const R = DUNGEON.run, E = R?.event; if(E?.kind !== 'lost' || E.state !== 'ask') return;
     E.state = yes ? 'joined' : 'left';
-    if(yes){ R.bag.lost = {look: E.look, name: E.name, trait: E.trait}; R.log = `${E.name} follows you. Get out alive!`; }
+    if(yes){ R.bag.lost = {look: E.look, face: E.face, name: E.name, trait: E.trait}; R.log = `${E.name} follows you. Get out alive!`; }
     else R.log = `${E.name} waves you on`;
     save(); DUNGEON.fill();
   },
@@ -105,7 +105,7 @@ export const DGEVENT = {
     const area = GACHA.dest();
     if(!area){ gain('epicTicket', 1); BOSS.note(`${L.name} went home`, 'No room for them: they left you an epic ticket'); return; }
     const perks = GACHA.rollPerks({least: this.C('lost').rarity, pity: false});
-    const w = CREW.add(area, {rec: {perks, look: L.look, name: L.name, traits: {born: L.trait}, rescued: true}});
+    const w = CREW.add(area, {rec: {perks, look: L.look, face: L.face, name: L.name, traits: {born: L.trait}, rescued: true}});   // (the face you met them with)
     (S.found ||= {})['rarity:' + perks.rarity] = 1;
     BOSS.note(`${w.name} joins you!`, `A rare trait: ${WTRAITS.get(L.trait)?.name || L.trait}`);
     renderInventory();
@@ -158,7 +158,7 @@ export const DGEVENT = {
           g.drawImage(img, Math.round(foot.x - 8.5 * SC), Math.round(foot.y - 16 * SC), 17 * SC, 17 * SC);
           if(E.seen && E.mimics.includes(k) && E.opened == null){ g.fillStyle = '#ff4a4a'; g.fillRect(Math.round(foot.x - SC), Math.round(foot.y - 24 * SC), 2 * SC, 4 * SC); g.fillRect(Math.round(foot.x - SC), Math.round(foot.y - 19 * SC), 2 * SC, SC * 1); }
         } else if(E.kind === 'lost' && E.state !== 'joined'){
-          const img = DGROOM.workerImg(E.look); if(!img) return;
+          const img = DGROOM.workerImg(E.look, E.face ?? 0); if(!img) return;
           if(E.state === 'left') g.globalAlpha *= 0.4;
           g.drawImage(img, Math.round(foot.x - 9.5 * SC), Math.round(foot.y - 20 * SC), 19 * SC, 21 * SC);
         }

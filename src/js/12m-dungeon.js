@@ -1,5 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, ROSTER, S, esc, fmt, gain, money, randomInt, save, seededRng, tally} from './01-basics.js';
+import {$, ROSTER, S, esc, faceOf, fmt, gain, money, randomInt, save, seededRng, tally} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
 import {M, buzz, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
@@ -395,7 +395,7 @@ export const DUNGEON = {
       this.remember(R, false);
       // The window shows them coming home with it (see homeFill): who's still standing, each carrying a chest,
       // and the loot shared out over the chests.
-      const people = R.party.filter(m => this.hp(m) > 0).map(m => ({who: m.who, look: ROSTER.byId(m.who)?.look ?? 0}));
+      const people = R.party.filter(m => this.hp(m) > 0).map(m => ({who: m.who, look: ROSTER.byId(m.who)?.look ?? 0, face: faceOf(ROSTER.byId(m.who))}));
       const loot = [{gold: R.bag.gold}, ...Object.entries(R.bag.items).map(([id, n]) => ({id, n})), ...R.bag.relics.map(relic => ({relic})), ...(R.bag.charms || []).map(charm => ({charm})), ...(R.bag.gear || []).map(gear => ({gear}))];
       const chests = people.map(() => []);
       loot.forEach((x, i) => chests[i % chests.length].push(x));
@@ -688,7 +688,7 @@ export const DUNGEON = {
       : x.gear ? (p => p ? `<span class="tpic" title="${esc(p.name)}"><img alt="${esc(p.name)}" src="${this.gearIcon(p)}" style="width:calc(11*var(--sp));height:auto;image-rendering:pixelated"></span>` : '')(this.C().gear.pieces.find(p => p.id === x.gear))
       : itemPic(x.id, x.n);
     const person = (p, i) => `<div class="dret" style="--x:${(i + 1) / (n + 1) * 100}%;--d:${i * 0.25}s">
-        <div class="dbody"><img class="dchest" alt="" src="${SPRITES.chestClosed}">${p.who === 'miner' ? '<span class="dminer small"></span>' : `<img class="dworker" alt="" data-look="${p.look}">`}</div>
+        <div class="dbody"><img class="dchest" alt="" src="${SPRITES.chestClosed}">${p.who === 'miner' ? '<span class="dminer small"></span>' : `<img class="dworker" alt="" data-look="${p.look}" data-face="${p.face ?? 0}">`}</div>
         <div class="dloot">${H.chests[i].map(x => `<span class="dl">${lootPic(x)}</span>`).join('')}</div></div>`;
     put(`<div class="furnace dungeonwin"><p class="sockinfo wcap"><b>Back from floor ${H.floor}</b></p>
       <div class="dhome" style="height:calc(${62 + Math.max(...H.chests.map(c => c.length), 1) * 15}*var(--sp))">${H.people.map(person).join('')}</div>
@@ -696,7 +696,7 @@ export const DUNGEON = {
     const box = screenBody().querySelector('.dhome');
     if(!box || box.dataset.on) return;
     box.dataset.on = 1;
-    for(const img of box.querySelectorAll('.dworker')) workerPicture(+img.dataset.look).then(src => { img.src = src; });
+    for(const img of box.querySelectorAll('.dworker')) workerPicture(+img.dataset.look, +img.dataset.face || 0).then(src => { img.src = src; });
     const rets = [...box.querySelectorAll('.dret')];
     const opened = r => { const c = r.querySelector('.dchest'); c.src = SPRITES.chestOpen; c.classList.add('open'); return c; };
     if(H.started){   // (seen before: straight to the end)

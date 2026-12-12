@@ -336,8 +336,9 @@ export const OFFLINE = {
           const order = [...Array(CFG.cols).keys()].sort((a, b) => Math.abs(a - origin) - Math.abs(b - origin));
           const ridden = DRILLS.riders().map((r, k) => r == null ? -1 : k).filter(k => k >= 0), k = ridden[randomInt(ridden.length)];   // (one of the ridden Drills, with its own bit)
           const bit = DRILLS.bitOf(k);
-          for(const c of order) DRILLS.fireColumn(drill, c, bit);
+          for(const c of order) DRILLS.fireColumn(drill, c, bit, 1, k);
           if(bit) DRILLS.wearBit(k);
+          DRILLS.addXp(k);
         }
         for(; due.auto >= 1; due.auto--){                    // Auto mine: the miner's block, or a random one
           if(!S.line) S.line = freshLine(S.depth);

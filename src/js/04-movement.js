@@ -293,7 +293,7 @@ export const CAM = {
 // snap = the size may have changed (a resize, the start): measure the play area again. Otherwise (after every
 // dug block) the size measured last time is used, so digging never makes the page lay itself out again.
 export function layout(snap){
-  if(snap || !M.viewW){ const stage = $('tap'); M.viewW = stage.clientWidth; M.viewH = stage.clientHeight; BOSS.hudTop = null; ONSCREEN.forget(); }
+  if(snap || !M.viewW){ const stage = $('tap'); M.viewW = stage.clientWidth; M.viewH = stage.clientHeight; ONSCREEN.forget(); }
   const W = M.viewW, H = M.viewH;                           // (kept, so nothing measures the play area every frame)
   const dpr = window.devicePixelRatio || 1;                  // real screen pixels per screen unit
 

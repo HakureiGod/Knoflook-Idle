@@ -7,6 +7,7 @@ import {UI} from './07a-ui-kit.js';
 import {clock, iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST} from './12-chests.js';
+import {BOUNTIES} from './12f-combat.js';
 import {SKILLS} from './13-skills-offline.js';
 import {render} from './14-ui-loop.js';
 // ===== ORDERS =====
@@ -52,20 +53,34 @@ export const ORDERS = {
       st.slots[k] = this.make(); st.next += every;
     }
   },
-  // The button (everywhere, from the Mining level): it glows while an order can be delivered.
+  // The Orders & bounties button (lower left, right of the crew button): one window with two tabs, Orders (from the
+  // Mining level) and the Bounty board. It glows while an order can be delivered or a bounty claimed.
   update(){
-    const btn = $('orderBtn');
-    btn.hidden = !this.open();
-    if(btn.hidden) return;
-    btn.classList.toggle('ready', this.state().slots.some(o => o && (S.inv[o.item] || 0) >= o.n));
+    const btn = $('orderBtn'), orders = this.open() && this.state().slots.some(o => o && (S.inv[o.item] || 0) >= o.n);
+    btn.hidden = false;
+    btn.classList.toggle('ready', orders || BOUNTIES.data().list.some(b => !b.done && BOUNTIES.have(b) >= b.n));
+    if(!btn.querySelector('.iblip')) btn.insertAdjacentHTML('beforeend', '<i class="iblip"></i>');
+    const seen = S.jobsSeen ||= this.entries();                 // (an old save: what's there now counts as seen)
+    btn.classList.toggle('blip', this.entries().some(e => !seen.includes(e)));
     if(SCREEN.current === 'orders') this.live();
   },
+  tab: 'orders',       // the tab the button opens (the last one looked at)
+  // Every order and bounty there is now, as a short name: one you haven't seen yet (since you last opened the
+  // window) gives the button a red blip.
+  entries(){ return [...(this.open() ? this.state().slots.map((o, k) => o && `o${k}:${o.item}:${o.n}`).filter(Boolean) : []), 'b' + BOUNTIES.data().day]; },
+  seen(){ S.jobsSeen = this.entries(); $('orderBtn').classList.remove('blip'); },
+  openBoard(){ if(this.tab === 'orders' && this.open()) this.show(); else BOUNTIES.show(); },
+  // The two tabs on top of both windows (Orders only once they're unlocked).
+  tabs(cur){ return `<div class="seg anviltabs jobtabs">${[['orders', 'Orders', !this.open()], ['bounties', 'Bounties']].map(([id, name, off]) =>
+    `<button data-jobtab="${id}" class="${cur === id ? 'on' : ''}"${off ? ' disabled' : ''}>${name}${off ? ` <small>(Mining Lv ${CFG.orders.level})</small>` : ''}</button>`).join('')}</div>`; },
+  pickTab(t){ this.tab = t; if(t === 'orders') this.show(); else BOUNTIES.show(); },
 
   // The Orders window: 3 slots, each an order's picture and how many (or empty, with the time to the next one).
   show(){
     if(!this.open()) return;
     this.tick();
-    SCREEN.panel('Orders', `<div class="furnace"><div class="oslots" id="oslots"></div><p class="sockinfo" id="onext">&nbsp;</p></div>`);
+    this.tab = 'orders'; this.seen();
+    SCREEN.panel('Orders & bounties', `<div class="furnace">${this.tabs('orders')}<div class="oslots" id="oslots"></div><p class="sockinfo" id="onext">&nbsp;</p></div>`);
     SCREEN.current = 'orders';
     $('screen').classList.add('compact');
     this.fill();
@@ -105,7 +120,7 @@ export const ORDERS = {
     save(); renderInventory(); render(); this.fill();
   },
 };
-// The button's picture: a clipboard (drawn here, in the meantime).
+// The button's picture: a clipboard (drawn here, in the meantime): Orders and the Bounty board.
 $('orderIcon').src = pixelIcon(['..OOOOOO..', '.OBOKKOBO.', 'OBWWWWWWBO', 'OBWKKKKWBO', 'OBWWWWWWBO', 'OBWKKKWWBO', 'OBWWWWWWBO', 'OBWKKKKWBO', 'OBWWWWWWBO', 'OBWKKWWWBO', 'OBBBBBBBBO', 'OOOOOOOOOO'],
   {O: '#000', B: '#9a6b3a', W: '#f4eee0', K: '#3a3a4a'}, true);
 Object.assign($('orderIcon').style, {width: 'calc(10*var(--sp))', height: 'calc(12*var(--sp))', left: 'calc(8*var(--sp))', top: 'calc(6*var(--sp))'});

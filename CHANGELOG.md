@@ -15,6 +15,43 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.8.1 (alpha)
+
+- A bug report in Settings: write what went wrong and send it (with the game's version and your device).
+- The Inbox: "Lately" is now a Recent Loot button, opening a wide window that scrolls, with an X. Times away
+  that brought nothing aren't listed any more.
+- Worker faces are 2 pixels higher (on the 3D model too).
+- The side menu has Leaderboard, Friends and Dig race buttons, in the same style as the buttons at the top.
+- Orders and the Bounty board are one button now (two tabs in one window), at the lower left next to the
+  Workers button. It gets a red blip when a new order or bounty comes in.
+- The mine's level reads just "Lvl 30" (with its bar under it).
+- Blocking and parrying: no more shield button. Hold a finger on the mine during a fight instead.
+
+## 0.8.0 (alpha)
+
+- Drills have levels: each Drill levels up by itself as it works (every landing gives it xp), getting a little
+  faster and hitting a little harder each level. Its level shows in its window.
+- Hold a Drill to open its window (a tap just digs now).
+- Worker windows are smaller, with tabs: Worker (picture, rarity, gear; Level, HP bar, buffs, Heal or Change axe),
+  Traits, Role and Manage (upgrade, move, retire). Worker combat moved to the bottom right of the Workers window.
+- The mine's screen: the Mining level is at the top left with its bar under it, depth and gold moved down under it,
+  and a boss's bar is at the top of the screen. The Workers button is at the lower left, looking like the Inbox
+  button, and the goal window is in the middle.
+- The Inbox has a red blip while there's unopened treasure.
+- The side menu's tab is bigger, easier to tap (the three lines are the same size).
+- The Quarry has an INCOMPLETE label.
+- Fish caught by the Workers' boats no longer count for your fish log or collection: only your own catches do.
+- Fixed: there were two items called Amber (the Caverns' gem and the Quarry's mineral) mixing each other up. The
+  Quarry's one is now Copal.
+- Worker faces: the eyes sit lower (on the 3D model too).
+
+## 0.7.5 (alpha)
+
+- New Worker art: the bodies are your new faceless sprites, and every Worker gets their own face from your eyes and
+  mouths sheets (8 eyes × 6 mouths: 48 faces). Each Worker's face is picked at random once and kept for good, in
+  the mine, forest, bench, crew window, quarry, raids and dungeon (it's saved with them).
+- The 3D Worker model wears the same faces: the miner in Hunting and the Quarry, and the Workers rowing on the lake.
+
 ## 0.7.4 (alpha)
 
 - Smoother 3D, drawing less: the mine isn't drawn while the lake, farm or dungeon covers the whole screen; the

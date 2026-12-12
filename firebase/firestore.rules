@@ -64,6 +64,19 @@ service cloud.firestore {
         && (resource == null || request.time > resource.data.updated + duration.value(10, 's'));
     }
 
+    // Bug reports (Settings → Bug report): bugs/<account id>/reports/<time>. Players can only send their own, and
+    // can't read any: you read them here on the Firebase website.
+    match /bugs/{uid}/reports/{id} {
+      allow create: if mine(uid)
+        && request.resource.data.keys().hasOnly(['text', 'version', 'build', 'device', 'depth', 'name', 'updated'])
+        && request.resource.data.text is string && request.resource.data.text.size() >= 5 && request.resource.data.text.size() <= 1000
+        && request.resource.data.version is string && request.resource.data.version.size() <= 20
+        && request.resource.data.build is string && request.resource.data.build.size() <= 20
+        && request.resource.data.device is string && request.resource.data.device.size() <= 200
+        && request.resource.data.name is string && request.resource.data.name.size() <= 16
+        && request.resource.data.depth is int && request.resource.data.updated == request.time;
+    }
+
     function goodName(n) {
       return n is string && n.matches('[A-Za-z0-9 _.-]{2,16}');
     }
