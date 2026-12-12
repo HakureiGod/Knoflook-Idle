@@ -1260,3 +1260,26 @@ span.rmember{cursor:default;color:#ffd84a}
 .dtorch.dmimic{border-color:#ff4a4a}
 .dflame{display:block;width:calc(6*var(--sp));height:calc(10*var(--sp));background:var(--c);border:var(--sp) solid #000;border-radius:50% 50% 20% 20%}
 .dbossname{color:#ff8a6a}
+
+/* ---------- Dev tools (Settings → Developer; see 14b-dev.js) ---------- */
+#devBox .btns{align-items:center}
+.devin{width:110px;min-height:36px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;user-select:text;-webkit-user-select:text}
+.devin.devs{width:64px}
+.devin.devpass{width:160px}
+.devin.devchanged{border-color:#e8a33a}
+.devsel{min-height:36px;max-width:180px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:inherit}
+.devb{min-height:36px;padding:0 10px;border-radius:10px}
+.devb.on{background:var(--cy);color:#06222a}
+.devtabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.devrow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--line)}
+.devname{display:flex;flex-direction:column;min-width:0;flex:1 1 120px}
+.devname small,.devsmall{color:var(--mute);font-size:.85em}
+.devctl{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.devstr{color:var(--mute);font-size:.85em;word-break:break-all}
+.devcrumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:6px}
+.devsep{color:var(--mute)}
+.devicon{width:calc(11*var(--sp));height:calc(12*var(--sp));image-rendering:pixelated;vertical-align:middle}
+.devstatus{margin:0 0 6px;font-weight:bold}
+.devwarn{color:#ff7a6a}
+.devnote{margin:0 0 8px;color:#9fe8a0}
+#devBadge{position:fixed;left:0;top:45%;z-index:9999;min-height:0;padding:3px 8px;border-radius:8px;background:#c8321e;color:#fff;font:bold 12px/1.2 sans-serif;opacity:.85}

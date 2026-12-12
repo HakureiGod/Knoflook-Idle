@@ -1,4 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
+import {DEVMODE} from './00c-dev-mode.js';
 import {$, GOLD, MOTION, S, fmt, freshState, load, money, onNextFrame, save, setHTML, setState, setText} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
 import {WORLD} from './01d-world.js';
@@ -545,7 +546,7 @@ function loop(now){
   requestAnimationFrame(loop);                               // ask for the next frame first, so one error can't stop the game
   if(now - lastTime < 13) return;                            // (a 90 or 120 Hz screen: frames skipped, about 60 steps a second at most)
   EQUIP.memo.clear(); CREW.memo.clear();                    // (worked-out stats and who's busy: kept for one frame only)
-  const dt = Math.min((now - lastTime) / 1000, 1);           // at most 1 second, e.g. after the tab was hidden
+  const dt = Math.min((now - lastTime) / 1000, 1) * DEVMODE.speed();   // at most 1 second, e.g. after the tab was hidden (× the Dev tools' game speed)
   lastTime = now;
   if(EXPED.revealing){ renderTimer += dt; if(renderTimer > 0.1){ renderTimer = 0; render(); } return; }   // (Workers back from an expedition: the game waits)
   const frozen = BOSS.frozen() || LAYER.busy;                // (a boss fight waits while Welcome back is up; nothing digs while going through a door)
