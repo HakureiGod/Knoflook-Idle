@@ -36,6 +36,7 @@ import {DGMOVES} from './12m3-dungeon-moves.js';
 import {HUNT} from './12p-hunt.js';
 import {RAID} from './12q-raid.js';
 import {QUARRY} from './12s-quarry.js';
+import {SHORE} from './12s2-shore.js';
 import {SLIMEPEN} from './12t-slime-pen.js';
 import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
 export function render(){
@@ -275,6 +276,7 @@ const TAPS = [
   ['boatjob', v => POND.setJob(v)],
   ['ftrade', v => POND.trade(v)],                                           // the lake's fishing shop: trade fish for a ticket
   ['ftank', v => POND.tankClick(v)], ['fbench', v => POND.benchMake(v)],   // the fish log's aquarium; the Tackle window's bait bench
+  ['shoreopen', () => SHORE.show()], ['shorebuild', v => SHORE.build(v)], ['shoresmoke', v => SHORE.smoke(v)],   // the lake's Shore window: open, build, smoke a fish
   ['fshop', v => POND.buy(v)],                                              // the lake's fishing shop: buy                                         // the lake: a boat's job
   ['raidsup', (v, el) => RAID.openSupplies(el)],                          //   the supply chest
   ['raidstock', v => RAID.stock(v)], ['raidtake', v => RAID.take(v)],      //     put in, take back

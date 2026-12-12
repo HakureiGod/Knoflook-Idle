@@ -24,7 +24,7 @@ import {render} from './14-ui-loop.js';
 export const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
                         title: 'Smelting', verb: 'Smelt', activeWord: 'smelting', skill: 'smelting'}),
-  cooking: makeCrafter({station: 'cooking', recipes: () => [...CFG.cooking, ...CFG.fishCooking], slots: () => CFG.cookSlots, key: 'cooks',
+  cooking: makeCrafter({station: 'cooking', recipes: () => [...CFG.cooking.filter(d => !d.smoked), ...CFG.fishCooking], slots: () => CFG.cookSlots, key: 'cooks',
                         title: 'Cooking', verb: 'Cook', activeWord: 'cooking', skill: 'cooking', fuel: () => S.inv.charcoal > 0 ? CFG.charcoalFuel : CFG.cookFuel}),   // (charcoal first)
   anvil:   makeCrafter({station: 'anvil', recipes: () => CFG.smithing, slots: () => CFG.anvilSlots, key: 'smiths',
                         title: 'Smithing', verb: 'Forge', activeWord: 'smithing', skill: 'smithing'}),

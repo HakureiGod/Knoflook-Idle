@@ -119,6 +119,7 @@ Resets the run for ascension points, which are spent in a perk tree.
   - Dungeon progress.
   - The forest camp, animal friends and tools.
   - Raid progress.
+  - The lake's shore buildings (pier, boathouse, lighthouse, smokery).
 - **Extras:**
   - Unlocks that only ascension gives.
   - Twists from ascension 3 on.
@@ -291,6 +292,22 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Bait, lures and chum:** a Bluegill is live bait. Lures (made at Crafting) are kept and suit certain fish. Chum
   draws fish to where you fish.
 - **Boats** have jobs (tap one): line, net, deep line or treasure diver. They keep catching while you're away.
+- **Building up the shore** (`SHORE`, `12s2-shore.js`; numbers in `CFG.fishing.shore`; lake only): four buildings, each
+  three levels paid for with forest logs and quarry stone (plus a Fishing level), built at once. The Shore window opens
+  from the fishing shop (Build up the shore) or by tapping a building.
+  - **Pier:** the bridge nearest the mooring grows `cells` squares further into the lake per level (`SHORE.pierCells`,
+    called from `POND.map()`; it stops short of the far side and never covers the mooring; on hills its corners are
+    set to the ground's height). Standing on it you cast `reach` further; from level `deep`, boat-only fish bite there.
+  - **Boathouse:** +1 boat per level (lasting bonus `boatRoom`, added to the Boat upgrade's limit in `capOf`) and boats
+    catch `faster`.
+  - **Lighthouse:** night bites sooner (`nightBite`), night fish more often (`nightFish`), fish seen further (`see`), haze
+    further off (`fog`). Its lamp is lit at night.
+  - **Smokery:** racks (`racks` per level); each takes a fish and `fuel` oak logs and gives smoked fish after `seconds`
+    (by the clock, so also while away; the fish's value ÷ `per`, 1 to `most`). Smoked fish (`smokedFish`, in
+    `CFG.cooking` with `smoked: true`, so Cooking and orders skip it) heals 6 (`CFG.boss.heal`), goes in the raid's
+    supply chest and feeds forest Workers.
+  - The boathouse, lighthouse and smokery stand on the grass near the shop (`SHORE.spots`), placeholder art in
+    `SHORE_PICS`. Saved: `S.shore` = {pier, boathouse, lighthouse, smokery, racks}. Check: `node tests/shore.js`.
 
 **Farm:** crops, which also feed the Ranch.
 

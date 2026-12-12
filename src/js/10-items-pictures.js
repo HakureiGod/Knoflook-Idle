@@ -132,8 +132,8 @@ for(const b of CFG.boosts.filter(x => x.meal)){
   const [light, main] = b.colors;
   b.icon = pixelIcon(['...........', '..L.L.L....', '...L.L.L...', '.OOOOOOOOO.', 'OMMLMMMLMMO', 'OWWWWWWWWWO', '.OWWWWWWWO.', '..OOOOOOO..'], {O: '#000', L: light, M: main, W: '#f4eee0'});
 }
-// Cooked fish: the fish shape in cooked colours.
-for(const dish of CFG.cooking.filter(d => d.input === 'fish')){
+// Cooked fish (and smoked fish, from the lake's Smokery): the fish shape in cooked colours.
+for(const dish of CFG.cooking.filter(d => d.input === 'fish' || d.smoked)){
   const [dark, main, light] = dish.colors;
   dish.icon = pixelIcon(['...OOOO..O.', '..OLLLLOOO.', '.OLFFFFFFO.', 'OOFFFFFFFO.', '.ODDDDDOOO.', '..OOOOO..O.'],
                         {O: '#000', L: light, F: main, D: dark});
