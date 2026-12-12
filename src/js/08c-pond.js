@@ -1496,7 +1496,7 @@ export const POND = {
     if(winter){ if(!body) return null; return cache[key] = body; }
     const B = BOAT3D.pic(ang, false, size), N = BOAT3D.pic(ang, true, size), BW = B.pic.width, BH = B.pic.height;
     if(!body) return cache[key] = B.pic;
-    const sink = Math.round(11 * size), top = Math.max(0, bhei - sink - B.seat[1]);   // (how far down into the boat they sit)
+    const sink = Math.round(CFG.fishing.lake.boatSink * size), top = Math.max(0, bhei - sink - B.seat[1]);   // (how far down into the boat they sit)
     const pic = document.createElement('canvas'); pic.width = Math.max(BW, bwid); pic.height = BH + top;
     const q = pic.getContext('2d'), ox = Math.round((pic.width - BW) / 2), rx = ox + B.seat[0] - Math.round(bwid / 2), ry = top + B.seat[1] + sink - bhei;
     q.drawImage(B.pic, ox, top);

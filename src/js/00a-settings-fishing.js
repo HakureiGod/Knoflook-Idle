@@ -33,6 +33,7 @@ Object.assign(CFG, {
             lake: {walk: 40, near: 4, pitDepth: 8,   // (walk: on the ice; near: how close to the shore fish come)
                    camBack: 32, camEye: 50, nearHalf: 25, fog: 1000,   // (from behind: close to you)
                    meSize: 1.375,   // (you and your own boat, from behind: drawn this much bigger, with more pixels)
+                   boatSink: 5,   // (how far down into a boat you and the rowers sit, in art pixels: less sticks out more)
                    // You're in a boat (in winter: on the ice, on foot). First person (the camera button switches to
                    // the view from behind): fpEye: eye height over the water, fpFov: how wide you see (radians),
                    // fpPitch: how far you look down. row: rowing speed (walk: on the ice), turn: how fast the boat
