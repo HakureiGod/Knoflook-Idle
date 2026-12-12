@@ -57,6 +57,14 @@ export const ONLINE = {
     D.uid = r.localId; D.refresh = r.refreshToken; return keep(r.idToken, r.expiresIn);
   },
   docs(){ return `https://firestore.googleapis.com/v1/projects/${this.C().firebase.projectId}/databases/(default)/documents`; },
+  doc(path){ return `projects/${this.C().firebase.projectId}/databases/(default)/documents/${path}`; },   // (a document's full name)
+  // One document (null if there isn't one).
+  async get(path){
+    try{ return this.decode((await this.call(`${this.docs()}/${path}`, undefined, {method: 'GET'})).fields); }
+    catch(e){ if(e.status === 404) return null; throw e; }
+  },
+  // Write a whole document, its "updated" set to the server's clock (the rules check it).
+  write(path, fields){ return this.call(`${this.docs()}:commit`, {writes: [{update: {name: this.doc(path), fields}, updateTransforms: [{fieldPath: 'updated', setToServerValue: 'REQUEST_TIME'}]}]}); },
   // Firestore wants every value labelled with its kind.
   encode(o){ return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? {stringValue: v} : Number.isInteger(v) ? {integerValue: String(v)} : {doubleValue: v}])); },
   decode(f = {}){ return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.stringValue ?? (v.integerValue != null ? +v.integerValue : v.doubleValue ?? v.bytesValue ?? v.timestampValue ?? null)])); },
@@ -87,11 +95,10 @@ export const ONLINE = {
     if(key === D.sentKey || Date.now() - (D.sentAt || 0) < (auto ? this.C().every : this.C().minGap) * 1000) return;
     this.sending = true;
     try{
-      await this.idToken();
       const fields = this.encode({name: D.name, depth: B.depth, level: B.level, asc: B.asc, fish: B.fish});
       if(Number.isInteger(B.fish)) fields.fish = {doubleValue: B.fish};          // (always a decimal number, so it sorts as one)
-      await this.call(`${this.docs()}:commit`, {writes: [{update: {name: `projects/${this.C().firebase.projectId}/databases/(default)/documents/scores/${D.uid}`, fields},
-        updateTransforms: [{fieldPath: 'updated', setToServerValue: 'REQUEST_TIME'}]}]});
+      await this.idToken();                                  // (first: a new account's id goes in the path)
+      await this.write(`scores/${D.uid}`, fields);
       D.sentKey = key; D.sentAt = Date.now(); save();
     } finally { this.sending = false; }
   },

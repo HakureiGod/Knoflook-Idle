@@ -10,7 +10,7 @@ Object.assign(CFG, {
   // bar shows what's left; how long: each tree kind's chop); the tree stays a stump and gives "gives" (+1 Oak log).
   // Trees don't grow back: when none are left nearby, the Workers walk on ahead together to fresh ones.
   forest: {treesPerChunk: 8, rocksPerChunk: 2, bushesPerChunk: 3, bushDrops: [60, 30, 10],   // bushes: broken like rocks, dropping 1-3 of the region's forest finds
-           tree: SPRITES.oakTree, stump: SPRITES.oakStump, treeW: 32, treeH: 43,
+           tree: SPRITES.oakTree, stump: SPRITES.oakStump, treeH: 43,
            pathTiles: SPRITES.grassPath, thickTile: SPRITES.grassThick,
            decorTiles: SPRITES.grassDecor, decorCount: 6, decorChance: 0.08,   // pebbles, flowers and leaves: the first 6 tiles of a 3×3 sheet, on this share of thick grass tiles
                                                                     // (tiles 7 and 8, the big rocks, are left out: big rocks are the ones you can break, below)

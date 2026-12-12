@@ -926,9 +926,6 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 
 /* ---------- The new play areas (Hunting grounds, Ranch, Town market, Dungeon) ---------- */
 .place{overflow:hidden}
-.placebody{position:absolute;left:8px;right:8px;top:calc(12px + 52*var(--sp));z-index:1;display:flex;flex-direction:column;gap:calc(4*var(--sp));
-  font-size:calc(9*var(--sp));line-height:calc(12*var(--sp))}
-.placebody{bottom:calc(24px + 22*var(--sp));overflow-y:auto;scrollbar-width:none}.placebody::-webkit-scrollbar{display:none}
 .placewin{display:flex !important;flex-direction:column;align-items:stretch;gap:calc(3*var(--sp));margin:0}
 .placewin .mwin-title small{font-size:inherit}
 .phrow{display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--sp));flex-wrap:wrap}
@@ -938,7 +935,6 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .tpic{display:inline-flex;align-items:center;gap:var(--sp)}.tpic img{image-rendering:pixelated}.tpic small{font-size:inherit}
 .herd{display:flex;flex-wrap:wrap;gap:calc(3*var(--sp));justify-content:center;min-height:calc(18*var(--sp));align-items:flex-end}
 .herd .animal{image-rendering:pixelated}
-.placepart{display:contents}   /* (the Ranch: its animals and the slime pen, each filled on its own) */
 .offer{display:flex;align-items:center;gap:calc(3*var(--sp));flex-wrap:wrap;justify-content:center;padding:calc(2*var(--sp)) 0}
 .offer .oside{display:inline-flex;gap:calc(3*var(--sp));align-items:center}
 .dminer{display:block;width:calc(14*var(--sp));height:calc(14*var(--sp));background:var(--gold)}
@@ -952,7 +948,6 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .dcurses{display:flex;justify-content:center;gap:calc(2*var(--sp));flex-wrap:wrap}
 .dcurse{font:inherit;font-size:calc(8*var(--fp));padding:calc(2*var(--sp)) calc(3*var(--sp));background:rgba(0,0,0,.45);color:#ccc;border:var(--sp) solid #777;border-radius:0}
 .dcurse.on{color:#fff;border-color:#ff5a5a;background:rgba(150,20,20,.6)}
-.dnext{font:inherit;font-size:calc(8*var(--fp));background:none;border:0;color:var(--gold);padding:calc(2*var(--sp));text-decoration:underline}   /* the next floor milestone (tap: all of them) */
 .dmile.on b{color:var(--gold)}
 .dsyn{color:#9fd8ff;margin:0 calc(var(--sp))}.dsyn.none{color:#888}
 .dhall{position:relative}
@@ -965,14 +960,9 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .darrow.left{left:calc(2*var(--sp))}.darrow.right{right:calc(2*var(--sp))}
 .dfameinfo{position:absolute;left:calc(24*var(--sp));right:calc(24*var(--sp));bottom:calc(3*var(--sp));margin:0;text-align:center;pointer-events:none;
   font-size:calc(8*var(--fp));text-shadow:0 0 calc(2*var(--sp)) #000,0 0 calc(2*var(--sp)) #000;z-index:1}
-.dgearrow{display:flex;justify-content:center;gap:calc(3*var(--sp));margin:calc(2*var(--sp)) auto 0;background:none;border:0;padding:0;min-height:0}   /* boss gear: tap for the list */
-.dgear{position:relative;display:block;width:calc(15*var(--sp));height:calc(15*var(--sp));border:var(--sp) solid #777;background:#0008}
-.dgear img{position:absolute;left:calc(1*var(--sp));top:calc(2*var(--sp));width:calc(11*var(--sp));height:auto;image-rendering:pixelated}
-.dgear.none img{opacity:.25}.dgear small{position:absolute;right:calc(-1*var(--sp));bottom:calc(-2*var(--sp));font-size:calc(7*var(--fp))}
 .dhd{position:relative}.dmedal{position:absolute;left:calc(-1*var(--sp));top:calc(-2*var(--sp));font-style:normal;font-size:calc(7*var(--fp));color:#000;background:var(--gold);padding:0 calc(var(--sp));line-height:1.2}   /* medals */
 .dhazard{filter:brightness(.8) sepia(1) saturate(20) hue-rotate(-58deg)}
 .dsecret{margin-bottom:calc(2*var(--sp))}
-.dbarr{display:block;margin:calc(2*var(--sp)) auto 0}
 .ddoors{display:grid;grid-template-columns:1fr 1fr;gap:calc(3*var(--sp))}
 .ddoors .buy{white-space:normal}
 .ddoors .ddoor.bossdoor{grid-column:1 / -1;border-color:#ff6a6a}

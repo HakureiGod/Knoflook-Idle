@@ -108,7 +108,7 @@ export const POND = {
     return this.center(c0, r0);
   },
   arrive(){
-    const Mp = this.mapCfg(), s = this.spot('start', 'land');
+    const s = this.spot('start', 'land');
     this.me = {...s, heading: -Math.PI / 2, walk: 0, v: 0, w: 0, stroke: 0, mode: 'land'};
     this.moor = {...this.spot('mooring', 'water'), heading: -Math.PI / 2};
     this.cam = null; this.yaw = this.me.heading;
@@ -304,7 +304,7 @@ export const POND = {
     return (all.find(([, w]) => (r -= w) < 0) || all[0])[0];
   },
   newFish(near){
-    const P = this.P(), kind = this.roll(), band = this.band(kind), L = this.L;
+    const P = this.P(), kind = this.roll(), band = this.band(kind);
     const dir = Math.random() < 0.5 ? -1 : 1, sp = P.speed * (0.6 + Math.random() * 0.5), at = this.spotIn(band, kind);
     const f = {x: at.x, d: at.d, vx: dir * sp, vd: (Math.random() - 0.5) * sp * 0.4, kind, band, target: null, shake: 0, back: this.backFor(kind)};   // (back: one you released)
     if(near){ const x = near.x + (Math.random() - 0.5) * 50, d = near.d + (Math.random() - 0.5) * 30; if(this.isWater(x, d)){ f.x = x; f.d = d; } }
@@ -995,7 +995,7 @@ export const POND = {
     if(!S.shop.surface){ this.hide(); return; }
     if(!this.L || !this.g) return this.resize();
     if((this.contestT = (this.contestT || 0) - dt) <= 0){ this.contestT = 5; this.contest(); }
-    const P = this.P(), L = this.L, m = this.me, A = P.lake;
+    const P = this.P(), m = this.me, A = P.lake;
     this.syncBoats();
     if(this.waterId() !== 'lake' && S.shop.fishing && owned('fishWorker')){ this.awayT = (this.awayT || 0) + dt; if(this.awayT >= 10){ this.catchAway(this.awayT); this.awayT = 0; } }   // (the lake's boats, while you're elsewhere)
     this.stepCurrent(dt);
@@ -1381,11 +1381,11 @@ export const POND = {
   },
   zIndex(z){ const zs = this.zSteps(); let lo = 0, hi = zs.length - 1; if(zs[0] >= z) return -1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(zs[m] < z) lo = m; else hi = m - 1; } return lo; },
   drawHills(px, o){
-    const {shade, grass, water, wall, hills, angs, haze, night, stars, skyTop, winter, t, wob} = o;
+    const {shade, grass, water, wall, hills, angs, haze, stars, skyTop, winter, t, wob} = o;
     const W = this.w, H = this.h, L = this.L, C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF;
     const alt = this.camEye + (this.camZ || 0), D = L.pitDepth, fog = L.fog, Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
     const Mp = this.map(), grid = Mp.grid, dist = Mp.dist, COLS = Mp.cols, ROWS = Mp.rows, inv = 1 / Mp.cell, maxD = Mp.max || 1, light = Mp.light;
-    const zs = this.zSteps(), N = zs.length, LF = Mp.lift, VC = Mp.VC, cell = Mp.cell, FT = this.floorTex();
+    const zs = this.zSteps(), N = zs.length, LF = Mp.lift, VC = Mp.VC, FT = this.floorTex();
     // (the ground's height, inline: this runs for every step of every column)
     const liftAt = (X, d) => { let u = X * inv, v = ROWS - d * inv; u = u < 0 ? 0 : u > COLS ? COLS : u; v = v < 0 ? 0 : v > ROWS ? ROWS : v;
       let c = u | 0, r = v | 0; if(c >= COLS) c = COLS - 1; if(r >= ROWS) r = ROWS - 1; const fu = u - c, fv = v - r, i = r * VC + c;

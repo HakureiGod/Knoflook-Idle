@@ -232,7 +232,7 @@ export const QUARRY = {
   openCrew(anchor){
     if(!anchor) return;
     this.crewAnchor = anchor; this.cartUpdate();
-    const C = this.C().crew, D = this.data(), team = this.crew(), ids = this.ids();
+    const D = this.data(), team = this.crew(), ids = this.ids();
     const rows = ['mine', 'forest'].map(a => { const n = CREW.count(a); if(!n) return '';
       return `<p class="sockinfo">${esc(BENCH.areaName(a))}</p>` + EXPED.byBuffs(a, n).map(i => {
         const on = ids.includes(CREW.at(a, i).id), doing = !on && CREW.doing(a, i), full = !on && team.length >= this.maxCrew();

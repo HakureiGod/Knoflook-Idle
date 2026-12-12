@@ -21,7 +21,7 @@ import {OFFLINE} from './13-skills-offline.js';
 
 // Coins worth n block-coins (a block's roll), and the coins that fly: the gold goes in straight away, the flying
 // coins only show it landing (each worth its share, so the counter still adds up).
-function coinsOut(n, el){
+export function coinsOut(n, el){
   const got = rollCoins(Math.max(1, Math.round(n))), gold = got.reduce((a, c) => a + c.value, 0);
   S.gold += gold;
   if(el && !awayFromMine()){ const show = got.slice(0, 24), share = gold / show.length; COINS.drop(el, show.map(c => ({...c, value: share}))); }
@@ -159,7 +159,7 @@ const FLAGS = {
   list(){ return ONLINE.data().flags || []; },
   async refresh(){
     const D = ONLINE.data(); if(!ACCOUNT.signedIn() || !D.name || !(D.friends || []).length){ D.flags = []; return; }
-    const got = await ONLINE.call(`${ONLINE.docs()}:batchGet`, {documents: D.friends.map(f => FRIENDS.doc('profiles/' + f))});
+    const got = await ONLINE.call(`${ONLINE.docs()}:batchGet`, {documents: D.friends.map(f => ONLINE.doc('profiles/' + f))});
     D.flags = got.filter(r => r.found).map(r => ({uid: r.found.name.split('/').pop(), ...ONLINE.decode(r.found.fields)})).filter(f => f.depth > 0).map(f => ({uid: f.uid, name: f.name, depth: f.depth}));
     save();
   },
