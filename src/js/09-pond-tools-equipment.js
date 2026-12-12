@@ -493,7 +493,7 @@ export const AXES = {
     const rows = [...Array(owned('woodWorker')).keys()].map(i => { const t = EXPED.forestAxe(i);
       return `<div class="brow">${EXPED.icon(i, 'forest')}<span class="rtext"><b>${esc(EXPED.name('forest', i))}</b><small>${t ? `${pic(t)} ${esc(t.name)} (${t.chop}×) · ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</small></span>
         <span class="bbtns">${UI.buy('axepick', 'Change', {value: `${i}`})}</span></div>`; }).join('');
-    screenBody().innerHTML = `<div class="furnace axeswin">${rows || '<div class="stub">No Workers in the forest yet: move some there in the Crew window.</div>'}
+    screenBody().innerHTML = `<div class="furnace axeswin">${UI.list('', rows) || '<div class="stub">No Workers in the forest yet: move some there in the Crew window.</div>'}
       ${AXE.list().some(t => S.inv[t.id] > 0) ? '' : '<div class="stub">Make axes at the Anvil.</div>'}
       ${UI.buy('axebest', 'Equip best', {wide: true})}</div>`;
   },

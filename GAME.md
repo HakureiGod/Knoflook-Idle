@@ -40,6 +40,11 @@ APK builder exists in `android/`.
   Open file); both load through `load()`.
 - **Window kit** (`UI`, `07a-ui-kit.js`): shared pieces of window HTML. Buy-style buttons are
   `UI.buy(action, label, {value, off, wide, note})` (gives `<button class="buy" data-action="value">`).
+  Lists use the **ledger** look (Dennis's pick): `UI.list(title, rows)` gives a gold heading and one black framed
+  panel (the roll-window sprite) with dashed lines between rows; `UI.row({icon, name, sub, right, cls})` makes a row
+  (older `<div class="brow">` rows also work inside it). `UI.top(chips, help)` is the bar on top: framed counters
+  (points, tickets) and a ? button that shows the window's explanation, so long text doesn't sit above the list.
+  A new list window should use these rather than its own row styles.
 - **Input:** one click dispatcher (`14-ui-loop.js`) maps `data-*` attributes on buttons to actions.
 - **Drops and bonuses:** where extra items (bombs, fish tickets) turn up is one table, `CFG.drops` (chests, slimes,
   Dungeon floors, traps, quarry rubble; read through `DROPS`). Lasting bonuses add up in `BONUS` from its `sources`
@@ -442,13 +447,15 @@ Resets the run for ascension points, which are spent in a perk tree.
   jade, moonstone, starstone: new `CFG.stone` items with `mineral: true`, drawn as crystals).
 - **Ledges** (`ledges`): Foothills, Granite ridge, Marble cliffs, Slate peaks, Snowline, Summit. Each has its own
   rocks, ground colour and a boss. Breaking rocks fills the boss bar (`barPer`); a full bar shows BOSS. Beating the
-  boss opens the next ledge (which also needs its Quarrying level) and pays `reward` (a fifth on rematches). Losing
-  (health runs out): the boss leaves, the bar stays full. Bosses are stone golems recoloured per ledge.
+  boss opens the next ledge (which also needs its Quarrying level) and pays `reward` (a fifth on rematches). The
+  quarry has its own health (`QUARRY.hp()`, as much as the miner's full health; the mine's fights don't touch it):
+  only boss slams hurt it, it refills by `heal` × full a second out of fights, and the boss needs full health to be
+  called. Losing (it runs out): the boss leaves, the bar stays full. Bosses are stone golems recoloured per ledge.
 - **Quarry crew** (`crew`): up to 4 mine or forest Workers sent here (busy everywhere else: `CREW.busy`, "At the
   quarry"). Each cuts a stone into the cart every `every` seconds (faster with power), also while away; tap the cart
-  to empty it. They also hit the boss.
+  to empty it. Each stone they cut fills the boss bar by `crew.barPer`. They also hit the boss.
 - **Uses:** stone sells, makes quarry picks, and builds the **Stone keep** (the last Base part).
-- **Saved:** `S.quarry` = {ledge, beaten, bar, crew, cart, cartClock, cartPart}. Ascension keeps `ledge` and `beaten`.
+- **Saved:** `S.quarry` = {ledge, beaten, bar, crew, cart, cartClock, cartPart, hp (null: full), hpAt}. Ascension keeps `ledge` and `beaten`.
 - Rocks, cart, golems, pick and the Surface card are placeholder art in `QUARRY_PICS`.
 
 ## Dev tools (Settings → Developer)

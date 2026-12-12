@@ -83,7 +83,7 @@ Object.assign(POND, {
     const rows = T.map((id, i) => { const it = itemOf(id); return `<div class="brow">${pic(it)}<span class="rtext"><b>${esc(it.name)}</b><small>${BONUS.text(B.bonus[id] || B.other)}</small></span><span class="bbtns">${UI.buy('ftank', 'Take out', {value: `take:${i}`})}</span></div>`; }).join('');
     const can = T.length < n ? CFG.fishItems.filter(k => S.inv[k.id] > 0 && !T.includes(k.id)) : [];
     const add = can.length ? `<div class="stub">Put one in: ${can.map(k => `<button class="buy" data-ftank="put:${k.id}" title="${esc(k.name)}: ${esc(BONUS.text(B.bonus[k.id] || B.other))}">${pic(k)}</button>`).join(' ')}</div>` : '';
-    return `<p class="rtitle">Aquarium ${T.length}/${n}</p><canvas class="fcanvas aquarium" id="aquarium"></canvas>${rows}${add}<div class="stub">Each kind in the tank adds its bonus for as long as it lives there (one kind each). Taking one out puts it back in your inventory.</div>`;
+    return `<p class="lhead">Aquarium ${T.length}/${n}</p><canvas class="fcanvas aquarium" id="aquarium"></canvas>${UI.list('', rows)}${add}<div class="stub">Each kind in the tank adds its bonus for as long as it lives there (one kind each). Taking one out puts it back in your inventory.</div>`;
   },
 
   // ---- Legendary fish quests: find a trophy's clues before it turns up ----
@@ -107,7 +107,7 @@ Object.assign(POND, {
   questHtml(){
     const got = S.fishTrophies || {}, Q = this.P().quest, C = this.clues();
     const L = this.P().trophies, known = L.filter(t => got[t.name] || C[t.name]), unknown = L.length - known.length;
-    return `<p class="rtitle">Legendary fish ${Object.keys(got).length}/${L.length}</p><div class="stub">${known.map(t => { const n = Math.min(Q.clues, C[t.name] || 0);
+    return `<p class="lhead">Legendary fish ${Object.keys(got).length}/${L.length}</p><div class="stub">${known.map(t => { const n = Math.min(Q.clues, C[t.name] || 0);
       return got[t.name] ? `<b>${esc(t.name)}</b>: caught, ${got[t.name]} kg` : `<b>${esc(t.name)}</b> ${n}/${Q.clues}: ${esc(Array.from({length: n}, (_, i) => this.clueText(t, i + 1)).join(' '))}${n >= Q.clues ? ' <b>It may turn up now.</b>' : ''}`; }).join('<br>')}${unknown ? `${known.length ? '<br>' : ''}${unknown} more legend${unknown === 1 ? '' : 's'}: no clues yet.` : ''}
       <br><small>Clues turn up in bottles, old crates, your boats' catches and when you finish a day's tasks. With all ${Q.clues}, its huge shadow appears now and then.</small></div>`;
   },
@@ -115,9 +115,9 @@ Object.assign(POND, {
   // ---- The bait bench (in the Tackle window) ----
   benchHtml(){
     const pic = it => `<img alt="" src="${it.icon}"${iconSize(it)}>`;
-    return `<p class="rtitle">Bait bench</p>${this.P().baitBench.map(r => { const it = itemOf(r.item), b = CFG.bait.find(x => x.item === r.item), ok = Object.entries(r.inputs).every(([id, n]) => (S.inv[id] || 0) >= n);
+    return UI.list('Bait bench', this.P().baitBench.map(r => { const it = itemOf(r.item), b = CFG.bait.find(x => x.item === r.item), ok = Object.entries(r.inputs).every(([id, n]) => (S.inv[id] || 0) >= n);
       const need = Object.entries(r.inputs).map(([id, n]) => `${n} ${itemOf(id)?.name || id} (${fmt(S.inv[id] || 0)})`).join(', ');
-      return `<div class="brow${ok ? '' : ' eqoff'}">${pic(it)}<span class="rtext"><b>${r.n} ${esc(it.name)}</b><small>${esc(b?.says || '')} · from ${esc(need)}</small></span><span class="bbtns">${UI.buy('fbench', 'Make', {value: `${r.item}`, off: !(ok)})}</span></div>`; }).join('')}`;
+      return `<div class="brow${ok ? '' : ' eqoff'}">${pic(it)}<span class="rtext"><b>${r.n} ${esc(it.name)}</b><small>${esc(b?.says || '')} · from ${esc(need)}</small></span><span class="bbtns">${UI.buy('fbench', 'Make', {value: `${r.item}`, off: !(ok)})}</span></div>`; }));
   },
   benchMake(item){
     const r = this.P().baitBench.find(x => x.item === item); if(!r || !Object.entries(r.inputs).every(([id, n]) => (S.inv[id] || 0) >= n)) return;
@@ -154,7 +154,7 @@ Object.assign(POND, {
     for(const a of this.P().achievements) if(!A[a.id] && this.statOf(a) >= a.n){ A[a.id] = 1; gain('fishTicket', a.pay); this.pop(`Achievement: ${a.name}! +${a.pay} tickets`, '#ffd84a'); INBOX.add(`Fishing achievement: ${a.name}`, `${a.says}: +${a.pay} fish tickets`, itemOf('fishTicket')); }
   },
   achHtml(){ const A = S.fishAch || {}, L = this.P().achievements;
-    return `<p class="rtitle">Achievements ${L.filter(a => A[a.id]).length}/${L.length}</p><div class="stub">${L.map(a => `${A[a.id] ? '✓' : '·'} <b>${esc(a.name)}</b>: ${esc(a.says)} (${A[a.id] ? 'done' : `${Math.floor(Math.min(this.statOf(a), a.n)).toLocaleString('en')}/${a.n.toLocaleString('en')}`}, ${a.pay} tickets)`).join('<br>')}
+    return `<p class="lhead">Achievements ${L.filter(a => A[a.id]).length}/${L.length}</p><div class="stub">${L.map(a => `${A[a.id] ? '✓' : '·'} <b>${esc(a.name)}</b>: ${esc(a.says)} (${A[a.id] ? 'done' : `${Math.floor(Math.min(this.statOf(a), a.n)).toLocaleString('en')}/${a.n.toLocaleString('en')}`}, ${a.pay} tickets)`).join('<br>')}
       <br><small>Journal: ${this.pagesDone()} page${this.pagesDone() === 1 ? '' : 's'} finished (${this.P().journal.catches} catches and a gold medal), each ${BONUS.text(this.P().journal.pageBonus)} for good.</small></div>`; },
 });
 

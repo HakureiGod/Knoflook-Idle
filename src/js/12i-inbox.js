@@ -2,6 +2,7 @@ import {SPRITES} from './00-settings.js';
 import {$, S, esc, fmt, save} from './01-basics.js';
 import {screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
 import {iconSize, itemOf} from './10-items-pictures.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {WTRAITS} from './12a2-traits.js';
@@ -52,8 +53,8 @@ export const INBOX = {
       <button class="buy" ${attr}><span>${label}</span></button></div>`).join('');
     const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m / 60) + 'h ago' : Math.floor(m / 1440) + 'd ago'; };
     const news = N.map(e => `<div class="brow inews">${e.icon ? `<img alt="" src="${e.icon}" style="width:calc(${e.w}*var(--sp));height:calc(${e.h}*var(--sp))">` : '<span class="noimg"></span>'}<span class="rtext"><b>${esc(e.title)}</b><small>${esc(e.text)}</small><small class="iago">${ago(e.t)}</small></span></div>`).join('');
-    screenBody().innerHTML = `<div class="furnace inboxwin"><p class="sockinfo wcap"><b>Waiting</b></p>${wait || '<div class="stub">Nothing to open or claim.</div>'}
-      <p class="sockinfo wcap"><b>Lately</b></p>${news || '<div class="stub">No news yet.</div>'}</div>`;
+    screenBody().innerHTML = `<div class="furnace inboxwin">${UI.list('Waiting', wait) || '<p class="lhead">Waiting</p><div class="stub">Nothing to open or claim.</div>'}
+      ${UI.list('Lately', news) || '<p class="lhead">Lately</p><div class="stub">No news yet.</div>'}</div>`;
   },
   // The button: glows while something waits or there's unseen news.
   render(){

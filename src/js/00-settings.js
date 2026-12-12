@@ -695,18 +695,19 @@ export const CFG = {
     farm:   {skill: 'farming',     who: 'Farmer',     stats: []},
   },
 
+  // item: whose picture stands for the skill in the Total Levels list (none: the Worker icon)
   skills: {
-    mining:      {name: 'Mining', extraXp: 40},   // extraXp: added to every level's xp, so the first levels go slower (later ones hardly change)
-    woodcutting: {name: 'Woodcutting'},
-    fishing:     {name: 'Fishing'},
-    smelting:    {name: 'Smelting'},
-    cooking:     {name: 'Cooking'},
-    smithing:    {name: 'Smithing'},
-    crafting:    {name: 'Crafting'},
-    farming:     {name: 'Farming'},
-    herblore:    {name: 'Herblore'},   // (brewing potions at the Herbalist)
-    quarrying:   {name: 'Quarrying'},  // (breaking rocks at the Mountain quarry)
-    combat:      {name: 'Miner combat', extraXp: 80},    // from hitting bosses: unlocks better equipment (CFG.equipment.levels)
+    mining:      {name: 'Mining', item: 'copper', extraXp: 40},   // extraXp: added to every level's xp, so the first levels go slower (later ones hardly change)
+    woodcutting: {name: 'Woodcutting', item: 'oakLog'},
+    fishing:     {name: 'Fishing', item: 'fish'},
+    smelting:    {name: 'Smelting', item: 'copperBar'},
+    cooking:     {name: 'Cooking', item: 'bread'},
+    smithing:    {name: 'Smithing', item: 'bronzeSword'},
+    crafting:    {name: 'Crafting', item: 'copperRod'},
+    farming:     {name: 'Farming', item: 'wheat'},
+    herblore:    {name: 'Herblore', item: 'herb'},   // (brewing potions at the Herbalist)
+    quarrying:   {name: 'Quarrying', item: 'granite'},  // (breaking rocks at the Mountain quarry)
+    combat:      {name: 'Miner combat', item: 'ironSword', extraXp: 80},    // from hitting bosses: unlocks better equipment (CFG.equipment.levels)
     workerCombat:{name: 'Worker combat', extraXp: 80},   // the same for the Workers (all of them share one level)
   },
   blockXp: [1, 2, 3, 5, 8],            // normal, tier 1, 2, 3, obsidian
