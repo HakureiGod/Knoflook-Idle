@@ -1,0 +1,165 @@
+import {CFG} from './00-settings.js';
+import {$, S, esc, fmt, save} from './01-basics.js';
+import {screenBody} from './06-upgrades-inventory-shop.js';
+import {SCREEN} from './07-windows.js';
+import {UI} from './07a-ui-kit.js';
+import {SKILLS} from './13-skills-offline.js';
+// ===== ONLINE: THE LEADERBOARDS (Settings → Online → Leaderboard) =====
+// Talks to Firebase over plain web requests (no Firebase code to load, so the game stays one file and still works
+// offline: online parts just say they can't connect).
+//   - The account: Firebase Authentication's automatic ("Anonymous") accounts. Made the moment you join; its key
+//     (S.online.refresh) is part of the save, so a save code or save file moves your leaderboard place too.
+//   - The scores: one record per player in the Firestore database, scores/<account id>: name, depth, level, asc,
+//     fish and when it was last updated. Anyone can read them; only you can write yours (firebase/firestore.rules).
+//   - What's sent is your best ever (kept in S.online.best, which ascending keeps): deepest depth, highest total
+//     level, times ascended, heaviest fish. Sent when you join, when you open the window, every few minutes while
+//     a best has gone up, and when you leave the game.
+// Nothing at all is sent until you join; Leave deletes your record and your account.
+export const ONLINE = {
+  C: () => CFG.online,
+  data(){ return S.online ||= {}; },          // {uid, refresh, name, best, sentKey, sentAt}
+  joined(){ const D = this.data(); return !!(D.uid && D.name); },
+  board: 'depth', rows: null, rank: null, busy: false, error: '', token: null, tokenUntil: 0,
+
+  // ---- Talking to Firebase ----
+  async call(url, body, {method = 'POST', auth = true, form = false} = {}){
+    const headers = {};
+    if(body !== undefined) headers['Content-Type'] = form ? 'application/x-www-form-urlencoded' : 'application/json';
+    if(auth) headers.Authorization = 'Bearer ' + await this.idToken();
+    const r = await fetch(url, {method, headers, keepalive: true, body: body === undefined ? undefined : form ? new URLSearchParams(body) : JSON.stringify(body)});
+    const out = await r.json().catch(() => ({}));
+    if(!r.ok){ const e = new Error((Array.isArray(out) ? out[0] : out)?.error?.message || 'HTTP ' + r.status); e.status = r.status; throw e; }
+    return out;
+  },
+  // A fresh sign-in key (good for an hour): from the account's lasting key, or a new account if there is none yet.
+  idToken(){
+    if(this.token && Date.now() < this.tokenUntil) return Promise.resolve(this.token);
+    return this.signing ||= this.signIn().finally(() => { this.signing = null; });
+  },
+  async signIn(){
+    const D = this.data(), key = this.C().firebase.apiKey;
+    const keep = (token, seconds) => { this.token = token; this.tokenUntil = Date.now() + (+seconds - 120) * 1000; save(); return token; };
+    if(D.refresh) try{
+      const r = await this.call(`https://securetoken.googleapis.com/v1/token?key=${key}`, {grant_type: 'refresh_token', refresh_token: D.refresh}, {auth: false, form: true});
+      D.uid = r.user_id; D.refresh = r.refresh_token; return keep(r.id_token, r.expires_in);
+    } catch(e){
+      if(!/TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID/.test(e.message)) throw e;   // (offline and such: try again later)
+      D.refresh = D.uid = null; D.sentKey = null;                                     // (the account is gone: make a new one)
+    }
+    const r = await this.call(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${key}`, {returnSecureToken: true}, {auth: false});
+    D.uid = r.localId; D.refresh = r.refreshToken; return keep(r.idToken, r.expiresIn);
+  },
+  docs(){ return `https://firestore.googleapis.com/v1/projects/${this.C().firebase.projectId}/databases/(default)/documents`; },
+  // Firestore wants every value labelled with its kind.
+  encode(o){ return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? {stringValue: v} : Number.isInteger(v) ? {integerValue: String(v)} : {doubleValue: v}])); },
+  decode(f = {}){ return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.stringValue ?? (v.integerValue != null ? +v.integerValue : v.doubleValue ?? v.timestampValue ?? null)])); },
+  // What went wrong, in words.
+  say(e){
+    if(e instanceof TypeError || !navigator.onLine) return "Can't reach the leaderboard. Are you online?";
+    if(/PERMISSION_DENIED|Missing or insufficient/.test(e.message)) return 'The leaderboard refused that. Try again in a minute.';
+    if(/NOT_FOUND|database .* does not exist/i.test(e.message)) return "The leaderboard isn't set up yet.";
+    if(/ADMIN_ONLY_OPERATION|OPERATION_NOT_ALLOWED/.test(e.message)) return "Accounts aren't switched on in Firebase yet.";
+    return 'Something went wrong: ' + e.message;
+  },
+
+  // ---- Your bests (only ever go up) ----
+  best(){
+    const B = this.data().best ||= {depth: 0, level: 0, asc: 0, fish: 0};
+    B.depth = Math.max(B.depth, S.depth || 0, ...(S.asc?.history || []).map(h => h.depth || 0));
+    B.level = Math.max(B.level, Object.keys(CFG.skills).reduce((n, id) => n + SKILLS.level(id), 0));
+    B.asc = Math.max(B.asc, S.asc?.count || 0);
+    B.fish = Math.max(B.fish, ...Object.values(S.fishLog || {}).map(e => Math.round((+e.kg || 0) * 10) / 10));
+    return B;
+  },
+
+  // ---- Sending your scores ----
+  // auto: the timer (waits "every" seconds); otherwise "minGap". Only when something changed since the last send.
+  async send(auto = false){
+    if(!this.data().name || this.sending) return;          // (a name means joined; the account is made just below if need be)
+    const D = this.data(), B = this.best(), key = JSON.stringify([D.name, B]);
+    if(key === D.sentKey || Date.now() - (D.sentAt || 0) < (auto ? this.C().every : this.C().minGap) * 1000) return;
+    this.sending = true;
+    try{
+      await this.idToken();
+      const fields = this.encode({name: D.name, depth: B.depth, level: B.level, asc: B.asc, fish: B.fish});
+      if(Number.isInteger(B.fish)) fields.fish = {doubleValue: B.fish};          // (always a decimal number, so it sorts as one)
+      await this.call(`${this.docs()}:commit`, {writes: [{update: {name: `projects/${this.C().firebase.projectId}/databases/(default)/documents/scores/${D.uid}`, fields},
+        updateTransforms: [{fieldPath: 'updated', setToServerValue: 'REQUEST_TIME'}]}]});
+      D.sentKey = key; D.sentAt = Date.now(); save();
+    } finally { this.sending = false; }
+  },
+
+  // ---- Reading a board ----
+  async fetchBoard(){
+    const b = this.board, from = [{collectionId: 'scores'}];
+    const res = await this.call(`${this.docs()}:runQuery`, {structuredQuery: {from, orderBy: [{field: {fieldPath: b}, direction: 'DESCENDING'}], limit: this.C().top}}, {auth: false});
+    this.rows = res.filter(x => x.document).map(x => ({uid: x.document.name.split('/').pop(), ...this.decode(x.document.fields)}));
+    this.rank = null;
+    const D = this.data();
+    if(this.joined() && !this.rows.some(r => r.uid === D.uid)){        // (not in the top: count who's ahead)
+      const mine = this.encode({v: this.best()[b]}).v;
+      const n = await this.call(`${this.docs()}:runAggregationQuery`, {structuredAggregationQuery: {structuredQuery: {from,
+        where: {fieldFilter: {field: {fieldPath: b}, op: 'GREATER_THAN', value: mine}}}, aggregations: [{alias: 'n', count: {}}]}}, {auth: false});
+      this.rank = +(n[0]?.result?.aggregateFields?.n?.integerValue || 0) + 1;
+    }
+  },
+
+  // ---- The window ----
+  open(){ SCREEN.panel('Leaderboard', ''); SCREEN.current = 'leaderboard'; $('screen').classList.add('compact'); this.rows = null; this.fill(); this.refresh(); },
+  async refresh(){
+    if(this.busy) return;
+    this.busy = true; this.error = ''; this.fill();
+    try{ await this.send(); await this.fetchBoard(); } catch(e){ this.error = this.say(e); }
+    this.busy = false; this.fill();
+  },
+  pick(b){ if(b === this.board || this.busy) return; this.board = b; this.rows = null; this.refresh(); },
+  async join(){
+    const C = this.C().name, name = ($('lbName')?.value || '').trim().replace(/\s+/g, ' ');
+    if(name.length < C.min || name.length > C.max || !/^[A-Za-z0-9 _.-]+$/.test(name)){
+      this.error = `A name of ${C.min} to ${C.max} letters or digits (spaces, _ . - are fine too).`; return this.fill(); }
+    const D = this.data(), was = D.name; D.name = name; D.sentAt = 0; D.sentKey = null; save();
+    this.busy = true; this.error = ''; this.fill();
+    try{ await this.send(); await this.fetchBoard(); this.renaming = false; }
+    catch(e){ this.error = this.say(e); if(!D.sentKey) D.name = was || null; save(); }
+    this.busy = false; this.fill();
+  },
+  rename(){ this.renaming = !this.renaming; this.error = ''; this.fill(); },
+  // Leave: your record and your account are deleted (asks first: tap twice).
+  async leave(){
+    if(!this.leaving){ this.leaving = true; this.fill(); return; }
+    this.leaving = false; this.busy = true; this.error = ''; this.fill();
+    const D = this.data();
+    try{
+      await this.call(`${this.docs()}/scores/${D.uid}`, undefined, {method: 'DELETE'});
+      await this.call(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${this.C().firebase.apiKey}`, {idToken: await this.idToken()}, {auth: false});
+      S.online = {best: D.best}; this.token = null; save();
+      await this.fetchBoard();
+    } catch(e){ this.error = this.say(e); }
+    this.busy = false; this.fill();
+  },
+  fill(){
+    if(SCREEN.current !== 'leaderboard') return;
+    const C = this.C(), D = this.data(), board = C.boards.find(b => b.id === this.board), unit = board.unit || '';
+    const value = v => (board.id === 'fish' ? (+v || 0).toFixed(1) : fmt(v || 0)) + unit;
+    const tabs = `<div class="seg lbtabs">${C.boards.map(b => `<button class="${b.id === this.board ? 'on' : ''}" data-lbboard="${b.id}">${b.name}</button>`).join('')}</div>`;
+    const typed = $('lbName')?.value;                        // (what's being typed survives the window filling in again)
+    const nameBox = (label, action) => `<div class="lbjoin"><input id="lbName" maxlength="${C.name.max}" autocomplete="off" placeholder="Your name" value="${esc(typed ?? D.name ?? '')}">
+      ${UI.buy(action, label, {off: this.busy})}</div>`;
+    const me = this.joined() ? UI.list('You', [UI.row({name: esc(D.name), sub: `${board.says}: ${value(this.best()[board.id])}${this.rank ? ` · #${fmt(this.rank)}` : ''}`,
+        right: UI.buy('lbrename', this.renaming ? 'Cancel' : 'Rename', {off: this.busy})}), this.renaming ? `<div class="brow noico">${nameBox('Save', 'lbjoin')}</div>` : '',
+        `<div class="brow noico">${UI.buy('lbleave', this.leaving ? 'Tap again to delete' : 'Leave the leaderboard', {off: this.busy, wide: true,
+          note: this.leaving ? 'Deletes your name and scores online' : undefined})}</div>`])
+      : UI.list('Join', `<div class="brow noico"><span class="rtext"><small>Pick a name to show up on the leaderboards. Joining sends your name and your bests (depth, level, ascensions, heaviest fish) to the game's Firebase database, where other players can see them. Nothing is sent before you join, and Leave deletes it all.</small></span></div><div class="brow noico">${nameBox('Join', 'lbjoin')}</div>`);
+    const list = !this.rows ? `<div class="stub">${this.busy ? 'Loading…' : ''}</div>`
+      : !this.rows.length ? '<div class="stub">Nobody here yet. Be the first!</div>'
+      : UI.list(board.says, this.rows.map((r, i) => UI.row({name: `#${i + 1} ${esc(r.name || '?')}`, right: `<b>${value(r[board.id])}</b>`, cls: r.uid === D.uid ? 'lbme' : ''})));
+    screenBody().innerHTML = `<div class="furnace lbwin">${tabs}${this.error ? `<div class="note lberr">${esc(this.error)}</div>` : ''}${me}${list}
+      <div class="btns">${UI.buy('lbrefresh', this.busy ? 'Loading…' : 'Refresh', {off: this.busy, wide: true})}</div></div>`;
+  },
+};
+
+// Settings → Online → Leaderboard.
+$('lbBtn').addEventListener('click', () => ONLINE.open());
+// While playing: an update every few minutes if a best went up, and one when you leave the game (or switch away).
+setInterval(() => { if(navigator.onLine) ONLINE.send(true).catch(() => {}); }, 60000);
+addEventListener('visibilitychange', () => { if(document.hidden && navigator.onLine) ONLINE.send().catch(() => {}); });
