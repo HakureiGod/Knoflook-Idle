@@ -12668,10 +12668,9 @@ const FARMING = {
       for(let k = 0; k < 6; k++){ const a = k / 6 * Math.PI * 2, d = 3 + q.t * 20, p = this.proj(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d * 0.6); if(p) g.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
       g.globalAlpha = 1;
     }
-    g.font = '8px SmallFont, monospace'; g.textBaseline = 'middle'; g.textAlign = 'center';
     for(const [x, y, text] of labels){
       const p = this.proj(x, y); if(!p || p.k < 0.6 || p.x < -40 || p.x > W + 40) continue;   // (not from far away: they'd overlap)
-      g.fillStyle = '#000'; g.fillText(text, Math.round(p.x) + 1, Math.round(p.y) + 1); g.fillStyle = '#fff'; g.fillText(text, Math.round(p.x), Math.round(p.y));
+      const t = this.textPic(text); g.drawImage(t, Math.round(p.x - t.width / 2), Math.round(p.y - t.height / 2));
     }
     // The world's time of day and weather (see VIEW3D, WORLD); then the season and what's in view.
     VIEW3D.light(g, W, H); VIEW3D.weather(g, W, H, WORLD.time()); VIEW3D.veil(g, W, H);
@@ -12681,11 +12680,30 @@ const FARMING = {
   // What the camera is on, under the season: the field or pen's name (and how to use it).
   drawTitle(g){
     const a = this.areas[this.sel], A = a?.pen && a.pen !== 'slime' ? RANCH.animal(a.pen) : null;
-    const text = !a ? 'Tap a field or pen' : !a.pen ? `Field ${a.k + 1}` + (this.areaOpen(a.k) ? '' : ` (Farming Lv ${CFG.farm.areas[a.k].level})`)
-      : !RANCH.owned() ? 'Animal pens' : a.pen === 'slime' ? `Slime pen ${SLIMEPEN.pen().length}/${CFG.slimePen.max}` : `${A.name} ${RANCH.pen(A.id).n}/${A.max}`;
-    g.font = '8px SmallFont, monospace'; g.textBaseline = 'middle'; g.textAlign = 'center';
-    const w = Math.ceil(g.measureText(text).width) + 8, x = Math.round(this.W / 2), y = 68;
-    g.fillStyle = '#0008'; g.fillRect(x - w / 2, y - 6, w, 12); g.fillStyle = '#fff'; g.fillText(text, x, y);
+    const text = !a ? 'Tap a field or pen' : !a.pen ? `Field ${a.k + 1}` + (this.areaOpen(a.k) ? '' : `: Farming Lv ${CFG.farm.areas[a.k].level}`)
+      : !RANCH.owned() ? 'Animal pens' : a.pen === 'slime' ? `Slime pen ${SLIMEPEN.pen().length} of ${CFG.slimePen.max}` : `${A.name} ${RANCH.pen(A.id).n} of ${A.max}`;   // ("of": the big font has no "/")
+    const t = this.textPic(text, !!a), x = Math.round((this.W - t.width) / 2), y = 62;   // (one selected: in the biggest font)
+    g.fillStyle = '#0008'; g.fillRect(x - 4, y - 2, t.width + 7, t.height + 3); g.drawImage(t, x, y);
+  },
+  // Words as a sharp pixel picture (kept): the game's pixel fonts (their own colours and outline), each at its
+  // own size (SmallFont 9 px; big: BiggerNumbers 11 px, the biggest; a letter it lacks in SmallFont), with any
+  // half-covered pixel made fully on or off, so nothing is blurred.
+  TEXT: {small: {font: '9px SmallFont', base: 10, has: ' !+-./0123456789:?'}, big: {font: '11px BiggerNumbers', base: 12, has: ' !+,-.0123456789?'}},
+  textPic(text, big = false){
+    const cache = this.texts ||= new Map(), key = (big ? 'B' : 's') + text; let c = cache.get(key); if(c) return c;
+    const T = this.TEXT, fits = (f, ch) => /[A-Za-z]/.test(ch) || f.has.includes(ch);
+    const runs = []; for(const ch of text){ const f = big && fits(T.big, ch) ? T.big : T.small; if(runs.at(-1)?.f === f) runs.at(-1).s += ch; else runs.push({f, s: ch}); }
+    const m = document.createElement('canvas').getContext('2d'); let w = 0;
+    for(const r of runs){ m.font = r.f.font + ', monospace'; r.x = w; w += Math.ceil(m.measureText(r.s).width); }
+    const base = big ? T.big.base : T.small.base, h = base + 3;
+    const one = Object.assign(document.createElement('canvas'), {width: Math.max(1, w), height: h}), o = one.getContext('2d');
+    o.textBaseline = 'alphabetic'; o.fillStyle = '#fff';
+    for(const r of runs){ o.font = r.f.font + ', monospace'; o.fillText(r.s, r.x, base); }
+    const id = o.getImageData(0, 0, one.width, h), d = id.data;
+    for(let i = 3; i < d.length; i += 4) if(d[i] < 255){ const a = d[i] / 255; d[i] = a >= 0.45 ? 255 : 0; if(a) for(let k = 1; k <= 3; k++) d[i - k] = Math.min(255, Math.round(d[i - k] / a)); }
+    o.putImageData(id, 0, 0); c = one;
+    if(runs.every(r => document.fonts.check(r.f.font))) cache.set(key, c);   // (kept once the fonts have loaded)
+    return c;
   },
   // An item's picture drawn at (x, y) (pictures loaded once and kept).
   icon(item, g, x, y){
@@ -12701,11 +12719,10 @@ const FARMING = {
   // The season, over the plots: its name and the crops in season now.
   drawSeason(g){
     const s = WORLD.season(), list = CFG.crops.filter(c => c.seasons?.includes(s.id));
-    g.font = '8px SmallFont, monospace'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    const label = s.name + ':', tw = Math.ceil(g.measureText(label).width), y0 = 50;
+    const label = this.textPic(s.name + ':'), tw = label.width, y0 = 46;
     const w = tw + 2 + list.reduce((n, c) => n + (c.iconW || 11) + 1, 0), x0 = Math.round((this.W - w) / 2), hi = Math.max(12, ...list.map(c => c.iconH || 12));
     g.fillStyle = '#0008'; g.fillRect(x0 - 3, y0 - Math.ceil(hi / 2) - 2, w + 6, hi + 4);
-    g.fillStyle = '#fff'; g.fillText(label, x0, y0);
+    g.drawImage(label, x0, Math.round(y0 - label.height / 2));
     let x = x0 + tw + 3; for(const c of list){ this.icon(c, g, x, Math.round(y0 - (c.iconH || 12) / 2)); x += (c.iconW || 11) + 1; }   // (each picture at its own size)
   },
 
