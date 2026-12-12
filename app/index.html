@@ -3786,9 +3786,11 @@ Object.assign(CFG, {
   // more strike). Up to "max" rocks, a new one every spawnEvery seconds. A strike does (1 + Quarrying level ×
   // perLevel) × your quarry pick's cut. Broken rocks give their drops ([item, from, to], × the ledge's drops) and
   // Quarrying xp, and fill the ledge's boss bar by barPer. A full bar: summon the ledge's boss; beat it to open the
-  // next ledge (which also needs its Quarrying level). Losing (the miner's health runs out): the boss leaves, the
-  // bar stays full. hp: the rocks' and boss's health ×; tint/snow: the ground's look.
-  quarry: {max: 6, spawnEvery: 3, reach: 20, strikeEvery: 1, tapGap: 0.22, walk: 38, perLevel: 0.1, barPer: 0.05,
+  // next ledge (which also needs its Quarrying level). hp: the rocks' and boss's health ×; tint/snow: the ground's look.
+  // The quarry has its own health (as much as the miner's full health; the mine's fights don't touch it): only the
+  // boss's slams hurt it, and it comes back by heal (a share of full health) a second out of fights. Losing (it runs
+  // out): the boss leaves, the bar stays full.
+  quarry: {max: 6, spawnEvery: 2.5, reach: 20, strikeEvery: 0.6, tapGap: 0.18, walk: 44, perLevel: 0.1, barPer: 0.1, heal: 0.1,
     rocks: [
       {id: 'boulder',   name: 'Boulder',        hp: 5,   xp: 3,  stone: 'rock',      drops: [['rock', 2, 4]]},
       {id: 'granite',   name: 'Granite block',  hp: 8,   xp: 5,  stone: 'granite',   drops: [['granite', 2, 3], ['rock', 0, 2]]},
@@ -3807,27 +3809,28 @@ Object.assign(CFG, {
     ledges: [
       {id: 'foothills', name: 'Foothills',     level: 1,  tint: '#b8a070', tree: 'oak',  hp: 1,   drops: 1,
         rocks: [['boulder', 6], ['granite', 3], ['quartzV', 1]],
-        boss: {name: 'Rubble golem',   hp: 120,  damage: 2,  slamEvery: 2.6, colors: ['#3a3430', '#7a6e64', '#a89a8a', '#ffcc4a']}, reward: {gold: 5000, quartz: 3}},
+        boss: {name: 'Rubble golem',   hp: 120,  damage: 1,  slamEvery: 2.6, colors: ['#3a3430', '#7a6e64', '#a89a8a', '#ffcc4a']}, reward: {gold: 5000, quartz: 3}},
       {id: 'ridge',     name: 'Granite ridge', level: 10, tint: '#a08a84', tree: 'yew',  hp: 1.6, drops: 1.2,
         rocks: [['granite', 5], ['slate', 3], ['quartzV', 2], ['amberV', 1]],
-        boss: {name: 'Granite golem',  hp: 300,  damage: 4,  slamEvery: 2.4, colors: ['#4a3a3a', '#9a8682', '#c8b4ae', '#ff8a4a']}, reward: {gold: 15000, amber: 3}},
+        boss: {name: 'Granite golem',  hp: 300,  damage: 2,  slamEvery: 2.4, colors: ['#4a3a3a', '#9a8682', '#c8b4ae', '#ff8a4a']}, reward: {gold: 15000, amber: 3}},
       {id: 'cliffs',    name: 'Marble cliffs', level: 20, tint: '#d0ccd4', tree: null,   hp: 2.5, drops: 1.4,
         rocks: [['slate', 3], ['marble', 4], ['amberV', 2], ['jadeV', 1]],
-        boss: {name: 'Marble warden',  hp: 700,  damage: 7,  slamEvery: 2.2, colors: ['#6a6a76', '#e2e2ea', '#ffffff', '#4ae0ff']}, reward: {gold: 40000, jade: 3}},
+        boss: {name: 'Marble warden',  hp: 700,  damage: 4,  slamEvery: 2.2, colors: ['#6a6a76', '#e2e2ea', '#ffffff', '#4ae0ff']}, reward: {gold: 40000, jade: 3}},
       {id: 'peaks',     name: 'Slate peaks',   level: 30, tint: '#6a7488', tree: null,   hp: 4,   drops: 1.7,
         rocks: [['marble', 3], ['basalt', 3], ['jadeV', 2], ['moonV', 1]],
-        boss: {name: 'Basalt brute',   hp: 1500, damage: 11, slamEvery: 2,   colors: ['#101012', '#2e2e34', '#55555e', '#ff4a2a']}, reward: {gold: 90000, moonstone: 2}},
+        boss: {name: 'Basalt brute',   hp: 1500, damage: 6, slamEvery: 2,   colors: ['#101012', '#2e2e34', '#55555e', '#ff4a2a']}, reward: {gold: 90000, moonstone: 2}},
       {id: 'snowline',  name: 'Snowline',      level: 45, tint: '#dde8f2', snow: true, tree: 'yew', hp: 6, drops: 2,
         rocks: [['basalt', 4], ['jadeV', 2], ['moonV', 2], ['starV', 1]],
-        boss: {name: 'Frost colossus', hp: 3200, damage: 16, slamEvery: 1.9, colors: ['#4a6a8a', '#a8c8e8', '#f0f8ff', '#4affff']}, reward: {gold: 200000, starstone: 2}},
+        boss: {name: 'Frost colossus', hp: 3200, damage: 8, slamEvery: 1.9, colors: ['#4a6a8a', '#a8c8e8', '#f0f8ff', '#4affff']}, reward: {gold: 200000, starstone: 2}},
       {id: 'summit',    name: 'Summit',        level: 60, tint: '#e8eef6', snow: true, tree: null, hp: 9, drops: 2.5,
         rocks: [['basalt', 3], ['moonV', 3], ['starV', 2]],
-        boss: {name: 'Storm titan',    hp: 7000, damage: 24, slamEvery: 1.8, colors: ['#2a1a4a', '#6a4aa8', '#c0a0ff', '#ffff6a']}, reward: {gold: 500000, starstone: 5}},
+        boss: {name: 'Storm titan',    hp: 7000, damage: 12, slamEvery: 1.8, colors: ['#2a1a4a', '#6a4aa8', '#c0a0ff', '#ffff6a']}, reward: {gold: 500000, starstone: 5}},
     ],
     // The quarry crew: Workers (from the mine or forest) sent here. Each cuts a stone from the ledge you're on every
     // "every" seconds (faster with their power: × 1 + power / 100), into the stone cart (at most cap each), also while
-    // you're away. Tap the cart (or Collect) to empty it. They also help hit the boss (crewHit × your strike each).
-    crew: {max: 4, every: 300, cap: 12, xp: 0.5, crewHit: 0.25},
+    // you're away. Tap the cart (or Collect) to empty it. They also help hit the boss (crewHit × your strike each),
+    // and each stone they cut fills the boss bar by barPer.
+    crew: {max: 4, every: 60, cap: 120, xp: 0.5, crewHit: 0.4, barPer: 0.01},
   },
 });
 // ===== SETTINGS: Workers: expeditions, sockets, orders, worker tickets and traits, the Base and the bench =====
@@ -16534,7 +16537,7 @@ const INFO = {
     if(kind === 'charm'){ const c = DUNGEON.charm(id); return c ? [c.name, `${c.desc} (Dungeon only)`] : null; }
     if(kind === 'fsky') return FWORLD.skyInfo();
     if(kind === 'htrap') return ['Traps', `They catch something every ${Math.round(CFG.hunt.trap.trapEvery / 60)} minutes, also while you're away. Tap a trap in the field to walk over and empty them.`];
-    if(kind === 'qcrew') return ['Quarry crew', `Workers you send here cut a stone every ${Math.round(CFG.quarry.crew.every / 60)} minutes (faster with more power) into the cart, also while you're away, and help against the boss. Tap the cart to empty it.`];
+    if(kind === 'qcrew') return ['Quarry crew', `Workers you send here cut a stone every ${CFG.quarry.crew.every >= 120 ? `${Math.round(CFG.quarry.crew.every / 60)} minutes` : `${CFG.quarry.crew.every} seconds`} (faster with more power) into the cart, also while you're away. Their stone fills the boss bar too, and they help fight the boss. Tap the cart to empty it.`];
     if(kind === 'qpick'){ const p = QUARRY.pick(); return ['Quarry pick', p ? `${p.name}: hits rocks ${p.cut}× as hard. The best pick you have is used by itself.` : 'No quarry pick yet: make one at the Anvil. Better picks break rocks faster.']; }
     if(kind === 'hsneak') return ['Sneak', 'Walk slower, but creatures notice you from half as far. Standing still helps too.'];
     if(kind === 'fboss') return FWORLD.bossInfo();
@@ -19768,7 +19771,10 @@ const BOAT3D = (() => {
 // to the miner, give Quarrying xp and fill the ledge's boss bar. A full bar: summon the ledge's boss; beat it to
 // open the next ledge up. The quarry crew (Workers sent here from the mine or forest) cut stone into the cart by
 // themselves, also while you're away; tap the cart to empty it.
-// Saved: S.quarry = {ledge, beaten: [ledge ids], bar: {ledge id: 0-1}, crew: [Worker ids], cart, cartClock, cartPart}.
+// The quarry has its own health (the miner's full health; the mine's fights don't touch it): only the boss hurts it,
+// and it comes back by itself out of fights. The crew's stone fills the boss bar too.
+// Saved: S.quarry = {ledge, beaten: [ledge ids], bar: {ledge id: 0-1}, crew: [Worker ids], cart, cartClock, cartPart,
+// hp (null: full), hpAt (when it was last hurt or the fight ended)}.
 // Rocks, the cart, the bosses and the card are placeholder pixel art drawn here (QUARRY_PICS), until you draw them.
 
 const QUARRY_PICS = (() => {
@@ -19830,7 +19836,7 @@ const QUARRY = {
   owns: () => !!S.shop.quarry,
   data(){
     const D = S.quarry ||= {};
-    D.ledge ||= 'foothills'; D.beaten ||= []; D.bar ||= {}; D.crew ||= []; D.cart ??= 0; D.cartClock ??= Date.now(); D.cartPart ??= 0;
+    D.ledge ||= 'foothills'; D.beaten ||= []; D.bar ||= {}; D.crew ||= []; D.cart ??= 0; D.cartClock ??= Date.now(); D.cartPart ??= 0; D.hp ??= null; D.hpAt ??= Date.now();
     return D;
   },
   ledges: () => CFG.quarry.ledges,
@@ -19838,7 +19844,17 @@ const QUARRY = {
   ledgeOpen(L){ const k = this.ledges().indexOf(L); return SKILLS.level('quarrying') >= L.level && (k <= 0 || this.data().beaten.includes(this.ledges()[k - 1].id)); },
   ledge(){ const L = this.ledges().find(x => x.id === this.data().ledge); return L && this.ledgeOpen(L) ? L : this.ledges()[0]; },
   rockKind(id){ return this.C().rocks.find(k => k.id === id); },
-  hurt(){ return HEALTH.now('miner') <= 0; },
+  // The quarry's health: back by heal × full a second since it was last hurt (not during a fight).
+  fullHp: () => minerHp(),
+  hp(){
+    const D = this.data(), full = this.fullHp(); if(D.hp == null) return full;
+    if(this.boss) return D.hp;
+    const v = D.hp + Math.max(0, Date.now() - D.hpAt) / 1000 * this.C().heal * full;
+    if(v >= full){ D.hp = null; return full; }
+    return v;
+  },
+  // Not yet back to full health: the boss can't be called (rocks can always be broken).
+  hurt(){ return this.hp() < this.fullHp(); },
   open(){ return SCREEN.current === 'quarry'; },
   // The best quarry pick you have and may use (or none).
   pick(){ const lv = SKILLS.level('quarrying'); return CFG.smithing.filter(t => t.shape === 'pick' && S.inv[t.id] > 0 && (t.qLevel || 1) <= lv).sort((a, b) => b.cut - a.cut)[0] || null; },
@@ -19859,7 +19875,10 @@ const QUARRY = {
     const rate = team.reduce((n, c) => n + (1 + Math.max(-50, STATS.of(c.area, c.i, 'power')) / 100) / C.every, 0);
     D.cartPart += secs * rate;
     const whole = Math.floor(D.cartPart);
-    if(whole > 0){ D.cart = Math.min(this.cartCap(), D.cart + whole); D.cartPart -= whole; }
+    if(whole > 0){
+      const n = Math.min(this.cartCap(), D.cart + whole) - D.cart; D.cart += n; D.cartPart -= whole;
+      const L = this.ledge(); D.bar[L.id] = Math.min(1, (D.bar[L.id] || 0) + n * C.barPer);   // (their stone fills the boss bar too)
+    }
     if(D.cart >= this.cartCap()) D.cartPart = 0;
   },
   // Empty the cart: each stone is cut from one of the ledge's rocks (a vein's mineral half the time), with xp.
@@ -19930,8 +19949,8 @@ const QUARRY = {
   // The health (top right), the boss bar or button, the cart's count and your pick: updated as they change.
   hud(){
     const el = $('qHp'); if(!el) return;
-    const hp = HEALTH.now('miner'), full = HEALTH.full('miner'), D = this.data(), L = this.ledge(), bar = D.bar[L.id] || 0, B = this.boss;
-    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `${UI.buy('heal', 'Heal', {value: 'miner', off: !(HEALTH.hasFood())})}` : ''}`;
+    const full = this.fullHp(), hp = Math.min(full, Math.ceil(this.hp())), D = this.data(), L = this.ledge(), bar = D.bar[L.id] || 0, B = this.boss;
+    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>`;
     if(el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
     const bh = B ? `<small>${esc(L.boss.name)}</small><span class="cbar qbosshp"><i style="width:${Math.max(0, B.hp / B.max * 100)}%"></i></span>`
       : bar >= 1 ? `<button class="buy qbossbtn" data-qboss="1"${this.hurt() ? ' disabled' : ''}><span>BOSS</span></button>`
@@ -19987,7 +20006,7 @@ const QUARRY = {
     }
   },
   strike(r){
-    if(!r || r.dead || this.hurt()) return;
+    if(!r || r.dead) return;
     const dmg = this.strikeDmg() * EQUIP.crit('miner'), crit = EQUIP.critNow;
     r.hp -= dmg; r.flash = 0.12; r.shake = 0.15; this.me.z = 2; this.me.lunge = 0.2;
     this.pops.push({x: r.x + (Math.random() - 0.5) * 8, y: r.y, h: r === this.boss ? 40 : 16, text: fmt(Math.max(1, Math.round(dmg))) + (crit ? '!' : ''), color: crit ? '#ffd84a' : '#fff', t: 0});
@@ -20012,6 +20031,7 @@ const QUARRY = {
     const L = this.ledge(), D = this.data();
     if(this.boss || (D.bar[L.id] || 0) < 1 || this.hurt()) return;
     const hp = Math.round(L.boss.hp * L.hp + this.strikeDmg() * 6);
+    const D2 = this.data(); D2.hp = this.hp(); D2.hpAt = Date.now();   // (health stays where it is during the fight)
     this.boss = {boss: true, x: this.me.x, y: this.me.y - 4 * this.T, hp, max: hp, slamT: L.boss.slamEvery * 1.5, flash: 0, shake: 0, h: 0, rise: 0};
     this.target = this.boss; this.goal = null; SLOTPOP.close();
     buzz(40); this.hud();
@@ -20019,7 +20039,7 @@ const QUARRY = {
   // The boss beaten: the next ledge opens (the first time, with its reward); the bar starts over for a rematch.
   win(){
     const L = this.ledge(), D = this.data(), first = !D.beaten.includes(L.id), B = this.boss;
-    this.boss = null; this.target = null; D.bar[L.id] = 0;
+    this.boss = null; this.target = null; D.bar[L.id] = 0; D.hpAt = Date.now();
     SKILLS.add('quarrying', Math.round(L.boss.hp / 8)); tally('quarryBoss');
     const share = first ? 1 : 0.2, got = [];
     for(const [id, n] of Object.entries(L.reward)){
@@ -20039,13 +20059,14 @@ const QUARRY = {
     const B = this.boss; if(!B) return;
     const L = this.ledge(), m = this.me, d = Math.hypot(B.x - m.x, B.y - m.y);
     B.rise = Math.min(1, B.rise + dt * 1.5); if(B.flash > 0) B.flash -= dt; B.shake = Math.max(0, B.shake - dt);
-    if(this.hurt()){ this.boss = null; this.target = null; BOSS.note(`The ${L.boss.name} wins`, 'Heal up and try again'); this.hud(); return; }
+    const D = this.data();
+    if(D.hp != null && D.hp <= 0){ D.hp = 0; D.hpAt = Date.now(); this.boss = null; this.target = null; BOSS.note(`The ${L.boss.name} wins`, 'Catch your breath and try again'); save(); this.hud(); return; }
     if(d > this.C().reach * 1.1){ const sp = 18 * dt; B.x += (m.x - B.x) / d * sp; B.y += (m.y - B.y) / d * sp; B.h = Math.abs(Math.sin(performance.now() / 160)) * 2; return; }
     B.h = Math.max(0, B.h - dt * 10);
     if((B.slamT -= dt) <= 0){                               // a slam: the ground shakes, the miner is hurt
       B.slamT = L.boss.slamEvery; B.h = 6; this.shakeT = 0.25;
       const n = Math.max(1, Math.round(L.boss.damage * L.hp * (1 - EQUIP.defence('miner'))));
-      BOSS.hpMiner = Math.max(0, HEALTH.now('miner') - n); BOSS.eat('miner', minerHp());
+      D.hp = Math.max(0, this.hp() - n); D.hpAt = Date.now();
       this.pops.push({x: m.x, y: m.y, h: 26, text: '-' + fmt(n), color: '#ff5a5a', t: 0}); m.z = 3; buzz(30);
     }
     // The crew joins in: each hits for a share of your strike now and then.
@@ -20063,7 +20084,6 @@ const QUARRY = {
     const box = this.canvas.getBoundingClientRect(), sx = (cx - box.left) / box.width * this.W, sy = (cy - box.top) / box.height * this.H;
     const hit = this.hits.filter(h => sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1).sort((a, b) => a.d - b.d)[0];
     if(hit?.r){
-      if(this.hurt()) return BOSS.note('Too hurt to work', 'Heal up first');
       const r = hit.r; this.target = r; this.goal = null;
       if(Math.hypot(r.x - this.me.x, r.y - this.me.y) <= this.C().reach && performance.now() - this.tapAt > this.C().tapGap * 1000){ this.tapAt = performance.now(); this.strike(r); this.strikeT = this.C().strikeEvery; }
       return;

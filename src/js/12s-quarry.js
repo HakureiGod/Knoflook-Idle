@@ -20,7 +20,6 @@ import {DROPS} from './12-chests.js';
 import {workerPicture} from './12-gacha.js';
 import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
-import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {STATS} from './12f-combat.js';
 import {INBOX} from './12i-inbox.js';
 import {DGROOM} from './12l-dungeon-room.js';
@@ -36,7 +35,10 @@ import {SHEET, render} from './14-ui-loop.js';
 // to the miner, give Quarrying xp and fill the ledge's boss bar. A full bar: summon the ledge's boss; beat it to
 // open the next ledge up. The quarry crew (Workers sent here from the mine or forest) cut stone into the cart by
 // themselves, also while you're away; tap the cart to empty it.
-// Saved: S.quarry = {ledge, beaten: [ledge ids], bar: {ledge id: 0-1}, crew: [Worker ids], cart, cartClock, cartPart}.
+// The quarry has its own health (the miner's full health; the mine's fights don't touch it): only the boss hurts it,
+// and it comes back by itself out of fights. The crew's stone fills the boss bar too.
+// Saved: S.quarry = {ledge, beaten: [ledge ids], bar: {ledge id: 0-1}, crew: [Worker ids], cart, cartClock, cartPart,
+// hp (null: full), hpAt (when it was last hurt or the fight ended)}.
 // Rocks, the cart, the bosses and the card are placeholder pixel art drawn here (QUARRY_PICS), until you draw them.
 
 const QUARRY_PICS = (() => {
@@ -98,7 +100,7 @@ export const QUARRY = {
   owns: () => !!S.shop.quarry,
   data(){
     const D = S.quarry ||= {};
-    D.ledge ||= 'foothills'; D.beaten ||= []; D.bar ||= {}; D.crew ||= []; D.cart ??= 0; D.cartClock ??= Date.now(); D.cartPart ??= 0;
+    D.ledge ||= 'foothills'; D.beaten ||= []; D.bar ||= {}; D.crew ||= []; D.cart ??= 0; D.cartClock ??= Date.now(); D.cartPart ??= 0; D.hp ??= null; D.hpAt ??= Date.now();
     return D;
   },
   ledges: () => CFG.quarry.ledges,
@@ -106,7 +108,17 @@ export const QUARRY = {
   ledgeOpen(L){ const k = this.ledges().indexOf(L); return SKILLS.level('quarrying') >= L.level && (k <= 0 || this.data().beaten.includes(this.ledges()[k - 1].id)); },
   ledge(){ const L = this.ledges().find(x => x.id === this.data().ledge); return L && this.ledgeOpen(L) ? L : this.ledges()[0]; },
   rockKind(id){ return this.C().rocks.find(k => k.id === id); },
-  hurt(){ return HEALTH.now('miner') <= 0; },
+  // The quarry's health: back by heal × full a second since it was last hurt (not during a fight).
+  fullHp: () => minerHp(),
+  hp(){
+    const D = this.data(), full = this.fullHp(); if(D.hp == null) return full;
+    if(this.boss) return D.hp;
+    const v = D.hp + Math.max(0, Date.now() - D.hpAt) / 1000 * this.C().heal * full;
+    if(v >= full){ D.hp = null; return full; }
+    return v;
+  },
+  // Not yet back to full health: the boss can't be called (rocks can always be broken).
+  hurt(){ return this.hp() < this.fullHp(); },
   open(){ return SCREEN.current === 'quarry'; },
   // The best quarry pick you have and may use (or none).
   pick(){ const lv = SKILLS.level('quarrying'); return CFG.smithing.filter(t => t.shape === 'pick' && S.inv[t.id] > 0 && (t.qLevel || 1) <= lv).sort((a, b) => b.cut - a.cut)[0] || null; },
@@ -127,7 +139,10 @@ export const QUARRY = {
     const rate = team.reduce((n, c) => n + (1 + Math.max(-50, STATS.of(c.area, c.i, 'power')) / 100) / C.every, 0);
     D.cartPart += secs * rate;
     const whole = Math.floor(D.cartPart);
-    if(whole > 0){ D.cart = Math.min(this.cartCap(), D.cart + whole); D.cartPart -= whole; }
+    if(whole > 0){
+      const n = Math.min(this.cartCap(), D.cart + whole) - D.cart; D.cart += n; D.cartPart -= whole;
+      const L = this.ledge(); D.bar[L.id] = Math.min(1, (D.bar[L.id] || 0) + n * C.barPer);   // (their stone fills the boss bar too)
+    }
     if(D.cart >= this.cartCap()) D.cartPart = 0;
   },
   // Empty the cart: each stone is cut from one of the ledge's rocks (a vein's mineral half the time), with xp.
@@ -198,8 +213,8 @@ export const QUARRY = {
   // The health (top right), the boss bar or button, the cart's count and your pick: updated as they change.
   hud(){
     const el = $('qHp'); if(!el) return;
-    const hp = HEALTH.now('miner'), full = HEALTH.full('miner'), D = this.data(), L = this.ledge(), bar = D.bar[L.id] || 0, B = this.boss;
-    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>${hp < full ? `${UI.buy('heal', 'Heal', {value: 'miner', off: !(HEALTH.hasFood())})}` : ''}`;
+    const full = this.fullHp(), hp = Math.min(full, Math.ceil(this.hp())), D = this.data(), L = this.ledge(), bar = D.bar[L.id] || 0, B = this.boss;
+    const html = `<span>${fmt(hp)}/${fmt(full)}</span><span class="cbar"><i style="width:${hp / full * 100}%"></i></span>`;
     if(el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
     const bh = B ? `<small>${esc(L.boss.name)}</small><span class="cbar qbosshp"><i style="width:${Math.max(0, B.hp / B.max * 100)}%"></i></span>`
       : bar >= 1 ? `<button class="buy qbossbtn" data-qboss="1"${this.hurt() ? ' disabled' : ''}><span>BOSS</span></button>`
@@ -255,7 +270,7 @@ export const QUARRY = {
     }
   },
   strike(r){
-    if(!r || r.dead || this.hurt()) return;
+    if(!r || r.dead) return;
     const dmg = this.strikeDmg() * EQUIP.crit('miner'), crit = EQUIP.critNow;
     r.hp -= dmg; r.flash = 0.12; r.shake = 0.15; this.me.z = 2; this.me.lunge = 0.2;
     this.pops.push({x: r.x + (Math.random() - 0.5) * 8, y: r.y, h: r === this.boss ? 40 : 16, text: fmt(Math.max(1, Math.round(dmg))) + (crit ? '!' : ''), color: crit ? '#ffd84a' : '#fff', t: 0});
@@ -280,6 +295,7 @@ export const QUARRY = {
     const L = this.ledge(), D = this.data();
     if(this.boss || (D.bar[L.id] || 0) < 1 || this.hurt()) return;
     const hp = Math.round(L.boss.hp * L.hp + this.strikeDmg() * 6);
+    const D2 = this.data(); D2.hp = this.hp(); D2.hpAt = Date.now();   // (health stays where it is during the fight)
     this.boss = {boss: true, x: this.me.x, y: this.me.y - 4 * this.T, hp, max: hp, slamT: L.boss.slamEvery * 1.5, flash: 0, shake: 0, h: 0, rise: 0};
     this.target = this.boss; this.goal = null; SLOTPOP.close();
     buzz(40); this.hud();
@@ -287,7 +303,7 @@ export const QUARRY = {
   // The boss beaten: the next ledge opens (the first time, with its reward); the bar starts over for a rematch.
   win(){
     const L = this.ledge(), D = this.data(), first = !D.beaten.includes(L.id), B = this.boss;
-    this.boss = null; this.target = null; D.bar[L.id] = 0;
+    this.boss = null; this.target = null; D.bar[L.id] = 0; D.hpAt = Date.now();
     SKILLS.add('quarrying', Math.round(L.boss.hp / 8)); tally('quarryBoss');
     const share = first ? 1 : 0.2, got = [];
     for(const [id, n] of Object.entries(L.reward)){
@@ -307,13 +323,14 @@ export const QUARRY = {
     const B = this.boss; if(!B) return;
     const L = this.ledge(), m = this.me, d = Math.hypot(B.x - m.x, B.y - m.y);
     B.rise = Math.min(1, B.rise + dt * 1.5); if(B.flash > 0) B.flash -= dt; B.shake = Math.max(0, B.shake - dt);
-    if(this.hurt()){ this.boss = null; this.target = null; BOSS.note(`The ${L.boss.name} wins`, 'Heal up and try again'); this.hud(); return; }
+    const D = this.data();
+    if(D.hp != null && D.hp <= 0){ D.hp = 0; D.hpAt = Date.now(); this.boss = null; this.target = null; BOSS.note(`The ${L.boss.name} wins`, 'Catch your breath and try again'); save(); this.hud(); return; }
     if(d > this.C().reach * 1.1){ const sp = 18 * dt; B.x += (m.x - B.x) / d * sp; B.y += (m.y - B.y) / d * sp; B.h = Math.abs(Math.sin(performance.now() / 160)) * 2; return; }
     B.h = Math.max(0, B.h - dt * 10);
     if((B.slamT -= dt) <= 0){                               // a slam: the ground shakes, the miner is hurt
       B.slamT = L.boss.slamEvery; B.h = 6; this.shakeT = 0.25;
       const n = Math.max(1, Math.round(L.boss.damage * L.hp * (1 - EQUIP.defence('miner'))));
-      BOSS.hpMiner = Math.max(0, HEALTH.now('miner') - n); BOSS.eat('miner', minerHp());
+      D.hp = Math.max(0, this.hp() - n); D.hpAt = Date.now();
       this.pops.push({x: m.x, y: m.y, h: 26, text: '-' + fmt(n), color: '#ff5a5a', t: 0}); m.z = 3; buzz(30);
     }
     // The crew joins in: each hits for a share of your strike now and then.
@@ -331,7 +348,6 @@ export const QUARRY = {
     const box = this.canvas.getBoundingClientRect(), sx = (cx - box.left) / box.width * this.W, sy = (cy - box.top) / box.height * this.H;
     const hit = this.hits.filter(h => sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1).sort((a, b) => a.d - b.d)[0];
     if(hit?.r){
-      if(this.hurt()) return BOSS.note('Too hurt to work', 'Heal up first');
       const r = hit.r; this.target = r; this.goal = null;
       if(Math.hypot(r.x - this.me.x, r.y - this.me.y) <= this.C().reach && performance.now() - this.tapAt > this.C().tapGap * 1000){ this.tapAt = performance.now(); this.strike(r); this.strikeT = this.C().strikeEvery; }
       return;
