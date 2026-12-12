@@ -271,6 +271,9 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Boats** are a small low-poly 3D model (`BOAT3D`, `12r2-lowpoly-boat.js`, drawn like the low-poly blob): they
   turn to face the way they row, with the rower sitting inside. You and your own boat are drawn bigger
   (`CFG.fishing.lake.meSize`), with more pixels, so the camera feels closer.
+  Workers' boats and your moored boat are as big as yours would be at their distance (`POND.sizeAt`: smaller, with
+  fewer pixels, further off), and their rowers are the low-poly blob in a colour of their own (`BLOB3D` `tint`, by
+  their look; on the ice they stand on it).
 - **Boat rowers' traits** (`CFG.fishing.boatTraits`, `S.boatTraits`): each boat's rower has one (Patient, Night
   angler, Lucky, Chatty, Sleepy, Strong rower), shown when you tap the boat.
 - **Phone buzzes** in fights (`CFG.fishing.buzz`): pull warnings, jumps, high tension, a snapped line, a lost fish, a
