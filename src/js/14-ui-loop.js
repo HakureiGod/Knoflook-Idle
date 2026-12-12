@@ -42,6 +42,7 @@ import {SHORE} from './12s2-shore.js';
 import {FISHBOSS} from './12s3-fish-bosses.js';
 import {SLIMEPEN} from './12t-slime-pen.js';
 import {ONLINE} from './12u-online.js';
+import {ACCOUNT} from './12v-account.js';
 import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
 export function render(){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
@@ -194,6 +195,14 @@ const TAPS = [
   ['lbrename', () => ONLINE.rename()],
   ['lbleave', () => ONLINE.leave()],
   ['lbrefresh', () => ONLINE.refresh()],
+  ['acctgoogle', () => ACCOUNT.show(ACCOUNT.signedIn() ? 'link' : 'start')],   // signing in and the save online (12v-account.js)
+  ['acctguest', () => ACCOUNT.guest()],
+  ['acctoffline', () => ACCOUNT.playOffline()],
+  ['acctclose', () => ACCOUNT.hide()],
+  ['acctload', () => ACCOUNT.useOnline()],
+  ['acctkeep', () => ACCOUNT.keepThis()],
+  ['acctsignout', () => ACCOUNT.signOut()],
+  ['acctsave', () => ACCOUNT.saveNow()],
   ['usemap', () => MAPS.use()],
   ['daily', () => DAILY.claim()],
   ['#ascBtn', () => ASC.open()],

@@ -50,7 +50,12 @@ APK builder exists in `android/`.
   `scores/<uid>` records in Firestore (REST). Opt-in: nothing is sent until the player joins (Settings → Online →
   Leaderboard). `S.online` holds the account key, name and bests (ascension keeps it). The database rules are
   `firebase/firestore.rules`: they must be pasted into the Firebase website by hand whenever they change.
-  `node tests/online.js` checks it all against a pretend Firebase.
+  **Account** (`ACCOUNT`, `12v-account.js`): with no account, the sign-in window (`#signScreen`) shows at the start:
+  Google (Google Identity Services button → Firebase `signInWithIdp`; needs `CFG.online.googleClientId`) or guest
+  (anonymous). Signed in, the save is also kept online, zipped, in `saves/<uid>` and kept up to date; when the save
+  online came from another phone since (`S.online.cloudAt` and the `knoflook-device` id differ) it asks which save
+  to keep. Not shown in dev mode or to the automatic checks (`navigator.webdriver`).
+  `node tests/online.js` checks it all against a pretend Firebase and a pretend Google button.
 - **Input:** one click dispatcher (`14-ui-loop.js`) maps `data-*` attributes on buttons to actions.
 - **Drops and bonuses:** where extra items (bombs, fish tickets) turn up is one table, `CFG.drops` (chests, slimes,
   Dungeon floors, traps, quarry rubble; read through `DROPS`). Lasting bonuses add up in `BONUS` from its `sources`

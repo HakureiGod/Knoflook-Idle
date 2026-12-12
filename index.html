@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="a8a845d87183">
+<meta name="build" content="88cc73e8b8ad">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1421,6 +1421,17 @@ span.rmember{cursor:default;color:#ffd84a}
 .lbwin .lbjoin input{flex:1;min-width:0;min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit}
 .lbwin .brow.lbme{background:rgba(242,194,48,.18)}
 .lbwin .lberr{color:#ff9a8a;margin:6px 0}
+/* The sign-in window (12v-account.js) */
+.screen.signscreen{z-index:85}
+.signscreen > .row.mwin{width:min(100%,320px)!important}
+.signbody{display:flex;flex-direction:column;align-items:center;gap:calc(4*var(--sp));padding:calc(2*var(--sp)) calc(2*var(--sp));text-align:center}
+.signbody .buy{width:100%;min-width:0;max-width:100%;height:auto;white-space:normal;padding-top:calc(2*var(--sp));padding-bottom:calc(2*var(--sp))}
+.signbody .buy small{white-space:normal;display:block}
+.signbody .gbtn{min-height:44px;display:flex;justify-content:center}
+.signbody small{color:var(--mute);line-height:1.4}
+.signbody .signerr{color:#ff9a8a}
+.signbody .pick{display:flex;flex-direction:column;gap:calc(3*var(--sp));width:100%}
+.signbody .pick .buy{width:100%}
 </style>
 </head>
 
@@ -1548,6 +1559,8 @@ span.rmember{cursor:default;color:#ffd84a}
           <div class="btns"><button class="ghost" id="saveFile">Save file</button><button class="ghost" id="openFile">Open file</button><input type="file" id="saveFileIn" accept=".json,application/json,text/plain" hidden></div>
           <div class="note" id="saveNote"></div>
         </div>
+        <div class="box"><h2>Account</h2><p id="acctTxt"></p>   <!-- filled in by ACCOUNT (12v-account.js) -->
+          <div class="btns" id="acctBtns"></div><div class="note" id="acctNote"></div></div>
         <div class="box"><h2>Online</h2><p>Leaderboards: see how far other players got. Needs a connection; nothing is sent until you join.</p>
           <div class="btns"><button class="ghost" id="lbBtn">Leaderboard</button></div></div>
         <div class="box"><h2>Vibration</h2>
@@ -1556,6 +1569,15 @@ span.rmember{cursor:default;color:#ffd84a}
         <div class="box"><h2>Wipe everything</h2><p>Deletes your save.</p><button class="ghost danger" id="wipe">Wipe save</button></div>
         <p class="version" id="version"></p>   <!-- the game's version (CFG.version) -->
       </div>
+    </div>
+  </div>
+
+  <!-- Sign in (Google or guest), and choosing between this phone's save and the one online (see ACCOUNT). Can't be
+       closed with an X: one of its buttons decides. -->
+  <div class="screen signscreen" id="signScreen" hidden>
+    <div class="row mwin" role="dialog" aria-labelledby="signTitle">
+      <div class="mwin-title"><span id="signTitle">SIGN IN</span></div>
+      <div class="signbody" id="signBody"></div>
     </div>
   </div>
 
@@ -4079,6 +4101,12 @@ Object.assign(CFG, {
       {id: 'asc',   name: 'Ascend', says: 'Times ascended'},
       {id: 'fish',  name: 'Fish',   says: 'Heaviest fish caught', unit: ' kg'},
     ],
+    // Google sign-in: the "Web client ID" from Firebase (Authentication → Sign-in method → Google → Web SDK
+    // configuration). Empty: the sign-in window says Google isn't set up yet (playing as a guest still works).
+    googleClientId: '',
+    // Saves online (saves/<account id>, zipped): sent every "cloudEvery" seconds while playing and when you leave
+    // the game, never sooner than "cloudGap" after the last one (the rules refuse within 10 s).
+    cloudEvery: 180, cloudGap: 15,
     top: 50,              // how many players each board shows
     every: 180,           // seconds between automatic score updates while playing (only when a best went up)
     minGap: 30,           // never sooner than this after the last update (the rules refuse updates within 20 s)
@@ -21247,14 +21275,14 @@ RANCH.update = function(){ ranchUpdate.call(this); SLIMEPEN.update(); };
 // ===== ONLINE: THE LEADERBOARDS (Settings → Online → Leaderboard) =====
 // Talks to Firebase over plain web requests (no Firebase code to load, so the game stays one file and still works
 // offline: online parts just say they can't connect).
-//   - The account: Firebase Authentication's automatic ("Anonymous") accounts. Made the moment you join; its key
-//     (S.online.refresh) is part of the save, so a save code or save file moves your leaderboard place too.
+//   - The account: Firebase Authentication, Google or guest ("Anonymous"), made in the sign-in window (see ACCOUNT
+//     in 12v-account.js); its key (S.online.refresh) is part of the save.
 //   - The scores: one record per player in the Firestore database, scores/<account id>: name, depth, level, asc,
 //     fish and when it was last updated. Anyone can read them; only you can write yours (firebase/firestore.rules).
 //   - What's sent is your best ever (kept in S.online.best, which ascending keeps): deepest depth, highest total
 //     level, times ascended, heaviest fish. Sent when you join, when you open the window, every few minutes while
 //     a best has gone up, and when you leave the game.
-// Nothing at all is sent until you join; Leave deletes your record and your account.
+// No scores are sent until you join; Leave deletes your record (the account stays: it holds your save online).
 const ONLINE = {
   C: () => CFG.online,
   data(){ return S.online ||= {}; },          // {uid, refresh, name, best, sentKey, sentAt}
@@ -21266,7 +21294,9 @@ const ONLINE = {
     const headers = {};
     if(body !== undefined) headers['Content-Type'] = form ? 'application/x-www-form-urlencoded' : 'application/json';
     if(auth) headers.Authorization = 'Bearer ' + await this.idToken();
-    const r = await fetch(url, {method, headers, keepalive: true, body: body === undefined ? undefined : form ? new URLSearchParams(body) : JSON.stringify(body)});
+    const data = body === undefined ? undefined : form ? new URLSearchParams(body).toString() : JSON.stringify(body);
+    // (keepalive: still sent if the game is being closed; browsers only allow that for small requests)
+    const r = await fetch(url, {method, headers, keepalive: !data || data.length < 60000, body: data});
     const out = await r.json().catch(() => ({}));
     if(!r.ok){ const e = new Error((Array.isArray(out) ? out[0] : out)?.error?.message || 'HTTP ' + r.status); e.status = r.status; throw e; }
     return out;
@@ -21284,7 +21314,7 @@ const ONLINE = {
       D.uid = r.user_id; D.refresh = r.refresh_token; return keep(r.id_token, r.expires_in);
     } catch(e){
       if(!/TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID/.test(e.message)) throw e;   // (offline and such: try again later)
-      D.refresh = D.uid = null; D.sentKey = null;                                     // (the account is gone: make a new one)
+      D.refresh = D.uid = D.google = D.cloudAt = null; D.sentKey = null;             // (the account is gone: make a new (guest) one)
     }
     const r = await this.call(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${key}`, {returnSecureToken: true}, {auth: false});
     D.uid = r.localId; D.refresh = r.refreshToken; return keep(r.idToken, r.expiresIn);
@@ -21292,7 +21322,7 @@ const ONLINE = {
   docs(){ return `https://firestore.googleapis.com/v1/projects/${this.C().firebase.projectId}/databases/(default)/documents`; },
   // Firestore wants every value labelled with its kind.
   encode(o){ return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? {stringValue: v} : Number.isInteger(v) ? {integerValue: String(v)} : {doubleValue: v}])); },
-  decode(f = {}){ return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.stringValue ?? (v.integerValue != null ? +v.integerValue : v.doubleValue ?? v.timestampValue ?? null)])); },
+  decode(f = {}){ return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.stringValue ?? (v.integerValue != null ? +v.integerValue : v.doubleValue ?? v.bytesValue ?? v.timestampValue ?? null)])); },
   // What went wrong, in words.
   say(e){
     if(e instanceof TypeError || !navigator.onLine) return "Can't reach the leaderboard. Are you online?";
@@ -21315,7 +21345,7 @@ const ONLINE = {
   // ---- Sending your scores ----
   // auto: the timer (waits "every" seconds); otherwise "minGap". Only when something changed since the last send.
   async send(auto = false){
-    if(!this.data().name || this.sending) return;          // (a name means joined; the account is made just below if need be)
+    if(!this.data().name || this.sending || DEVMODE.on) return;          // (a name means joined; the account is made just below if need be)
     const D = this.data(), B = this.best(), key = JSON.stringify([D.name, B]);
     if(key === D.sentKey || Date.now() - (D.sentAt || 0) < (auto ? this.C().every : this.C().minGap) * 1000) return;
     this.sending = true;
@@ -21364,15 +21394,14 @@ const ONLINE = {
     this.busy = false; this.fill();
   },
   rename(){ this.renaming = !this.renaming; this.error = ''; this.fill(); },
-  // Leave: your record and your account are deleted (asks first: tap twice).
+  // Leave: your record is deleted (asks first: tap twice). The account stays: it keeps your save online.
   async leave(){
     if(!this.leaving){ this.leaving = true; this.fill(); return; }
     this.leaving = false; this.busy = true; this.error = ''; this.fill();
     const D = this.data();
     try{
       await this.call(`${this.docs()}/scores/${D.uid}`, undefined, {method: 'DELETE'});
-      await this.call(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${this.C().firebase.apiKey}`, {idToken: await this.idToken()}, {auth: false});
-      S.online = {best: D.best}; this.token = null; save();
+      D.name = null; D.sentKey = null; D.sentAt = 0; save();
       await this.fetchBoard();
     } catch(e){ this.error = this.say(e); }
     this.busy = false; this.fill();
@@ -21389,7 +21418,7 @@ const ONLINE = {
         right: UI.buy('lbrename', this.renaming ? 'Cancel' : 'Rename', {off: this.busy})}), this.renaming ? `<div class="brow noico">${nameBox('Save', 'lbjoin')}</div>` : '',
         `<div class="brow noico">${UI.buy('lbleave', this.leaving ? 'Tap again to delete' : 'Leave the leaderboard', {off: this.busy, wide: true,
           note: this.leaving ? 'Deletes your name and scores online' : undefined})}</div>`])
-      : UI.list('Join', `<div class="brow noico"><span class="rtext"><small>Pick a name to show up on the leaderboards. Joining sends your name and your bests (depth, level, ascensions, heaviest fish) to the game's Firebase database, where other players can see them. Nothing is sent before you join, and Leave deletes it all.</small></span></div><div class="brow noico">${nameBox('Join', 'lbjoin')}</div>`);
+      : UI.list('Join', `<div class="brow noico"><span class="rtext"><small>Pick a name to show up on the leaderboards. Joining sends your name and your bests (depth, level, ascensions, heaviest fish) to the game's Firebase database, where other players can see them. Leave takes you off again.</small></span></div><div class="brow noico">${nameBox('Join', 'lbjoin')}</div>`);
     const list = !this.rows ? `<div class="stub">${this.busy ? 'Loading…' : ''}</div>`
       : !this.rows.length ? '<div class="stub">Nobody here yet. Be the first!</div>'
       : UI.list(board.says, this.rows.map((r, i) => UI.row({name: `#${i + 1} ${esc(r.name || '?')}`, right: `<b>${value(r[board.id])}</b>`, cls: r.uid === D.uid ? 'lbme' : ''})));
@@ -21403,6 +21432,199 @@ $('lbBtn').addEventListener('click', () => ONLINE.open());
 // While playing: an update every few minutes if a best went up, and one when you leave the game (or switch away).
 setInterval(() => { if(navigator.onLine) ONLINE.send(true).catch(() => {}); }, 60000);
 addEventListener('visibilitychange', () => { if(document.hidden && navigator.onLine) ONLINE.send().catch(() => {}); });
+// ===== ACCOUNT: SIGNING IN (GOOGLE OR GUEST) AND THE SAVE ONLINE =====
+// Starting the game without an account shows the sign-in window: Continue with Google, or Play as guest (an
+// automatic Firebase account). Offline, "Play offline for now" lets you in and it asks again next time.
+// Signed in, your save is kept online too (Firestore, saves/<account id>, zipped): sent every few minutes while
+// playing and when you leave the game.
+//   - A guest's save online can only be got back on the same phone (the account lives in this phone's save).
+//     Signing in with Google later adds Google to the same account, so nothing is lost.
+//   - With Google, signing in on another phone finds your save. When the save online is a different one from this
+//     phone's (played on another phone since), the window asks which to keep: the other one is replaced.
+// How it knows: every save sent remembers when (S.online.cloudAt, also inside the save) and which phone
+// (localStorage "knoflook-device"). Online and here the same "when", or sent from this phone: they're the same game.
+// Google sign-in uses Google's own button (accounts.google.com/gsi/client, loaded only when the window shows), then
+// Firebase's signInWithIdp. Dev mode never sends or loads saves online.
+const ACCOUNT = {
+  C: () => CFG.online,
+  D: () => ONLINE.data(),
+  mode: null, extra: null, err: '', note: '', busy: false, offline: false,
+  synced: false, syncing: false, uploading: false, upAt: 0, sure: false,
+  signedIn(){ return !!this.D().refresh; },
+  kind(){ return this.D().google ? 'google' : this.signedIn() ? 'guest' : null; },
+  device(){
+    try{ let d = localStorage.getItem('knoflook-device'); if(!d){ d = Math.random().toString(36).slice(2, 10); localStorage.setItem('knoflook-device', d); } return d; }
+    catch(_){ return 'unknown'; }
+  },
+  ago(t){ const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.floor(m / 1440) + ' days ago'; },
+
+  // ---- The window: "start" (Google or guest), "link" (a guest adding Google; can say Not now), "pick" (which save) ----
+  show(mode, extra = null){ this.mode = mode; this.extra = extra; this.err = ''; $('signScreen').hidden = false; this.fill(); },
+  hide(){ $('signScreen').hidden = true; this.mode = null; },
+  fill(){
+    const m = this.mode, off = this.busy;
+    if(!m) return;
+    if(m === 'pick'){
+      const c = this.extra;
+      $('signTitle').textContent = 'TWO SAVES';
+      $('signBody').innerHTML = `<p class="ds">Your save online is different from the one on this phone. Which one do you want to play?</p>
+        <div class="pick">${UI.buy('acctload', 'The save online', {off, note: `Depth ${c.depth} · saved ${this.ago(c.at)}`})}
+        ${UI.buy('acctkeep', "This phone's save", {off, note: `Depth ${Math.floor(S.depth || 0)}`})}</div>
+        <small>The other one is replaced.</small>${this.err ? `<small class="signerr">${esc(this.err)}</small>` : ''}`;
+      return;
+    }
+    if(!navigator.onLine) this.offline = true;
+    const google = !!this.C().googleClientId;
+    $('signTitle').textContent = m === 'link' ? 'SIGN IN WITH GOOGLE' : 'SIGN IN';
+    $('signBody').innerHTML = `<p class="ds">${m === 'link' ? 'Keep your game safe, and play it on other phones too.' : 'Sign in to keep your game saved online, so you can carry on on another phone.'}</p>
+      <div class="gbtn" id="gBtn">${google ? '' : "<small>Google sign-in isn't set up yet.</small>"}</div>
+      ${m === 'link' ? UI.buy('acctclose', 'Not now', {off}) : UI.buy('acctguest', 'Play as guest', {off, note: 'Only this phone can get it back'})}
+      ${m === 'start' && this.offline ? UI.buy('acctoffline', 'Play offline for now', {off, note: 'Asks again next time'}) : ''}
+      ${this.busy ? '<small>Signing in…</small>' : ''}${this.err ? `<small class="signerr">${esc(this.err)}</small>` : ''}
+      <small>Signing in keeps your save and an account id in the game's Firebase database. With Google, your email is used to sign you in.</small>`;
+    if(google && !this.busy) this.googleButton($('gBtn'));
+  },
+  // Google's own button (their script, loaded once).
+  gis(){
+    return this.gisLoad ||= new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = () => window.google?.accounts?.id ? ok(window.google) : no(new Error('no Google'));
+      s.onerror = () => { this.gisLoad = null; s.remove(); no(new TypeError('offline')); };
+      document.head.append(s);
+    });
+  },
+  async googleButton(el){
+    try{
+      const g = await this.gis();
+      if(!this.gisReady){ g.accounts.id.initialize({client_id: this.C().googleClientId, callback: r => this.google(r.credential), use_fedcm_for_button: true, itp_support: true}); this.gisReady = true; }
+      if(el.isConnected) g.accounts.id.renderButton(el, {theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', width: 240});
+    } catch(_){ if(el.isConnected) el.innerHTML = "<small>Can't reach Google. Are you online?</small>"; }
+  },
+
+  // ---- Signing in ----
+  // Google's answer (a sign-in token from Google) → a Firebase account. A guest gets Google added to their own
+  // account; if that Google account already has one (made on another phone), that one is used instead.
+  async google(credential){
+    if(this.busy) return;
+    this.busy = true; this.err = ''; this.fill();
+    const D = this.D(), url = `https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=${this.C().firebase.apiKey}`;
+    const body = {postBody: `id_token=${encodeURIComponent(credential)}&providerId=google.com`, returnSecureToken: true,
+                  requestUri: /^https?:/.test(location.href) ? location.origin + location.pathname : 'http://localhost'};
+    try{
+      let r = null;
+      if(D.refresh && !D.google) try{ r = await ONLINE.call(url, {...body, idToken: await ONLINE.idToken()}, {auth: false}); }
+        catch(e){ if(e instanceof TypeError || !/ALREADY_LINKED|EMAIL_EXISTS|CREDENTIAL|ID_TOKEN|TOKEN_EXPIRED|USER_NOT_FOUND/.test(e.message)) throw e; }
+      r ||= await ONLINE.call(url, body, {auth: false});
+      if(r.localId !== D.uid){ D.cloudAt = null; D.name = null; D.sentKey = null; D.sentAt = 0; this.synced = false; }   // (another account: its own save and name)
+      D.uid = r.localId; D.refresh = r.refreshToken; D.google = r.email || 'Google';
+      ONLINE.token = r.idToken; ONLINE.tokenUntil = Date.now() + (+r.expiresIn - 120) * 1000;
+      save(); this.busy = false; this.hide(); this.paint(); this.sync();
+    } catch(e){ this.busy = false; this.err = ONLINE.say(e); if(e instanceof TypeError) this.offline = true; this.fill(); }
+  },
+  async guest(){
+    if(this.busy) return;
+    this.busy = true; this.err = ''; this.fill();
+    try{ await ONLINE.idToken(); save(); this.busy = false; this.hide(); this.paint(); this.sync(); }
+    catch(e){ this.busy = false; this.err = ONLINE.say(e); if(e instanceof TypeError) this.offline = true; this.fill(); }
+  },
+  playOffline(){ this.hide(); },
+  // Sign out (Google only; tap twice): the save goes online first, then the sign-in window. The game stays on this phone.
+  async signOut(){
+    if(!this.sure){ this.sure = true; this.paint(); return; }
+    this.sure = false; await this.upload(true);
+    const D = this.D(); D.refresh = D.uid = D.google = D.cloudAt = D.name = D.sentKey = null; D.sentAt = 0;
+    ONLINE.token = null; this.synced = false; this.upAt = 0; save(); this.paint(); this.show('start');
+  },
+
+  // ---- The save online ----
+  async zip(text){
+    const raw = new TextEncoder().encode(text);
+    const bytes = typeof CompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()) : raw;
+    let bin = ''; for(let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  },
+  async unzip(b64){
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    if(bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes);           // (sent unzipped)
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  },
+  async fetchSave(){
+    try{ return ONLINE.decode((await ONLINE.call(`${ONLINE.docs()}/saves/${this.D().uid}`, undefined, {method: 'GET'})).fields); }
+    catch(e){ if(e.status === 404) return null; throw e; }
+  },
+  // After signing in, and when the game starts: is the save online the same game? Then keep it up to date; if
+  // not, ask which one to keep.
+  async sync(){
+    if(!this.signedIn() || this.syncing || this.synced || DEVMODE.on || this.mode === 'pick') return;
+    this.syncing = true;
+    try{
+      const c = await this.fetchSave(), D = this.D();
+      if(c && c.at !== D.cloudAt && c.device !== this.device()){ this.syncing = false; return this.show('pick', c); }
+      this.synced = true; this.syncing = false; await this.upload(true);
+    } catch(e){ this.note = ONLINE.say(e); }
+    this.syncing = false; this.paint();
+  },
+  // Play the save online: it replaces this phone's and the game starts again with it (time away counts as usual).
+  async useOnline(){
+    if(this.busy) return;
+    this.busy = true; this.err = ''; this.fill();
+    try{
+      const c = this.extra, data = JSON.parse(await this.unzip(c.data)), D = this.D();
+      if(typeof data?.depth !== 'number') throw new Error('that save online is damaged');
+      data.online = {...data.online, uid: D.uid, refresh: D.refresh, google: D.google, cloudAt: c.at};   // (this phone stays signed in)
+      DEVMODE.leaving = true;                                 // (nothing may be saved over it while the page reloads)
+      localStorage.setItem(CFG.saveKey, JSON.stringify(data));
+      location.reload();
+    } catch(e){ DEVMODE.leaving = false; this.busy = false; this.err = e.message; this.fill(); }
+  },
+  keepThis(){ this.synced = true; this.hide(); this.upload(true); },
+  // Send the save. now: soon after the last (cloudGap); otherwise only every cloudEvery seconds.
+  async upload(now = false){
+    if(!this.synced || this.uploading || !this.signedIn() || DEVMODE.on) return;
+    if(Date.now() - this.upAt < (now ? this.C().cloudGap : this.C().cloudEvery) * 1000) return;
+    this.uploading = true;
+    const D = this.D(), was = D.cloudAt;
+    try{
+      D.cloudAt = Date.now(); save();                       // (when: in the save itself too)
+      const data = await this.zip(JSON.stringify(S)), at = D.cloudAt;
+      await ONLINE.idToken();
+      await ONLINE.call(`${ONLINE.docs()}:commit`, {writes: [{update: {name: `projects/${this.C().firebase.projectId}/databases/(default)/documents/saves/${D.uid}`,
+        fields: {data: {bytesValue: data}, at: {integerValue: String(at)}, depth: {integerValue: String(Math.floor(S.depth || 0))}, device: {stringValue: this.device()}}},
+        updateTransforms: [{fieldPath: 'updated', setToServerValue: 'REQUEST_TIME'}]}]});
+      this.upAt = Date.now(); this.note = '';
+    } catch(e){ D.cloudAt = was; this.note = ONLINE.say(e); }
+    save(); this.uploading = false; this.paint();
+  },
+
+  // ---- Settings → Account ----
+  paint(){
+    if($('settingsScreen').hidden) return;
+    const k = this.kind(), D = this.D();
+    $('acctTxt').textContent = k === 'google' ? `Signed in with Google (${D.google}). Your game is saved online.`
+      : k === 'guest' ? 'Playing as a guest: saved online, but only this phone can get it back. Sign in with Google to keep it safe.'
+      : 'Not signed in: your game is only saved on this phone.';
+    $('acctBtns').innerHTML = (k === 'google' ? '' : `<button class="ghost" data-acctgoogle>${k ? 'Sign in with Google' : 'Sign in'}</button>`)
+      + (k ? '<button class="ghost" data-acctsave>Save online now</button>' : '')
+      + (k === 'google' ? `<button class="ghost${this.sure ? ' danger' : ''}" data-acctsignout>${this.sure ? 'Tap again' : 'Sign out'}</button>` : '');
+    $('acctNote').textContent = this.note || (this.uploading ? 'Saving online…' : this.upAt ? `Saved online ${this.ago(this.upAt)}.` : '');
+  },
+  saveNow(){ if(Date.now() - this.upAt < this.C().cloudGap * 1000){ this.note = 'Saved online a moment ago.'; this.paint(); this.note = ''; return; } this.synced ? this.upload(true) : this.sync(); },
+
+  // ---- Starting up ----
+  start(){
+    if(DEVMODE.on || (navigator.webdriver && !window.__signinTest)) return;   // (dev mode, and the automatic checks in tests/)
+    if(this.signedIn()) this.sync(); else this.show('start');
+  },
+};
+
+addEventListener('click', e => { if(ACCOUNT.sure && !e.target.closest('[data-acctsignout]')){ ACCOUNT.sure = false; ACCOUNT.paint(); } }, true);
+$('settingsBtn').addEventListener('click', () => setTimeout(() => ACCOUNT.paint()));
+// Keep the save online up to date, and try again after being offline.
+const tick = () => { if(!navigator.onLine) return; if(!ACCOUNT.synced) ACCOUNT.sync(); else ACCOUNT.upload(); };
+setInterval(tick, 30000);
+addEventListener('online', tick);
+addEventListener('visibilitychange', () => { if(document.hidden && navigator.onLine) ACCOUNT.upload(true); });
+setTimeout(() => ACCOUNT.start());
 const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
                         title: 'Smelting', verb: 'Smelt', activeWord: 'smelting', skill: 'smelting'}),
@@ -21912,6 +22134,14 @@ const TAPS = [
   ['lbrename', () => ONLINE.rename()],
   ['lbleave', () => ONLINE.leave()],
   ['lbrefresh', () => ONLINE.refresh()],
+  ['acctgoogle', () => ACCOUNT.show(ACCOUNT.signedIn() ? 'link' : 'start')],   // signing in and the save online (12v-account.js)
+  ['acctguest', () => ACCOUNT.guest()],
+  ['acctoffline', () => ACCOUNT.playOffline()],
+  ['acctclose', () => ACCOUNT.hide()],
+  ['acctload', () => ACCOUNT.useOnline()],
+  ['acctkeep', () => ACCOUNT.keepThis()],
+  ['acctsignout', () => ACCOUNT.signOut()],
+  ['acctsave', () => ACCOUNT.saveNow()],
   ['usemap', () => MAPS.use()],
   ['daily', () => DAILY.claim()],
   ['#ascBtn', () => ASC.open()],

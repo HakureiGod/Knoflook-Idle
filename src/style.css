@@ -1363,4 +1363,15 @@ span.rmember{cursor:default;color:#ffd84a}
 .lbwin .lbjoin input{flex:1;min-width:0;min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit}
 .lbwin .brow.lbme{background:rgba(242,194,48,.18)}
 .lbwin .lberr{color:#ff9a8a;margin:6px 0}
+/* The sign-in window (12v-account.js) */
+.screen.signscreen{z-index:85}
+.signscreen > .row.mwin{width:min(100%,320px)!important}
+.signbody{display:flex;flex-direction:column;align-items:center;gap:calc(4*var(--sp));padding:calc(2*var(--sp)) calc(2*var(--sp));text-align:center}
+.signbody .buy{width:100%;min-width:0;max-width:100%;height:auto;white-space:normal;padding-top:calc(2*var(--sp));padding-bottom:calc(2*var(--sp))}
+.signbody .buy small{white-space:normal;display:block}
+.signbody .gbtn{min-height:44px;display:flex;justify-content:center}
+.signbody small{color:var(--mute);line-height:1.4}
+.signbody .signerr{color:#ff9a8a}
+.signbody .pick{display:flex;flex-direction:column;gap:calc(3*var(--sp));width:100%}
+.signbody .pick .buy{width:100%}
 
