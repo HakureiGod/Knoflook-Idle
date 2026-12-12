@@ -125,9 +125,11 @@ Object.assign(CFG, {
   // more strike). Up to "max" rocks, a new one every spawnEvery seconds. A strike does (1 + Quarrying level ×
   // perLevel) × your quarry pick's cut. Broken rocks give their drops ([item, from, to], × the ledge's drops) and
   // Quarrying xp, and fill the ledge's boss bar by barPer. A full bar: summon the ledge's boss; beat it to open the
-  // next ledge (which also needs its Quarrying level). Losing (the miner's health runs out): the boss leaves, the
-  // bar stays full. hp: the rocks' and boss's health ×; tint/snow: the ground's look.
-  quarry: {max: 6, spawnEvery: 3, reach: 20, strikeEvery: 1, tapGap: 0.22, walk: 38, perLevel: 0.1, barPer: 0.05,
+  // next ledge (which also needs its Quarrying level). hp: the rocks' and boss's health ×; tint/snow: the ground's look.
+  // The quarry has its own health (as much as the miner's full health; the mine's fights don't touch it): only the
+  // boss's slams hurt it, and it comes back by heal (a share of full health) a second out of fights. Losing (it runs
+  // out): the boss leaves, the bar stays full.
+  quarry: {max: 6, spawnEvery: 2.5, reach: 20, strikeEvery: 0.6, tapGap: 0.18, walk: 44, perLevel: 0.1, barPer: 0.1, heal: 0.1,
     rocks: [
       {id: 'boulder',   name: 'Boulder',        hp: 5,   xp: 3,  stone: 'rock',      drops: [['rock', 2, 4]]},
       {id: 'granite',   name: 'Granite block',  hp: 8,   xp: 5,  stone: 'granite',   drops: [['granite', 2, 3], ['rock', 0, 2]]},
@@ -146,26 +148,27 @@ Object.assign(CFG, {
     ledges: [
       {id: 'foothills', name: 'Foothills',     level: 1,  tint: '#b8a070', tree: 'oak',  hp: 1,   drops: 1,
         rocks: [['boulder', 6], ['granite', 3], ['quartzV', 1]],
-        boss: {name: 'Rubble golem',   hp: 120,  damage: 2,  slamEvery: 2.6, colors: ['#3a3430', '#7a6e64', '#a89a8a', '#ffcc4a']}, reward: {gold: 5000, quartz: 3}},
+        boss: {name: 'Rubble golem',   hp: 120,  damage: 1,  slamEvery: 2.6, colors: ['#3a3430', '#7a6e64', '#a89a8a', '#ffcc4a']}, reward: {gold: 5000, quartz: 3}},
       {id: 'ridge',     name: 'Granite ridge', level: 10, tint: '#a08a84', tree: 'yew',  hp: 1.6, drops: 1.2,
         rocks: [['granite', 5], ['slate', 3], ['quartzV', 2], ['amberV', 1]],
-        boss: {name: 'Granite golem',  hp: 300,  damage: 4,  slamEvery: 2.4, colors: ['#4a3a3a', '#9a8682', '#c8b4ae', '#ff8a4a']}, reward: {gold: 15000, amber: 3}},
+        boss: {name: 'Granite golem',  hp: 300,  damage: 2,  slamEvery: 2.4, colors: ['#4a3a3a', '#9a8682', '#c8b4ae', '#ff8a4a']}, reward: {gold: 15000, amber: 3}},
       {id: 'cliffs',    name: 'Marble cliffs', level: 20, tint: '#d0ccd4', tree: null,   hp: 2.5, drops: 1.4,
         rocks: [['slate', 3], ['marble', 4], ['amberV', 2], ['jadeV', 1]],
-        boss: {name: 'Marble warden',  hp: 700,  damage: 7,  slamEvery: 2.2, colors: ['#6a6a76', '#e2e2ea', '#ffffff', '#4ae0ff']}, reward: {gold: 40000, jade: 3}},
+        boss: {name: 'Marble warden',  hp: 700,  damage: 4,  slamEvery: 2.2, colors: ['#6a6a76', '#e2e2ea', '#ffffff', '#4ae0ff']}, reward: {gold: 40000, jade: 3}},
       {id: 'peaks',     name: 'Slate peaks',   level: 30, tint: '#6a7488', tree: null,   hp: 4,   drops: 1.7,
         rocks: [['marble', 3], ['basalt', 3], ['jadeV', 2], ['moonV', 1]],
-        boss: {name: 'Basalt brute',   hp: 1500, damage: 11, slamEvery: 2,   colors: ['#101012', '#2e2e34', '#55555e', '#ff4a2a']}, reward: {gold: 90000, moonstone: 2}},
+        boss: {name: 'Basalt brute',   hp: 1500, damage: 6, slamEvery: 2,   colors: ['#101012', '#2e2e34', '#55555e', '#ff4a2a']}, reward: {gold: 90000, moonstone: 2}},
       {id: 'snowline',  name: 'Snowline',      level: 45, tint: '#dde8f2', snow: true, tree: 'yew', hp: 6, drops: 2,
         rocks: [['basalt', 4], ['jadeV', 2], ['moonV', 2], ['starV', 1]],
-        boss: {name: 'Frost colossus', hp: 3200, damage: 16, slamEvery: 1.9, colors: ['#4a6a8a', '#a8c8e8', '#f0f8ff', '#4affff']}, reward: {gold: 200000, starstone: 2}},
+        boss: {name: 'Frost colossus', hp: 3200, damage: 8, slamEvery: 1.9, colors: ['#4a6a8a', '#a8c8e8', '#f0f8ff', '#4affff']}, reward: {gold: 200000, starstone: 2}},
       {id: 'summit',    name: 'Summit',        level: 60, tint: '#e8eef6', snow: true, tree: null, hp: 9, drops: 2.5,
         rocks: [['basalt', 3], ['moonV', 3], ['starV', 2]],
-        boss: {name: 'Storm titan',    hp: 7000, damage: 24, slamEvery: 1.8, colors: ['#2a1a4a', '#6a4aa8', '#c0a0ff', '#ffff6a']}, reward: {gold: 500000, starstone: 5}},
+        boss: {name: 'Storm titan',    hp: 7000, damage: 12, slamEvery: 1.8, colors: ['#2a1a4a', '#6a4aa8', '#c0a0ff', '#ffff6a']}, reward: {gold: 500000, starstone: 5}},
     ],
     // The quarry crew: Workers (from the mine or forest) sent here. Each cuts a stone from the ledge you're on every
     // "every" seconds (faster with their power: × 1 + power / 100), into the stone cart (at most cap each), also while
-    // you're away. Tap the cart (or Collect) to empty it. They also help hit the boss (crewHit × your strike each).
-    crew: {max: 4, every: 300, cap: 12, xp: 0.5, crewHit: 0.25},
+    // you're away. Tap the cart (or Collect) to empty it. They also help hit the boss (crewHit × your strike each),
+    // and each stone they cut fills the boss bar by barPer.
+    crew: {max: 4, every: 60, cap: 120, xp: 0.5, crewHit: 0.4, barPer: 0.01},
   },
 });
