@@ -141,7 +141,8 @@ const FB = {
     current = 'sign in';
     expect(FB.log.length === 0, 'nothing sent at start: ' + FB.log.join());
     expect(!(await page.isHidden('#signScreen')), 'the sign-in window shows at the start');
-    expect(/isn't set up yet/.test(await page.textContent('#signBody')) && /Play as guest/.test(await page.textContent('#signBody')), 'no Google id yet: says so, guest still there');
+    await page.waitForSelector('#fakeGoogle', {timeout: 5000}).catch(() => {});
+    expect(await page.$('#fakeGoogle') && /Play as guest/.test(await page.textContent('#signBody')), "Google's button and Play as guest");
     await page.waitForTimeout(600); await page.screenshot({path: path.join(OUT, 'online-0-signin.png')});
     await page.click('[data-acctguest]');
     await page.waitForFunction(() => window.__G('ACCOUNT.synced && !ACCOUNT.uploading'), null, {timeout: 5000});
