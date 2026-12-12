@@ -461,8 +461,13 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Quarry crew** (`crew`): up to 4 mine or forest Workers sent here (busy everywhere else: `CREW.busy`, "At the
   quarry"). Each cuts a stone into the cart every `every` seconds (faster with power), also while away; tap the cart
   to empty it. Each stone they cut fills the boss bar by `crew.barPer`. They also hit the boss.
+- **Quarry yard** (`yard`): four buildings beside the cart, each built up a level at a time with stone, minerals and
+  logs (needs a Quarrying level): the **Rail line** (the cart holds `per` × more; its last level empties the cart by
+  itself when full, also while away), **Crane** (the crew cuts `per` × faster), **Blasting shed** (+`per` charges, a
+  charge every `drop` fewer rocks) and **Bunkhouse** (+`per` crew). The Yard button (or tapping a building) opens
+  them; built ones stand in the 3D view at `at` (bigger each level; trees keep out of the yard). Ascension keeps them.
 - **Uses:** stone sells, makes quarry picks, and builds the **Stone keep** (the last Base part).
-- **Saved:** `S.quarry` = {ledge, beaten, bar, crew, cart, cartClock, cartPart, hp (null: full), hpAt, blast, blastPart}. Ascension keeps `ledge` and `beaten`.
+- **Saved:** `S.quarry` = {ledge, beaten, bar, crew, cart, cartClock, cartPart, hp (null: full), hpAt, blast, blastPart, yard}. Ascension keeps `ledge`, `beaten` and `yard`.
 - Rocks, cart, golems, pick and the Surface card are placeholder art in `QUARRY_PICS`.
 
 ## Dev tools (Settings → Developer)

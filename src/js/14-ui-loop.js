@@ -274,6 +274,7 @@ const TAPS = [
   ['qcrewpick', v => { const [a, i] = v.split(':'); QUARRY.toggleCrew(a, +i); }],
   ['qboss', () => QUARRY.summon()],                                         //   summon the ledge's boss
   ['qblast', () => QUARRY.blast()],                                         //   set off a blasting charge
+  ['qyard', (v, el) => QUARRY.openYard(el)], ['qyardbuild', v => QUARRY.build(v)],   //   the quarry yard: build up a building
   ['raid', (v, el) => v === 'summon' ? RAID.summon() : RAID.openShop(el)],   // the Raid window: summon, the shop
   ['raidbuy', v => RAID.buy(v)],
   ['raidheal', v => RAID.heal(v)],
