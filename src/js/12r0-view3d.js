@@ -31,8 +31,11 @@ export const VIEW3D = {
   // fading into haze ([r, g, b]) from fog × fadeFrom to fog. Rows above from (the horizon) are left alone; rows that
   // can't see the ground are haze. map ({px, w, h}, optional): a bigger picture laid on the ground from (0, 0) (the
   // Farm's fields and pens), with the tile all round it.
+  // While nothing it depends on has changed (the camera standing still), last time's ground is copied instead.
   ground(v, px, tile, {haze, fog, fadeFrom = 0.5, from = 0, map = null}){
     const W = v.W, H = v.H, C = v.cam, sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch), f = v.camF, eye = v.camEye;
+    const key = [C.x, C.y, v.camPitch, f, eye, W, H, from, fog, fadeFrom, haze[0], haze[1], haze[2]].join(), K = v._groundKept;
+    if(K && K.key === key && K.tile === tile && K.map === map && K.mapPx === map?.px){ px.set(K.px, from * W); return; }
     const hz = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0, fade = fog * (1 - fadeFrom);
     for(let y = from; y < H; y++){
       const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
@@ -47,6 +50,8 @@ export const VIEW3D = {
         px[row + x] = (0xff000000 | (b + (haze[2] - b) * mix) << 16 | (g + (haze[1] - g) * mix) << 8 | (r + (haze[0] - r) * mix)) >>> 0;
       }
     }
+    const rows = px.subarray(from * W, H * W), kept = K?.px.length === rows.length ? K.px : new Uint32Array(rows.length); kept.set(rows);
+    v._groundKept = {key, tile, map, mapPx: map?.px, px: kept};
   },
 
   // The upright pictures, farthest first, onto the canvas g. Each in list: {p (from proj), pic, scale, alpha, flip,

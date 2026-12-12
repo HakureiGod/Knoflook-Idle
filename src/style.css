@@ -1406,4 +1406,7 @@ span.rmember{cursor:default;color:#ffd84a}
   .equipbtn.mineinbox{bottom:calc(8px + 14*var(--sp))}
   .boosthud{bottom:calc(8px + 44*var(--sp))}
 }
+/* A play area over the whole screen (the lake, the forest, the farm...): the mine under it isn't drawn (it still
+   runs: only its picture stops, so the phone doesn't paint what nobody can see) */
+.stage:has(> .forest:not([hidden])) > #tap{visibility:hidden}
 

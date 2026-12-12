@@ -15,6 +15,12 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.7.4 (alpha)
+
+- Smoother 3D, drawing less: the mine isn't drawn while the lake, farm or dungeon covers the whole screen; the
+  lake keeps its trees and scenery while you stand still and skips what's out of view; the hunting grounds,
+  quarry and farm keep their ground while the camera's still. The pictures are exactly the same.
+
 ## 0.7.3 (alpha)
 
 - Smoother 3D: the lake's ground is drawn up to 12× faster while you stand and fish (only the water is redrawn),
