@@ -45,9 +45,9 @@ Object.assign(CFG, {
                    // Hold still on the water for longPress seconds to row there by yourself.
                    start: {x: 0, d: 22}, row: 40, turn: 1.6,
                    // camera: how quickly the camera swings round after you (camTurn) and keeps up (camKeep), per second;
-                   // on foot: how quickly you get going (footStart) and stop (footStop); dragTurn / dragWalk: the part of the
-                   // screen's width / height a drag needs for a full turn / full speed.
-                   camTurn: 12, camKeep: 16, footStart: 14, footStop: 14, dragTurn: 0.14, dragWalk: 0.06,
+                   // on foot: how quickly you get going (footStart) and stop (footStop); lookTurn: how much of a full turn
+                   // a drag across the whole screen turns the camera; backSpeed: going back with the stick, × the speed.
+                   camTurn: 12, camKeep: 16, footStart: 14, footStop: 14, lookTurn: 0.6, backSpeed: 0.5,
                    strokeEvery: 0.8, boatStart: 1.6, waterDrag: 0.7, iceDrag: 0.6, longPress: 0.45,
                    see: 80, seePer: 30, signs: 0.3, leaps: 0.035, pullTurn: 0.6, pullDrift: 3},
             reach: 90, perRod: 25,

@@ -367,14 +367,18 @@ Resets the run for ascension points, which are spent in a perk tree.
   boats of the water you've picked fish (away from the fishing screen too); their jobs and traits are kept per water
   (`S.boatJobs`/`S.boatTraits` for the lake, `S.boatJobsAt`/`S.boatTraitsAt` for the rest).
 - **The Waters window** (0.11.0): a tab for each water (scrolling sideways), the one you're at first; each shows
-  the whole water in 3D (0.12.0), from above at an angle, slowly turning round (`POND.waterView`: each map square a
-  little block, the ground raised with dirt walls down to the water, the map's hills, trees as cones, a flag where
-  you start), what it's like, what opens it, its boss, and Go.
+  the whole water in 3D (0.12.0), from above at an angle, slowly turning round (`POND.waterView`: the ground raised
+  above the water with dirt walls down to it, trees as cones, a flag where you start), what it's like, what opens
+  it, its boss, and Go. It runs every frame (0.12.1): each pixel's ray is worked out once in the camera's turning
+  frame (where it meets the ground's top and the water), and each frame only turns those points onto the map and
+  checks a few squares on the way down for a wall; the lake behind the window is only redrawn twice a second.
 - **Rare fish** (0.11.0, `08c3-pond-variants.js`, `CFG.fishing.variants`): any of your own catches (not trophies or
   bosses) may come up **shiny** (about 1 in 600: its colours turned a little round the colour wheel,
   `POND.shinyCanvas`) or **sparkling** (about 1 in 2,500: the game's sparkles twinkle on it). They pay fish tickets,
   get a letter in the Inbox, are shown off with SHINY / SPARKLING over them, and show on the fish's page in the log
   (a gold dot on its square). Saved: `S.fishVariants`. Check: `node tests/fishing-round.js`.
+- **Bridges** (0.12.1): a bridge square over the water (`map().deck`) is a flat deck: from the side you see its thin
+  edge and the water under it, in its shade (no dirt wall), and it casts a shadow onto the water toward you.
 - **Bank walls** (0.11.0): where the ground drops to the water, the top of the dirt wall has the ground's grass
   hanging over it with a ragged dark edge, like the edge ground tiles (`POND.wallPx`).
 - **Boats** are a small low-poly 3D model (`BOAT3D`, `12r2-lowpoly-boat.js`, drawn like the low-poly blob): they
@@ -401,12 +405,15 @@ Resets the run for ascension points, which are spent in a perk tree.
   - **Journal and achievements** (`journal`, `achievements`): a kind's page is finished with 10 catches and a gold
     medal (+1% extra fish each, for good); 11 achievements pay fish tickets.
 - **Back to mine** closes the lake.
-- **Moving:** drag to steer (sideways turns, up walks or rows), hold a spot to go there by yourself (a path round
+- **Moving** (twin-stick, 0.12.1): the see-through stick at the bottom left, above the fishing buttons (`#pondStick`,
+  `POND.stick` -1..1): up walks or rows forward (as fast as it's pushed), down goes back (`backSpeed` × slower).
+  Dragging anywhere else on the lake turns the camera, and you with it (`lookTurn`: how much of a full turn a drag
+  across the whole screen is); a second finger can drag while one holds the stick. Hold a spot to go there by yourself (a path round
   the water or the land, a buoy marks it). The lake canvas has `touch-action:none` (class `fcanvas`) and captures the finger,
   so a phone never takes a drag as a page pan (that sent `pointercancel` and stopped you); a held spot works on
   grass as well as water (`spotAt`).
   Responsiveness is set in `CFG.fishing.lake`: `camTurn` / `camKeep` (how fast the camera swings round and keeps up),
-  `footStart` / `footStop` (getting going and stopping on foot), `dragTurn` / `dragWalk` (how big a drag is needed). The boat has weight: strokes, gliding, soft bumps; a wake and oar splashes.
+  `footStart` / `footStop` (getting going and stopping on foot), `lookTurn`, `backSpeed`. The boat has weight: strokes, gliding, soft bumps; a wake and oar splashes.
 - **Casting:** a quick tap casts toward where you tapped, as far as you reach, landing in the water.
 - **Showing off a catch** (`CFG.fishing.showcase`): the camera comes in close, you turn round and hold up the fish
   with its name and weight over you (NEW the first time, RECORD when it's your biggest of that kind); the catch card

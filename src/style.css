@@ -1523,3 +1523,9 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .dpfood small{font-size:.55em;white-space:nowrap}
 .dpfbtns{display:flex;gap:var(--sp)}.dpfbtns .buy{min-width:24px;min-height:22px;padding:0}
 .dprepwin .lhead{align-self:flex-start;margin:calc(2*var(--sp)) 0 var(--sp)}
+/* The fishing stick (bottom left, above the fishing buttons): see-through, a knob that slides up (forward) and down (back) */
+.pondstick{position:absolute;left:10px;bottom:calc(8px + 14*var(--sp) + 32*var(--sp));z-index:3;width:calc(26*var(--sp));height:calc(46*var(--sp));border-radius:calc(13*var(--sp));background:#ffffff1f;border:var(--sp) solid #ffffff40;touch-action:none;display:flex;align-items:center;justify-content:center}
+.pondstick::before,.pondstick::after{content:'';position:absolute;left:50%;transform:translateX(-50%);border:calc(3*var(--sp)) solid transparent;opacity:.45}
+.pondstick::before{top:calc(3*var(--sp));border-bottom-color:#fff;border-top:0}
+.pondstick::after{bottom:calc(3*var(--sp));border-top-color:#fff;border-bottom:0}
+.pondstick i{display:block;width:calc(18*var(--sp));height:calc(18*var(--sp));border-radius:50%;background:#ffffff59;border:var(--sp) solid #ffffff8c;pointer-events:none}

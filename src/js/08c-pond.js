@@ -28,8 +28,8 @@ import {SHEET} from './14-ui-loop.js';
 // ===== THE POND (Fishing): A 3D LAKE =====
 // You fish from the shore or your own boat, seen from behind (you're the low-poly blob). The lake lies sunk into the ground (your water tiles, with your pit wall
 // down its sides), trees all round. How far out a fish swims is what its "depth" used to be.
-// The boat glides: drag on the lake to steer it (sideways to turn, up to row: it eases up to speed and keeps a steady
-// pace), let go to drift to a stop. Tap to cast (as far as your rod reaches toward where you tapped). Hold a spot
+// The boat glides: push the stick (bottom left) up to row (it eases up to speed and keeps a steady pace), down to
+// go back, let go to drift to a stop; drag on the lake to turn the camera (and you with it). Tap to cast (as far as your rod reaches toward where you tapped). Hold a spot
 // on the water to row there by yourself (a buoy marks it). A wake spreads from the bow, the oars splash. Fish shadows show near the boat; further out, rings and leaps give them away (Polarised glasses see
 // further, a Fish finder shows them on a sonar screen). In winter you walk out on the ice instead.
 // A fish swims over, nibbles, then bites: tap then to hook it (right away: a perfect hook). Then hold to reel it
@@ -67,7 +67,7 @@ export const POND = {
     this.hint(this.mapCfg().testing ? 'Testing your map from the map maker' : this.mapCfg().mine ? 'Your map from the map maker (in this browser)' : undefined);
     this.drawButtons();
   },
-  hide(){ $('pond').hidden = true; if(this.line?.fish) this.line.fish.target = null; this.line = null; this.held = false; this.rowTo = null; this.steer = null; this.press0 = null; $('pondCard').hidden = true; upgradeList(); },
+  hide(){ $('pond').hidden = true; if(this.line?.fish) this.line.fish.target = null; this.line = null; this.held = false; this.rowTo = null; this.steer = null; this.stick = 0; this.press0 = null; $('pondCard').hidden = true; upgradeList(); },
 
   // The canvas at art-pixel size (the CSS makes each one M.px big), and the camera fitted to it: the miner low
   // on the screen, the far shore near the top.
@@ -190,7 +190,12 @@ export const POND = {
       const upDown = runEnd(c, r, 0, -1) === 2 && runEnd(c, r, 0, 1) === 2 && runEnd(c, r, -1, 0) !== 2 && runEnd(c, r, 1, 0) !== 2;
       const across = runEnd(c, r, -1, 0) === 2 && runEnd(c, r, 1, 0) === 2 && runEnd(c, r, 0, -1) !== 2 && runEnd(c, r, 0, 1) !== 2;
       if(upDown || across) under[r * cols + c] = 1; }
-    const M0 = {grid, rows, cols, cell, dist, max, water, W: cols * cell, H: rows * cell, lift, VC, hilly, top, light, things, block, under};
+    // Bridge squares over the water (next to water, or to another such square): drawn as a flat deck with the water
+    // under it (no wall), and their shadow on the water.
+    const deck = new Uint8Array(cols * rows);
+    for(let pass = 0; pass < 4; pass++) for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){ const i = r * cols + c; if(grid[i] !== 3 || deck[i]) continue;
+      if([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => { const j = (r + dr) * cols + c + dc; return c + dc >= 0 && r + dr >= 0 && c + dc < cols && r + dr < rows && (grid[j] === 2 || deck[j]); })) deck[i] = 1; }
+    const M0 = {grid, rows, cols, cell, dist, max, water, W: cols * cell, H: rows * cell, lift, VC, hilly, top, light, things, block, under, deck};
     Object.assign(M0, this.lakeBed(M0, step));
     SHORE.pierFlat(pier, cols, lift);   // (the pier's planks at the ground's height, after the lake bed was worked out)
     return this._map = M0;
@@ -531,7 +536,7 @@ export const POND = {
 
   // ---- You: walking, casting, biting, reeling ----
   hint(text){
-    const boat = this.me?.mode === 'boat', t = text ?? (this.line ? '' : `Tap the water to cast · drag to ${boat ? 'steer' : 'walk'} · hold to ${boat ? 'row' : 'walk'} there`);
+    const boat = this.me?.mode === 'boat', t = text ?? (this.line ? '' : `Tap the water to cast · drag to look round · the stick to ${boat ? 'row' : 'walk'}`);
     const el = $('pondHint');
     if(el.textContent !== t){ el.textContent = t; el.hidden = !t; }
   },
@@ -701,7 +706,8 @@ export const POND = {
     const m = this.me, A = this.P().lake, top = this.speed(), boat = m.mode === 'boat', ice = !boat && this.at(m.x, m.d) === 2;
     const drag = boat ? A.waterDrag : ice ? A.iceDrag : this.P().landDrag;
     let turn = 0, row = 0;
-    if(this.steer){ turn = this.steer.turn; row = this.steer.row; this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
+    if(this.stick){ row = this.stick; this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }   // (the stick: forward or back; the camera's turned by dragging)
+    else if(this.steer){ turn = this.steer.turn; row = this.steer.row; this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
     else if(this.rowTo){
       const dist = Math.hypot(this.rowTo.x - m.x, this.rowTo.d - m.d), diff = this.angleDiff(this.angleTo(this.rowTo));
       turn = Math.max(-1, Math.min(1, diff * 2.5));
@@ -712,15 +718,16 @@ export const POND = {
     } else if(this.turnTo != null){
       const diff = this.angleDiff(this.turnTo); turn = Math.max(-1, Math.min(1, diff * 3)); if(Math.abs(diff) < 0.01){ this.turnTo = null; turn = 0; }
     }
-    if(row > 0 && this.line && this.line.state !== 'reel' && this.line.state !== 'land'){ this.scare(this.line.fish); this.line = null; this.hint(); }   // (rowing off reels your line in)
+    if(row < 0) row *= this.L.backSpeed || 0.5;   // (going back: slower)
+    if(row !== 0 && this.line && this.line.state !== 'reel' && this.line.state !== 'land'){ this.scare(this.line.fish); this.line = null; this.hint(); }   // (rowing off reels your line in)
     // Speed: on foot, steady steps (stopping soon on grass, sliding on the ice); in the boat, a steady glide that eases
     // up to speed and drifts to a stop (the oars sweep round as you row, just for show, leaving ripples).
-    if(!boat){ if(row > 0) m.v += (row * top - m.v) * Math.min(1, dt * A.footStart); else m.v *= Math.exp(-(this.winter() ? drag : Math.max(drag, A.footStop)) * dt); if(row > 0) m.walk += dt; }
+    if(!boat){ if(row !== 0) m.v += (row * top - m.v) * Math.min(1, dt * A.footStart); else m.v *= Math.exp(-(this.winter() ? drag : Math.max(drag, A.footStop)) * dt); if(row !== 0) m.walk += dt; }
     else {
-      if(row > 0){ m.v += (row * top - m.v) * Math.min(1, dt * A.boatStart); m.stroke += dt / A.strokeEvery; if(m.stroke >= 1){ m.stroke -= 1; this.oarSplash(); } }
+      if(row !== 0){ m.v += (row * top - m.v) * Math.min(1, dt * A.boatStart); m.stroke += dt / A.strokeEvery; if(m.stroke >= 1){ m.stroke -= 1; this.oarSplash(); } }
       else { m.v *= Math.exp(-A.waterDrag * dt); m.stroke = Math.max(0, m.stroke - dt * 2); }
     }
-    m.moving = row > 0;
+    m.moving = row !== 0;
     // Turning: eased in and out; slower standing still (a paddle round), quicker under way.
     const want = turn * A.turn * (!boat ? 1.9 : 0.55 + 0.45 * Math.min(1, Math.abs(m.v) / 12));
     m.w += (want - m.w) * Math.min(1, dt * (boat ? 5 : 20)); m.heading += m.w * dt;
@@ -1139,6 +1146,9 @@ export const POND = {
     this.shake = Math.max(0, this.shake - dt); const sh = this.shake > 0 ? Math.round(Math.sin(performance.now() / 18) * 2) : 0;
     const tf = sh ? `translate(${sh * M.px}px, ${Math.round(Math.cos(performance.now() / 23)) * M.px}px)` : ''; if(this.canvas.style.transform !== tf) this.canvas.style.transform = tf;
     this.sky();
+    // (behind the Waters window the lake is covered: it isn't drawn again then, so the window's own 3D view
+    // gets the time; only every half second, for what shows round the window's edges)
+    if(SCREEN.current === 'fishwaters'){ const t = performance.now(); if(t - (this.coveredT || 0) < 500) return; this.coveredT = t; }
     this.draw();
   },
   // The little line at the top: time of day, weather, season.
@@ -1281,6 +1291,10 @@ export const POND = {
     const Mp = this.map(), grid = Mp.grid, dist = Mp.dist, COLS = Mp.cols, ROWS = Mp.rows, inv = 1 / Mp.cell, maxD = Mp.max || 1;
     const cellAt = (x, dd) => { const c = Math.floor(x * inv), r = ROWS - 1 - Math.floor(dd * inv); return c < 0 || r < 0 || c >= COLS || r >= ROWS ? -1 : r * COLS + c; };
     const codeAt = (x, dd) => { const i = cellAt(x, dd); return i < 0 ? 0 : grid[i]; };
+    const deck = Mp.deck, wetAt = (x, dd) => { const i = cellAt(x, dd); return i >= 0 && (grid[i] === 2 || deck[i] === 1); };   // (water, or water under a bridge)
+    // (a bridge's shadow on the water: the light comes from a little beyond what you look at, so the shadow falls
+    // toward you where you can see it: a point is shaded when the bridge is that way from it)
+    const SHX = (sY * 2.2 - cY * 0.4) * D, SHD = (cY * 2.2 + sY * 0.4) * D, shadowAt = (x, dd) => { const i = cellAt(x + SHX, dd + SHD); return i >= 0 && deck[i] === 1; };
     const FT = this.floorTex();   // (short grass and decorated squares)
     if(Mp.hilly) this.drawHills(px, {shade, grass, water, wall, hills, angs, haze, night, stars, skyTop, winter, t, wob});   // (a map with hills)
     else for(let y = 0; y < H; y++){
@@ -1306,17 +1320,18 @@ export const POND = {
           else p = grass[(((Math.floor(gy) % 16) + 16) % 16) * 16 + (((Math.floor(gx) % 16) + 16) % 16)];
         } else {
           const wx = C.x + dx * t1, wy = C.y + dy * t1, wi = cellAt(wx, -wy);
-          if(wi >= 0 && grid[wi] === 2){
+          if(wi >= 0 && (grid[wi] === 2 || deck[wi] === 1)){
             // The water (or the ice), darker further from the shore, with a slow shimmer.
             const sx = Math.floor(wx + Math.sin(wy * 0.15 + wob) * 1.5), syy = Math.floor(wy + wob * 0.6), deep = Math.min(1, dist[wi] / maxD);
             p = water ? water[(((syy % 16) + 16) % 16) * 16 + (((sx % 16) + 16) % 16)] : 0xff8a5a2a;
             p = winter ? shade(p, 0.62 + 0.1 * deep, 222, 238, 246) : shade(p, deep * 0.45, 14, 38, 66);
             if(!winter && t1 > 45 && ((Math.floor(wx * 0.7) * 73 + Math.floor(wy * 0.9) * 37 + Math.floor(t * 2)) % 97) === 0) p = 0xfff4f0e0;   // (a glint; not right by you)
             if(winter && t1 > 35 && ((Math.floor(wx) * 13 + Math.floor(wy) * 7) % 53) === 0) p = 0xffc8b8a8;   // (cracks in the ice; not right by you)
+            if(deck[wi] === 1 || shadowAt(wx, -wy)) p = shade(p, deck[wi] === 1 ? 0.62 : 0.45, 4, 10, 20);   // (under a bridge, or in its shadow)
           } else {
             // A wall of the pit: found by halving the way between where the ray goes under the ground (still over
             // water) and where it would meet the water (not water any more); that pixel of your pit wall.
-            let lo = t0, hi = t1; for(let k = 0; k < 6; k++){ const mm = (lo + hi) / 2; if(codeAt(C.x + dx * mm, -(C.y + dy * mm)) === 2) lo = mm; else hi = mm; }
+            let lo = t0, hi = t1; for(let k = 0; k < 6; k++){ const mm = (lo + hi) / 2; if(wetAt(C.x + dx * mm, -(C.y + dy * mm))) lo = mm; else hi = mm; }
             const th = hi, depth = Math.max(0, Math.min(D - 0.01, -(eye + vy * th))), v = Math.floor(depth / D * 8), u = Math.floor(C.x + dx * th - (C.y + dy * th));
             const q = this.wallPx(wall, grass, depth / D, v, ((u % 16) + 16) % 16), dark = 1 - 0.25 * depth / D;
             p = (0xff000000 | ((q >> 16 & 255) * dark) << 16 | ((q >> 8 & 255) * dark) << 8 | ((q & 255) * dark)) >>> 0;
@@ -1482,7 +1497,8 @@ export const POND = {
     const W = this.w, H = this.h, L = this.L, C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF;
     const eye = this.camEye, alt = eye + (this.camZ || 0), D = L.pitDepth, fog = L.fog, Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
     const Mp = this.map(), grid = Mp.grid, dist = Mp.dist, COLS = Mp.cols, ROWS = Mp.rows, inv = 1 / Mp.cell, maxD = Mp.max || 1, light = Mp.light;
-    const zs = this.zSteps(), N = zs.length, LF = Mp.lift, VC = Mp.VC, FT = this.floorTex(), hr = haze[0], hg = haze[1], hb = haze[2];
+    const zs = this.zSteps(), N = zs.length, LF = Mp.lift, VC = Mp.VC, FT = this.floorTex(), hr = haze[0], hg = haze[1], hb = haze[2], deck = Mp.deck;
+    const SHX = (sY * 2.2 - cY * 0.4) * D, SHD = (cY * 2.2 + sY * 0.4) * D;   // (a bridge's shadow on the water, see draw)
     // (the ground's height, inline: this runs for every step of every column)
     const liftAt = (X, d) => { let u = X * inv, v = ROWS - d * inv; u = u < 0 ? 0 : u > COLS ? COLS : u; v = v < 0 ? 0 : v > ROWS ? ROWS : v;
       let c = u | 0, r = v | 0; if(c >= COLS) c = COLS - 1; if(r >= ROWS) r = ROWS - 1; const fu = u - c, fv = v - r, i = r * VC + c;
@@ -1506,6 +1522,7 @@ export const POND = {
       p = winter ? shade(p, 0.62 + 0.1 * deep, 222, 238, 246) : shade(p, deep * 0.45, 14, 38, 66);
       if(!winter && rz > 45 && ((Math.floor(X * 0.7) * 73 + Math.floor(Yw * 0.9) * 37 + Math.floor(t * 2)) % 97) === 0) p = 0xfff4f0e0;
       if(winter && rz > 35 && ((Math.floor(X) * 13 + Math.floor(Yw) * 7) % 53) === 0) p = 0xffc8b8a8;
+      { const sc = Math.floor((X + SHX) * inv), sr = ROWS - 1 - Math.floor((-Yw + SHD) * inv); if(sc >= 0 && sr >= 0 && sc < COLS && sr < ROWS && deck[sr * COLS + sc] === 1) p = shade(p, 0.45, 4, 10, 20); }   // (in a bridge's shadow)
       return p;
     };
     // Nothing's moved since last time: the kept picture, and the water drawn again.
@@ -1559,7 +1576,11 @@ export const POND = {
           let y = top;
           const faceTo = faceEnd < ybuf ? faceEnd : ybuf;
           if(faceTo > top){
-            if(!(lastH <= -D + 0.01)){ const slopeP = lit(p, 0.86); for(; y < faceTo; y++) px[y * W + x] = slopeP; }
+            if(code === 3 && ci >= 0 && deck[ci] === 1){
+              // A bridge over the water seen from the side: its thin edge, then the water under it, in its shade.
+              const under = shade(waterPx(X, Yw, ci, k), 0.62, 4, 10, 20), edge = Math.max(1, Math.round((faceTo - top) * 0.12));
+              for(; y < faceTo; y++){ let q = y - top < edge ? 0xff16304a : under; if(mix > 0) q = shade(q, mix, hr, hg, hb); px[y * W + x] = q; }
+            } else if(!(lastH <= -D + 0.01)){ const slopeP = lit(p, 0.86); for(; y < faceTo; y++) px[y * W + x] = slopeP; }
             else {
               const u = Math.floor(X - Yw) & 15, span = Math.max(1e-3, syP - sy), tall = h - lastH;
               for(; y < faceTo; y++){ const below = (y - sy) / span * tall, w0 = this.wallPx(wall, grass, below / D, Math.floor(below) % 8, u), dk = 1 - 0.3 * Math.min(1, below / Math.max(D, tall));
@@ -1898,55 +1919,67 @@ export const POND = {
     this.waterView(w);
   },
   // The little view in the Waters window: the whole water in 3D, seen from above at an angle and slowly turning
-  // round it. Each map square is a little block (ground raised above the water, with dirt walls down to it and its
-  // hills from the map's heights), trees as little cones; drawn back to front.
+  // round it: the ground raised above the water, with dirt walls down to it (grass over their tops), and trees.
+  // Fast enough for every frame: each pixel's ray is worked out once (the camera only turns round, so in the
+  // camera's own turning frame where a pixel's ray meets the ground's top and the water never changes); each frame
+  // just turns those two points onto the map and looks at a few squares on the way down. Only the trees are shapes.
   waterView(w){
     const cv = $('waterView'); if(!cv) return;
-    const Wd = 160, Ht = 100; cv.width = Wd; cv.height = Ht; cv.style.width = `calc(${Wd}*var(--sp))`; cv.style.height = `calc(${Ht}*var(--sp))`;
+    const Wd = 160, Ht = 100, N = Wd * Ht; cv.width = Wd; cv.height = Ht; cv.style.width = `calc(${Wd}*var(--sp))`; cv.style.height = `calc(${Ht}*var(--sp))`;
     const Mp = w.map || this.P().map, rows = Mp.rows.length, cols = Mp.rows[0].length, at = Mp.start || [cols >> 1, rows >> 1];
-    const code = {'.': 1, '~': 2, B: 3, S: 4, ',': 5}, grid = Mp.rows.map(s => [...s].map(ch => code[ch] || 1));
-    const tree = Mp.things ? Mp.things.map(s => [...s].map(ch => 'tw'.includes(ch) ? 2 : 'ub'.includes(ch) ? 1 : 0)) : null;
-    const VC = cols + 1, lift = new Float32Array(VC * (rows + 1));
-    (Mp.heights || []).forEach((s, r) => [...s].forEach((ch, c) => { if(c < VC) lift[r * VC + c] = (parseInt(ch, 36) - 2) * 0.5; }));
-    const winter = this.winter?.(), G0 = 0.9, WL = 0;   // (the ground's height, the water's)
-    const COL = {1: [72, 150, 98], 3: [150, 104, 64], 4: [214, 196, 140], 5: [176, 146, 98], water: winter ? [176, 214, 238] : [46, 124, 200], wall: [150, 96, 58], tree: [34, 96, 62], trunk: [96, 62, 36], bush: [58, 124, 78]};
-    const isLow = (c, r) => c < 0 || r < 0 || c >= cols || r >= rows ? false : grid[r][c] === 2;
-    const hAt = (c, r) => G0 + lift[Math.max(0, Math.min(rows, r)) * VC + Math.max(0, Math.min(cols, c))];
-    const land = [], water = [];
-    for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++) (grid[r][c] === 2 ? water : land).push([c, r]);
-    const g = cv.getContext('2d'), cx = cols / 2, cy = rows / 2, dist = Math.max(cols, rows) * 0.74, hc = dist * 0.85, pitch = Math.atan2(hc, dist), cp = Math.cos(pitch), spn = Math.sin(pitch), f = Wd * 1.05;
-    const rgb = (c, k) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
-    let last = 0;
+    const code = {'.': 1, '~': 2, B: 3, S: 4, ',': 5}, kind = new Uint8Array(cols * rows);
+    Mp.rows.forEach((s, r) => [...s].forEach((ch, c) => { kind[r * cols + c] = code[ch] || 1; }));
+    const winter = this.winter?.(), G0 = 0.9;
+    const pack = (c, k = 1) => 0xff000000 | Math.min(255, c[2] * k | 0) << 16 | Math.min(255, c[1] * k | 0) << 8 | Math.min(255, c[0] * k | 0);
+    const COL = {1: [72, 150, 98], 3: [150, 104, 64], 4: [214, 196, 140], 5: [176, 146, 98]}, WATER = winter ? [176, 214, 238] : [46, 124, 200];
+    // (each square's top colour, a little checker; the walls' colours by how far down; the water's glints)
+    const top = new Uint32Array(cols * rows); for(let i = 0; i < top.length; i++){ const c = i % cols, r = (i / cols) | 0; top[i] = pack(COL[kind[i]] || COL[1], (c + r) & 1 ? 0.95 : 1.03); }
+    const WALL = [pack([50, 104, 60]), pack([150, 96, 58], 0.9), pack([150, 96, 58], 0.75), pack([150, 96, 58], 0.62)];
+    const WAT = Array.from({length: 16}, (_, k) => pack(WATER, 0.9 + 0.12 * Math.sin(k / 16 * Math.PI * 2)));
+    const solid = i => kind[i] !== 2 && kind[i] !== 3;   // (ground with walls; bridges are just a top)
+    // The camera: dist back from the middle, hc up, looking at the middle. Each pixel's ray, in the camera's
+    // turning frame: where it meets the ground's top (A) and the water (B), as (across, forward) from the middle.
+    const cx = cols / 2, cy = rows / 2, dist = Math.max(cols, rows) * 0.74, hc = dist * 0.85, pitch = Math.atan2(hc, dist), cp = Math.cos(pitch), spn = Math.sin(pitch), f = Wd * 1.05;
+    const A = new Float32Array(N * 2), B = new Float32Array(N * 2), hit = new Uint8Array(N), SKY = new Uint32Array(Ht);
+    for(let y = 0; y < Ht; y++){ SKY[y] = pack([14 + 14 * y / Ht, 26 + 20 * y / Ht, 44 + 28 * y / Ht]);
+      for(let x = 0; x < Wd; x++){ const i = y * Wd + x, xc = (x + 0.5 - Wd / 2) / f, yc = (Ht * 0.5 - y - 0.5) / f;
+        const dx = xc, dy = cp + yc * spn, dz = -spn + yc * cp; if(dz >= -1e-4) continue;
+        const sa = (G0 - hc) / dz, sb = -hc / dz; hit[i] = 1;
+        A[i * 2] = sa * dx; A[i * 2 + 1] = -dist + sa * dy; B[i * 2] = sb * dx; B[i * 2 + 1] = -dist + sb * dy; } }
+    // The trees (and bushes): their spots, drawn as little cones on top.
+    const trees = []; (Mp.things || []).forEach((s, r) => [...s].forEach((ch, c) => { const t = 'tw'.includes(ch) ? 2 : 'ub'.includes(ch) ? 1 : 0; if(t && r < rows && c < cols && solid(r * cols + c)) trees.push([c + 0.5, r + 0.5, t]); }));
+    const g = cv.getContext('2d'), img = g.createImageData(Wd, Ht), px = new Uint32Array(img.data.buffer), WS = [0.15, 0.4, 0.65, 0.88];
     const frame = now => {
       if(!cv.isConnected) return;
       requestAnimationFrame(frame);
-      if(now - last < 100) return; last = now;
-      const ang = now / 1000 * 0.15, ca = Math.cos(ang), sa = Math.sin(ang), t = now / 1000;
-      const P = (x, y, z) => { const dx = x - cx, dy = y - cy, rx = dx * ca - dy * sa, fz = dx * sa + dy * ca + dist, up = z - hc;
-        const depth = fz * cp - up * spn, vy = fz * spn + up * cp; return [Wd / 2 + f * rx / depth, Ht * 0.5 - f * vy / depth, depth]; };
-      const quad = (pts, col, seam) => { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for(let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); if(seam){ g.strokeStyle = col; g.lineWidth = 0.6; g.stroke(); } };   // (seam: no gaps between squares)
-      const sky = g.createLinearGradient(0, 0, 0, Ht); sky.addColorStop(0, '#0e1a2c'); sky.addColorStop(1, '#1c2e48'); g.fillStyle = sky; g.fillRect(0, 0, Wd, Ht);
-      // the water first (it's the lowest), glinting a little
-      for(const [c, r] of water){ const k = 0.9 + 0.12 * Math.sin(c * 1.7 + r * 1.3 + t * 2);
-        quad([P(c, r, WL), P(c + 1, r, WL), P(c + 1, r + 1, WL), P(c, r + 1, WL)], rgb(COL.water, k), true); }
-      // then the ground, back to front, with its walls down to the water and its trees
-      const order = land.map(([c, r]) => [c, r, P(c + 0.5, r + 0.5, G0)[2]]).sort((a, b) => b[2] - a[2]);
-      for(const [c, r] of order){
-        const kind = grid[r][c], bridge = kind === 3, h = (dc, dr) => bridge ? G0 * 0.7 : hAt(c + dc, r + dr);
-        const a = P(c, r, h(0, 0)), b = P(c + 1, r, h(1, 0)), d = P(c + 1, r + 1, h(1, 1)), e = P(c, r + 1, h(0, 1));
-        if(!bridge) for(const [dc, dr, p1, p2, z1, z2, k] of [[0, -1, [c, r], [c + 1, r], h(0, 0), h(1, 0), 0.8], [1, 0, [c + 1, r], [c + 1, r + 1], h(1, 0), h(1, 1), 0.65], [0, 1, [c + 1, r + 1], [c, r + 1], h(1, 1), h(0, 1), 0.8], [-1, 0, [c, r + 1], [c, r], h(0, 1), h(0, 0), 0.65]]){
-          if(!isLow(c + dc, r + dr)) continue;   // (a wall only where the ground drops to the water)
-          quad([P(p1[0], p1[1], z1), P(p2[0], p2[1], z2), P(p2[0], p2[1], WL), P(p1[0], p1[1], WL)], rgb(COL.wall, k));
+      const ang = now / 1000 * 0.15, ca = Math.cos(ang), sa = Math.sin(ang), tw = (now / 1000 * 4) | 0;
+      // (a point in the camera's turning frame → its map square, or -1 off the map; written out in the loop, as
+      // it runs for every pixel)
+      const ox = cx, oy = cy, CO = cols, RO = rows;
+      for(let y = 0, i = 0; y < Ht; y++){ const sky = SKY[y];
+        for(let x = 0; x < Wd; x++, i++){
+          if(!hit[i]){ px[i] = sky; continue; }
+          const ax = A[i * 2], ay = A[i * 2 + 1];
+          let mx = ox + ax * ca + ay * sa, my = oy - ax * sa + ay * ca, k = mx < 0 || my < 0 || mx >= CO || my >= RO ? -1 : (my | 0) * CO + (mx | 0);
+          if(k >= 0 && kind[k] !== 2){ px[i] = top[k]; continue; }   // (the ground's top, or a bridge)
+          const bx = B[i * 2], by = B[i * 2 + 1], ex = ox + bx * ca + by * sa, ey = oy - bx * sa + by * ca;
+          let col = 0;
+          for(let s2 = 0; s2 < 4; s2++){ const t = WS[s2]; const qx = mx + (ex - mx) * t, qy = my + (ey - my) * t;   // (through a wall on the way down?)
+            if(qx >= 0 && qy >= 0 && qx < CO && qy < RO){ const j = (qy | 0) * CO + (qx | 0); if(kind[j] !== 2 && kind[j] !== 3){ col = WALL[s2]; break; } } }
+          if(!col){ k = ex < 0 || ey < 0 || ex >= CO || ey >= RO ? -1 : (ey | 0) * CO + (ex | 0); col = k < 0 ? sky : WAT[(k * 7 + (k / CO | 0) * 3 + tw) & 15]; }
+          px[i] = col;
         }
-        const slope = 1 + ((h(0, 0) + h(0, 1)) - (h(1, 0) + h(1, 1))) * 0.25 + ((h(0, 0) + h(1, 0)) - (h(0, 1) + h(1, 1))) * 0.18;
-        quad([a, b, d, e], rgb(COL[kind] || COL[1], Math.max(0.6, Math.min(1.35, slope)) * ((c + r) & 1 ? 0.96 : 1.03)), true);
-        const th = tree && !bridge ? tree[r]?.[c] : 0;
-        if(th){ const z = (h(0, 0) + h(1, 1)) / 2, base = P(c + 0.5, r + 0.5, z), top = P(c + 0.5, r + 0.5, z + (th === 2 ? 1.6 : 0.6)), s = f / base[2] * (th === 2 ? 0.42 : 0.35);
-          if(th === 2){ g.fillStyle = rgb(COL.trunk, 1); g.fillRect(base[0] - s * 0.15, base[1] - s * 0.6, s * 0.3, s * 0.6); }
-          quad([[top[0], top[1]], [base[0] + s, base[1] - (th === 2 ? s * 0.5 : 0)], [base[0] - s, base[1] - (th === 2 ? s * 0.5 : 0)]], rgb(th === 2 ? COL.tree : COL.bush, 1)); }
       }
+      g.putImageData(img, 0, 0);
+      // the trees, back to front
+      const P = (x, y, z) => { const dx = x - cx, dy = y - cy, rx = dx * ca - dy * sa, fz = dx * sa + dy * ca + dist, up = z - hc, depth = fz * cp - up * spn, vy = fz * spn + up * cp; return [Wd / 2 + f * rx / depth, Ht * 0.5 - f * vy / depth, depth]; };
+      for(const t of trees) t[3] = P(t[0], t[1], G0);
+      trees.sort((a, b) => b[3][2] - a[3][2]);
+      for(const t of trees){ const base = t[3]; const big = t[2] === 2, s = f / base[2] * (big ? 0.42 : 0.35), hgt = s * (big ? 2.6 : 1.1);
+        if(big){ g.fillStyle = '#603e24'; g.fillRect(base[0] - s * 0.15, base[1] - s * 0.6, s * 0.3, s * 0.6); }
+        g.fillStyle = big ? '#22603e' : '#3a7c4e'; g.beginPath(); g.moveTo(base[0], base[1] - hgt); g.lineTo(base[0] + s, base[1] - (big ? s * 0.5 : 0)); g.lineTo(base[0] - s, base[1] - (big ? s * 0.5 : 0)); g.fill(); }
       // (where you start: a little yellow flag)
-      const z0 = hAt(at[0], at[1]), p0 = P(at[0] + 0.5, at[1] + 0.5, z0), p1 = P(at[0] + 0.5, at[1] + 0.5, z0 + 1.8);
+      const p0 = P(at[0] + 0.5, at[1] + 0.5, G0), p1 = P(at[0] + 0.5, at[1] + 0.5, G0 + 1.8);
       g.fillStyle = '#000'; g.fillRect(Math.round(p0[0]), Math.round(p1[1]), 1, Math.max(1, Math.round(p0[1] - p1[1])));
       g.fillStyle = '#ffd84a'; g.fillRect(Math.round(p0[0]) + 1, Math.round(p1[1]), 3, 2);
     };
@@ -1980,8 +2013,8 @@ export const POND = {
 };
 new ResizeObserver(onNextFrame(() => { if(POND.open()) POND.resize(); })).observe($('pond'));
 // Pressing the lake. While a fish is on (or biting) a press acts at once. Otherwise: a mark shows at once where
-// you pressed; dragging steers (sideways: turn, up: row; let go: glide); holding still rows you there; a quick
-// tap casts.
+// you pressed; dragging turns the camera round (you turn with it); holding still rows you there; a quick tap
+// casts. Moving forward and back is the stick's (below).
 $('pondCanvas').addEventListener('pointerdown', e => {
   e.preventDefault();
   const P = POND, st = P.line?.state;
@@ -1998,9 +2031,22 @@ $('pondCanvas').addEventListener('pointermove', e => {
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   if(!p.dragged && Math.abs(dx) + Math.abs(dy) < 7) return;
   p.dragged = true; clearTimeout(P.holdT);
-  const box = P.canvas.getBoundingClientRect();
-  const L = P.L; P.steer = {turn: Math.max(-1, Math.min(1, dx / (box.width * L.dragTurn))), row: Math.max(0, Math.min(1, -dy / (box.height * L.dragWalk)))};
+  // (turning: a drag across the whole screen is lookTurn of a full turn; the camera keeps right up with you)
+  const box = P.canvas.getBoundingClientRect(), m = P.me, turn = (e.clientX - (p.lx ?? p.x)) / box.width * Math.PI * 2 * (P.L.lookTurn || 0.6);
+  p.lx = e.clientX;
+  if(m && !P.showcase){ m.heading += turn; m.w = 0; P.yaw += turn; P.turnTo = null; }
 });
+// The stick: up to go forward (as far up as you push it: how fast), down to go back. Works alongside a drag
+// with another finger.
+{
+  const pad = $('pondStick'), knob = pad.firstElementChild; let id = null;
+  const set = e => { const r = pad.getBoundingClientRect(), R = r.height / 2, dy = Math.max(-R, Math.min(R, e.clientY - (r.top + R)));
+    knob.style.transform = `translateY(${dy}px)`; const v = -dy / R; POND.stick = Math.abs(v) < 0.18 ? 0 : v; };
+  const end = () => { id = null; knob.style.transform = ''; POND.stick = 0; };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); id = e.pointerId; try { pad.setPointerCapture(id); } catch {} set(e); });
+  pad.addEventListener('pointermove', e => { if(e.pointerId === id) set(e); });
+  for(const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, e => { if(e.pointerId === id) end(); });
+}
 for(const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, e => {
   const P = POND; P.held = false; clearTimeout(P.holdT);
   const p = P.press0; P.press0 = null; P.steer = null;
