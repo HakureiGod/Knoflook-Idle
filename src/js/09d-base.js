@@ -9,7 +9,7 @@ import {BASE} from './09-pond-tools-equipment.js';
 import {BENCH} from './09c-bench.js';
 import {clock, iconSize, itemOf} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {BONUS} from './12h-bonus.js';
@@ -40,7 +40,7 @@ Object.assign(BASE, {
   // Builders: who (by id; as {area, i}: where they are now), their wage an hour (by rarity), and all the wages an
   // hour together.
   builders(){ return this.st().builders.map(id => ({...CREW.where(id), key: id})).filter(b => b.area && b.i >= 0); },
-  wage: (area, i) => { const r = EXPED.rec(i, area); return Math.round((CFG.base.wages[r.perks?.rarity] ?? CFG.base.wages.plain) * WTRAITS.mult(r, 'wage')); },   // (Greedy: more)
+  wage: (area, i) => { const r = WORKERINFO.rec(i, area); return Math.round((CFG.base.wages[r.perks?.rarity] ?? CFG.base.wages.plain) * WTRAITS.mult(r, 'wage')); },   // (Greedy: more)
   wagesPerHour(){ return this.builders().reduce((n, b) => n + this.wage(b.area, b.i), 0); },
   toggleBuilder(area, i){
     const st = this.st(), key = CREW.at(area, i)?.id, k = st.builders.indexOf(key);
@@ -91,7 +91,7 @@ Object.assign(BASE, {
     const team = this.builders();
     return `<div class="bpart now"><b>${esc(part.name)}</b><small>${esc(BONUS.text(part.bonus))}</small><small>Needs ${this.levelsText(part)}</small>
       ${delivered ? `<div class="bbuild"><div class="cbar"><i id="baseBar"></i></div><small id="baseTime"></small>
-        <div class="bteam">${team.map(b => EXPED.icon(b.i, b.area)).join('') || '<small>No builders yet</small>'}</div>
+        <div class="bteam">${team.map(b => WORKERINFO.icon(b.i, b.area)).join('') || '<small>No builders yet</small>'}</div>
         ${UI.buy('basebuilders', `Builders ${team.length}/${CFG.base.maxBuilders}`)}<small>Wages: ${money(this.wagesPerHour())}${GOLD()} an hour</small></div>`
       : `<div class="bneeds">${needs}</div>${UI.buy('basedeliver', `${ready ? 'Deliver' : 'Locked'}`, {off: !(ready), wide: true})}`}</div>`;
   },
@@ -108,9 +108,9 @@ Object.assign(BASE, {
     this.pickAnchor = anchor;
     const keys = this.st().builders;
     const rows = ['mine', 'forest', 'bench'].map(a => { const n = CREW.count(a); if(!n) return '';
-      return `<p class="sockinfo">${esc(BENCH.areaName(a))}</p>` + EXPED.byBuffs(a, n).sort((x, y) => this.wage(a, x) - this.wage(a, y)).map(i => {
+      return `<p class="sockinfo">${esc(BENCH.areaName(a))}</p>` + WORKERINFO.byBuffs(a, n).sort((x, y) => this.wage(a, x) - this.wage(a, y)).map(i => {
         const on = keys.includes(CREW.at(a, i).id), doing = !on && CREW.doing(a, i), w = this.wage(a, i);
-        return `<button class="poprow${on ? ' on' : ''}${EXPED.rarityClass(i, a)}" data-basebuilder="${a}:${i}"${doing ? ' disabled' : ''}>${EXPED.icon(i, a)}<span class="rtext"><b>${esc(EXPED.name(a, i))}</b><small>${doing || (w ? money(w) + ' gold an hour' : 'Works for free')}</small></span></button>`;
+        return `<button class="poprow${on ? ' on' : ''}${WORKERINFO.rarityClass(i, a)}" data-basebuilder="${a}:${i}"${doing ? ' disabled' : ''}>${WORKERINFO.icon(i, a)}<span class="rtext"><b>${esc(WORKERINFO.name(a, i))}</b><small>${doing || (w ? money(w) + ' gold an hour' : 'Works for free')}</small></span></button>`;
       }).join(''); }).join('');
     SLOTPOP.custom(anchor, 'Builders', `<div class="poplist popin">${rows}</div>`);
   },

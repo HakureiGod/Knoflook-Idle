@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.10.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.11.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -305,14 +305,13 @@ export const CFG = {
   // The order things open in, each step using what the one before gave you:
   //   Mine → Workshop (Furnace, then the Anvil) → Surface (the Forest) → Sawmill (logs into planks)
   //   → Crafting (planks and bars: rods) → Fishing (a pier of planks) → Cooking (fish over a log fire)
-  //   → Herbalist (forest finds, brewed over the fire) → Expeditions → Base → Hunting → Dungeon
+  //   → Herbalist (forest finds, brewed over the fire) → Base → Hunting → Dungeon
   //   → Quarry (once the lake's boss is landed) → Raid (deep in the Dungeon) → Farm (cooks and brewers) → Ranch.
   // Something you already have open stays open (S.stOpen), even if its requirements change later.
   shop: [
     // id stays 'furnace' so existing saves keep it; it unlocks the Workshop tab.
     {id:'furnace', name:'Workshop', cost:1500, req:{depth:75, levels:{mining:15}}},   // unlocks the Workshop tab: the Furnace (the start)
     {id:'surface', name:'Surface', cost:2500, req:{depth:120, levels:{mining:18, smelting:5}}},   // unlocks the Surface tab: the Forest (once you've used the Furnace)
-    {id:'expeditions', name:'Expeditions', cost:3500, req:{depth:200, levels:{mining:20, woodcutting:10, smelting:10}, shop:['furnace', 'surface'], bosses:1}},   // adds Expeditions to the Workers window
     {id:'base', name:'Base', cost:10000, req:{levels:{crafting:8, woodcutting:12}, shop:['surface', 'furnace'], items:{oakPlank:40}}},   // unlocks the Base button (Workers build it from what you make)
   ],
 
@@ -640,7 +639,7 @@ export const CFG = {
   // every regenEvery seconds (cooked food from the Heal buttons fills it at once; in fights they eat by themselves,
   // see boss.eatBelow). A miner knocked out by a slime gets up with getUp of their health.
   // A Worker knocked out outside a boss fight is injured: they leave to rest for injuredSeconds (can't mine, ride
-  // a Drill, run a station or go on an expedition), then come back with full health; Heal (food) ends it early.
+  // a Drill or run a station), then come back with full health; Heal (food) ends it early.
   // (In boss fights a knocked-out Worker still just gets up again after boss.koSeconds.)
   health: {regenEvery: 20, getUp: 0.3, injuredSeconds: 240},
 
@@ -778,7 +777,7 @@ export const CFG = {
     from: 1500, base: 10, per: 100,
     points: {dungeonFloors: 10, forestBoss: 3, mineBosses: 2},
     // The perk tree: three branches; a perk can be bought once "needs" (another perk at a level) is met.
-    // unlock: a one-time ascension unlock (max 1): keepShop = Expeditions and the Base stay bought; party4 = a
+    // unlock: a one-time ascension unlock (max 1): keepShop = the Base stays bought; party4 = a
     // 4th in the Dungeon party; regionPass = Willow marsh's boss counts as beaten every run; maps = start each
     // run with 3 treasure maps. dgAtk: Dungeon attack + that % a level.
     branches: [{id: 'mine', name: 'Mining'}, {id: 'wilds', name: 'Wilds'}, {id: 'crew', name: 'Crew'}],
@@ -786,7 +785,7 @@ export const CFG = {
       {id: 'power',   branch: 'mine',  name: 'Heavy pick',    bonus: {power: 5},   max: 20, cost: 1, growth: 1.3},
       {id: 'coins',   branch: 'mine',  name: 'Golden touch',  bonus: {coins: 10},  max: 20, cost: 1, growth: 1.25, needs: ['power', 1]},
       {id: 'gold',    branch: 'mine',  name: 'Nest egg',      gold: 5000,          max: 10, cost: 1, growth: 1.5,  needs: ['coins', 2]},
-      {id: 'keepShop', branch: 'mine', name: 'Old maps',      unlock: 'Expeditions and the Base stay bought when you ascend', max: 1, cost: 8, growth: 1, needs: ['coins', 3]},
+      {id: 'keepShop', branch: 'mine', name: 'Old maps',      unlock: 'The Base stays bought when you ascend', max: 1, cost: 8, growth: 1, needs: ['coins', 3]},
       {id: 'maps',    branch: 'mine',  name: 'Treasure hunter', unlock: 'Start every run with 3 treasure maps', max: 1, cost: 5, growth: 1, needs: ['gold', 1]},
       {id: 'xp',      branch: 'wilds', name: 'Quick learner', bonus: {xp: 10},     max: 20, cost: 1, growth: 1.25},
       {id: 'away',    branch: 'wilds', name: 'Long nights',   away: 2,             max: 10, cost: 2, growth: 1.35, needs: ['xp', 1]},

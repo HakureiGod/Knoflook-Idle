@@ -2,7 +2,7 @@
 // The mine's extras check: builds the game, loads the v0.5 save and tries each new thing in the mine:
 //   - mystery doors: one appears, a tap opens it (the bars rise), every room and every choice gives what it says,
 //     walking away, and a door that scrolls away goes
-//   - milestones: reaching 500 m celebrates once (banner, loot), not again; an old save deeper down doesn't
+//   - milestones: reaching 500 m celebrates once (banner; its loot claimed in the Inbox), not again; an old save deeper down doesn't
 //     catch up on all of them at once
 //   - friends' flags: a flag shows at a friend's depth with their name, and passing it says so (once)
 //   - the dig race: the week's shaft is the same every time, a run digs, gold adds time, dynamite clears a line,
@@ -75,9 +75,14 @@ function hooked(){
     expect(await page.$('.milestone'), 'the banner shows');
     await page.waitForTimeout(500); await shot('1-milestone');
     await page.waitForTimeout(800);
-    expect(await G('S.inv.chest || 0') > chests0 && await G("S.inbox.some(e => /500 m reached/.test(e.title) && /gold/.test(e.text))"), 'loot: chests and gold (in the Inbox too)');
-    const inboxN = await G('S.inbox.length'); await page.waitForTimeout(400);
-    expect(await G('S.inbox.length') === inboxN, 'only once');
+    expect(await G('S.inv.chest || 0') === chests0 && await G('JSON.stringify(S.msPending)') === '[500]', 'its rewards wait in the Inbox (not given yet)');
+    expect(await G("$('inboxBtn').classList.contains('blip')"), 'the Inbox shows its blip');
+    await page.click('#inboxBtn'); await page.waitForTimeout(400);
+    const gold0 = await G('S.gold');
+    await page.click('[data-msclaim="500"]'); await page.waitForTimeout(300);
+    expect(await G('S.inv.chest || 0') > chests0 && await G('S.gold') > gold0 && await G('(S.msPending || []).length') === 0 && await G("S.inbox.some(e => /500 m milestone/.test(e.title) && /gold/.test(e.text))"), 'Claim: chests and gold, a line in Recent Loot');
+    await G('SCREEN.shut()'); await page.waitForTimeout(300);
+    await G('MILESTONE.check()'); expect(await G('(S.msPending || []).length') === 0, 'only once');
     await page.waitForTimeout(2500);
     expect(!(await page.$('.milestone')), 'the banner goes');
 

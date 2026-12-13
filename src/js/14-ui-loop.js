@@ -21,7 +21,7 @@ import {BOMBS, SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST, openNest} from './12-chests.js';
 import {GACHA} from './12-gacha.js';
 import {SOCKET} from './12-sockets.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {ORDERS} from './12b-orders.js';
@@ -44,14 +44,14 @@ import {SLIMEPEN} from './12t-slime-pen.js';
 import {ONLINE} from './12u-online.js';
 import {ACCOUNT} from './12v-account.js';
 import {FRIENDS} from './12w-friends.js';
-import {MINEX, MYSTERY} from './12y-mine-extras.js';
+import {MILESTONE, MINEX, MYSTERY} from './12y-mine-extras.js';
 import {RACE} from './12z-dig-race.js';
 import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
 export function render(){
   // A note from another play area (the mine's, with the pond on screen, say) waits hidden until you're back there.
   const here = areaKey(); for(const n of document.querySelectorAll('.stage > .levelup')) n.hidden = !!n.dataset.area && n.dataset.area !== here;
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
-  EXPED.render();
+  WORKERINFO.render();
   ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
   if($('gold').dataset.shown !== fmt(Math.max(0, S.gold - COINS.pending))) drawCounters();
   renderMiners();
@@ -246,7 +246,7 @@ const TAPS = [
   ['fvtrade', v => FWORLD.trade(+v)],                             // a trader in the forest: swap
   ['fvguide', () => FWORLD.guide()],                              // a lost traveller: a Worker takes them home
   ['ffeed', () => FWORLD.feed()],                                 // an animal: feed it (to make a friend)                               // a landmark's window: send the nearest Worker there
-  ['fcrew', () => { CREWWIN.filter = 'forest'; EXPED.open(true); }],                // the forest's crew button: the Crew window, forest Workers                                          // View in a forest Worker's window: the camera follows them
+  ['fcrew', () => { CREWWIN.filter = 'forest'; WORKERINFO.open(); }],                // the forest's crew button: the Crew window, forest Workers                                          // View in a forest Worker's window: the camera follows them
   ['#regionBtn', (v, el) => REGION.pick(el)],
   ['region', v => REGION.go(v)],
   ['opennest', (v, el) => openNest(el, v === 'all')],
@@ -274,7 +274,7 @@ const TAPS = [
   ['tool', v => { const [k, id] = v.split(':'); TOOLS[k].pick(id); }],       // "rod:bambooRod" ("rod:none" = no rod)
   ['#equipBtn', () => AREATOOL.open()],                                     // the Equipment button: the area's own (see AREATOOL)
   ['eqbest', () => EQUIP.best(EQUIP.tab)],
-  ['axepick', (v, el) => EXPED.axePicker(+v, el)],                  // the Axes window: a forest Worker's axe
+  ['axepick', (v, el) => WORKERINFO.axePicker(+v, el)],                  // the Axes window: a forest Worker's axe
   ['axebest', () => AXES.best()],
   ['#shopBtn', () => openShop()],
   ['eqtiers', () => EQUIP.showTiers()],
@@ -287,17 +287,18 @@ const TAPS = [
   ['bitpick', (v, el) => { const k = +v; DRILLPOP.close(); DRILLS.pickBit(el, k); }],   // a Drill's window: its bit
   ['drillbit', v => { const [k, id] = v.split(':'); DRILLS.fitBit(+k, id); }],
   ['rideroff', v => { DRILLPOP.close(); DRILLS.riderOff(+v); }],
-  ['#expBtn', () => EXPED.open()],
+  ['#expBtn', () => WORKERINFO.open()],
   ['#orderBtn', () => ORDERS.openBoard()],
   ['jobtab', v => ORDERS.pickTab(v)],                                         // Orders & bounties: a tab
   ['#levelsBtn', () => showLevels()],
   ['#lvupBtn', () => LEVELUP.open()],
   ['#colBtn', () => COLLECTION.open()],
   ['#inboxBtn', () => INBOX.open()],
-  ['recentloot', () => INBOX.openRecent()],                                    // the Inbox: the Recent Loot window
+  ['recentloot', () => INBOX.openRecent()],
+  ['msclaim', v => MILESTONE.claim(+v)],                                         // the Inbox: claim a mining milestone                                    // the Inbox: the Recent Loot window
   ['invtab', v => { invSeen(); INVUI.tab = v; INVUI.pick = null; renderInventory(); $('invList').scrollTop = 0; }],   // an Inventory tab
   ['#crewChip', () => CREWCHIP.open()],
-  ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : (EXPED.view = 'exped', EXPED.open())],   // (the Inbox: go there)
+  ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : WORKERINFO.open()],   // (the Inbox: go there)
   ['#goalChip', () => GOALS.open()],
   ['wtoffer', (v, el) => WTRAITS.offerPop(v, el)],                          // the Inbox: an earned trait to keep or let go
   ['wtpick', v => WTRAITS.decide(v)],
@@ -358,7 +359,6 @@ const TAPS = [
   ['opset', v => { const [st, who] = v.split('|'); CREW.choose(st, who); }],                                        // Workers window: every area's Workers
   ['order', (v, el) => ORDERS.detail(+v, el)],                              // an order: what it wants and gives
   ['orderdo', v => ORDERS.deliver(+v)],
-  ['expview', v => EXPED.setView(v)],                                       // Workers window: Worker / Expeditions
   // The Crew window (see CREWWIN): a tab, a Worker's card (their window), and the buttons in it.
   ['cwfilter', v => { CREWWIN.filter = v; SLOTPOP.close(); CREWWIN.fill(); }],
   ['cwdetail', (v, el) => { CREWWIN.armed = null; CREWWIN.tab = 'main'; CREWWIN.detail(+v, el); }],
@@ -368,8 +368,8 @@ const TAPS = [
   ['cwretire', v => CREWWIN.retire(+v)],
   ['cwrole', v => { const [id, r] = v.split(':'); CREWWIN.role(+id, r); }],
   ['cwheal', v => CREWWIN.heal(+v)],
-  ['faxelist', v => EXPED.axePicker(+v, SLOTPOP.anchor)],                    // a forest Worker: choose their axe
-  ['faxe', v => { const [i, id] = v.split(':'); EXPED.setForestAxe(+i, id, SLOTPOP.anchor); }],
+  ['faxelist', v => WORKERINFO.axePicker(+v, SLOTPOP.anchor)],                    // a forest Worker: choose their axe
+  ['faxe', v => { const [i, id] = v.split(':'); WORKERINFO.setForestAxe(+i, id, SLOTPOP.anchor); }],
   ['bounty', v => BOUNTIES.claim(+v)],                                      // the bounty board: claim a reward
   ['benchopen', () => { SCREEN.shut(); BENCH.show(); }],                    // the Workers window: the Bench screen
   ['bout', v => { const [i, to] = v.split(':'); BENCH.takeOut(+i, to); }],   // the Bench: back to work
@@ -377,12 +377,6 @@ const TAPS = [
   ['basedeliver', () => BASE.deliver()],                                     // the Base: put in what a part needs
   ['basebuilders', (v, el) => BASE.pickBuilders(el)],
   ['basebuilder', v => { const [a, i] = v.split(':'); BASE.toggleBuilder(a, +i); }],                           // (twice)
-  ['#expCollect', () => EXPED.collect()],
-  ['exparea', v => { EXPED.area = v; SLOTPOP.close(); EXPED.fill(); }],    // Expeditions: Mine / Forest
-  ['expslot', (v, el) => EXPED.slot(+v, el)],
-  ['expplace', v => { const [k, id] = v.split(':'); EXPED.choosePlace(+k, id); }],
-  ['expworker', v => EXPED.toggleWorker(+v)],
-  ['expsend', () => EXPED.send()],
   ['anviltab', v => { SOCKET.tab = v; SLOTPOP.close(); SOCKET.redraw(); }],   // the Anvil: Forge / Socket
   ['sockpick', (v, el) => SOCKET.choose(v, el)],
   ['sockchoose', v => { const [kind, id] = v.split(':'); SOCKET.pick(kind, id); }],
@@ -592,8 +586,8 @@ function loop(now){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (worked-out stats and who's busy: kept for one frame only)
   const dt = Math.min((now - lastTime) / 1000, 1) * DEVMODE.speed();   // at most 1 second, e.g. after the tab was hidden (× the Dev tools' game speed)
   lastTime = now;
-  if(EXPED.revealing){ renderTimer += dt; if(renderTimer > 0.1){ renderTimer = 0; render(); } return; }   // (Workers back from an expedition: the game waits)
-  const frozen = BOSS.frozen() || LAYER.busy;                // (a boss fight waits while Welcome back is up; nothing digs while going through a door)
+  ASC.step();
+  const frozen = BOSS.frozen() || LAYER.busy || ASC.paused;   // (a boss fight waits while Welcome back is up; nothing digs while going through a door; after an ascension, until its window is closed)
   LAYER.step(dt);
   if(!frozen) AUTO.step(dt);
   BOSS.step(dt);

@@ -128,6 +128,7 @@ export function renderMiners(){
   for(const m of ALL_UPGRADES()){
     if(m === CFG.woodUpgrades[0] || m === CFG.fishUpgrades[0]) ownPrevious = true;   // the woodcutting and pond lists have their own order
     const row = $('m-' + m.id), button = row.querySelector('.buy');
+    if(m.water){ const here = m.water === POND.waterId(); if(row.hidden === here) row.hidden = !here; if(!here) continue; }   // (each water's own boats)
     if(m.auto){
       // Auto mine: a level, and how often it digs now (and at the next level).
       const level = owned(m.id), now = AUTO.interval(level), next = AUTO.interval(level + 1);

@@ -9,7 +9,7 @@ import {SCREEN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
 import {AREATOOL, EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
 import {make, pixelIcon} from './10-items-pictures.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {ORDERS} from './12b-orders.js';
@@ -50,7 +50,7 @@ export const STATS = {
   ids: ['atk', 'def', 'hp', 'speed', 'power'],
   // A Worker's own, wherever they are ('mine', 'forest', 'bench'): ticket buffs, their upgrade levels and their trait.
   own(area, i, stat){
-    const r = EXPED.rec(i, area), U = CFG.expeditions.workerUpgrade;
+    const r = WORKERINFO.rec(i, area), U = CFG.crew.upgrade;
     return Math.round((r.perks?.mods?.[stat] || 0) * (1 + (r.up || 0) * U.perks)) + (r.up || 0) * (U[stat] || 0)   // (their buffs grow with their level)
       + WTRAITS.stat(r, area, stat);
   },

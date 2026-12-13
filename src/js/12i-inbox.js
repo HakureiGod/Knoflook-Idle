@@ -4,14 +4,14 @@ import {screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
 import {iconSize, itemOf} from './10-items-pictures.js';
-import {EXPED} from './12-workers-expeditions.js';
 import {WTRAITS} from './12a2-traits.js';
 import {GOALS} from './12d-health-layers-goals-collection.js';
 import {DAILY} from './12j-away-daily-ascension.js';
+import {MILESTONE} from './12y-mine-extras.js';
 // ===== THE INBOX (the chest button in the side menu) =====
 // One place for rewards. On top: everything waiting for a tap (the daily reward; treasure chests, night haul crates,
 // geodes and bird's nests to open, treasure maps to use,
-// Workers back from an expedition, goals done), each with its button. Under it: what happened lately (newest
+// goals done), each with its button. Under it: what happened lately (newest
 // first): trophies, relics, collection sets, Base parts, bounties, and what came in while you were away. The
 // button glows while something waits or there's news you haven't seen, and has a red blip while treasure waits
 // unopened. (Notes still pop up at the top as before.)
@@ -36,13 +36,13 @@ export const INBOX = {
   // What's waiting for a tap: [picture, name, how many, button attribute, button text, a note].
   waiting(){
     const out = [], item = (id, name, attr, label = 'Open') => { const n = S.inv[id] || 0; if(n > 0) out.push([itemOf(id), name, n, attr, label]); };
+    for(const m of S.msPending || []) out.push([{icon: SPRITES.arrowUp, iconW: 9, iconH: 13}, `${fmt(m)} m milestone`, 0, `data-msclaim="${m}"`, 'Claim', MILESTONE.rewardText(m)]);   // (mining milestones: see MILESTONE)
     if(DAILY.ready()) out.push([{icon: SPRITES.coin, iconW: 9, iconH: 9}, `Daily reward: day ${DAILY.stepNow() + 1}`, 0, 'data-daily', 'Claim', DAILY.text(DAILY.reward(DAILY.stepNow()))]);
     item('chest', 'Treasure chests', 'data-openchest="chest"');
     item('nightCrate', 'Night haul crates', 'data-openchest="nightCrate"');
     item('treasureMap', 'Treasure maps', 'data-usemap', 'Use');
     item('geode', 'Geodes', 'data-opengeode="all"', 'Open all');
     item('birdNest', "Bird's nests", 'data-opennest="all"', 'Open all');
-    if(S.shop.expeditions && EXPED.back()) out.push([{icon: SPRITES.workerIcon, iconW: 14, iconH: 14}, 'Workers back', 0, 'data-inboxgo="exped"', 'See']);
     for(const w of WTRAITS.offers()){ const t = WTRAITS.get(w.traits.offer); out.push([{icon: WTRAITS.pics[t.id], iconW: 7, iconH: 7}, `${w.name}: ${t.name}`, 0, `data-wtoffer="${w.id}"`, 'Choose', 'A new trait: keep it or let it go']); }
     const goals = (S.goals || []).filter(g => GOALS.done(g)).length;
     if(goals) out.push([{icon: SPRITES.coin, iconW: 9, iconH: 9}, 'Goals done', goals, 'data-inboxgo="goals"', 'Claim']);
@@ -74,7 +74,7 @@ export const INBOX = {
       btn.insertAdjacentHTML('beforeend', '<i class="iblip"></i>'); }
     const W = this.waiting(), key = W.map(w => w[1] + w[2]).join('|');
     btn.classList.toggle('ready', W.length > 0 || (S.inboxNew || 0) > 0);
-    btn.classList.toggle('blip', this.treasure.some(id => S.inv[id] > 0));   // (the red blip: unopened treasure)
+    btn.classList.toggle('blip', this.treasure.some(id => S.inv[id] > 0) || !!(S.msPending || []).length);   // (the red blip: unopened treasure, or a milestone to claim)
     if(key !== this.key){ this.key = key; this.fill(); }     // (something opened or claimed: the list again)
   },
 };

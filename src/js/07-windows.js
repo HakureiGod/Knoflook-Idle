@@ -1,5 +1,5 @@
 import {CFG} from './00-settings.js';
-import {$, MOTION, gain, save} from './01-basics.js';
+import {$, MOTION} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
 import {M} from './02-mine.js';
 import {CAM} from './04-movement.js';
@@ -12,7 +12,6 @@ import {make, welcomeEnd, welcomeSkip} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST} from './12-chests.js';
 import {GACHA} from './12-gacha.js';
-import {EXPED} from './12-workers-expeditions.js';
 import {DUNGEON} from './12m-dungeon.js';
 import {HUNT} from './12p-hunt.js';
 import {RAID} from './12q-raid.js';
@@ -116,7 +115,7 @@ export const WIN = {
     // Big windows: a tap anywhere outside them (not while a treasure or ticket roll is going, nor on the
     // Inventory while picking something from it for the window, nor on the button that toggles it).
     const out = id => !$(id).hidden && !$(id).querySelector('.mwin').contains(t) && !t.closest('.slotpop');
-    if(out('screen') && !FULL.on && !CHEST.spinning && !GACHA.spinning && !EXPED.revealing && !(INVUI.for && t.closest('.side'))) return SCREEN.shut();
+    if(out('screen') && !FULL.on && !CHEST.spinning && !GACHA.spinning && !(INVUI.for && t.closest('.side'))) return SCREEN.shut();
     if(out('settingsScreen') && !t.closest('#settingsBtn')) return this.closeBig($('settingsScreen'));
   },
 };
@@ -174,7 +173,6 @@ export const SCREEN = {
   panel(title, html){ this.present(title, html); },                                  // a window with an X
   shut(){ if(!$('screen').hidden) WIN.closeBig($('screen'), false, () => this.close()); },   // (shrinks away)
   close(){
-    if(EXPED.revealing){ const R = EXPED.revealing; for(const f of R.found) gain(f.item.id, f.n); EXPED.jobs(R.area)[R.k] = null; EXPED.revealing = null; renderInventory(); save(); }   // (closed early: it's all collected)
     const was = this.current;
     if(FULL.on) FULL.set(false, true);                       // (closing from full screen: back to normal size)
     WIN.reset($('screen')); $('screen').hidden = true; this.current = null; this.message = false;

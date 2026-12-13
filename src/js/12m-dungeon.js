@@ -13,7 +13,7 @@ import {iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {DROPS, SPARKLE} from './12-chests.js';
 import {workerPicture} from './12-gacha.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
@@ -256,7 +256,7 @@ export const DUNGEON = {
   ids(){ return (this.run?.party || []).filter(m => m.who !== 'miner').map(m => m.who); },
   partyFor(){
     const free = CREW.free('mine').filter(i => HEALTH.now(i) > 0).slice(0, this.partySize() - 1), rows = this.data().rows;
-    return [{who: 'miner', name: 'Miner'}, ...free.map(i => ({who: CREW.at('mine', i).id, name: EXPED.name('mine', i)}))].map(m => ({...m, row: rows[m.who] || 'front'}));
+    return [{who: 'miner', name: 'Miner'}, ...free.map(i => ({who: CREW.at('mine', i).id, name: WORKERINFO.name('mine', i)}))].map(m => ({...m, row: rows[m.who] || 'front'}));
   },
   partySize(){ return this.C().party + (ASC.has('party4') ? 1 : 0); },   // (Bigger party: an ascension unlock)
   hp(m){ const i = this.at(m); return i === -1 ? 0 : HEALTH.now(i); },
@@ -582,7 +582,7 @@ export const DUNGEON = {
     this.title();
     const R = this.run, D = this.data(), C = this.C();
     const bar = (hp, max) => `<span class="cbar"><i style="width:${Math.max(0, hp / max * 100)}%"></i></span>`;
-    const face = m => { const i = this.at(m); return i === 'miner' ? '<span class="dminer"></span>' : i >= 0 ? EXPED.icon(i) : '<span class="noimg"></span>'; };
+    const face = m => { const i = this.at(m); return i === 'miner' ? '<span class="dminer"></span>' : i >= 0 ? WORKERINFO.icon(i) : '<span class="noimg"></span>'; };
     // A party member's head on the room (bottom right): their picture, rarity and health. Tap one between floors
     // to move them to the front / back row (the back row sits a little lower).
     // In a fight, a Worker whose fight move is ready glows: tap to use it (see DGMOVES).

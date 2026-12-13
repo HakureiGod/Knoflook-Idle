@@ -12,9 +12,8 @@ import {FOREST} from './08-forest.js';
 import {POND} from './08c-pond.js';
 import {AREATOOL, BASE, EQUIP, FARM} from './09-pond-tools-equipment.js';
 import {BENCH} from './09c-bench.js';
-import {ITEMS, LEVEL_SLOT_WAIT, clock, iconSize, itemOf, slotStill, welcomeShow} from './10-items-pictures.js';
+import {ITEMS, LEVEL_SLOT_WAIT, iconSize, itemOf, slotStill, welcomeShow} from './10-items-pictures.js';
 import {BOMBS, MADE, makeCrafter} from './11-bombs-crafting.js';
-import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
@@ -144,7 +143,7 @@ $('lvupBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;   // (blank 
 
 // Everything reaching this level of this skill unlocks, each {name, desc} (desc: a short line about it; html:
 // shown after the name in the rewards window). Ores, block tiers, gems, more Workers, upgrades, sockets,
-// expedition places and slots, equipment tiers, and any shop item or station that needs this level.
+// equipment tiers, and any shop item or station that needs this level.
 const workerCapAt = level => minerOf('worker').capLevels?.find(([lv]) => lv === level)?.[1] || 0;
 function levelRewards(id, level){
   const out = [], add = (name, desc = '', html = '') => out.push({name, desc, html});
@@ -156,10 +155,6 @@ function levelRewards(id, level){
     if(cap && level > 1) add(`Up to ${cap} workers`, 'More workers can be bought or rolled', WORKER());
     for(const m of CFG.miners) if(m.minLevel === level) add(m.name, 'Can be bought in Upgrades');
     if(CFG.sockets.level === level) add('Sockets', 'Put gems into weapons (the Anvil)');
-  }
-  for(const [area, A] of Object.entries(CFG.expeditions.areas)) if(A.skill === id){
-    for(const pl of A.places) if(pl.level === level && (level > 1 || id !== 'mining')) add(`Expedition: ${pl.name}`, `${clock(pl.minutes * 60)} away · ${A.name}`);
-    EXPED.slotLevels(area).forEach((lv, k) => { if(k && lv === level) add(`Expedition slot ${k + 1}`, `${A.name}: one more expedition at a time`); });
   }
   if(id === 'farming') CFG.farm.areas.forEach((a, k) => { if(a.level === level) add(`Farm area ${k + 1}`, `${CFG.farm.cols * CFG.farm.rows} more plots`); });
   if(id === 'combat' || id === 'workerCombat') for(const t of EQUIP.tiersAt(level)) add(t.name + ' equipment', id === 'combat' ? 'The miner can wear it' : 'Workers can wear it');

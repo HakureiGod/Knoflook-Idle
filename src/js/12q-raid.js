@@ -13,7 +13,7 @@ import {fwArt} from './08d-forest-world.js';
 import {EQUIP, PLACES} from './09-pond-tools-equipment.js';
 import {clock, iconSize, itemOf, make} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {WTRAITS} from './12a2-traits.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {ROLES, STATS} from './12f-combat.js';
@@ -135,7 +135,7 @@ export const RAID = {
         if(!woodcuttingUnlocked()) continue;
         members = ROSTER.list('forest').map((w, i) => ({kind: 'worker', look: w.look, wi: i, id: w.id, role: w.role || 'miner', axe: true}));
         if(!members.length) continue;
-        hit = members.reduce((n, m) => n + tap * (EXPED.forestAxe(m.wi)?.chop || 0.5) * Math.max(0.2, 1 + (STATS.of('forest', m.wi, 'power') + STATS.of('forest', m.wi, 'speed')) / 100), 0) / members.length;
+        hit = members.reduce((n, m) => n + tap * (WORKERINFO.forestAxe(m.wi)?.chop || 0.5) * Math.max(0.2, 1 + (STATS.of('forest', m.wi, 'power') + STATS.of('forest', m.wi, 'speed')) / 100), 0) / members.length;
       } else if(G.id === 'dungeon'){
         if(!S.shop?.dungeon) continue;
         const D = DUNGEON.data(), n = DUNGEON.partySize();
@@ -482,13 +482,13 @@ export const RAID = {
   memberPic(m, down){
     if(m.kind === 'miner') return (this.owns('crown') ? HUNT_PICS.crowned : HUNT_PICS.miner)[0];
     const fi = down ? CFG.workerSprite.downFace : faceOf(ROSTER.byId(m.id));
-    const key = 'm' + m.look + (m.axe ? 'a' + (EXPED.forestAxe(m.wi)?.id || '') : '') + 'f' + fi, cache = this.mpics ||= {};
+    const key = 'm' + m.look + (m.axe ? 'a' + (WORKERINFO.forestAxe(m.wi)?.id || '') : '') + 'f' + fi, cache = this.mpics ||= {};
     if(cache[key]) return cache[key];
     const S2 = CFG.workerSprite, body = FOREST.pics['w_stand' + (m.look ?? 0)], face = FOREST.pics.faces?.[fi];
     if(!body?.complete || !face?.complete) return null;
     const c = document.createElement('canvas'); c.width = S2.w + 12; c.height = S2.h + 4; const g = c.getContext('2d');
     g.drawImage(body, 6, 4); const [fx, fy] = S2.faceAt.stand; g.drawImage(face, 6 + fx, 4 + fy);
-    if(m.axe){ const axe = EXPED.forestAxe(m.wi); if(axe) try { FOREST.drawHeld(g, axe, 6, 4, S2.w, S2.h, 'right'); } catch(e){ return null; } }   // (their own axe; not loaded yet: next frame)
+    if(m.axe){ const axe = WORKERINFO.forestAxe(m.wi); if(axe) try { FOREST.drawHeld(g, axe, 6, 4, S2.w, S2.h, 'right'); } catch(e){ return null; } }   // (their own axe; not loaded yet: next frame)
     return cache[key] = c;
   },
   pop(crew, text, color, over = false){ this.pops.push({crew, text, color, t: 0, dx: (Math.random() - 0.5) * 20, over}); },

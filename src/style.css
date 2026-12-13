@@ -523,13 +523,6 @@ body.atbase .tabs > *, body.atbase main > *{visibility:hidden}
 .cslot.locked{opacity:.4}
 .cslot small{position:absolute;bottom:calc(-1*var(--sp));font-size:inherit}
 .cslot.ready{animation:expready 0.9s ease-in-out infinite}
-.exprow.on{background:#ffffff22;outline:var(--sp) solid #f0d020}
-.exprow .wicon{margin:0}
-.expscene{position:relative;align-self:stretch;height:calc(80*var(--sp));overflow:hidden}
-.expw{position:absolute;bottom:0;background-repeat:no-repeat;image-rendering:pixelated}
-.expreel{position:absolute;display:grid;place-items:center;background:no-repeat 0 0/100% 100%;image-rendering:pixelated;transform:scale(0)}
-.expreel img{image-rendering:pixelated}
-.explabel{position:absolute;text-align:center;white-space:nowrap;transform:translateX(-50%)}
 .stats{display:inline-flex;flex-wrap:wrap;align-items:center;gap:calc(2*var(--sp)) calc(5*var(--sp))}
 .stats.col{flex-direction:column;align-items:flex-start}
 .stat{display:inline-flex;align-items:center;gap:var(--sp);white-space:nowrap}
@@ -1473,3 +1466,38 @@ span.rmember{cursor:default;color:#ffd84a}
    runs: only its picture stops, so the phone doesn't paint what nobody can see) */
 .stage:has(> .forest:not([hidden])) > #tap{visibility:hidden}
 
+
+/* ---- Ascending (see ASC.rise / ASC.intro): everyone floats up, a ray of light floods the screen white; after the
+   reload the white fades and the miner drops in from above ---- */
+.ascfx{position:fixed;inset:0;z-index:200;pointer-events:all;overflow:hidden}
+.ascfx .ascray{position:absolute;left:50%;bottom:0;width:2px;height:100%;transform:translateX(-50%) scaleY(0);transform-origin:50% 100%;
+  background:linear-gradient(to top,#fff,#fffbe0 40%,rgba(255,250,220,.6));box-shadow:0 0 12px 4px rgba(255,250,210,.8);
+  animation:ascray 3.4s ease-in forwards}
+@keyframes ascray{0%{transform:translateX(-50%) scaleY(0);width:2px;opacity:.9}
+  30%{transform:translateX(-50%) scaleY(1);width:3px}
+  55%{width:16px}
+  85%{width:110vw;opacity:1;background:#fff}
+  100%{width:110vw;transform:translateX(-50%) scaleY(1);background:#fff;opacity:1}}
+body.ascending #miner,body.ascending .worker,body.ascending .drill{animation:ascrise 3.2s ease-in forwards}
+@keyframes ascrise{0%{translate:0 0}15%{translate:0 2px}100%{translate:0 -110vh}}
+.ascfx.white{background:#fff}
+.ascfx.white.out{animation:ascwhite 1.5s ease-out forwards}
+@keyframes ascwhite{0%,25%{opacity:1}100%{opacity:0}}
+body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
+@keyframes ascdrop{0%{translate:0 -100vh}80%{translate:0 0}88%{translate:0 -6px}100%{translate:0 0}}
+@media (prefers-reduced-motion: reduce){.ascfx .ascray,body.ascending #miner,body.ascending .worker,body.ascending .drill,body.ascdrop #miner,.ascfx.white.out{animation-duration:.01s}}
+/* Rare fish (shiny, sparkling): a gold dot on its square in the fish log, and its rare looks on its page */
+.fishsq .fsqvar{position:absolute;left:calc(2*var(--sp));top:calc(2*var(--sp));width:calc(2*var(--sp));height:calc(2*var(--sp));background:#ffd84a;box-shadow:0 0 0 var(--sp) #7a4a10;pointer-events:none}
+.fishpage .fpvars{display:flex;gap:calc(4*var(--sp));justify-content:center;margin-top:calc(2*var(--sp))}
+.fishpage .fpvar{display:flex;flex-direction:column;align-items:center;gap:var(--sp);position:relative}
+.fishpage .fpvar img.unseen{filter:brightness(0);opacity:.45}
+/* The Waters window: tabs that scroll sideways, the little turning view of the water, what it's like, Go */
+.ptabs.wtabs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ptabs.wtabs::-webkit-scrollbar{display:none}
+.ptabs.wtabs button{flex:0 0 auto;white-space:nowrap;padding:0 8px}
+.fishwaters .wview{position:relative;align-self:center;line-height:0;border:var(--sp) solid #0c1626;box-shadow:0 0 0 var(--sp) #3a5a80;margin:calc(2*var(--sp)) 0}
+.fishwaters .wview canvas{image-rendering:pixelated;display:block}
+.fishwaters .wview.locked canvas{filter:grayscale(.8) brightness(.6)}
+.fishwaters .wtag{position:absolute;left:50%;bottom:calc(2*var(--sp));transform:translateX(-50%);line-height:1;font-size:.7em;color:#ffd84a;text-shadow:0 1px 0 #000;white-space:nowrap}
+.fishwaters .wsays{text-align:center;margin:calc(1*var(--sp)) 0}
+.fishwaters .wgo{align-self:center;margin-top:calc(2*var(--sp))}

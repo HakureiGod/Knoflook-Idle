@@ -821,6 +821,11 @@ Object.assign(CFG, {
             // ---- The fishing journal (the fish log): a kind's page is finished with "catches" of it and a gold
             // medal; each finished page adds pageBonus (bonusKinds) for good. Achievements pay fish tickets once.
             journal: {catches: 10, pageBonus: {fish: 1}},
+            // ---- Rare looks of every fish (your own catches only; not trophies or bosses): chance (one catch in
+            // so many), tickets (fish tickets for one). shiny: recoloured (hue: its colours turned this many degrees
+            // round the colour wheel, sat: × how colourful); sparkle: sparkling (the game's sparkles on it).
+            variants: {shiny:   {name: 'Shiny',     chance: 1 / 600,  tickets: 5,  hue: 55, sat: 1.25},
+                       sparkle: {name: 'Sparkling', chance: 1 / 2500, tickets: 15}},
             achievements: [
               {id: 'catch100',  name: 'Busy angler',    says: 'Catch 100 fish',                  stat: 'caught', n: 100,  pay: 5},
               {id: 'catch1000', name: 'Old salt',       says: 'Catch 1,000 fish',                stat: 'caught', n: 1000, pay: 20},

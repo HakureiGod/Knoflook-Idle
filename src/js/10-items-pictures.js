@@ -66,7 +66,7 @@ export function needsHtml(crafter, rec){
   }).join('<span class="needplus">+</span>');
 }
 // "3" with a small picture of the item after it (what a recipe needs, what a place gives).
-export const needIcon = (it, label) => `<span class="need">${label}<img alt="${esc(it.name)}" src="${it.icon || ''}"${iconSize(it, true)}></span>`;
+const needIcon = (it, label) => `<span class="need">${label}<img alt="${esc(it.name)}" src="${it.icon || ''}"${iconSize(it, true)}></span>`;
 // For an <img> of an item's icon: its own size, if it isn't the usual 11×12 (the drawn sprites), so every
 // picture keeps the same pixel size. Gives e.g. ' style="width:calc(16*var(--sp));height:calc(16*var(--sp))"'.
 // always = true: the size even when it's the usual 11×12 (for places whose own picture size is different).

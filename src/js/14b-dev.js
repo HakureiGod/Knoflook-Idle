@@ -427,7 +427,7 @@ const DEV = {
       // Crew
       case 'worker': for(let k = 0; k < n; k++) this.addWorker(); return this.done(`${n} new Worker${n > 1 ? 's' : ''}.`);
       case 'unearn': { const w = ROSTER.byId(+id); if(w?.traits?.earned) w.traits.earned = w.traits.earned.filter(t => t !== x); return this.done(); }
-      case 'maxUp': { const max = CFG.expeditions.workerUpgrade.max; for(const w of v === 'all' ? ROSTER.all() : [ROSTER.byId(+v)]) if(w) w.up = max; CREW.memo.clear(); return this.done(); }
+      case 'maxUp': { const max = CFG.crew.upgrade.max; for(const w of v === 'all' ? ROSTER.all() : [ROSTER.byId(+v)]) if(w) w.up = max; CREW.memo.clear(); return this.done(); }
       case 'heal': this.heal(); return this.done('Everyone healed.');
       // World
       case 'time': this.setTime(v); return this.done();

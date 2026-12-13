@@ -125,8 +125,9 @@ export const MYSTERY = {
 };
 
 // ---- Milestones ----
-// Every 500 m, once a run: a banner sweeps across (the depth, big, and the layer's name) and loot bursts out.
-const MILESTONE = {
+// Every 500 m, once a run: a banner sweeps across (the depth, big, and the layer's name), and its rewards wait in
+// the Inbox (S.msPending) until you claim them there.
+export const MILESTONE = {
   C: () => CFG.milestone,
   check(){
     const every = this.C().every, m = Math.floor(S.depth / every) * every;
@@ -136,17 +137,25 @@ const MILESTONE = {
     this.celebrate(m);
   },
   celebrate(m){
-    const C = this.C(), n = m / C.every, el = blockNow(), got = new Map(), add = (id, k) => { if(k > 0){ gain(id, k); got.set(itemOf(id), k); } };
-    const chests = C.chests[0] + Math.floor(n / C.chests[1]);
-    add('chest', chests); add('geode', C.geodes); add('bomb', C.bombs);
+    (S.msPending ||= []).includes(m) || S.msPending.push(m);   // (its rewards: in the Inbox, to claim)
     const layer = LAYER.name(S.layer || 1);
     if(!OFFLINE.quiet && !awayFromMine()){
       const b = make('div', 'milestone', {innerHTML: `<div class="msband"><b>${fmt(m)} M</b><span>${esc(layer.toUpperCase())}</span></div>`}, $('tap'));
       setTimeout(() => b.remove(), 3600);
-      setTimeout(() => { const g = coinsOut(C.coins + C.perDepth * m, el); if(el) ORE_FLY.drop(el, got); drawCounters(); INBOX.add(`${fmt(m)} m reached!`, `+${fmt(g)} gold, ${[...got].map(([it, k]) => `${k}× ${it.name}`).join(', ')}`); }, 700);
       buzz([40, 60, 40, 60, 160], 'drop');
-    } else { const g = coinsOut(C.coins + C.perDepth * m, null); INBOX.add(`${fmt(m)} m reached!`, `+${fmt(g)} gold, ${[...got].map(([it, k]) => `${k}× ${it.name}`).join(', ')}`); }
-    renderInventory(); save();
+    }
+    INBOX.render(); save();
+  },
+  // What milestone m gives: gold, chests (more every few milestones), geodes and bombs.
+  rewards(m){ const C = this.C(), n = m / C.every; return {gold: Math.round(C.coins + C.perDepth * m), items: [['chest', C.chests[0] + Math.floor(n / C.chests[1])], ['geode', C.geodes], ['bomb', C.bombs]].filter(([, k]) => k > 0)}; },
+  rewardText(m){ const R = this.rewards(m); return [`+${fmt(R.gold)} gold`, ...R.items.map(([id, k]) => `${k}× ${itemOf(id).name}`)].join(', '); },
+  // Claimed in the Inbox: the gold and items, a note, and a line in Recent Loot.
+  claim(m){
+    const P = S.msPending || [], i = P.indexOf(m); if(i < 0) return;
+    P.splice(i, 1);
+    const R = this.rewards(m); S.gold += R.gold; for(const [id, k] of R.items) gain(id, k);
+    INBOX.add(`${fmt(m)} m milestone`, this.rewardText(m)); BOSS.note(`${fmt(m)} m milestone`, this.rewardText(m));
+    buzz?.(30, 'drop'); drawCounters(); renderInventory(); save(); INBOX.fill(); INBOX.render();
   },
 };
 

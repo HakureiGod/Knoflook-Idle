@@ -1,5 +1,6 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, ROSTER, S, esc, fmt, freshState, gain, hslToRgb, randomInt, rgbToHsl, save, setHTML, setState, tally} from './01-basics.js';
+import {buzz} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
 import {ENCOUNTER, LAYER} from './05-mine-helpers.js';
@@ -9,7 +10,7 @@ import {UI} from './07a-ui-kit.js';
 import {FWORLD} from './08d-forest-world.js';
 import {EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
 import {itemOf, pixelIcon} from './10-items-pictures.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {CREWWIN} from './12g-crew-window.js';
@@ -88,7 +89,7 @@ export const DAILY = {
   // mine): the window opens by itself, once a day. (Not for the automatic checks in tests/, unless they ask.)
   maybeShow(){
     const d = this.data();
-    if(d.shown === this.today() || OFFLINE.quiet || (navigator.webdriver && !window.__dailyTest) || !$('screen').hidden || !$('signScreen').hidden || !$('settingsScreen').hidden || awayFromMine() || EXPED.revealing) return;
+    if(d.shown === this.today() || OFFLINE.quiet || (navigator.webdriver && !window.__dailyTest) || !$('screen').hidden || !$('signScreen').hidden || !$('settingsScreen').hidden || awayFromMine() || WORKERINFO.revealing) return;
     d.shown = this.today(); save();
     if(this.ready()) this.show();
   },
@@ -262,8 +263,8 @@ export const ASC = {
     if(SCREEN.current !== 'asc') return;
     const A = this.data(), C = this.C();
     // The bar on top: points and ascensions, with what starts over and what's kept behind the ? button.
-    const help = `<b>Starts over:</b> depth, gold, items, upgrades, equipment, Workers${this.friendsMax() ? ' (but the ones you bring along)' : ''}, levels, Expeditions and the Base.<br>
-      <b>Kept:</b> the collection book (with relics and trophies), your perks, the Workshop, Surface and the places bought there, the Dungeon's progress (best floor, charms, milestones, hall of fame) and the forest's camp and animal friends.`;
+    const help = `<b>Starts over:</b> depth, gold, items, upgrades, equipment, Workers${this.friendsMax() ? ' (but the ones you bring along)' : ''}, Mining and combat levels, and the Base.<br>
+      <b>Kept:</b> the collection book (with relics and trophies), your perks, the Workshop, Surface and the places bought there, your levels in them (smelting, smithing, cooking, crafting, herblore, woodcutting, fishing, farming, quarrying) and the stations open, fishing (log, boat, the Workers' boats on every water, lantern, tackle, rods, tickets, bosses, aquarium), the Farm and Ranch, the Dungeon's progress (best floor, charms, milestones, hall of fame) and the forest's camp and animal friends.`;
     const head = UI.top([`${A.points} pts`, `Ascended ${A.count}×`], help);
     const top = this.can()
       ? `<button class="buy wide asclaunch" data-ascend><span>${this.armed ? 'Tap again to ascend' : `Ascend for +${this.earn()} pts`}</span><small>${this.parts().filter(([, v]) => v).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}</small></button>`
@@ -271,7 +272,7 @@ export const ASC = {
     const n = this.friendsMax(), P = n && this.can() ? this.friends() : null;
     const friends = P ? `<p class="lhead">Bring along ${P.size}/${n} <small>(tap to pick)</small></p>
       <div class="wscroll wgrid">${ROSTER.all().map(w => { const i = CREW.index(w);
-        return `<button class="wcard${P.has(w.id) ? ' picked' : ' away'}${EXPED.rarityClass(i, w.job)}" data-ascfriend="${w.id}">${EXPED.icon(i, w.job)}<span>${esc(w.name)}</span></button>`; }).join('')}</div>` : '';
+        return `<button class="wcard${P.has(w.id) ? ' picked' : ' away'}${WORKERINFO.rarityClass(i, w.job)}" data-ascfriend="${w.id}">${WORKERINFO.icon(i, w.job)}<span>${esc(w.name)}</span></button>`; }).join('')}</div>` : '';
     // The perks: a list per branch; a perk that needs another is greyed (saying what it needs) until that's met.
     const perk = p => { const lv = this.level(p.id), max = lv >= p.max, cost = this.cost(p), open = this.open_(p), need = p.needs && C.perks.find(x => x.id === p.needs[0]);
       return UI.row({name: `${esc(p.name)}${p.unlock ? '' : ` <small class="alv">${lv}/${p.max}</small>`}`, cls: `aperk${open ? '' : ' locked'}${p.unlock ? ' unlock' : ''}`,
@@ -293,15 +294,45 @@ export const ASC = {
     A.points -= cost; A.perks[id] = this.level(id) + 1;
     EQUIP.memo.clear(); save(); this.fill(); render();
   },
-  // Start over: a fresh game, keeping what ascension keeps, then the page loads again (everything starts clean).
+  // Start over: the miner and Workers rise, a ray of light floods the screen (see rise), then a fresh game keeping
+  // what ascension keeps, and the page loads again (everything starts clean): you drop in at the top and the
+  // Ascension window opens before the game goes on (see intro).
   ascend(){
     if(!this.can()) return;
     if(!this.armed){ this.armed = true; this.fill(); return; }
+    if(this.rising) return;
+    this.rising = true; SCREEN.shut?.();
+    this.rise(() => this.reset());
+  },
+  // Skills that start over (the mine's); the rest (the Workshop's and Surface's) are kept.
+  resetSkills: ['mining', 'combat', 'workerCombat'],
+  // The rise: everyone on screen floats up, a thin ray of light climbs from below, widens and turns the screen white.
+  rise(done){
+    const fx = document.createElement('div'); fx.className = 'ascfx'; fx.innerHTML = '<i class="ascray"></i>'; document.body.appendChild(fx);
+    document.body.classList.add('ascending');
+    buzz?.([30, 80, 30, 80, 200], 'drop');
+    setTimeout(done, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 3600);
+  },
+  // After the page loads again: the white fades, the miner drops onto the ground, then the Ascension window
+  // (the game waits until it's closed: see paused).
+  paused: false,
+  intro(){
+    if(!S.ascIntro) return;
+    delete S.ascIntro; this.paused = true;
+    const fx = document.createElement('div'); fx.className = 'ascfx white out'; document.body.appendChild(fx);
+    document.body.classList.add('ascdrop');
+    setTimeout(() => fx.remove(), 1600);
+    setTimeout(() => { document.body.classList.remove('ascdrop'); buzz?.(40, 'drop'); }, 1900);
+    setTimeout(() => this.open(), 2300);
+  },
+  // (called every frame) the game goes on once the window after an ascension is closed.
+  step(){ if(this.paused && performance.now() > 3000 && SCREEN.current !== 'asc' && !document.querySelector('.ascfx')) this.paused = false; },
+  reset(){
     const A = this.data(), earned = this.earn();
     const carry = this.friendsMax() ? ROSTER.all().filter(w => this.friends().has(w.id)).slice(0, this.friendsMax())
       .map(w => ({name: w.name, look: w.look, perks: w.perks, traits: w.traits, done: w.done, role: w.role, medals: w.medals, scars: w.scars})) : [];   // (Old friends: who comes along, traits and what they've done, medals and scars too)
     // (The Workshop and Surface tabs, and the places bought on them, stay bought: no need to buy them again.)
-    const kept = ['furnace', 'surface', 'ranch', ...(this.has('keepShop') ? ['expeditions', 'base'] : []), ...CFG.stations.filter(st => st.cost && ['work', 'out'].includes(st.tab)).map(st => st.id)];
+    const kept = ['furnace', 'surface', 'ranch', ...(this.has('keepShop') ? ['base'] : []), ...CFG.stations.filter(st => st.cost && ['work', 'out'].includes(st.tab)).map(st => st.id)];
     const shop = Object.fromEntries(kept.filter(id => S.shop?.[id]).map(id => [id, S.shop[id]]));
     // (The Dungeon's progress stays: best floor, charms, milestones, the hall of fame, curse picks. A run in
     // progress doesn't. The forest keeps its camp and animal friends.)
@@ -316,7 +347,15 @@ export const ASC = {
     const quarry = S.quarry ? {ledge: S.quarry.ledge, beaten: [...(S.quarry.beaten || [])], yard: {...(S.quarry.yard || {})}} : undefined;
     // (The lake's shore keeps its buildings; the Smokery's racks are emptied.)
     const shore = S.shore ? {...S.shore, racks: []} : undefined;
-    const keep = {found: S.found, shop, dungeon, forestWorld, raid, quarry, shore, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
+    // (The Workshop's and Surface's progress: those levels, the stations open, fishing, the Farm and the Ranch.)
+    const xp = Object.fromEntries(Object.entries(S.xp || {}).filter(([k]) => !this.resetSkills.includes(k)));
+    const fishing = Object.fromEntries(Object.keys(S).filter(k => /^fish|^boat(Jobs|Traits)(At)?$|^tackle$|^lure$/.test(k)).map(k => [k, S[k]]));
+    const tools = new Set(['fishTicket', ...CFG.crafting.filter(t => t.shape === 'rod' || t.shape === 'lure').map(t => t.id)]);
+    const inv = Object.fromEntries(Object.entries(S.inv || {}).filter(([k, n]) => tools.has(k) && n > 0));
+    // (the woodcutting and fishing Upgrades: the boats on every water, the forest's helpers)
+    const surf = new Set([...CFG.woodUpgrades, ...CFG.fishUpgrades].map(m => m.id)), pick = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => surf.has(k)));
+    const keep = {found: S.found, miners: pick(S.miners), bought: pick(S.bought), shop, dungeon, forestWorld, raid, quarry, shore, xp, inv, stOpen: {...(S.stOpen || {})}, farm: S.farm, ranch: S.ranch, ...fishing, ascIntro: 1,
+                  asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
                   inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noLakeMates: S.noLakeMates, race: S.race, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
                   started: S.started, ascendedAt: Date.now()};
     setState(Object.assign(freshState(), keep));
@@ -355,7 +394,7 @@ export const CREWTOOLS = {
   bestGear(){
     const n = CREW.count('mine'); if(!n) return;
     const score = it => Object.values(EQUIP.stats(it)).reduce((s, v) => s + v, 0);
-    const order = EXPED.byBuffs('mine', n), used = {};
+    const order = WORKERINFO.byBuffs('mine', n), used = {};
     for(const sl of CFG.equipment.slots){ const m = EQUIP.set('miner')[sl.id]; if(m) used[m] = 1; }
     for(const i of order) CREW.at('mine', i).equip = {};
     let changed = 0;

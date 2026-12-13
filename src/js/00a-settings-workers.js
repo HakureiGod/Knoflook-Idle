@@ -1,43 +1,15 @@
 import {CFG} from './00-settings.js';
-// ===== SETTINGS: Workers: expeditions, sockets, orders, worker tickets and traits, the Base and the bench =====
+// ===== SETTINGS: Workers: upgrades and names, sockets, orders, worker tickets and traits, the Base and the bench =====
 // Part of CFG (see 00-settings.js): these entries are added to it here, so each area's numbers sit in a file of
 // their own. Change them to tune the game.
 Object.assign(CFG, {
-  // ---- Expeditions (the button under Equipment) ----
-  // Send up to maxWorkers of a play area's own Workers away (the mine's Workers, or the forest's) to a place
-  // for some real-time minutes. slotLevels = the area's skill level that opens slot 1, 2 and 3. Each place
-  // opens at a "level" of that skill; rewards = [item, from, to]: each Worker brings back one of these.
-  // names = the Workers' names (each gets one at random, the first time it's needed).
-  expeditions: {
-    slotLevels: [1, 15, 30], maxWorkers: 3,
-    // A dangerous place's "danger" is the chance each Worker sent there is lost for good. Their combat lowers it:
-    // the chance is danger / (1 + combat / dangerSafety), combat = their attack + defence in % (gear, ticket buffs,
-    // upgrades, role, trophies), so a Worker with 60 combat has half the danger.
-    dangerSafety: 60,
-    areas: {
-      // (the mine starts at Mining 20: Expeditions can't be bought before that)
-      mine: {name: 'Mine', skill: 'mining', worker: 'worker', slotLevels: [20, 30, 40], places: [
-        {id: 'oldTunnels',    name: 'Old tunnels',    level: 20, minutes: 10,  rewards: [['coal', 15, 40], ['copper', 8, 20], ['tin', 8, 20]]},
-        {id: 'floodedShaft',  name: 'Flooded shaft',  level: 30, minutes: 30,  rewards: [['iron', 10, 25], ['silver', 4, 12], ['copperBar', 2, 5]]},
-        {id: 'crystalGrotto', name: 'Crystal grotto', level: 40, minutes: 60,  rewards: [['sapphire', 1, 3], ['emerald', 1, 2], ['silver', 12, 25]]},
-        {id: 'dragonHoard',   name: "Dragon's hoard", level: 50, minutes: 180, rewards: [['gold', 12, 30], ['ruby', 1, 2], ['chest', 1, 1]]},
-        // Dangerous places (danger: see dangerSafety below): much better rewards, but Workers may not come back.
-        {id: 'collapsedDepths', name: 'Collapsed depths', level: 35, minutes: 60,  danger: 0.12, rewards: [['silverBar', 4, 10], ['ruby', 1, 3], ['chest', 1, 2]]},
-        {id: 'lavaRift',        name: 'Lava rift',        level: 50, minutes: 120, danger: 0.25, rewards: [['goldBar', 5, 12], ['ruby', 2, 4], ['workerTicket', 2, 5], ['chest', 2, 3]]},
-        {id: 'theAbyss',        name: 'The abyss',        level: 65, minutes: 240, danger: 0.45, rewards: [['platinumBar', 4, 10], ['ruby', 3, 6], ['workerTicket', 5, 10], ['chest', 3, 5]]},
-      ]},
-      forest: {name: 'Forest', skill: 'woodcutting', worker: 'woodWorker', places: [
-        {id: 'quietGrove',  name: 'Quiet grove',  level: 1,  minutes: 10, rewards: [['oakLog', 10, 25]]},
-        {id: 'rockyHills',  name: 'Rocky hills',  level: 10, minutes: 30, rewards: [['rock', 15, 35], ['oakLog', 15, 30]]},
-        {id: 'ancientWood', name: 'Ancient wood', level: 25, minutes: 90, rewards: [['oakLog', 40, 80], ['emerald', 1, 1], ['chest', 1, 1]]},
-        {id: 'wolfDen',      name: 'Wolf den',      level: 20, minutes: 45,  danger: 0.12, rewards: [['willowLog', 30, 60], ['emerald', 1, 2], ['chest', 1, 1]]},
-        {id: 'hauntedWoods', name: 'Haunted woods', level: 40, minutes: 120, danger: 0.3,  rewards: [['yewLog', 30, 60], ['emerald', 2, 4], ['workerTicket', 2, 5], ['chest', 1, 3]]},
-      ]},
-    },
+  // ---- Workers: upgrades and names ----
+  crew: {
     // A Worker's own upgrades (in their window from the Workers button): each level makes them this much
     // faster in boss fights (% attack speed; a socketed weapon can do more), up to max. Costs cost × growth^level.
     // (and hp more health in boss fights)
-    workerUpgrade: {speed: 2, hp: 2, perks: 0.2, max: 5, cost: 2500, growth: 2.5},   // (each level: +2% speed, +2 HP, and their own buffs 20% stronger)
+    upgrade: {speed: 2, hp: 2, perks: 0.2, max: 5, cost: 2500, growth: 2.5},   // (each level: +2% speed, +2 HP, and their own buffs 20% stronger)
+    // The Workers' names (each gets one at random, the first time it's needed).
     names: ['Bram', 'Floor', 'Joep', 'Sanne', 'Kees', 'Lotte', 'Pim', 'Noor', 'Teun', 'Fenna', 'Gijs', 'Roos', 'Bas', 'Mies',
             'Thijs', 'Anouk', 'Wout', 'Ilse', 'Daan', 'Femke', 'Stijn', 'Lieke', 'Ruud', 'Jet', 'Koen', 'Saar', 'Hidde', 'Tess',
             'Niels', 'Fleur', 'Job', 'Isa', 'Luuk', 'Merel', 'Sem', 'Evi', 'Mats', 'Zoe', 'Otto', 'Puck'],
@@ -116,15 +88,15 @@ Object.assign(CFG, {
   //            defence, speed and mining power together
   //   where    changes only in one area: {mine: {...}, forest: {...}}
   //   when     changes only in a situation, a list of {mods, and what must be true}: night (true at night, false by
-  //            day, by the forest's clock), area, place ('station', 'exped', 'dungeon', 'base'), layerTo / layerFrom
+  //            day, by the forest's clock), area, place ('station', 'dungeon', 'base'), layerTo / layerFrom
   //            (the mine's layer, 1 = The Mine), alone (the only Worker in their crew), crewAtLeast (crew size),
   //            rested (in the hour after leaving the bench)
   //   mates    {each, most}: +each% all stats for every other Worker in their crew, up to most
   //   leads    +this% all stats to every other Worker in their crew
-  //   effects  what isn't a stat (shares: 0.4 = 40%): danger (expedition danger), axeWear, injury (rest time),
+  //   effects  what isn't a stat (shares: 0.4 = 40%): axeWear, injury (rest time),
   //            wage (Base wages), ore (chance of a bonus ore on each block they break), luck (chests and tickets from
   //            their blocks likelier), heal (a Medic's heals), slam (raid slams on their crew)
-  // A Worker's crew: who they work with right now (their expedition, Dungeon party or Base builders; alone on a
+  // A Worker's crew: who they work with right now (their Dungeon party or Base builders; alone on a
   // station or a Drill; otherwise everyone on foot in their area). Kept small next to ticket buffs, so a good
   // ticket still matters more. (Their pictures are in WTRAITS.pics.)
   workerTraits: {
@@ -140,7 +112,7 @@ Object.assign(CFG, {
        when: [{night: true, mods: {speed: 25, power: 25}}, {night: false, mods: {speed: -10, power: -10}}]},
       {id: 'earlyBird',  name: 'Early bird',  desc: 'Up with the sun, useless after dark',
        when: [{night: false, mods: {speed: 20, power: 20}}, {night: true, mods: {speed: -15, power: -15}}]},
-      {id: 'careful',    name: 'Careful',     desc: 'Watches every step, hits softly',      mods: {atk: -10}, effects: {danger: -0.4}},
+      {id: 'careful',    name: 'Careful',     desc: 'Watches every step, hits softly',      mods: {atk: -10}, effects: {injury: -0.4}},
       {id: 'loner',      name: 'Loner',       desc: 'Best by themself, grumpy in a crowd',
        when: [{alone: true, mods: {all: 20}}, {crewAtLeast: 3, mods: {all: -10}}]},
       {id: 'social',     name: 'Social',      desc: 'Loves company, lost alone',            mates: {each: 3, most: 15}, when: [{alone: true, mods: {all: -10}}]},
@@ -159,14 +131,13 @@ Object.assign(CFG, {
       {id: 'oldHand',    name: 'Old hand',      desc: 'Has broken a mountain of rock',  count: 'blocks', at: 20000, where: {mine: {power: 10}}},
       {id: 'lumberjack', name: 'Lumberjack',    desc: 'Has felled a whole forest',      count: 'trees', at: 2000, where: {forest: {power: 10}}, effects: {axeWear: -0.15}},
       {id: 'diver',      name: 'Dungeon diver', desc: 'Knows the Dungeon by heart',     count: 'floors', at: 50, when: [{place: 'dungeon', mods: {atk: 6, def: 6}}]},
-      {id: 'survivor',   name: 'Survivor',      desc: 'Came back when others did not',  count: 'expeds', at: 5, effects: {danger: -0.25}},
       {id: 'shieldWall', name: 'Shield wall',   desc: 'Has stood up to many slams',     count: 'slams', at: 30, effects: {slam: -0.1}},
       {id: 'regular',    name: 'Regular',       desc: 'Knows the station inside out',   count: 'stationSec', at: 8 * 3600, when: [{place: 'station', mods: {speed: 10}}]},
       {id: 'wellRested', name: 'Well rested',   desc: 'Comes back from the bench fresh', count: 'benchSec', at: 24 * 3600, when: [{rested: true, mods: {speed: 25}}]},
       {id: 'fieldMedic', name: 'Field medic',   desc: 'Has patched up a lot of cuts',   count: 'healed', at: 200, effects: {heal: 0.2}},
     ],
     // What each count is, in words (for holding a trait you're working towards).
-    counts: {blocks: 'blocks broken', trees: 'trees chopped', floors: 'Dungeon floors cleared', expeds: 'dangerous expeditions survived',
+    counts: {blocks: 'blocks broken', trees: 'trees chopped', floors: 'Dungeon floors cleared',
              slams: 'raid slams taken as a Guard', stationSec: 'hours running a station', benchSec: 'hours on the bench', healed: 'HP healed as a Medic'},
   },
 

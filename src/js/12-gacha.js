@@ -6,7 +6,7 @@ import {SCREEN} from './07-windows.js';
 import {BENCH} from './09c-bench.js';
 import {itemOf, rarityPic, statHtml} from './10-items-pictures.js';
 import {SPARKLE} from './12-chests.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {render} from './14-ui-loop.js';
@@ -70,7 +70,7 @@ export const GACHA = {
     const i = CREW.index(w);
     save(); render(); renderInventory();
     this.show('Worker ticket', `<div class="gres" id="gachaRes"><small>&nbsp;</small></div>
-      <button class="buy wide" id="gachaDone" hidden><span>${this.canPay(id) && this.room() ? 'Recruit again' : 'Nice!'}</span></button>`, look, EXPED.name(area, i), perks.rarity, () => {
+      <button class="buy wide" id="gachaDone" hidden><span>${this.canPay(id) && this.room() ? 'Recruit again' : 'Nice!'}</span></button>`, look, WORKERINFO.name(area, i), perks.rarity, () => {
       $('gachaRes').innerHTML = `${this.perksHtml(perks, true)}${WTRAITS.html(w, false)}${WTRAITS.of(w)?.rare ? '<p class="sockinfo wtrare">A rare trait!</p>' : ''}<p class="sockinfo">${area === 'mine' ? 'Joined the mine' : 'Waiting on the bench'}</p>`;
       $('gachaDone').hidden = false;
     }, faceOf(w));

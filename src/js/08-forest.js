@@ -13,7 +13,7 @@ import {PLACES, upgradeList} from './09-pond-tools-equipment.js';
 import {chatBubble} from './09c-bench.js';
 import {iconSize, itemOf, make, popUp} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {BOOSTS} from './12c-boosts.js';
@@ -289,7 +289,7 @@ export const FOREST = {
     return {x: c * 16 + 8, y: r * 16 + 8};
   },
   // Where the camera's looking (the Worker it follows, or the middle of its roaming).
-  focus(){ return this.workers.find(w => w.placed && this.viewId && EXPED.rec(w.wi, 'forest').id === this.viewId) || this.workers.find(w => w.placed) || null; },
+  focus(){ return this.workers.find(w => w.placed && this.viewId && WORKERINFO.rec(w.wi, 'forest').id === this.viewId) || this.workers.find(w => w.placed) || null; },
   focusSpot(){ const w = this.focus(), C = this.cam; return w ? {x: w.x, y: w.y} : C ? {x: (C.roamX ?? C.x) + Math.sin(C.t * 0.15) * 48, y: (C.roamY ?? C.y) - this.camBack} : {x: 8, y: 8}; },
 
   // Called every frame, whether or not the forest is on screen: woodcutting keeps going in the background.
@@ -658,13 +658,13 @@ export const FOREST = {
   workerPic(w){
     const S2 = CFG.workerSprite, padX = 12, padY = 10, c = w.pic ||= Object.assign(document.createElement('canvas'), {width: S2.w + padX * 2, height: S2.h + padY});
     const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false;
-    const rec = EXPED.rec(w.wi ?? 0, 'forest'); w.color = rec.look ?? 0; w.face = faceOf(rec);   // (their colour and face)
+    const rec = WORKERINFO.rec(w.wi ?? 0, 'forest'); w.color = rec.look ?? 0; w.face = faceOf(rec);   // (their colour and face)
     const body = this.pics['w_' + w.facing + w.color], face = this.pics.faces?.[w.face], x = padX, y = padY;
     if(body?.complete) g.drawImage(body, x, y);
     const [fx, fy] = S2.faceAt[w.facing] || S2.faceAt.stand;
     if(face?.complete) g.drawImage(face, x + fx, y + fy);
     if(w.mode === 'talk' && w.t % 1.2 < 0.7) chatBubble(g, x, y, w.facing);
-    this.drawHeld(g, EXPED.forestAxe(w.wi ?? 0), x, y, S2.w, S2.h, w.facing === 'left' ? 'left' : 'right');
+    this.drawHeld(g, WORKERINFO.forestAxe(w.wi ?? 0), x, y, S2.w, S2.h, w.facing === 'left' ? 'left' : 'right');
     if(STAMINA.of(w.wi ?? 0) <= 0){
       const zy = y - 6 - Math.round((performance.now() / 300) % 3);
       g.fillStyle = '#9fc0ff'; g.fillRect(x + S2.w - 4, zy, 4, 1); g.fillRect(x + S2.w - 2, zy + 1, 1, 1); g.fillRect(x + S2.w - 3, zy + 2, 1, 1); g.fillRect(x + S2.w - 4, zy + 3, 4, 1);
@@ -779,7 +779,7 @@ export const FOREST = {
     const hit = (this.hits || []).filter(h => x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1).sort((a, b) => a.d - b.d)[0];   // (the nearest)
     if(hit?.find) return FORAGE.take(hit.find);
     if(hit?.tap){ const b = box, sx = b.width / this.W; return hit.tap(new DOMRect(b.left + hit.x0 * sx, b.top + hit.y0 * sx, (hit.x1 - hit.x0) * sx, (hit.y1 - hit.y0) * sx)); }
-    if(hit?.worker) return this.workerInfo(EXPED.rec(hit.worker.wi, 'forest').id);
+    if(hit?.worker) return this.workerInfo(WORKERINFO.rec(hit.worker.wi, 'forest').id);
     if(this.infoFor){ this.infoFor = null; SLOTPOP.close(); }
   },
   // A forest Worker's little window (tap them): their name, condition and axe, a button to equip one, and View
@@ -789,15 +789,15 @@ export const FOREST = {
     const rec = ROSTER.byId(id), i = rec ? CREW.index(rec) : -1;
     if(!rec || rec.job !== 'forest'){ this.infoFor = null; return SLOTPOP.close(); }
     this.infoFor = id;
-    const axe = EXPED.forestAxe(i), forest = this;
+    const axe = WORKERINFO.forestAxe(i), forest = this;
     const anchor = {                                         // (the window's "button": where the Worker is on screen now)
       getBoundingClientRect(){
-        const b = forest.canvas.getBoundingClientRect(), sx = b.width / forest.W, h = (forest.hits || []).find(o => o.worker && EXPED.rec(o.worker.wi, 'forest').id === id);
+        const b = forest.canvas.getBoundingClientRect(), sx = b.width / forest.W, h = (forest.hits || []).find(o => o.worker && WORKERINFO.rec(o.worker.wi, 'forest').id === id);
         return h ? new DOMRect(b.left + h.x0 * sx, b.top + h.y0 * sx, (h.x1 - h.x0) * sx, (h.y1 - h.y0) * sx) : new DOMRect(b.left + b.width / 2 - 10, b.top + b.height / 2, 20, 20);
       },
       contains: t => t === forest.canvas, closest: () => null, isConnected: true,
     };
-    SLOTPOP.custom(anchor, EXPED.name('forest', i), `<div class="popin fwinfo">${STAMINA.html(i)}
+    SLOTPOP.custom(anchor, WORKERINFO.name('forest', i), `<div class="popin fwinfo">${STAMINA.html(i)}
       <p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}> ${esc(axe.name)}: ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</p>
       <div class="nestbtns">${UI.buy('faxelist', `${axe ? 'Axe' : 'Equip axe'}`, {value: `${i}`})}${UI.buy('fview', 'View', {value: `${id}`, off: this.viewId === id})}</div></div>`);
   },
@@ -832,7 +832,7 @@ export const FOREST = {
         for(let k = 0; k < w.hops.length; k++){ w.hops[k] -= dt; if(w.hops[k] <= 0 && w.hops[k] > -dt) this.hop(w); }
         if(w.t <= 0){ w.mode = 'roam'; w.t = 0; w.pause = 0.5; w.route = null; }
         continue;                                            // (they keep facing each other)
-      } else if(w.mode === 'roam' && !EXPED.forestAxe(w.wi)){   // no working axe: idle (see idle)
+      } else if(w.mode === 'roam' && !WORKERINFO.forestAxe(w.wi)){   // no working axe: idle (see idle)
         w.idle = true; this.idle(w, dt);
       } else if(w.mode === 'roam'){
         w.t += dt;
@@ -858,12 +858,12 @@ export const FOREST = {
         }
       } else if(w.target){
         if(w.target.stump){ w.mode = 'roam'; w.t = 0; w.target = null; continue; }
-        const axe = EXPED.forestAxe(w.wi), t = w.target;
+        const axe = WORKERINFO.forestAxe(w.wi), t = w.target;
         if(!axe && !t.rock){ this.unclaim(t, w); w.target = null; w.mode = 'roam'; w.route = null; continue; }   // (their axe broke: they stop)
         // There: chop (or hit the rock): faster with a better axe, their mining power and speed, and a
         // chop boost; slower when they're tired (chopping uses up their condition, and wears their axe: see STAMINA).
         if(this.follow(dt, w) && this.work(w, t, dt, (axe?.chop || 1) * Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') + STATS.of('forest', w.wi, 'speed')) / 100) * BOOSTS.mult('chop') * FWORLD.chopMult() * (t.rock ? 1 : STAMINA.use(w.wi, dt)))){
-          if(!t.rock) WTRAITS.count(EXPED.rec(w.wi, 'forest'), 'trees');   // (see Lumberjack)
+          if(!t.rock) WTRAITS.count(WORKERINFO.rec(w.wi, 'forest'), 'trees');   // (see Lumberjack)
           w.target = null; w.mode = 'roam'; w.t = 0; w.route = null;
         }
       } else { w.mode = 'roam'; w.t = 0; }

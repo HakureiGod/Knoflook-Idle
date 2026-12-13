@@ -121,7 +121,7 @@ APK builder exists in `android/`.
 - **The mine's extras** (`12y-mine-extras.js`, numbers in `00a-settings-mine-extras.js`; run from the game loop by
   `MINEX.step`): **mystery doors** (`MYSTERY`: the mine door's sprites standing in the shaft now and then; tap before
   it scrolls away; a room with a choice: treasure vault, cursed shrine, abandoned camp), **milestones** (`MILESTONE`:
-  every 500 m once a run, a banner and loot; `S.milestone`), **friends' flags** (`FLAGS`: friends' deepest depths from
+  every 500 m once a run, a banner, then its loot waits in the Inbox with a Claim button: `S.msPending`, `MILESTONE.claim`; `S.milestone`), **friends' flags** (`FLAGS`: friends' deepest depths from
   their profiles, as flags in the shaft; passing one says so). **Weekly dig race** (`RACE`, `12z-dig-race.js`, side
   menu): a shaft seeded by the week number, the same for everyone; 1 damage a tap; best run to
   `races/w<week>/runs/<uid>`. `node tests/mine-extras.js` checks them.
@@ -142,12 +142,12 @@ APK builder exists in `android/`.
     (`traits.earned`) by doing a job a lot (counted in their record's `done`; a third comes as a choice in the
     Inbox). A trait changes the five stats everywhere (`mods`), in one area (`where`) or in a situation (`when`:
     night, the mine's layer, crew size, the job they're at), added in `STATS.own`; and maybe `effects` that aren't
-    stats (expedition danger, axe wear, injuries, wages, bonus ore, luck, heals, raid slams), asked for with
+    stats (axe wear, injuries, wages, bonus ore, luck, heals, raid slams), asked for with
     `WTRAITS.effect` / `mult` where they matter. Shown in their window and the recruit window; hold for details
     (`wtrait:id`). Old saves get a born trait on load (`WTRAITS.migrate`). The plan, with bonds still to come, is
     `docs/worker-traits.md`.
   - The Crew window manages them.
-  - Expeditions, orders and boosts give extra goals.
+  - Orders and boosts give extra goals. (Expeditions were taken out in 0.11.0; save upgrade 11 clears them.)
 - **Skills (levels):** Mining, Woodcutting, Fishing, Smelting, Cooking, Smithing, Crafting, Farming, Herblore, Quarrying,
   Miner combat and Worker combat.
 - **Tabs in the bottom menu:**
@@ -167,7 +167,6 @@ APK builder exists in `android/`.
   | Fishing | depth 200, Woodcutting 10, Crafting 5, 20 oak planks |
   | Cooking | Fishing |
   | Herbalist | Woodcutting 12, Cooking 5 |
-  | Expeditions | depth 200, Mining 20, Woodcutting 10, Smelting 10, 1 boss |
   | Base | Crafting 8, Woodcutting 12, 40 oak planks |
   | Hunting | Miner combat 10, Woodcutting 15, Crafting 10, 10 iron bars |
   | Dungeon | 3 bosses, Smithing 15, Worker combat 10, Cooking 10 |
@@ -200,6 +199,12 @@ Resets the run for ascension points, which are spent in a perk tree.
   - The forest camp, animal friends and tools.
   - Raid progress.
   - The lake's shore buildings (pier, boathouse, lighthouse, smokery).
+  - (0.11.0) The Workshop's and Surface's progress: those skills' levels, the stations open (`S.stOpen`), all of
+    fishing (log, tackle, tickets, rods, the Workers' boats on every water), the Farm and the Ranch, and the
+    woodcutting and fishing Upgrades. Mining, Miner combat and Worker combat start over.
+- **The ascension itself** (0.11.0, `ASC.rise`, `ASC.intro`): the miner, Workers and Drills float up, a thin ray of
+  light rises from below and fills the screen white; the page loads again at depth 0 (`S.ascIntro`), the white fades,
+  the miner drops onto the ground and the Ascension window opens; the game waits (`ASC.paused`) until it's closed.
 - **Extras:**
   - Unlocks that only ascension gives.
   - Twists from ascension 3 on.
@@ -357,7 +362,20 @@ Resets the run for ascension points, which are spent in a perk tree.
   (a current carries your line, boat and fish), Cave pool (unlocked by digging to 300 m once, `S.fishDeepest`; always
   night, dark, no weather) and Mountain lake (frozen except in summer). Each has its own map (made with the map
   maker's letters) and fish (a kind's `waters`; none means the lake only). The map maker's test maps only apply to
-  the lake. Boats fish the lake only, and keep catching while you're at another water.
+  the lake. Every water has its own boats, bought there (the Boat upgrade: `fishWorker` for the lake,
+  `fishWorker_<water>` for the others, each water's dearer; only the one for the water you're at is shown). Only the
+  boats of the water you've picked fish (away from the fishing screen too); their jobs and traits are kept per water
+  (`S.boatJobs`/`S.boatTraits` for the lake, `S.boatJobsAt`/`S.boatTraitsAt` for the rest).
+- **The Waters window** (0.11.0): a tab for each water (scrolling sideways), the one you're at first; each shows a
+  little view of that water from above at an angle, slowly turning round (`POND.waterView`, drawn from its map
+  squares, the edges fading out), what it's like, what opens it, its boss, and Go.
+- **Rare fish** (0.11.0, `08c3-pond-variants.js`, `CFG.fishing.variants`): any of your own catches (not trophies or
+  bosses) may come up **shiny** (about 1 in 600: its colours turned a little round the colour wheel,
+  `POND.shinyCanvas`) or **sparkling** (about 1 in 2,500: the game's sparkles twinkle on it). They pay fish tickets,
+  get a letter in the Inbox, are shown off with SHINY / SPARKLING over them, and show on the fish's page in the log
+  (a gold dot on its square). Saved: `S.fishVariants`. Check: `node tests/fishing-round.js`.
+- **Bank walls** (0.11.0): where the ground drops to the water, the top of the dirt wall has the ground's grass
+  hanging over it with a ragged dark edge, like the edge ground tiles (`POND.wallPx`).
 - **Boats** are a small low-poly 3D model (`BOAT3D`, `12r2-lowpoly-boat.js`, drawn like the low-poly blob): they
   turn to face the way they row, with the rower sitting inside. You and your own boat are drawn bigger
   (`CFG.fishing.lake.meSize`), with more pixels, so the camera feels closer.
@@ -614,8 +632,8 @@ For the developer: look at any part of the game without playing up to it. `14b-d
 | Bosses & health | `03-boss.js`, `12d-health-layers-goals-collection.js` |
 | Windows, full screen | `07-windows.js` (`SCREEN`, `FULL`, `SLOTPOP`) |
 | Items, smithing, equipment | `09-pond-tools-equipment.js`, `10-items-pictures.js` |
-| Fishing extras | `08c2-pond-extras.js` (market, moods, aquarium, quests, bait bench, events, journal) |
-| Workers / crew | `12a-crew.js`, `12a2-traits.js`, `12g-crew-window.js`, `12-workers-expeditions.js` |
+| Fishing extras | `08c2-pond-extras.js` (market, moods, aquarium, quests, bait bench, events, journal), `08c3-pond-variants.js` (shiny and sparkling fish) |
+| Workers / crew | `12a-crew.js`, `12a2-traits.js`, `12g-crew-window.js`, `12-workers.js` (`WORKERINFO`: the Workers button and helpers) |
 | Combat, bounties | `12f-combat.js` |
 | Ascension, away, daily | `12j-away-daily-ascension.js` |
 | Main loop & input | `14-ui-loop.js` |
