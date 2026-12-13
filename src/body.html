@@ -65,11 +65,19 @@
     <div class="pondbtns"><button class="equipbtn" id="baitBtn" aria-label="Bait"><img alt="" id="baitIcon"><b id="baitCount"></b></button>
       <button class="equipbtn" id="fishLogBtn" aria-label="Fish log"><img alt="" id="fishLogIcon"></button>
       <button class="equipbtn" id="fishWaterBtn" aria-label="Waters"><img alt="" id="fishWaterIcon"></button>
-      <button class="equipbtn" id="fishInfoBtn" aria-label="Info"><img alt="" id="fishInfoIcon"></button></div>
+      <button class="equipbtn" id="fishInfoBtn" aria-label="Info"><img alt="" id="fishInfoIcon"></button>
+      <button class="equipbtn pondemote" id="emoteBtn" aria-label="Emotes"><img alt="" id="emoteIcon"></button></div>
     <!-- The stick (bottom left, above the fishing buttons): up to go forward, down to go back. Dragging anywhere else on the
          lake turns the camera (twin-stick controls). -->
     <div class="pondstick" id="pondStick" aria-label="Move forward or back"><i></i></div>
-    <button class="forestback pondboard" id="pondBoard" hidden>Board</button>   <!-- on the bridge: board your boat; by it: get off -->
+    <!-- Emotes (the last of the fishing buttons, next to Orders): pick one and a speech bubble pops up over you. -->
+    <div class="emotepick" id="emotePick" hidden></div>
+    <div class="emotebubble" id="emoteBubble" hidden></div>
+    <button class="forestback pondboard" id="pondBoard" hidden>Board</button>
+    <!-- Skip a stone / Throw! / Sit / Stand up (above Board), the power bar while you aim, the distance while a stone flies -->
+    <button class="forestback pondact" id="pondAct" hidden></button>
+    <div class="skippower" id="skipPower" hidden><b></b><i></i></div>
+    <div class="skipmeter" id="skipMeter" hidden></div>   <!-- on the bridge: board your boat; by it: get off -->
     <div class="pondsky" id="pondSky"></div>   <!-- the time of day, weather and season -->
     <div class="pondboss" id="pondBoss"></div>   <!-- this water's boss bar (top) -->
     <div class="pondbossbtn" id="pondBossBtn" hidden></div>   <!-- the BOSS button once the bar is full: bottom middle, above the buttons -->

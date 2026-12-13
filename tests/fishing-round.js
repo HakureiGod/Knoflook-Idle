@@ -69,8 +69,51 @@ function hooked(){
     await shot('2-log');
 
     current = 'shop';
-    expect(await G(`(() => { const a = SHOP3D.pic(0), b = SHOP3D.pic(Math.PI / 2); return a.pic.width > 40 && a.glow && a !== b && SHOP3D.pic(0) === a; })()`), 'the shop is a low-poly model, turned as the camera sees it, with lit windows');
-    expect(await G(`(() => { const d = document.createElement('canvas'); d.width = 92; d.height = 84; const g = d.getContext('2d'); g.drawImage(SHOP3D.pic(0).glow, 0, 0); const px = g.getImageData(0, 0, 92, 84).data; let n = 0; for(let i = 3; i < px.length; i += 4) if(px[i]) n++; return n > 20; })()`), 'its windows have light to show after dark');
+    await G(`(() => { const sh = POND.sceneryList().find(o => o.kind === 'shop'), q = POND.spot('porch', 'land'), m = POND.me; m.mode = 'land'; m.x = q.x; m.d = q.d + 30; m.heading = Math.PI; POND.yaw = Math.atan2(sh.x - m.x, -sh.y - m.d); POND.cam = null; return 1; })()`);
+    await page.waitForTimeout(700);
+    const hb = JSON.parse(await G(`JSON.stringify(POND.hits.find(h => h.shop) || null)`));
+    expect(hb && hb.x1 - hb.x0 > 20, 'the shop is drawn in real 3D, and tapping it still works ' + JSON.stringify(hb));
+    const a1 = await G(`(() => { POND.yaw += 0.05; POND.cam = null; return 1; })()`); await page.waitForTimeout(300);
+    const hb2 = JSON.parse(await G(`JSON.stringify(POND.hits.find(h => h.shop) || null)`));
+    expect(a1 && hb2 && Math.abs(hb2.x0 - hb.x0) < 25, 'a small turn moves it a little, smoothly ' + JSON.stringify(hb2));
+
+    current = 'camera';
+    const cam = JSON.parse(await G(`(() => { const m = POND.me, h0 = m.heading; POND.yaw = h0 + 1.2; POND.cam = null; for(let i = 0; i < 30; i++) POND.step(1 / 30); const kept = Math.abs(m.heading - h0) < 1e-6;
+      POND.stick = 1; for(let i = 0; i < 90; i++) POND.step(1 / 30); POND.stick = 0; return JSON.stringify({kept, turned: Math.abs(Math.atan2(Math.sin(m.heading - POND.yaw), Math.cos(m.heading - POND.yaw))) < 0.3}); })()`));
+    expect(cam.kept, 'turning the camera leaves you facing as you were');
+    expect(cam.turned, 'moving with the stick turns you to the way the camera looks');
+
+    current = 'emotes';
+    const cover = await G(`(() => { SCREEN.close(); SLOTPOP.close?.(); const r = document.getElementById('emoteBtn').getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return el?.closest('#emoteBtn') ? 'ok' : (el?.id || el?.className || 'none'); })()`);
+    if(cover !== 'ok') console.log('  (covered by: ' + cover + ')');
+    await page.waitForTimeout(400);
+    await page.click('#emoteBtn'); await page.waitForTimeout(150);
+    expect(await G(`document.querySelectorAll('#emotePick [data-emote]').length`) === 4, 'four emotes: happy, sad, angry, suspicious');
+    await page.click('[data-emote=happy]'); await page.waitForTimeout(300);
+    expect(await G(`!document.getElementById('emoteBubble').hidden && document.getElementById('emoteBubble').textContent === '😄'`), 'a bubble pops up over you with the emoji');
+    await page.waitForTimeout(1700);
+    expect(await G(`document.getElementById('emoteBubble').hidden`), 'and goes again after a moment');
+
+    current = 'activities';
+    await G(`SCREEN.close(); 1`); await page.waitForTimeout(300);
+    const xs = JSON.parse(await G(`JSON.stringify([...document.querySelectorAll('.pondbtns .equipbtn, #orderBtn, #inboxBtn')].filter(b => !b.hidden && b.offsetParent).map(b => b.getBoundingClientRect().left).sort((a, b) => a - b))`));
+    const gaps = xs.slice(1).map((x, i) => x - xs[i]);
+    expect(gaps.length >= 5 && Math.max(...gaps) - Math.min(...gaps) <= 2, 'the buttons along the bottom are evenly spaced ' + gaps.map(Math.round).join(','));
+    const act = JSON.parse(await G(`(() => { const r = {}; const s = POND.stones[0], m = POND.me; m.mode = 'land'; S.fishStones = 0; m.x = s.x; m.d = s.d; POND.stepStones(0.016); r.picked = S.fishStones === 1;
+      S.fishStones = 2; const M = POND.map(); let at = null; for(let rr = 2; rr < M.rows - 2 && !at; rr++) for(let c = 2; c < M.cols - 2; c++){ const i = rr * M.cols + c; if(M.grid[i] !== 1 || M.block[i]) continue; if([1, 2, 3, 4, 5, 6].every(k => M.grid[(rr + k) * M.cols + c] === 2)){ at = [c, rr]; break; } }
+      const p = POND.center(at[0], at[1]), q = POND.center(at[0], at[1] + 1); m.x = p.x; m.d = p.d; POND.yaw = Math.atan2(q.x - p.x, q.d - p.d); r.can = POND.actState() === 'skip';
+      POND.startAim(); POND.aim.t = Math.acos(1 - 2 * 0.86) / (Math.PI * 2 * POND.stoneCfg().swing); POND.throwStone(); r.thrown = !!POND.skip && S.fishStones === 1;
+      r.follows = !!POND.skipFocus(); for(let i = 0; i < 600 && POND.skip; i++) POND.stepSkip(1 / 60); r.done = !POND.skip; r.best = S.fishSkip?.best; r.skips = S.fishSkip?.skips;
+      const B = POND.bench(); m.x = B.x + 4; m.d = B.d; r.sitBtn = POND.actState() === 'sit'; POND.sit(); r.sitting = m.sitting; const xp = S.xp.fishing; POND.sitXpT = 99; POND.sitT = 99; POND.stepBench(0.01); r.xp = S.xp.fishing > xp; r.rested = POND.restBite() < 1;
+      POND.stick = 1; POND.move(0.016); POND.stick = 0; r.stood = !m.sitting;
+      POND.P().messages.chance = 1; S.fishMsg = null; r.msg = POND.bottleMessage({x: m.x, d: m.d}) && !!S.fishMsg; const T = S.fishMsg, ch = S.inv.chest || 0; r.treasure = POND.castLanded({x: T.x, d: T.d}) && (S.inv.chest || 0) > ch && !S.fishMsg;
+      return JSON.stringify(r); })()`));
+    expect(act.picked, 'walking over a stone picks it up');
+    expect(act.can && act.thrown, 'on the shore facing the water: Skip, then the stone flies');
+    expect(act.follows && act.done && act.best > 5 && act.skips >= 2, 'the camera follows it; skips and distance are kept as your best ' + JSON.stringify(act));
+    expect(act.sitBtn && act.sitting && act.xp && act.rested && act.stood, 'the bench: sit, a little XP, rested, and moving stands you up');
+    expect(act.msg && act.treasure, 'a message in a bottle leads to treasure');
+    await page.waitForTimeout(1500);
 
     current = 'waters';
     await G(`SLOTPOP.close?.(); SCREEN.close(); POND.showWaters(); 1`); await page.waitForTimeout(600);
