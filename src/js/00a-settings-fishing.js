@@ -48,6 +48,8 @@ Object.assign(CFG, {
                    // on foot: how quickly you get going (footStart) and stop (footStop); lookTurn: how much of a full turn
                    // a drag across the whole screen turns the camera; backSpeed: going back with the stick, × the speed.
                    camTurn: 12, camKeep: 16, footStart: 14, footStop: 14, lookTurn: 0.6, backSpeed: 0.5,
+                   // waves: slight swells on the water (strength: how strong, 0 = none; speed: how fast they roll)
+                   waves: {strength: 1, speed: 1},
                    strokeEvery: 0.8, boatStart: 1.6, waterDrag: 0.7, iceDrag: 0.6, longPress: 0.45,
                    see: 80, seePer: 30, signs: 0.3, leaps: 0.035, pullTurn: 0.6, pullDrift: 3},
             reach: 90, perRod: 25,
