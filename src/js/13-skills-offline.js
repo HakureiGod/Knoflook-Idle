@@ -1,5 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, S, WORKER, esc, fmt, money, owned, randomInt, save} from './01-basics.js';
+import {$, S, WORKER, areaKey, esc, fmt, money, owned, randomInt, save} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
 import {blockDamage, dropPic, freshLine, hit, resetShaft, standingBlocks, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
@@ -214,7 +214,7 @@ function levelUp(id, level){
   // the one before, so the wave runs along the text. What it unlocks shows underneath, one thing after another
   // (each for unlockEach seconds; the note stays up long enough for all of them).
   const note = document.createElement('div');
-  note.className = 'levelup';
+  note.className = 'levelup'; note.dataset.area = areaKey();   // (shown only while its area is)
   let i = 0;
   const wave = text => [...text].map(ch => `<span style="--i:${i++}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
   note.innerHTML = `<div>${wave(`${name} level ${level}!`)}</div>`

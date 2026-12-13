@@ -171,6 +171,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 @keyframes levelup{0%{opacity:0;margin-top:calc(4*var(--sp))}6%,85%{opacity:1;margin-top:0}100%{opacity:0;margin-top:calc(-6*var(--sp))}}
 /* The wave: each letter hops up and down in whole art pixels, one after the other. */
 .levelup{text-align:center}
+.levelup[hidden]{display:none}   /* a note from another play area: waits until you're back there */
 .levelup .unlocks{margin-top:calc(2*var(--sp))}
 .levelup .unlocks span{font-palette:--red;color:#ff4a4a}
 .levelup .unlocks .what{font-weight:inherit;position:relative;display:inline-block}
@@ -799,6 +800,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   .foodc{bottom:calc(8px + 14*var(--sp))}
   .forestback{bottom:calc(12px + 14*var(--sp))}
   #pond .pondbtns{bottom:calc(8px + 14*var(--sp))}
+  #pond .pondbossbtn{bottom:calc(8px + 44*var(--sp))}
   .farmnav{bottom:calc(12px + 40*var(--sp))}
   /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
      cut it off). Open, it sits over the bottom menu; closed, it drops back under the windows, but only once it
@@ -875,6 +877,19 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .fishpage .fphead{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp))}
 .fishpage .fphead img:first-child{transform:scale(2);margin:calc(4*var(--sp)) calc(6*var(--sp))}
 .fishinfo{display:flex;flex-direction:column;gap:calc(3*var(--sp));max-width:calc(170*var(--sp))}.fishinfo p{margin:0;white-space:normal}
+/* Tabs in the fishing windows (shop, fish log, Tackle): one row, small enough to fit */
+.ptabs{align-self:stretch;gap:2px;flex-wrap:wrap}.ptabs button{flex:1 1 auto;min-height:28px;padding:0 4px;font-size:.8em}
+/* What's on a tab scrolls inside the window when it's long, so the window never grows past the screen */
+.tabscroll{align-self:stretch;max-height:min(52vh,calc(170*var(--sp)));overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--sp))}
+.tabscroll > *{max-width:100%}
+/* The shop's Buy tab: two rows of squares, scrolling sideways (keeps the window short) */
+.shopgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,calc(25*var(--sp)));grid-auto-columns:calc(26*var(--sp));gap:calc(2*var(--sp));
+  overflow-x:auto;overflow-y:hidden;max-width:100%;align-self:stretch;padding-bottom:calc(2*var(--sp));scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.shopgrid .shopsq{scroll-snap-align:start}
+.shopsq .sqprice,.shopsq .sqtick{position:absolute;right:calc(1*var(--sp));bottom:calc(1*var(--sp));font-style:normal;font-size:calc(5*var(--fp));line-height:1;color:#ffd84a;text-shadow:0 0 2px #000,0 1px 0 #000;pointer-events:none}
+.shopsq .sqtick{color:#7cff7c}
+.shopsq.owned img{opacity:.55}.shopsq.cant .sqprice{color:#ff8a8a}
+.fishshopwin{max-width:calc(190*var(--sp))}
 /* Back to mine: top left, the gold counter under it */
 .buy.pondback{position:absolute;left:8px;top:8px;z-index:6;font-family:BigFont,SmallFont,sans-serif;font-size:calc(5*var(--fp));min-height:0;padding:calc(1*var(--sp)) calc(3*var(--sp))}
 .stage:has(> #pond:not([hidden])) .goldc{top:calc(8px + 22*var(--sp))}
@@ -888,8 +903,11 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .pondsky{position:absolute;top:calc(34*var(--sp));left:50%;transform:translateX(-50%);z-index:3;color:#fff;font-size:calc(5*var(--sp));text-shadow:0 1px 0 #000,0 0 2px #000;pointer-events:none;white-space:nowrap}
 .pondboss{position:absolute;top:calc(41*var(--sp));left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:calc(2*var(--sp));align-items:center;font-size:calc(5*var(--sp));color:#fff;text-shadow:0 1px 0 #000,0 0 2px #000;white-space:nowrap}
 .pondboss .cbar{display:block;width:calc(30*var(--sp));height:calc(3*var(--sp))}
-.pondboss .buy{font-size:calc(7*var(--sp));min-width:0;padding:calc(1*var(--sp)) calc(5*var(--sp));animation:qpulse 1s ease-in-out infinite}
-.pondboss .buy small{display:block;font-size:calc(4*var(--sp))}
+/* The BOSS button: bottom middle, just above the row of buttons (and above the bottom menu on phones) */
+.pondbossbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + 30*var(--sp));z-index:4}
+.pondbossbtn[hidden]{display:none}
+.pondbossbtn .buy{font-size:calc(9*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(7*var(--sp));animation:qpulse 1s ease-in-out infinite}
+.pondbossbtn .buy small{display:block;font-size:calc(5*var(--sp))}
 .pondcard{position:absolute;top:calc(60*var(--sp));left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:calc(3*var(--sp));background:#000c;color:#fff;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(5*var(--sp));line-height:1.35;pointer-events:none;max-width:90%;animation:pondcard .25s ease-out}
 .pondcard[hidden]{display:none}
 .pondcard.ask{pointer-events:auto}
@@ -1204,7 +1222,10 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .fcanvas{display:block;image-rendering:pixelated;touch-action:none}
 .fview .regionbtn{left:calc(2*var(--sp));top:calc(2*var(--sp))}
 .fview .forestfood{left:calc(2*var(--sp));bottom:calc(2*var(--sp))}
-.fview .fcrew{top:calc(2*var(--sp));right:calc(2*var(--sp))}   /* the crew button (top right of the view) */
+.fview .fcrew{position:absolute;top:calc(2*var(--sp));right:calc(2*var(--sp));z-index:3;display:flex;align-items:center;gap:var(--sp);min-height:0;margin:0;
+  padding:var(--sp) calc(2*var(--sp));background:#000a;border:var(--sp) solid #7a7a7a;border-radius:0;font-size:calc(8*var(--sp));color:inherit}   /* the crew button (top right of the view: floats over it) */
+.fview .fcrew img{width:calc(14*var(--sp));height:calc(14*var(--sp));image-rendering:pixelated}
+.fview .fcrew.warn{border-color:#d42335}.fview .fcrew.warn b{color:#ff7a7a}
 .fview .fsky{position:absolute;top:calc(20*var(--sp));right:calc(2*var(--sp));z-index:3;display:flex;gap:calc(2*var(--sp));align-items:center;
   background:#000a;border:0;padding:calc(2*var(--sp));min-height:0;min-width:0}   /* time of day and weather */
 .fview .fboss{position:absolute;left:50%;transform:translateX(-50%);top:calc(25*var(--sp));white-space:nowrap;z-index:3;display:flex;align-items:center;gap:calc(2*var(--sp))}   /* the region boss: bar / BOSS / the fight's health */

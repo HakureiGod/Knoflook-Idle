@@ -57,8 +57,10 @@ async function open(browser, html, storage){
       await G(`for(let n = 0; n < 2000 && FISHBOSS.bar('${id}') < 1; n++){ const k = POND.roll(null); FISHBOSS.fill(k); }`);
       expect(await G(`FISHBOSS.bar('${id}') >= 1`), `${id}: the boss bar fills`);
       await G('FISHBOSS.hud()');
-      expect(await G("!!document.querySelector('#pondBoss [data-fboss]')"), `${id}: the BOSS button shows`);
-      await G('FISHBOSS.summon()');
+      expect(await G("!!document.querySelector('#pondBossBtn:not([hidden]) [data-fishboss]')"), `${id}: the BOSS button shows (bottom middle)`);
+      if(id === 'lake'){ const b = await page.locator('#pondBossBtn').boundingBox(), vw = page.viewportSize().width, row = await page.locator('#baitBtn').boundingBox();
+        expect(b && Math.abs(b.x + b.width / 2 - vw / 2) < 3 && b.y + b.height <= row.y + 1, 'lake: BOSS sits in the middle, above the row of buttons ' + JSON.stringify(b)); }
+      await page.locator('#pondBossBtn [data-fishboss]').click();   // (tapping it: it used to set off the forest's boss instead)
       const f = await G('!!FISHBOSS.present()');
       expect(f, `${id}: the boss turns up`);
       await page.waitForTimeout(400);

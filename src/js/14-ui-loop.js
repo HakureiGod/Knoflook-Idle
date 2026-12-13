@@ -1,6 +1,6 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {DEVMODE} from './00c-dev-mode.js';
-import {$, GOLD, MOTION, S, fmt, freshState, load, money, onNextFrame, save, setHTML, setState, setText} from './01-basics.js';
+import {$, GOLD, MOTION, S, areaKey, fmt, freshState, load, money, onNextFrame, save, setHTML, setState, setText} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
 import {WORLD} from './01d-world.js';
 import {BARS, COINS, M, ORE_FLY, buzz, dig, resetShaft, stepBars, tierCache} from './02-mine.js';
@@ -48,6 +48,8 @@ import {MINEX, MYSTERY} from './12y-mine-extras.js';
 import {RACE} from './12z-dig-race.js';
 import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
 export function render(){
+  // A note from another play area (the mine's, with the pond on screen, say) waits hidden until you're back there.
+  const here = areaKey(); for(const n of document.querySelectorAll('.stage > .levelup')) n.hidden = !!n.dataset.area && n.dataset.area !== here;
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
   EXPED.render();
   ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
@@ -317,7 +319,7 @@ const TAPS = [
   ['boatjob', v => POND.setJob(v)],
   ['ftrade', v => POND.trade(v)],                                           // the lake's fishing shop: trade fish for a ticket
   ['ftank', v => POND.tankClick(v)], ['fbench', v => POND.benchMake(v)],   // the fish log's aquarium; the Tackle window's bait bench
-  ['fboss', () => FISHBOSS.summon()],                                       // the lake: call this water's boss fish
+  ['fishboss', () => FISHBOSS.summon()],                                    // the lake: call this water's boss fish (not 'fboss': that's the forest's)
   ['shoreopen', () => SHORE.show()], ['shorebuild', v => SHORE.build(v)], ['shoresmoke', v => SHORE.smoke(v)],   // the lake's Shore window: open, build, smoke a fish
   ['fshop', v => POND.buy(v)],                                              // the lake's fishing shop: buy                                         // the lake: a boat's job
   ['raidsup', (v, el) => RAID.openSupplies(el)],                          //   the supply chest

@@ -1,5 +1,5 @@
 import {CFG, SPRITES, spriteSize} from './00-settings.js';
-import {$, GOLD, S, dayNumber, esc, fmt, gain, money, randomInt, save, seededRng, tally} from './01-basics.js';
+import {$, GOLD, S, dayNumber, esc, fmt, fullArea, gain, money, randomInt, save, seededRng, tally} from './01-basics.js';
 import {COINS, M, ORE_FLY, buzz, rollCoins, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
 import {MOVE, drawCounters} from './04-movement.js';
@@ -162,6 +162,7 @@ export const FX = {
   },
   pop(el, text, kind){
     if(OFFLINE.quiet || !el?.isConnected) return;
+    const A = fullArea(); if(A && !A.contains(el)) return;   // (not the area on screen: no number)
     const b = el.getBoundingClientRect();
     if(b.width || b.height) this.at(b.left + b.width / 2, b.top, text, kind);
   },
@@ -172,6 +173,7 @@ export const FX = {
   heal(el, n){ this.pop(el, '+' + this.num(n), 'heal'); },
   // A hit on the boss: its number somewhere along the boss's top.
   boss(n, crit){
+    if(fullArea()) return;                                   // (the mine's boss, with another area on screen)
     const el = BOSS.face && !BOSS.face.hidden ? BOSS.face : BOSS.el;
     if(!el?.isConnected) return;
     const b = el.getBoundingClientRect();

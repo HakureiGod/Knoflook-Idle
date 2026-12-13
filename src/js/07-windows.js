@@ -35,24 +35,39 @@ export const WIN = {
   popMs: 180,         // little windows
   // Grow win open (opening) or shrink it away; done() runs after. box: the element that gets the classes
   // (the backdrop of a big window, or the little window itself).
+  // Each call gets a number (win.growId): a step left over from an earlier call (a shrink still waiting to start,
+  // a measure still waiting for its frame) sees a newer number and does nothing, so a window opened again while
+  // the last one was closing can't be shrunk by it and stay small.
   grow(win, opening, done = () => {}, ms = this.quickMs, box = win){
     box.classList.toggle('backdropout', !opening);           // (a big window's backdrop fades in or out with it)
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches){ box.classList.remove('growing'); done(); return; }
+    const id = win.growId = (win.growId || 0) + 1, mine = () => win.growId === id;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){ box.classList.remove('growing'); win.style.visibility = ''; done(); return; }
     // (closed while still growing open: shrink from the size it had reached, so it can't finish later squashed)
     const rect = win.getBoundingClientRect();
     for(const anim of win.getAnimations()) anim.cancel();
-    const w = opening ? win.offsetWidth : rect.width, h = opening ? win.offsetHeight : rect.height, small = 16 * M.px;
-    box.classList.add('growing');                            // contents hidden (and not laid out) while the window changes size
-    MOTION.hold(ms + (opening ? 300 : 180));                 // (the pixel snap waits until it's done and the contents have faded in: see MOTION)
-    const frames = [{width: small + 'px', height: small + 'px'}, {width: w + 'px', height: small + 'px'}, {width: w + 'px', height: h + 'px'}];
-    if(!opening){ frames.reverse(); win.style.width = w + 'px'; win.style.height = h + 'px'; }   // (held at that size until the shrink starts)
-    const go = () => {
+    const small = 16 * M.px;
+    box.classList.add('growing');                            // contents hidden while the window changes size, then they fade in
+    MOTION.hold(ms + (opening ? 340 : 180));                 // (the pixel snap waits until it's done and the contents have faded in: see MOTION)
+    const go = (w, h) => {
+      if(!mine()) return;
+      const frames = [{width: small + 'px', height: small + 'px'}, {width: w + 'px', height: small + 'px'}, {width: w + 'px', height: h + 'px'}];
+      if(!opening) frames.reverse();
+      win.style.visibility = '';
       win.animate(frames, {duration: ms, easing: 'ease-in-out', fill: opening ? 'none' : 'forwards'}).onfinish = () => {
+        if(!mine()) return;
         if(opening && !box.classList.contains('fadeout')) box.classList.remove('growing');   // (not if it's closing by now)
         done();
       };
     };
-    if(opening) go(); else setTimeout(go, Math.min(150, ms / 3));   // closing: let the contents fade out first
+    if(opening){
+      // Its size is measured two frames on, once what's inside has settled (a play area sizes its picture on its
+      // first frame): measured at once, it could grow to a size it then jumps away from. Hidden till then.
+      win.style.visibility = 'hidden';
+      requestAnimationFrame(() => requestAnimationFrame(() => go(win.offsetWidth, win.offsetHeight)));
+    } else {
+      win.style.width = rect.width + 'px'; win.style.height = rect.height + 'px';   // (held at that size until the shrink starts)
+      setTimeout(() => go(rect.width, rect.height), Math.min(150, ms / 3));   // closing: let the contents fade out first
+    }
   },
   // A big window (#screen or #settingsScreen) shown and growing open; the other big one goes.
   openBig(screen, ms = this.quickMs){
@@ -74,8 +89,9 @@ export const WIN = {
   reset(screen){
     screen.classList.remove('fadeout', 'growing', 'backdropout');
     const win = screen.querySelector('.mwin');
+    win.growId = (win.growId || 0) + 1;                      // (any step still waiting from before: dropped)
     for(const anim of win.getAnimations()) anim.cancel();
-    win.style.width = win.style.height = '';                 // (a size held while shrinking)
+    win.style.width = win.style.height = win.style.visibility = '';   // (a size held while shrinking)
   },
   // A little window: made (class cls, html inside), growing open; and closing (shrinks, then it's gone).
   pop(cls, html){

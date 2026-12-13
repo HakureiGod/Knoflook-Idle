@@ -182,6 +182,12 @@ export const owned = id => ROSTER_JOBS[id] ? ROSTER.list(ROSTER_JOBS[id]).length
 
 // A Worker's face (which of CFG.workerSprite.faces: their eyes and mouth): picked at random the first time it's
 // needed, then kept in their record for good. Not a Worker (no record): the first face.
+// The full-screen play area showing (the pond, the Farm, the Base, the Bench), or null: the mine (with its windows).
+// Only it shows its numbers, popups and notes: another area's (the mine's boss fight going on underneath, say)
+// don't appear over it.
+export const fullArea = () => document.querySelector('.stage > .forest:not([hidden])');
+export const areaKey = () => fullArea()?.id || 'mine';
+
 export const faceOf = rec => {
   const n = CFG.workerSprite.faces.length;
   if(!rec?.id) return 0;

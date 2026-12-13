@@ -79,6 +79,9 @@ export const FOREST = {
   fit(full){
     let {W, H} = this.size0;
     if(full){ const r = screenBody().getBoundingClientRect(); W = Math.max(W, Math.floor(r.width / M.px)); H = Math.max(100, Math.floor(r.height / M.px)); }
+    // (Not full screen: no wider than the window can hold on this screen, its frame and padding taken off (about 30
+    // art pixels): wider, its right side, with the buttons there, went under the window's edge.)
+    else W = Math.max(120, Math.min(W, Math.floor(($('screen').parentElement.clientWidth || 9999) / M.px) - 30));
     // (A tall view looks down a little more, so the top is still ground and not a wall of haze.)
     this.camPitch = Math.max(0.52, Math.atan((H / 2 + 8) / this.camF));
     this.resize(W, H);

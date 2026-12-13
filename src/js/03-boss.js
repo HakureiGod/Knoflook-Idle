@@ -1,5 +1,5 @@
 import {CFG} from './00-settings.js';
-import {$, S, esc, fmt, gain, randomInt, save, setTransform, tally} from './01-basics.js';
+import {$, S, areaKey, esc, fmt, gain, randomInt, save, setTransform, tally} from './01-basics.js';
 import {LAYERPICS, M, freshLine, giveOres, layerOfRow, rollCoins} from './02-mine.js';
 import {CAM, MOVE, layout, snapPx} from './04-movement.js';
 import {DRILLS, LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
@@ -500,7 +500,7 @@ export const BOSS = {
   // A big note at the top (like a level-up), with a second line underneath.
   note(title, sub){
     if(OFFLINE.quiet || !title || !this.watching()) return;  // (not over the forest, pond or base)
-    const note = make('div', 'levelup');
+    const note = make('div', 'levelup'); note.dataset.area = areaKey();   // (shown only while its area is: see render)
     let i = 0;
     const wave = text => [...text].map(ch => `<span style="--i:${i++}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
     note.innerHTML = `<div>${wave(title)}</div>` + (sub ? `<div class="unlocks">${wave(sub)}</div>` : '');

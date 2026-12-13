@@ -1,5 +1,5 @@
 import {CFG} from './00-settings.js';
-import {$, S, gain, hslToRgb, owned, randomInt, rgbToHsl, setTransform, tally} from './01-basics.js';
+import {$, S, fullArea, gain, hslToRgb, owned, randomInt, rgbToHsl, setTransform, tally} from './01-basics.js';
 import {BOSS} from './03-boss.js';
 import {AUTO, MOVE, ONSCREEN, groundUnder, inShaftOnScreen, layout, snapPx} from './04-movement.js';
 import {DRILLS, ENCOUNTER, LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
@@ -477,6 +477,7 @@ export const ORE_FLY = {
       clearTimeout(same.timer); same.timer = setTimeout(() => this.unpop(same), 900);
       return;
     }
+    if(fullArea()) return;                                   // (the mine's ore, with another area on screen)
     const pop = make('div', 'pop orepop');
     const img = make('img', '', {src: dropPic(o.ore)[0], alt: o.ore.name, style: {width: o.w + 'px', height: o.h + 'px'}});
     const label = make('span', '', {textContent: '+' + o.n});
