@@ -15,6 +15,15 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.12.1 (alpha)
+
+- The Waters window's 3D view runs smoothly now (60 frames a second): it's worked out pixel by pixel instead of
+  drawn square by square, and the lake behind the window isn't redrawn while it's open.
+- Fishing controls are twin-stick now: a see-through stick at the bottom left (above the fishing buttons) moves you
+  forward and back, and dragging on the screen turns the camera. A tap still casts, holding a spot still takes you
+  there.
+- Bridges at the lake are a flat deck now: you can see the water under them, and they cast a shadow on it.
+
 ## 0.12.0 (alpha)
 
 - The Dungeon has a getting-ready screen: Enter opens it before the run. Pick which Workers come along, set your

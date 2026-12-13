@@ -75,7 +75,9 @@ function hooked(){
     expect(await page.$('.milestone'), 'the banner shows');
     await page.waitForTimeout(500); await shot('1-milestone');
     await page.waitForTimeout(800);
-    expect(await G('S.inv.chest || 0') === chests0 && await G('JSON.stringify(S.msPending)') === '[500]', 'its rewards wait in the Inbox (not given yet)');
+    // (a chest found while mining in the meantime is fine: the milestone's own chests aren't given yet)
+    const mc = await G("MILESTONE.rewards(500).items.find(([id]) => id === 'chest')?.[1] || 0");
+    expect(await G('S.inv.chest || 0') - chests0 < mc && await G('JSON.stringify(S.msPending)') === '[500]', 'its rewards wait in the Inbox (not given yet)');
     expect(await G("$('inboxBtn').classList.contains('blip')"), 'the Inbox shows its blip');
     await page.click('#inboxBtn'); await page.waitForTimeout(400);
     const gold0 = await G('S.gold');
