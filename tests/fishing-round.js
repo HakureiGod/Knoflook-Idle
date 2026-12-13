@@ -94,6 +94,27 @@ function hooked(){
     await page.waitForTimeout(1700);
     expect(await G(`document.getElementById('emoteBubble').hidden`), 'and goes again after a moment');
 
+    current = 'activities';
+    await G(`SCREEN.close(); 1`); await page.waitForTimeout(300);
+    const xs = JSON.parse(await G(`JSON.stringify([...document.querySelectorAll('.pondbtns .equipbtn, #orderBtn, #inboxBtn')].filter(b => !b.hidden && b.offsetParent).map(b => b.getBoundingClientRect().left).sort((a, b) => a - b))`));
+    const gaps = xs.slice(1).map((x, i) => x - xs[i]);
+    expect(gaps.length >= 5 && Math.max(...gaps) - Math.min(...gaps) <= 2, 'the buttons along the bottom are evenly spaced ' + gaps.map(Math.round).join(','));
+    const act = JSON.parse(await G(`(() => { const r = {}; const s = POND.stones[0], m = POND.me; m.mode = 'land'; S.fishStones = 0; m.x = s.x; m.d = s.d; POND.stepStones(0.016); r.picked = S.fishStones === 1;
+      S.fishStones = 2; const M = POND.map(); let at = null; for(let rr = 2; rr < M.rows - 2 && !at; rr++) for(let c = 2; c < M.cols - 2; c++){ const i = rr * M.cols + c; if(M.grid[i] !== 1 || M.block[i]) continue; if([1, 2, 3, 4, 5, 6].every(k => M.grid[(rr + k) * M.cols + c] === 2)){ at = [c, rr]; break; } }
+      const p = POND.center(at[0], at[1]), q = POND.center(at[0], at[1] + 1); m.x = p.x; m.d = p.d; POND.yaw = Math.atan2(q.x - p.x, q.d - p.d); r.can = POND.actState() === 'skip';
+      POND.startAim(); POND.aim.t = Math.acos(1 - 2 * 0.86) / (Math.PI * 2 * POND.stoneCfg().swing); POND.throwStone(); r.thrown = !!POND.skip && S.fishStones === 1;
+      r.follows = !!POND.skipFocus(); for(let i = 0; i < 600 && POND.skip; i++) POND.stepSkip(1 / 60); r.done = !POND.skip; r.best = S.fishSkip?.best; r.skips = S.fishSkip?.skips;
+      const B = POND.bench(); m.x = B.x + 4; m.d = B.d; r.sitBtn = POND.actState() === 'sit'; POND.sit(); r.sitting = m.sitting; const xp = S.xp.fishing; POND.sitXpT = 99; POND.sitT = 99; POND.stepBench(0.01); r.xp = S.xp.fishing > xp; r.rested = POND.restBite() < 1;
+      POND.stick = 1; POND.move(0.016); POND.stick = 0; r.stood = !m.sitting;
+      POND.P().messages.chance = 1; S.fishMsg = null; r.msg = POND.bottleMessage({x: m.x, d: m.d}) && !!S.fishMsg; const T = S.fishMsg, ch = S.inv.chest || 0; r.treasure = POND.castLanded({x: T.x, d: T.d}) && (S.inv.chest || 0) > ch && !S.fishMsg;
+      return JSON.stringify(r); })()`));
+    expect(act.picked, 'walking over a stone picks it up');
+    expect(act.can && act.thrown, 'on the shore facing the water: Skip, then the stone flies');
+    expect(act.follows && act.done && act.best > 5 && act.skips >= 2, 'the camera follows it; skips and distance are kept as your best ' + JSON.stringify(act));
+    expect(act.sitBtn && act.sitting && act.xp && act.rested && act.stood, 'the bench: sit, a little XP, rested, and moving stands you up');
+    expect(act.msg && act.treasure, 'a message in a bottle leads to treasure');
+    await page.waitForTimeout(1500);
+
     current = 'waters';
     await G(`SLOTPOP.close?.(); SCREEN.close(); POND.showWaters(); 1`); await page.waitForTimeout(600);
     expect(await G(`document.querySelectorAll('.wtabs button').length`) === await G('POND.waters().length'), 'a tab for each water');

@@ -15,6 +15,17 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.14.0 (alpha)
+
+- Skipping stones: flat stones lie about on the grass near the water; walk over them to pick them up (up to 5). On
+  the shore facing the water, tap Skip to start the power swinging and tap again to throw (best in the gold band).
+  The camera follows the stone close by while the distance counts up; beat your best for a fish ticket.
+- Messages in bottles: a bottle you hook sometimes holds a message saying where treasure lies on that water. Cast
+  where the water shimmers for gold, fish tickets and a treasure chest.
+- A bench by the water near the shop (real 3D, like the hut): sit on it to watch the water for a little fishing XP, and after a while you're
+  rested (bites come quicker for two minutes). You can fish from it; moving gets you up.
+- The buttons along the bottom of the fishing screen are evenly spaced now.
+
 ## 0.13.0 (alpha)
 
 - Emotes in the fishing game: a button next to Orders with Happy, Sad, Angry and Suspicious; pick one and a speech

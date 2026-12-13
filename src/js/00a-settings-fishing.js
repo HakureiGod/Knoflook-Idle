@@ -823,6 +823,20 @@ Object.assign(CFG, {
             // ---- The fishing journal (the fish log): a kind's page is finished with "catches" of it and a gold
             // medal; each finished page adds pageBonus (bonusKinds) for good. Achievements pay fish tickets once.
             journal: {catches: 10, pageBonus: {fish: 1}},
+            // Skipping stones: lying (how many lie about at once), every (seconds for another to turn up), carry (how many
+            // you can hold), reach (how close to walk to pick one up); swing (power swings a second); sweet: the gold
+            // band of the power; speed [soft, hard] (units a second); keep [worst, best]: × speed kept at each skip;
+            // minSpeed: slower than this it sinks; gravity, drag; perMetre: units to a metre; camBack: × the camera's
+            // distance while it follows the stone; xp: fishing XP for a throw (× skips + 1).
+            stones: {lying: 6, every: 40, carry: 5, reach: 9, swing: 0.7, sweet: [0.74, 0.96], speed: [60, 190], keep: [0.62, 0.86], minSpeed: 30,
+                     gravity: 70, drag: 0.25, perMetre: 10, camBack: 0.55, xp: 2},
+            // Messages in bottles: chance (a hooked bottle holds a message instead of tickets), far (it's out in open
+            // water: only with a boat), reach (how close a cast must land), see (how close you must be to see the
+            // shimmer), days (it's gone after that), and the treasure: gold, tickets, chests, xp.
+            messages: {chance: 0.45, far: 0.4, reach: 18, see: 90, days: 2, gold: [1500, 6000], tickets: [3, 6], chests: 1, xp: 120},
+            // The bench: reach (how close for Sit), every (seconds) for xp fishing XP while sitting; after restAfter
+            // seconds you're rested for rested seconds: bites take × bite as long.
+            bench: {reach: 16, every: 5, xp: 3, restAfter: 20, rested: 120, bite: 0.8},
             // Emotes (the button by Orders on the fishing screen): a bubble with the emoji over you for seconds.
             emotes: {seconds: 1.6, list: [{id: 'happy', name: 'Happy', emoji: '😄'}, {id: 'sad', name: 'Sad', emoji: '😢'},
                                           {id: 'angry', name: 'Angry', emoji: '😠'}, {id: 'sus', name: 'Suspicious', emoji: '🤨'}]},

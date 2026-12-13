@@ -20,7 +20,7 @@ import {DGROOM} from './12l-dungeon-room.js';
 import {RAID} from './12q-raid.js';
 import {BLOB3D} from './12r-lowpoly-blob.js';
 import {BOAT3D} from './12r2-lowpoly-boat.js';
-import {SHOP3D} from './12r3-lowpoly-shop.js';
+import {BENCH3D, SHOP3D} from './12r3-lowpoly-shop.js';
 import {SHORE} from './12s2-shore.js';
 import {FISHBOSS} from './12s3-fish-bosses.js';
 import {LAKE} from './12x-lake.js';
@@ -437,7 +437,9 @@ export const POND = {
   },
   // Your cast landed: on the bottle? Then it's yours.
   castLanded(c){
+    if(this.msgCast(c)) return true;   // (on a message's treasure spot: 08c4)
     const b = this.bottle, T = this.T(); if(!b || Math.hypot(c.x - b.x, c.d - b.d) > T.bottle.reach) return false;
+    if(this.bottleMessage(b)) return true;   // (sometimes it holds a message instead)
     const n = T.bottle.n[0] + randomInt(T.bottle.n[1] - T.bottle.n[0] + 1); gain('fishTicket', n); this.bottle = null;
     this.line = null; this.splash(b.x, b.d, 6); this.pop(`Bottle: +${n} tickets`, '#ffd84a');
     const clue = Math.random() < this.P().quest.bottle ? this.giveClue('It') : '';
@@ -708,6 +710,7 @@ export const POND = {
     const m = this.me, A = this.P().lake, top = this.speed(), boat = m.mode === 'boat', ice = !boat && this.at(m.x, m.d) === 2;
     const drag = boat ? A.waterDrag : ice ? A.iceDrag : this.P().landDrag;
     let turn = 0, row = 0;
+    if(m.sitting){ if(this.stick || this.rowTo) this.stand(); else { m.v = 0; m.moving = false; return; } }   // (on the bench: moving gets you up)
     if(this.stick){   // (the stick: forward or back the way the camera looks; you turn to face that way first)
       row = this.stick; turn = Math.max(-1, Math.min(1, this.angleDiff(this.yaw) * 2.5)); this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
     else if(this.steer){ turn = this.steer.turn; row = this.steer.row; this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
@@ -778,7 +781,8 @@ export const POND = {
     const [a, b] = this.P().biteWait, P = this.P(), ch = 1;
     return (a + Math.random() * (b - a)) * (this.bait()?.bite || 1) * (this.lure()?.lure.bite || 1) * this.line_().bite * (1 - (1 - P.rainBite) * this.rain()) * ch * SHORE.nightBite()
       * (1 + P.pressure.per * (this.line ? this.pressureAt(this.line.x, this.line.d) : 0))   // (fished out a bit: slower)
-      / BOOSTS.mult('bite') / this.eventBite();   // (an Angler's breakfast; a water event)
+      / BOOSTS.mult('bite') / this.eventBite()   // (an Angler's breakfast; a water event)
+      * this.restBite();   // (rested on the bench: quicker)
   },
   // Cast at (x, d): out to your reach at most. aim: a fish you tapped (it comes if it's free).
   cast(x, d, aim){
@@ -1074,6 +1078,7 @@ export const POND = {
     this.trophyTick(dt);
     this.stepEvents(dt);
     this.stepTreasure(dt);
+    this.stepActivities(dt);   // (skipping stones, messages in bottles, the bench: 08c4)
     // Fish swim about at their distance, turning now and then; one coming to a hook swims straight to it.
     for(const f of [...this.fish]){
       f.shake = (f.shake || 0) - dt; if(f.wary > 0) f.wary -= dt;
@@ -1143,7 +1148,9 @@ export const POND = {
     // (showing off a catch: the camera eases from where it was to close up, and back at the end)
     if(sc){ const z = this.zoom(), base = this.behind, Sc = this.P().showcase, close = {f: this.behind.f, back: Sc.back, eye: Sc.eye, pitch: Math.atan2(Sc.eye - 12, Sc.back)};
       for(const [k2, v] of [['camF', 'f'], ['camBack', 'back'], ['camEye', 'eye'], ['camPitch', 'pitch']]) this[k2] = base[v] + (close[v] - base[v]) * z; }
-    const Y = this.yaw, cx = m.x - Math.sin(Y) * this.camBack, cy = -m.d + Math.cos(Y) * this.camBack;
+    // (a skipping stone in the air: the camera follows it close behind)
+    const SF = this.skipFocus(), fo = SF || m, back = SF ? SF.back : this.camBack;
+    const Y = this.yaw, cx = fo.x - Math.sin(Y) * back, cy = -fo.d + Math.cos(Y) * back;
     const C = this.cam ||= {x: cx, y: cy}, k = sc ? 1 : Math.min(1, dt * this.L.camKeep);
     C.x += (cx - C.x) * k; C.y += (cy - C.y) * k;
     const gz = this.map().hilly ? Math.max(m.mode === 'boat' ? 0 : this.liftAt(m.x, m.d), this.liftAt(C.x, -C.y) + 6 - this.camEye) : 0;
@@ -1419,6 +1426,12 @@ export const POND = {
       if(pic && pic.complete !== false) add(s.x, s.y, 0, pic, {near: true, lift}); else ready = false;
     }
     if(!still){ this._scenery = hilly && ready ? list.filter(o => !o.shop && !o.shore) : null; this._sceneryLive = live; this._sceneryAt = tree; }
+    // Stones lying about, the bench, a skipping stone in the air (08c4).
+    for(const st of this.stones || []) add(st.x, -st.d, 0, this.stonePic(), {scale: 1.3});
+    { const Bn = this.bench(); if(Bn){   // (the bench: real 3D, like the hut)
+      const bs = {x: Bn.x - Math.sin(Bn.face) * 2, y: -(Bn.d - Math.cos(Bn.face) * 2), face: Bn.face}, bl = hilly ? this.liftAt(bs.x, -bs.y) : 0;
+      const bm = this.model3d(BENCH3D, bs, bl, [[-9, 0, -3], [9, 0, -3], [9, 0, 3], [-9, 0, 3], [-9, 11, -3], [9, 11, -3]]); if(bm) add(bs.x, bs.y, 0, bm.dummy, {lift: bl, hut: bm}); } }
+    if(this.skip) add(this.skip.x, -this.skip.d, this.skip.h, this.stonePic(), {scale: 0.55, lift: 0});
     // Your boat, waiting at its mooring while you're on foot.
     // (it and the Workers' boats are as big as yours would be there: smaller further off, drawn with fewer pixels)
     if(this.hasBoat() && m.mode !== 'boat' && !winter){ const h = -D - 8 + Math.floor(performance.now() / 900 % 2), size = this.sizeAt(this.moor.x, -this.moor.d, h);
@@ -1442,7 +1455,7 @@ export const POND = {
     } else {
       const rel = Math.PI - (m.heading - this.yaw), hop = m.mode !== 'boat' && m.moving ? Math.abs(Math.sin(m.walk * 7)) : 0;
       if(m.mode === 'boat'){ const pic = this.boatPic({me: true, size: this.L.meSize, angle: Math.PI - (m.heading - this.yaw)}); if(pic) add(m.x, -m.d, -D - 8 + Math.floor(performance.now() / 700 % 2), pic, {me: true, keep: true}); }
-      else add(m.x, -m.d, this.at(m.x, m.d) === 2 ? -D : 0, BLOB3D.pic(rel, {hop, squash: m.moving ? 1 - 0.1 * (1 - hop) : 1 + 0.03 * Math.sin(performance.now() / 500), crown: RAID.owns('crown'), flat: true, size: this.L.meSize}), {me: true, keep: true});
+      else add(m.x, -m.d, m.sitting ? 6 : this.at(m.x, m.d) === 2 ? -D : 0, BLOB3D.pic(rel, {hop, squash: m.sitting ? 0.86 : m.moving ? 1 - 0.1 * (1 - hop) : 1 + 0.03 * Math.sin(performance.now() / 500), crown: RAID.owns('crown'), flat: true, size: this.L.meSize}), {me: true, keep: true});   // (on the bench: sitting on it)
     }
     if(this.bottle){ const b = this.bottle, glint = Math.floor(performance.now() / 260) % 4 === 0;
       const pic = (this.bottlePics ||= [false, true].map(gl => fwArt(['...Y...'.replace('Y', gl ? 'Y' : '.'), '..YOY..'.replace(/Y/g, gl ? 'Y' : '.'), '...O...', '..OCO..', '...O...', '..OGO..', '.OGGGO.', '.OGWGO.', '.OGPGO.', '.OGGGO.', '..OOO..'],
@@ -1479,6 +1492,7 @@ export const POND = {
       if(o.boat){ this.hits.push({boat: o.boat, x0: x0 - 3, y0: y0 - 3, x1: x0 + sw + 3, y1: y0 + sh + 3, d: p.d - 30});
         if(o.boat.hook){ const hp = this.proj(o.boat.hook.x, -o.boat.hook.d, -D); if(hp){ const hand = {x: x0 + sw / 2 + (hp.x > x0 + sw / 2 ? 4 : -4), y: y0 + 6}; this.pixLine(g, hand, {x: hp.x, y: hp.y}, 'rgba(30,25,20,.7)', 2); wpx(hp.x, hp.y, '#e83a3a'); } } }
     }
+    this.drawMsg(g);   // (a message's treasure spot shimmering, once you're close)
     // The light (night, dusk), then rain or snow.
     const [lr, lg, lb] = this.light();
     if(lr < 254 || lg < 254 || lb < 254){ g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lr},${lg},${lb})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
@@ -1728,20 +1742,23 @@ export const POND = {
   // Lantern light: a warm glow round each lantern at dusk and night (over the dark), then the lantern itself.
   // The shop's hut in real 3D (SHOP3D) for this frame: s is the shop's place (its door toward the porch, s.face),
   // lift its ground height. Gives {box (on screen), draw(g, opt)}, or null when it's off the screen.
-  hut3d(s, lift){
+  hut3d(s, lift){ return this.model3d(SHOP3D, s, lift, [[-16, 0, -11], [16, 0, -11], [16, 0, 11], [-16, 0, 11], [-16, 24, 0], [16, 24, 0], [-16, 17, -11], [16, 17, 11], [-16, 17, 11], [16, 17, -11]]); },
+  // A real-3D model (SHOP3D, BENCH3D) at s ({x, y: -d, face: which way its front looks}) on ground lift high, for this
+  // frame: {box (on screen, from the corners given), draw(g, opt)}, or null when off the screen.
+  model3d(MODEL, s, lift, corners){
     const C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
-    const U = SHOP3D.UNIT, ca = Math.cos(s.face), sa = Math.sin(s.face), eye = this.camEye + (this.camZ || 0), f = this.camF, W2 = this.w / 2, H2 = this.h / 2;
+    const U = MODEL.UNIT, ca = Math.cos(s.face), sa = Math.sin(s.face), eye = this.camEye + (this.camZ || 0), f = this.camF, W2 = this.w / 2, H2 = this.h / 2;
     const toCam = (mx, my, mz) => { const x = s.x + (mx * ca + mz * sa) * U, y = s.y - (-mx * sa + mz * ca) * U, dx = x - C.x, dy = y - C.y;
       const rx = dx * cY + dy * sY, rz = dx * sY - dy * cY, ry = lift + my * U - eye; return [rx, ry * cp + rz * sp, -ry * sp + rz * cp]; };
     const toScreen = q => q[2] <= 1 ? null : {x: W2 + q[0] * f / q[2], y: H2 - q[1] * f / q[2]};
     const world = v => [v[0] * ca + v[2] * sa, v[1], -v[0] * sa + v[2] * ca];
     // (its box: the corners of the walls and the roof's ridge)
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for(const [mx, my, mz] of [[-16, 0, -11], [16, 0, -11], [16, 0, 11], [-16, 0, 11], [-16, 24, 0], [16, 24, 0], [-16, 17, -11], [16, 17, 11], [-16, 17, 11], [16, 17, -11]]){
+    for(const [mx, my, mz] of corners){
       const q = toScreen(toCam(mx, my, mz)); if(!q) return null; x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
     if(x1 < 0 || x0 > this.w) return null;
     return {box: {x0: Math.floor(x0) - 1, y0: Math.floor(y0) - 1, x1: Math.ceil(x1) + 1, y1: Math.ceil(y1) + 1}, dummy: this._hutDummy ||= {width: 1, height: 1},
-            draw: (g, opt = {}) => SHOP3D.draw(g, toCam, toScreen, {...opt, world})};
+            draw: (g, opt = {}) => MODEL.draw(g, toCam, toScreen, {...opt, world})};
   },
   // ---- Emotes (CFG.fishing.emotes; the button by Orders): a speech bubble with the emote's emoji over you for a
   // moment (emote.seconds). ----
