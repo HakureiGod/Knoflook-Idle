@@ -366,9 +366,10 @@ Resets the run for ascension points, which are spent in a perk tree.
   `fishWorker_<water>` for the others, each water's dearer; only the one for the water you're at is shown). Only the
   boats of the water you've picked fish (away from the fishing screen too); their jobs and traits are kept per water
   (`S.boatJobs`/`S.boatTraits` for the lake, `S.boatJobsAt`/`S.boatTraitsAt` for the rest).
-- **The Waters window** (0.11.0): a tab for each water (scrolling sideways), the one you're at first; each shows a
-  little view of that water from above at an angle, slowly turning round (`POND.waterView`, drawn from its map
-  squares, the edges fading out), what it's like, what opens it, its boss, and Go.
+- **The Waters window** (0.11.0): a tab for each water (scrolling sideways), the one you're at first; each shows
+  the whole water in 3D (0.12.0), from above at an angle, slowly turning round (`POND.waterView`: each map square a
+  little block, the ground raised with dirt walls down to the water, the map's hills, trees as cones, a flag where
+  you start), what it's like, what opens it, its boss, and Go.
 - **Rare fish** (0.11.0, `08c3-pond-variants.js`, `CFG.fishing.variants`): any of your own catches (not trophies or
   bosses) may come up **shiny** (about 1 in 600: its colours turned a little round the colour wheel,
   `POND.shinyCanvas`) or **sparkling** (about 1 in 2,500: the game's sparkles twinkle on it). They pay fish tickets,
@@ -497,6 +498,12 @@ Resets the run for ascension points, which are spent in a perk tree.
 
 **Dungeon, `12l/m/n/o-dungeon*.js`**
 - **Runs:** a party (the miner and mine Workers) fights down floors in a small blocky 3D room.
+- **Getting ready** (0.12.0, `DUNGEON.prepare` / `prepFill`; `CFG.dungeon.prep`): Enter (or Daily) opens it before
+  the run starts. A little stage shows the miner and the Workers picked, hopping; tap Workers to take or leave them
+  (up to the party size); the loadout tiles (charms, boss gear, curses, barricade) are here; and the food to take,
+  no more than `prep.food` bits in all (the best food you have is picked to start with). Start takes the food out of
+  the Inventory into the run (`S.dungeonRun.food`: only that food can be eaten; the merchant's food goes there too);
+  what's left comes back when the run ends. Back goes to the start screen.
 - **Room layouts:**
   - Random regular rooms; some have two exits, where you choose the next room.
   - A lead-up room before each boss, and a boss room with a carpet.

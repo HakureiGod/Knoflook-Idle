@@ -15,6 +15,14 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.12.0 (alpha)
+
+- The Dungeon has a getting-ready screen: Enter opens it before the run. Pick which Workers come along, set your
+  charms and boss gear, and pick the food to take (5 bits at most). The miner and the Workers you picked hop about
+  on a little stage. Food you don't eat comes back after the run.
+- The Waters window's view is now 3D and shows the whole water: little blocks of ground and water, walls down to the
+  water, hills and trees, slowly turning.
+
 ## 0.11.0 (alpha)
 
 - Ascending is a little show now: the miner, Workers and Drills float up, a ray of light rises from below and fills

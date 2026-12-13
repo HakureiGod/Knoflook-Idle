@@ -10,7 +10,8 @@ Object.assign(CFG, {
   // damageGrowth. Each floor cleared adds loot to the bag: Go deeper, or Leave with it. Everyone down: the bag is
   // lost, and the Workers who fell are injured (see CFG.health). From relicFloor, a relicChance per floor of an
   // ancient relic; from meteoriteFloor, meteorite pieces.
-  dungeon: {party: 3, tick: 0.4, enemies: [1, 3], hp: 6, hpGrowth: 1.22, damage: 1, damageGrowth: 1.12,
+  // prep: the getting-ready screen before a run; food: how many bits of food you may take along (in all).
+  dungeon: {party: 3, prep: {food: 5}, tick: 0.4, enemies: [1, 3], hp: 6, hpGrowth: 1.22, damage: 1, damageGrowth: 1.12,
     // The rooms (your layouts, top row first; the party comes in at the bottom, leaves at the top): # = wall,
     // . = floor, T = floor with a torch, R = red carpet, a space = nothing (open sides). An opening in the top row
     // has your mine door with its gate (not on carpet: the way into the boss's room is open). Regular floors are

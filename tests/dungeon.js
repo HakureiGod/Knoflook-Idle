@@ -75,9 +75,23 @@ const BOSSES = [  // floor, the boss, what its special move leaves behind
 
     // ----- The start screen: four loadout tiles; the Curses tile's window picks curses -----
     current = 'start screen'; console.log('Start screen tiles');
-    expect(await G(`(() => { DUNGEON.fill(); const b = screenBody(); if(b.querySelectorAll('.dtile').length !== 4) return false;
+    expect(await G(`(() => { DUNGEON.prepBack(); DUNGEON.fill(); return !screenBody().querySelector('.dtile') && !!screenBody().querySelector('[data-dungeon=enter]'); })()`), 'the start screen: the hallway and Enter');
+    // ----- Getting ready: Enter opens it; pick Workers, take food (capped), Start takes the food along -----
+    current = 'prep'; console.log('Getting ready');
+    const pr = JSON.parse(await G(`(() => { S.inv.cookedFish = 9; S.inv.bread = 2; DUNGEON.prepare(); const P = DUNGEON.prep, b = screenBody();
+      const r = {open: !!P && !!b.querySelector('.dprep'), figs: b.querySelectorAll('.dprep .dpf').length, party: P.party.length, taken: DUNGEON.foodTaken(), cap: DUNGEON.foodCap()};
+      for(let i = 0; i < 10; i++) DUNGEON.prepFood('cookedFish:1'); r.capped = DUNGEON.foodTaken();
+      const id = P.party[0]; if(id != null){ DUNGEON.prepPick(id); r.dropped = !DUNGEON.prep.party.includes(id) && screenBody().querySelectorAll('.dprep .dpf').length === r.figs - 1; DUNGEON.prepPick(id); }
+      const fish = S.inv.cookedFish, take = P.food.cookedFish || 0; DUNGEON.prepStart(); const R = DUNGEON.run;
+      r.started = !!R && R.party.length === r.party + 1; r.out = fish - S.inv.cookedFish === take && (R.food.cookedFish || 0) === take;
+      R.phase = 'cleared'; R.enemies = []; DUNGEON.leave(); DUNGEON.home = null; r.back = S.inv.cookedFish === fish; return JSON.stringify(r); })()`));
+    expect(pr.open && pr.figs === pr.party + 1, 'Enter opens getting ready, with the party on its stage ' + JSON.stringify(pr));
+    expect(pr.taken <= pr.cap && pr.capped === pr.cap, 'food is capped at ' + pr.cap);
+    expect(pr.dropped !== false, 'a Worker can be left home');
+    expect(pr.started && pr.out && pr.back, 'Start: the food goes along, and what is left comes back');
+    expect(await G(`(() => { DUNGEON.prepare(); DUNGEON.fill(); const b = screenBody(); if(b.querySelectorAll('.dtile').length !== 4) return false;
       DUNGEON.openCurses(); DUNGEON.toggleCurse('tough'); const on = DUNGEON.data().curses.includes('tough') && !!SLOTPOP.el?.querySelector('.dcurse.on');
-      DUNGEON.toggleCurse('tough'); SLOTPOP.close(); DUNGEON.openCharms(); const ok = !!SLOTPOP.el?.querySelector('.dcharm'); SLOTPOP.close(); return on && ok; })()`), 'the loadout tiles');
+      DUNGEON.toggleCurse('tough'); SLOTPOP.close(); DUNGEON.openCharms(); const ok = !!SLOTPOP.el?.querySelector('.dcharm'); SLOTPOP.close(); DUNGEON.prepBack(); return on && ok; })()`), 'the loadout tiles, while getting ready');
     flush();
 
     // ----- A boss for each floor theme -----

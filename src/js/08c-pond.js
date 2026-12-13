@@ -1897,46 +1897,58 @@ export const POND = {
     const tab = screenBody().querySelector('.wtabs .on'); if(tab) tab.scrollIntoView({block: 'nearest', inline: 'center'});
     this.waterView(w);
   },
-  // The little view in the Waters window: around the water's starting spot, seen from above at an angle, turning
-  // slowly; the edges fade out (only a small part of it shows). Drawn from the water's map squares.
+  // The little view in the Waters window: the whole water in 3D, seen from above at an angle and slowly turning
+  // round it. Each map square is a little block (ground raised above the water, with dirt walls down to it and its
+  // hills from the map's heights), trees as little cones; drawn back to front.
   waterView(w){
     const cv = $('waterView'); if(!cv) return;
-    const Wd = 132, Ht = 76; cv.width = Wd; cv.height = Ht; cv.style.width = `calc(${Wd}*var(--sp))`; cv.style.height = `calc(${Ht}*var(--sp))`;
+    const Wd = 160, Ht = 100; cv.width = Wd; cv.height = Ht; cv.style.width = `calc(${Wd}*var(--sp))`; cv.style.height = `calc(${Ht}*var(--sp))`;
     const Mp = w.map || this.P().map, rows = Mp.rows.length, cols = Mp.rows[0].length, at = Mp.start || [cols >> 1, rows >> 1];
     const code = {'.': 1, '~': 2, B: 3, S: 4, ',': 5}, grid = Mp.rows.map(s => [...s].map(ch => code[ch] || 1));
-    const tree = Mp.things ? Mp.things.map(s => [...s].map(ch => 'tw'.includes(ch) ? 2 : 'urcug'.includes(ch) ? 1 : 0)) : null;
-    const g = cv.getContext('2d'), img = g.createImageData(Wd, Ht), px = new Uint32Array(img.data.buffer), R = 13, hz = 6;
-    const winter = this.winter?.();
-    const COL = {1: [70, 146, 96], 2: [44, 120, 196], 3: [140, 96, 60], 4: [214, 196, 140], 5: [180, 150, 100], tree: [34, 92, 60], bush: [56, 120, 76], ice: [170, 210, 236]};
-    const bg = [20, 34, 52];
+    const tree = Mp.things ? Mp.things.map(s => [...s].map(ch => 'tw'.includes(ch) ? 2 : 'ub'.includes(ch) ? 1 : 0)) : null;
+    const VC = cols + 1, lift = new Float32Array(VC * (rows + 1));
+    (Mp.heights || []).forEach((s, r) => [...s].forEach((ch, c) => { if(c < VC) lift[r * VC + c] = (parseInt(ch, 36) - 2) * 0.5; }));
+    const winter = this.winter?.(), G0 = 0.9, WL = 0;   // (the ground's height, the water's)
+    const COL = {1: [72, 150, 98], 3: [150, 104, 64], 4: [214, 196, 140], 5: [176, 146, 98], water: winter ? [176, 214, 238] : [46, 124, 200], wall: [150, 96, 58], tree: [34, 96, 62], trunk: [96, 62, 36], bush: [58, 124, 78]};
+    const isLow = (c, r) => c < 0 || r < 0 || c >= cols || r >= rows ? false : grid[r][c] === 2;
+    const hAt = (c, r) => G0 + lift[Math.max(0, Math.min(rows, r)) * VC + Math.max(0, Math.min(cols, c))];
+    const land = [], water = [];
+    for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++) (grid[r][c] === 2 ? water : land).push([c, r]);
+    const g = cv.getContext('2d'), cx = cols / 2, cy = rows / 2, dist = Math.max(cols, rows) * 0.74, hc = dist * 0.85, pitch = Math.atan2(hc, dist), cp = Math.cos(pitch), spn = Math.sin(pitch), f = Wd * 1.05;
+    const rgb = (c, k) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
     let last = 0;
     const frame = now => {
       if(!cv.isConnected) return;
       requestAnimationFrame(frame);
-      if(now - last < 90) return; last = now;
-      const ang = now / 1000 * 0.12, ca = Math.cos(ang), sa = Math.sin(ang), t = now / 1000;
-      for(let sy = 0; sy < Ht; sy++){
-        const p = (sy - hz) / (Ht - hz);
-        for(let sx = 0; sx < Wd; sx++){
-          let c = bg, k = 1;
-          if(p > 0){
-            const s = 0.45 + 0.55 * p, f = (1 - p) * R * 1.6 - R * 0.6, u = (sx - Wd / 2) / (Wd / 2) * R / s;
-            const wx = at[0] + 0.5 + u * ca - f * sa, wy = at[1] + 0.5 + u * sa + f * ca, cx = Math.floor(wx), cy = Math.floor(wy);
-            const cell = cy >= 0 && cx >= 0 && cy < rows && cx < cols ? grid[cy][cx] : 1;
-            c = cell === 2 && winter ? COL.ice : COL[cell];
-            if(cell !== 2 && cell !== 3 && tree){ const th = tree[cy]?.[cx]; const fx = wx - cx - 0.5, fy = wy - cy - 0.5; if(th && fx * fx + fy * fy < (th === 2 ? 0.16 : 0.08)) c = th === 2 ? COL.tree : COL.bush; }
-            // (a little checker on the ground, glints on the water, darker far off; the edges fade into the window)
-            k = cell === 2 ? 0.92 + 0.12 * Math.sin(wx * 3.1 + wy * 2.3 + t * 2.2) : (((cx + cy) & 1) ? 0.95 : 1.02);
-            const fade = Math.min(1, Math.max(0, 1.25 - Math.hypot(u, f + R * 0.1) / R)) * Math.min(1, p * 3);
-            k *= 0.75 + 0.25 * p;
-            c = [c[0] * k * fade + bg[0] * (1 - fade), c[1] * k * fade + bg[1] * (1 - fade), c[2] * k * fade + bg[2] * (1 - fade)];
-          }
-          px[sy * Wd + sx] = 0xff000000 | Math.min(255, c[2]) << 16 | Math.min(255, c[1]) << 8 | Math.min(255, c[0]);
+      if(now - last < 100) return; last = now;
+      const ang = now / 1000 * 0.15, ca = Math.cos(ang), sa = Math.sin(ang), t = now / 1000;
+      const P = (x, y, z) => { const dx = x - cx, dy = y - cy, rx = dx * ca - dy * sa, fz = dx * sa + dy * ca + dist, up = z - hc;
+        const depth = fz * cp - up * spn, vy = fz * spn + up * cp; return [Wd / 2 + f * rx / depth, Ht * 0.5 - f * vy / depth, depth]; };
+      const quad = (pts, col, seam) => { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for(let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); if(seam){ g.strokeStyle = col; g.lineWidth = 0.6; g.stroke(); } };   // (seam: no gaps between squares)
+      const sky = g.createLinearGradient(0, 0, 0, Ht); sky.addColorStop(0, '#0e1a2c'); sky.addColorStop(1, '#1c2e48'); g.fillStyle = sky; g.fillRect(0, 0, Wd, Ht);
+      // the water first (it's the lowest), glinting a little
+      for(const [c, r] of water){ const k = 0.9 + 0.12 * Math.sin(c * 1.7 + r * 1.3 + t * 2);
+        quad([P(c, r, WL), P(c + 1, r, WL), P(c + 1, r + 1, WL), P(c, r + 1, WL)], rgb(COL.water, k), true); }
+      // then the ground, back to front, with its walls down to the water and its trees
+      const order = land.map(([c, r]) => [c, r, P(c + 0.5, r + 0.5, G0)[2]]).sort((a, b) => b[2] - a[2]);
+      for(const [c, r] of order){
+        const kind = grid[r][c], bridge = kind === 3, h = (dc, dr) => bridge ? G0 * 0.7 : hAt(c + dc, r + dr);
+        const a = P(c, r, h(0, 0)), b = P(c + 1, r, h(1, 0)), d = P(c + 1, r + 1, h(1, 1)), e = P(c, r + 1, h(0, 1));
+        if(!bridge) for(const [dc, dr, p1, p2, z1, z2, k] of [[0, -1, [c, r], [c + 1, r], h(0, 0), h(1, 0), 0.8], [1, 0, [c + 1, r], [c + 1, r + 1], h(1, 0), h(1, 1), 0.65], [0, 1, [c + 1, r + 1], [c, r + 1], h(1, 1), h(0, 1), 0.8], [-1, 0, [c, r + 1], [c, r], h(0, 1), h(0, 0), 0.65]]){
+          if(!isLow(c + dc, r + dr)) continue;   // (a wall only where the ground drops to the water)
+          quad([P(p1[0], p1[1], z1), P(p2[0], p2[1], z2), P(p2[0], p2[1], WL), P(p1[0], p1[1], WL)], rgb(COL.wall, k));
         }
+        const slope = 1 + ((h(0, 0) + h(0, 1)) - (h(1, 0) + h(1, 1))) * 0.25 + ((h(0, 0) + h(1, 0)) - (h(0, 1) + h(1, 1))) * 0.18;
+        quad([a, b, d, e], rgb(COL[kind] || COL[1], Math.max(0.6, Math.min(1.35, slope)) * ((c + r) & 1 ? 0.96 : 1.03)), true);
+        const th = tree && !bridge ? tree[r]?.[c] : 0;
+        if(th){ const z = (h(0, 0) + h(1, 1)) / 2, base = P(c + 0.5, r + 0.5, z), top = P(c + 0.5, r + 0.5, z + (th === 2 ? 1.6 : 0.6)), s = f / base[2] * (th === 2 ? 0.42 : 0.35);
+          if(th === 2){ g.fillStyle = rgb(COL.trunk, 1); g.fillRect(base[0] - s * 0.15, base[1] - s * 0.6, s * 0.3, s * 0.6); }
+          quad([[top[0], top[1]], [base[0] + s, base[1] - (th === 2 ? s * 0.5 : 0)], [base[0] - s, base[1] - (th === 2 ? s * 0.5 : 0)]], rgb(th === 2 ? COL.tree : COL.bush, 1)); }
       }
-      g.putImageData(img, 0, 0);
-      // (you: a dot at the middle, where you start)
-      g.fillStyle = '#ffd84a'; g.fillRect(Wd / 2 - 1, Math.round(hz + (Ht - hz) * (1 - (R * 0.6) / (R * 1.6))) - 1, 2, 2);
+      // (where you start: a little yellow flag)
+      const z0 = hAt(at[0], at[1]), p0 = P(at[0] + 0.5, at[1] + 0.5, z0), p1 = P(at[0] + 0.5, at[1] + 0.5, z0 + 1.8);
+      g.fillStyle = '#000'; g.fillRect(Math.round(p0[0]), Math.round(p1[1]), 1, Math.max(1, Math.round(p0[1] - p1[1])));
+      g.fillStyle = '#ffd84a'; g.fillRect(Math.round(p0[0]) + 1, Math.round(p1[1]), 3, 2);
     };
     requestAnimationFrame(frame);
   },

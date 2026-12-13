@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="a1295921ea76">
+<meta name="build" content="dac5f52e4048">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1559,6 +1559,28 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .fishwaters .wtag{position:absolute;left:50%;bottom:calc(2*var(--sp));transform:translateX(-50%);line-height:1;font-size:.7em;color:#ffd84a;text-shadow:0 1px 0 #000;white-space:nowrap}
 .fishwaters .wsays{text-align:center;margin:calc(1*var(--sp)) 0}
 .fishwaters .wgo{align-self:center;margin-top:calc(2*var(--sp))}
+/* The dungeon's getting-ready screen: the party hopping on a little stage, Workers to pick, food to take */
+.dprep{position:relative;align-self:center;width:calc(160*var(--sp));height:calc(44*var(--sp));background:linear-gradient(#141224 0 70%,#2a2238 70% 100%);border:var(--sp) solid #000;box-shadow:0 0 0 var(--sp) #4a3a60;overflow:hidden;margin:calc(2*var(--sp)) 0}
+.dpf{position:absolute;bottom:calc(5*var(--sp));left:var(--x);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.dpf>img,.dpf>.dminer{animation:dprephop 1.3s ease-in-out var(--d) infinite;image-rendering:pixelated;position:relative;z-index:1}
+.dpshadow{display:block;width:calc(12*var(--sp));height:calc(2*var(--sp));background:#0006;margin-top:calc(-1*var(--sp));animation:dprepshadow 1.3s ease-in-out var(--d) infinite}
+@keyframes dprephop{0%,55%,100%{transform:translateY(0)}68%{transform:translateY(calc(-6*var(--sp)))}80%{transform:translateY(0)}88%{transform:translateY(calc(-2*var(--sp)))}}
+@keyframes dprepshadow{0%,55%,100%{transform:scaleX(1)}68%{transform:scaleX(.6)}80%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.dpf>img,.dpf>.dminer,.dpshadow{animation:none}}
+.dpicks{display:flex;gap:calc(2*var(--sp));overflow-x:auto;align-self:stretch;padding-bottom:var(--sp);scrollbar-width:none}
+.dpicks::-webkit-scrollbar{display:none}
+.dpick{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp);width:calc(34*var(--sp));min-height:0;padding:calc(2*var(--sp)) var(--sp);border:var(--sp) solid #3a3550;background:#15131f;color:#aaa}
+.dpick.on{border-color:var(--gold);color:#fff;background:#2a2412}
+.dpick small{font-size:.6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dpick .cbar{width:90%}
+.dpick:disabled{opacity:.4}
+.dpfoods{display:flex;gap:calc(2*var(--sp));overflow-x:auto;align-self:stretch;scrollbar-width:none}
+.dpfoods::-webkit-scrollbar{display:none}
+.dpfood{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:var(--sp);border:var(--sp) solid #3a3550;background:#15131f}
+.dpfood.on{border-color:#6fbf5a}
+.dpfood small{font-size:.55em;white-space:nowrap}
+.dpfbtns{display:flex;gap:var(--sp)}.dpfbtns .buy{min-width:24px;min-height:22px;padding:0}
+.dprepwin .lhead{align-self:flex-start;margin:calc(2*var(--sp)) 0 var(--sp)}
 </style>
 </head>
 
@@ -1802,7 +1824,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.11.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.12.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2649,7 +2671,8 @@ Object.assign(CFG, {
   // damageGrowth. Each floor cleared adds loot to the bag: Go deeper, or Leave with it. Everyone down: the bag is
   // lost, and the Workers who fell are injured (see CFG.health). From relicFloor, a relicChance per floor of an
   // ancient relic; from meteoriteFloor, meteorite pieces.
-  dungeon: {party: 3, tick: 0.4, enemies: [1, 3], hp: 6, hpGrowth: 1.22, damage: 1, damageGrowth: 1.12,
+  // prep: the getting-ready screen before a run; food: how many bits of food you may take along (in all).
+  dungeon: {party: 3, prep: {food: 5}, tick: 0.4, enemies: [1, 3], hp: 6, hpGrowth: 1.22, damage: 1, damageGrowth: 1.12,
     // The rooms (your layouts, top row first; the party comes in at the bottom, leaves at the top): # = wall,
     // . = floor, T = floor with a torch, R = red carpet, a space = nothing (open sides). An opening in the top row
     // has your mine door with its gate (not on carpet: the way into the boss's room is open). Regular floors are
@@ -11822,46 +11845,58 @@ const POND = {
     const tab = screenBody().querySelector('.wtabs .on'); if(tab) tab.scrollIntoView({block: 'nearest', inline: 'center'});
     this.waterView(w);
   },
-  // The little view in the Waters window: around the water's starting spot, seen from above at an angle, turning
-  // slowly; the edges fade out (only a small part of it shows). Drawn from the water's map squares.
+  // The little view in the Waters window: the whole water in 3D, seen from above at an angle and slowly turning
+  // round it. Each map square is a little block (ground raised above the water, with dirt walls down to it and its
+  // hills from the map's heights), trees as little cones; drawn back to front.
   waterView(w){
     const cv = $('waterView'); if(!cv) return;
-    const Wd = 132, Ht = 76; cv.width = Wd; cv.height = Ht; cv.style.width = `calc(${Wd}*var(--sp))`; cv.style.height = `calc(${Ht}*var(--sp))`;
+    const Wd = 160, Ht = 100; cv.width = Wd; cv.height = Ht; cv.style.width = `calc(${Wd}*var(--sp))`; cv.style.height = `calc(${Ht}*var(--sp))`;
     const Mp = w.map || this.P().map, rows = Mp.rows.length, cols = Mp.rows[0].length, at = Mp.start || [cols >> 1, rows >> 1];
     const code = {'.': 1, '~': 2, B: 3, S: 4, ',': 5}, grid = Mp.rows.map(s => [...s].map(ch => code[ch] || 1));
-    const tree = Mp.things ? Mp.things.map(s => [...s].map(ch => 'tw'.includes(ch) ? 2 : 'urcug'.includes(ch) ? 1 : 0)) : null;
-    const g = cv.getContext('2d'), img = g.createImageData(Wd, Ht), px = new Uint32Array(img.data.buffer), R = 13, hz = 6;
-    const winter = this.winter?.();
-    const COL = {1: [70, 146, 96], 2: [44, 120, 196], 3: [140, 96, 60], 4: [214, 196, 140], 5: [180, 150, 100], tree: [34, 92, 60], bush: [56, 120, 76], ice: [170, 210, 236]};
-    const bg = [20, 34, 52];
+    const tree = Mp.things ? Mp.things.map(s => [...s].map(ch => 'tw'.includes(ch) ? 2 : 'ub'.includes(ch) ? 1 : 0)) : null;
+    const VC = cols + 1, lift = new Float32Array(VC * (rows + 1));
+    (Mp.heights || []).forEach((s, r) => [...s].forEach((ch, c) => { if(c < VC) lift[r * VC + c] = (parseInt(ch, 36) - 2) * 0.5; }));
+    const winter = this.winter?.(), G0 = 0.9, WL = 0;   // (the ground's height, the water's)
+    const COL = {1: [72, 150, 98], 3: [150, 104, 64], 4: [214, 196, 140], 5: [176, 146, 98], water: winter ? [176, 214, 238] : [46, 124, 200], wall: [150, 96, 58], tree: [34, 96, 62], trunk: [96, 62, 36], bush: [58, 124, 78]};
+    const isLow = (c, r) => c < 0 || r < 0 || c >= cols || r >= rows ? false : grid[r][c] === 2;
+    const hAt = (c, r) => G0 + lift[Math.max(0, Math.min(rows, r)) * VC + Math.max(0, Math.min(cols, c))];
+    const land = [], water = [];
+    for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++) (grid[r][c] === 2 ? water : land).push([c, r]);
+    const g = cv.getContext('2d'), cx = cols / 2, cy = rows / 2, dist = Math.max(cols, rows) * 0.74, hc = dist * 0.85, pitch = Math.atan2(hc, dist), cp = Math.cos(pitch), spn = Math.sin(pitch), f = Wd * 1.05;
+    const rgb = (c, k) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
     let last = 0;
     const frame = now => {
       if(!cv.isConnected) return;
       requestAnimationFrame(frame);
-      if(now - last < 90) return; last = now;
-      const ang = now / 1000 * 0.12, ca = Math.cos(ang), sa = Math.sin(ang), t = now / 1000;
-      for(let sy = 0; sy < Ht; sy++){
-        const p = (sy - hz) / (Ht - hz);
-        for(let sx = 0; sx < Wd; sx++){
-          let c = bg, k = 1;
-          if(p > 0){
-            const s = 0.45 + 0.55 * p, f = (1 - p) * R * 1.6 - R * 0.6, u = (sx - Wd / 2) / (Wd / 2) * R / s;
-            const wx = at[0] + 0.5 + u * ca - f * sa, wy = at[1] + 0.5 + u * sa + f * ca, cx = Math.floor(wx), cy = Math.floor(wy);
-            const cell = cy >= 0 && cx >= 0 && cy < rows && cx < cols ? grid[cy][cx] : 1;
-            c = cell === 2 && winter ? COL.ice : COL[cell];
-            if(cell !== 2 && cell !== 3 && tree){ const th = tree[cy]?.[cx]; const fx = wx - cx - 0.5, fy = wy - cy - 0.5; if(th && fx * fx + fy * fy < (th === 2 ? 0.16 : 0.08)) c = th === 2 ? COL.tree : COL.bush; }
-            // (a little checker on the ground, glints on the water, darker far off; the edges fade into the window)
-            k = cell === 2 ? 0.92 + 0.12 * Math.sin(wx * 3.1 + wy * 2.3 + t * 2.2) : (((cx + cy) & 1) ? 0.95 : 1.02);
-            const fade = Math.min(1, Math.max(0, 1.25 - Math.hypot(u, f + R * 0.1) / R)) * Math.min(1, p * 3);
-            k *= 0.75 + 0.25 * p;
-            c = [c[0] * k * fade + bg[0] * (1 - fade), c[1] * k * fade + bg[1] * (1 - fade), c[2] * k * fade + bg[2] * (1 - fade)];
-          }
-          px[sy * Wd + sx] = 0xff000000 | Math.min(255, c[2]) << 16 | Math.min(255, c[1]) << 8 | Math.min(255, c[0]);
+      if(now - last < 100) return; last = now;
+      const ang = now / 1000 * 0.15, ca = Math.cos(ang), sa = Math.sin(ang), t = now / 1000;
+      const P = (x, y, z) => { const dx = x - cx, dy = y - cy, rx = dx * ca - dy * sa, fz = dx * sa + dy * ca + dist, up = z - hc;
+        const depth = fz * cp - up * spn, vy = fz * spn + up * cp; return [Wd / 2 + f * rx / depth, Ht * 0.5 - f * vy / depth, depth]; };
+      const quad = (pts, col, seam) => { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for(let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); if(seam){ g.strokeStyle = col; g.lineWidth = 0.6; g.stroke(); } };   // (seam: no gaps between squares)
+      const sky = g.createLinearGradient(0, 0, 0, Ht); sky.addColorStop(0, '#0e1a2c'); sky.addColorStop(1, '#1c2e48'); g.fillStyle = sky; g.fillRect(0, 0, Wd, Ht);
+      // the water first (it's the lowest), glinting a little
+      for(const [c, r] of water){ const k = 0.9 + 0.12 * Math.sin(c * 1.7 + r * 1.3 + t * 2);
+        quad([P(c, r, WL), P(c + 1, r, WL), P(c + 1, r + 1, WL), P(c, r + 1, WL)], rgb(COL.water, k), true); }
+      // then the ground, back to front, with its walls down to the water and its trees
+      const order = land.map(([c, r]) => [c, r, P(c + 0.5, r + 0.5, G0)[2]]).sort((a, b) => b[2] - a[2]);
+      for(const [c, r] of order){
+        const kind = grid[r][c], bridge = kind === 3, h = (dc, dr) => bridge ? G0 * 0.7 : hAt(c + dc, r + dr);
+        const a = P(c, r, h(0, 0)), b = P(c + 1, r, h(1, 0)), d = P(c + 1, r + 1, h(1, 1)), e = P(c, r + 1, h(0, 1));
+        if(!bridge) for(const [dc, dr, p1, p2, z1, z2, k] of [[0, -1, [c, r], [c + 1, r], h(0, 0), h(1, 0), 0.8], [1, 0, [c + 1, r], [c + 1, r + 1], h(1, 0), h(1, 1), 0.65], [0, 1, [c + 1, r + 1], [c, r + 1], h(1, 1), h(0, 1), 0.8], [-1, 0, [c, r + 1], [c, r], h(0, 1), h(0, 0), 0.65]]){
+          if(!isLow(c + dc, r + dr)) continue;   // (a wall only where the ground drops to the water)
+          quad([P(p1[0], p1[1], z1), P(p2[0], p2[1], z2), P(p2[0], p2[1], WL), P(p1[0], p1[1], WL)], rgb(COL.wall, k));
         }
+        const slope = 1 + ((h(0, 0) + h(0, 1)) - (h(1, 0) + h(1, 1))) * 0.25 + ((h(0, 0) + h(1, 0)) - (h(0, 1) + h(1, 1))) * 0.18;
+        quad([a, b, d, e], rgb(COL[kind] || COL[1], Math.max(0.6, Math.min(1.35, slope)) * ((c + r) & 1 ? 0.96 : 1.03)), true);
+        const th = tree && !bridge ? tree[r]?.[c] : 0;
+        if(th){ const z = (h(0, 0) + h(1, 1)) / 2, base = P(c + 0.5, r + 0.5, z), top = P(c + 0.5, r + 0.5, z + (th === 2 ? 1.6 : 0.6)), s = f / base[2] * (th === 2 ? 0.42 : 0.35);
+          if(th === 2){ g.fillStyle = rgb(COL.trunk, 1); g.fillRect(base[0] - s * 0.15, base[1] - s * 0.6, s * 0.3, s * 0.6); }
+          quad([[top[0], top[1]], [base[0] + s, base[1] - (th === 2 ? s * 0.5 : 0)], [base[0] - s, base[1] - (th === 2 ? s * 0.5 : 0)]], rgb(th === 2 ? COL.tree : COL.bush, 1)); }
       }
-      g.putImageData(img, 0, 0);
-      // (you: a dot at the middle, where you start)
-      g.fillStyle = '#ffd84a'; g.fillRect(Wd / 2 - 1, Math.round(hz + (Ht - hz) * (1 - (R * 0.6) / (R * 1.6))) - 1, 2, 2);
+      // (where you start: a little yellow flag)
+      const z0 = hAt(at[0], at[1]), p0 = P(at[0] + 0.5, at[1] + 0.5, z0), p1 = P(at[0] + 0.5, at[1] + 0.5, z0 + 1.8);
+      g.fillStyle = '#000'; g.fillRect(Math.round(p0[0]), Math.round(p1[1]), 1, Math.max(1, Math.round(p0[1] - p1[1])));
+      g.fillStyle = '#ffd84a'; g.fillRect(Math.round(p0[0]) + 1, Math.round(p1[1]), 3, 2);
     };
     requestAnimationFrame(frame);
   },
@@ -18377,7 +18412,9 @@ const DUNGEON = {
   // Workers in a run (ids), for CREW.busy.
   ids(){ return (this.run?.party || []).filter(m => m.who !== 'miner').map(m => m.who); },
   partyFor(){
-    const free = CREW.free('mine').filter(i => HEALTH.now(i) > 0).slice(0, this.partySize() - 1), rows = this.data().rows;
+    const ok = CREW.free('mine').filter(i => HEALTH.now(i) > 0), rows = this.data().rows, picks = this.prep?.party;
+    // (getting ready: the Workers picked there; otherwise the first free ones)
+    const free = picks ? picks.map(id => ok.find(i => CREW.at('mine', i).id === id)).filter(i => i != null).slice(0, this.partySize() - 1) : ok.slice(0, this.partySize() - 1);
     return [{who: 'miner', name: 'Miner'}, ...free.map(i => ({who: CREW.at('mine', i).id, name: WORKERINFO.name('mine', i)}))].map(m => ({...m, row: rows[m.who] || 'front'}));
   },
   partySize(){ return this.C().party + (ASC.has('party4') ? 1 : 0); },   // (Bigger party: an ascension unlock)
@@ -18454,7 +18491,45 @@ const DUNGEON = {
 
   // ----- A run -----
   // (from: the floor to start on; only the Dev tools start anywhere but floor 1)
-  enter(daily = false, from = 1){
+  // ----- Getting ready (Enter / Daily open it; Start begins the run): who comes along, the charms and gear, and
+  // which food to take (no more than prep.food bits). S.dungeonRun.food: the food taken along; what's left comes
+  // back when the run ends. -----
+  prep: null,          // {daily, party: [Worker ids], food: {id: n}}
+  foodCap(){ return this.C().prep.food; },
+  foodTaken(){ return Object.values(this.prep?.food || {}).reduce((a, b) => a + b, 0); },
+  prepare(daily = false){
+    if(this.run) return;
+    SLOTPOP.close(); DGHALL.look(null);
+    if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
+    if(daily && this.data().daily === this.today().key) return;
+    this.prep = null; const party = this.partyFor().slice(1).map(m => m.who);   // (to start with: the first free Workers)
+    this.prep = {daily, party, food: {}};
+    // (and the best food you have, up to the cap)
+    const foods = Object.keys(CFG.boss.heal).filter(id => S.inv[id] > 0).sort((a, b) => CFG.boss.heal[b] - CFG.boss.heal[a]);
+    for(const id of foods){ const n = Math.min(S.inv[id], this.foodCap() - this.foodTaken()); if(n > 0) this.prep.food[id] = n; }
+    this.fill();
+  },
+  // A Worker in or out of the party (only as many as there's room for).
+  prepPick(id){
+    const P = this.prep; if(!P) return;
+    if(P.party.includes(id)) P.party = P.party.filter(x => x !== id);
+    else if(P.party.length < this.partySize() - 1) P.party.push(id);
+    else return BOSS.note('The party is full', 'Tap someone to leave them home');
+    this.fill();
+  },
+  // One more (n = 1) or one less (n = -1) of a food.
+  prepFood(v){
+    const P = this.prep; if(!P) return; const [id, d] = v.split(':'), n = +d, have = P.food[id] || 0;
+    if(n > 0 && (this.foodTaken() >= this.foodCap() || have >= (S.inv[id] || 0))) return BOSS.note(this.foodTaken() >= this.foodCap() ? `Only ${this.foodCap()} bits of food` : 'No more of that', '');
+    P.food[id] = Math.max(0, have + n); if(!P.food[id]) delete P.food[id];
+    this.fill();
+  },
+  prepStart(){
+    const P = this.prep; if(!P) return;
+    this.enter(P.daily, 1, true);
+  },
+  prepBack(){ this.prep = null; this.fill(); },
+  enter(daily = false, from = 1, prepped = false){
     if(this.run) return;
     SLOTPOP.close(); DGHALL.look(null);
     if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
@@ -18467,6 +18542,11 @@ const DUNGEON = {
     this.run = {floor, room: first, path: Array(floor).fill('fight'), party: this.partyFor(), enemies, bag: {gold: 0, items: {}, relics: [], charms: []},
                 phase: 'fight', t: 0, left: this.timeFor(first), log: daily ? 'The daily challenge!' : first === 'boss' ? `The ${DGBOSS.of(floor).name}!` : 'Enemies!', bless: [], blocked: {}, frozen: {}, burn: {}, slams: 0, curses, daily: daily ? day.key : null,
                 barricade: !daily && this.useBarricade(), layout: this.layoutFor(floor)};
+    if(prepped){   // (the food picked while getting ready comes out of the Inventory into the run)
+      const F = this.run.food = {}; for(const [id, n] of Object.entries(this.prep.food)){ const k = Math.min(n, S.inv[id] || 0); if(k > 0){ S.inv[id] -= k; F[id] = k; } }
+      renderInventory();
+    }
+    this.prep = null;
     if(this.gifts('blessing').length){ const B = this.C().blessings, b = B[randomInt(B.length)]; this.run.bless.push(b.id); this.run.log = `Blessed: ${b.name}`; }
     // The first room comes in like the later ones (fading in, turning into place), then everyone walks in.
     DGROOM.swap = {t0: DGROOM.clock - DGROOM.swapTime * 500};
@@ -18529,7 +18609,8 @@ const DUNGEON = {
   finish(){
     const R = this.run; if(!R) return;
     for(const m of R.party) if(this.hp(m) <= 0){ const i = this.at(m); if(i === 'miner') BOSS.hpMiner = 1; else if(i >= 0) HEALTH.injure(i); }
-    this.run = null; save(); this.fill();
+    for(const [id, n] of Object.entries(R.food || {})) if(n > 0) gain(id, n);   // (food not eaten comes back)
+    this.run = null; renderInventory(); save(); this.fill();
   },
   // A floor's loot into the bag: gold × the risk multiplier (deeper = more) × gold bonuses; the item rolls once,
   // twice for an elite room or a boss. A boss also leaves a relic / charm / epic ticket; a treasure room a charm.
@@ -18569,15 +18650,15 @@ const DUNGEON = {
     const [kind, id] = what.split(':'), cost = this.price(kind, id);
     if(R.bag.gold < cost || (kind === 'charm' && R.offer !== id)) return;
     R.bag.gold -= cost;
-    if(kind === 'charm'){ R.bag.charms.push(id); R.offer = null; } else gain(id, 1);
+    if(kind === 'charm'){ R.bag.charms.push(id); R.offer = null; } else if(R.food) R.food[id] = (R.food[id] || 0) + 1; else gain(id, 1);   // (food: into the run's food)
     renderInventory(); save(); this.fill();
   },
   // Tap a food in a run: it heals whoever of the party is worst off (still standing).
   eat(id){
-    const R = this.run, heal = CFG.boss.heal[id]; if(!R || !heal || this.cursed('noFood') || !(S.inv[id] > 0)) return;
+    const R = this.run, heal = CFG.boss.heal[id], F = R?.food || S.inv; if(!R || !heal || this.cursed('noFood') || !(F[id] > 0)) return;   // (the food taken along; a run from before: the Inventory)
     const up = R.party.filter(m => this.hp(m) > 0 && this.hp(m) < this.full(m)); if(!up.length) return;
     const m = up.sort((a, b) => this.hp(a) / this.full(a) - this.hp(b) / this.full(b))[0];
-    S.inv[id]--; const got = this.heal(m, heal); DGROOM.pop(m, '+' + got, 'heal');
+    F[id]--; const got = this.heal(m, heal); DGROOM.pop(m, '+' + got, 'heal');
     renderInventory(); save(); this.fill();
   },
 
@@ -18733,22 +18814,17 @@ const DUNGEON = {
       const worn = D.worn.slice(0, this.slots()).map(id => this.charm(id)).filter(Boolean), gear = C.gear.pieces.filter(p => this.gearOf(p.id));
       const pic = (src, w = 9) => `<img alt="" src="${src}" style="width:calc(${w}*var(--sp))">`;
       const tile = (attrs, on, icons, label, badge = '') => `<button class="dtile${on ? ' on' : ''}" ${attrs}>${badge ? `<i class="dtbadge">${badge}</i>` : ''}<span class="dtic">${icons}</span><span>${label}</span></button>`;
+      if(this.prep) return this.prepFill(put, tile, pic, worn, gear, bonus, B);
       put(`<div class="furnace dungeonwin">
         <div class="dhall">${fame}<button class="dfame${DGHALL.fame ? ' on' : ''}" data-dungeon="fame" aria-label="Hall of fame">FAME</button></div>
-        <div class="dtiles">
-          ${tile('data-dgcharms="1" aria-label="Charms"', worn.length, worn.map(c => pic(c.icon)).join('') || '<span class="dtnone">-</span>', `Charms ${worn.length}/${this.slots()}`)}
-          ${tile('data-dggear="1" aria-label="Boss gear"', gear.length, gear.slice(0, 3).map(p => pic(this.gearIcon(p))).join('') || '<span class="dtnone">-</span>', `Gear ${gear.length}/${C.gear.pieces.length}`)}
-          ${tile('data-dgcurses="1" aria-label="Curses"', D.curses.length, pic(this.skullIcon(), 9) + (D.curses.length ? `<b>${D.curses.length}</b>` : ''), 'Curses', bonus ? `+${Math.round(bonus * 100)}%` : '')}
-          ${tile(`data-dgbarr="1" data-info="dgbarr"${this.canBarricade() || D.barricade ? '' : ' disabled'}`, D.barricade, pic(itemOf(B.log)?.icon || ''), 'Barricade', D.barricade ? 'ON' : '')}
-        </div>
-        <p class="sockinfo dsynline">Synergies: ${this.synLine(this.partyFor())}</p>
+        <p class="sockinfo dsynline">Tap Enter to get ready: pick who comes, charms, gear and food.</p>
         <div class="ddoors">${UI.buy('dungeon', 'Enter', {value: 'enter', off: !(HEALTH.now('miner') > 0)})}
         <button class="buy" data-dungeon="daily" data-info="dgdaily"${HEALTH.now('miner') > 0 && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
       return;
     }
     const coin = `<img class="coin" alt="gold" src="${CFG.coins.at(-1).icon || CFG.coins.at(-1).img}">`;
-    const foods = this.cursed('noFood') ? '' : Object.keys(CFG.boss.heal).filter(id => S.inv[id] > 0)
-      .map(id => `<button class="dfood" data-dgeat="${id}" data-info="item:${id}">${itemPic(id, S.inv[id])}</button>`).join('');
+    const F = R.food || S.inv, foods = this.cursed('noFood') ? '' : Object.keys(CFG.boss.heal).filter(id => F[id] > 0)
+      .map(id => `<button class="dfood" data-dgeat="${id}" data-info="item:${id}">${itemPic(id, F[id])}</button>`).join('');
     // Between floors: what the room offers and the two doorways (or leave).
     let between = '';
     // (Not while the party is still walking out and into the next room: tapping fast through the doorways
@@ -18782,6 +18858,39 @@ const DUNGEON = {
       </div>
       ${foods ? `<div class="dfoods">${foods}</div>` : ''}
       ${R.phase === 'lost' ? UI.buy('dungeon', 'Back out', {value: 'out', wide: true}) : between}</div>`);
+  },
+  // The getting-ready screen: a little stage with the party on it (the miner and the Workers picked, hopping), the
+  // Workers to pick from, the loadout tiles (charms, boss gear, curses, barricade), the food to take, and Start.
+  prepFill(put, tile, pic, worn, gear, bonus, B){
+    const P = this.prep, D = this.data(), C = this.C(), party = this.partyFor(), size = this.partySize() - 1;
+    const bar = (hp, max) => `<span class="cbar"><i style="width:${Math.max(0, hp / max * 100)}%"></i></span>`;
+    const fig = (m, i) => { const w = m.who === 'miner' ? null : ROSTER.byId(m.who);
+      return `<div class="dpf" style="--x:${(i + 1) / (party.length + 1) * 100}%;--d:${(i * 0.37) % 1.3}s">${w ? `<img class="dworker" alt="" data-look="${w.look ?? 0}" data-face="${faceOf(w)}">` : '<span class="dminer small"></span>'}<i class="dpshadow"></i></div>`; };
+    const all = CREW.free('mine');
+    const picks = all.map(i => { const w = CREW.at('mine', i), on = P.party.includes(w.id), down = HEALTH.now(i) <= 0;
+      return `<button class="dpick${on ? ' on' : ''}" data-dgpick="${w.id}"${down ? ' disabled' : ''} aria-label="${esc(WORKERINFO.name('mine', i))}">${WORKERINFO.icon(i)}<small>${esc(WORKERINFO.name('mine', i))}</small>${bar(HEALTH.now(i), HEALTH.full(i))}</button>`; }).join('');
+    const foods = Object.keys(CFG.boss.heal).filter(id => S.inv[id] > 0).sort((a, b) => CFG.boss.heal[b] - CFG.boss.heal[a]);
+    const foodHtml = foods.map(id => { const n = P.food[id] || 0;
+      return `<span class="dpfood${n ? ' on' : ''}"><span data-info="item:${id}">${itemPic(id, n)}</span><small>+${CFG.boss.heal[id]} hp · ${fmt(S.inv[id])}</small>
+        <span class="dpfbtns"><button class="buy" data-dgfood="${id}:-1"${n ? '' : ' disabled'} aria-label="One less">-</button><button class="buy" data-dgfood="${id}:1"${n < S.inv[id] && this.foodTaken() < this.foodCap() ? '' : ' disabled'} aria-label="One more">+</button></span></span>`; }).join('');
+    const day = P.daily ? this.today() : null;
+    put(`<div class="furnace dungeonwin dprepwin">
+      <p class="sockinfo wcap"><b>${P.daily ? `Daily challenge: floor ${day.floor}` : 'Get ready'}</b></p>
+      <div class="dprep">${party.map(fig).join('')}</div>
+      <p class="lhead">Workers ${party.length - 1}/${size}</p>
+      ${all.length ? `<div class="dpicks">${picks}</div>` : '<p class="placenote">No free mine Workers: the miner goes alone</p>'}
+      <p class="lhead">Gear</p>
+      <div class="dtiles">
+        ${tile('data-dgcharms="1" aria-label="Charms"', worn.length, worn.map(c => pic(c.icon)).join('') || '<span class="dtnone">-</span>', `Charms ${worn.length}/${this.slots()}`)}
+        ${tile('data-dggear="1" aria-label="Boss gear"', gear.length, gear.slice(0, 3).map(p => pic(this.gearIcon(p))).join('') || '<span class="dtnone">-</span>', `Gear ${gear.length}/${C.gear.pieces.length}`)}
+        ${tile('data-dgcurses="1" aria-label="Curses"', D.curses.length, pic(this.skullIcon(), 9) + (D.curses.length ? `<b>${D.curses.length}</b>` : ''), 'Curses', bonus ? `+${Math.round(bonus * 100)}%` : '')}
+        ${tile(`data-dgbarr="1" data-info="dgbarr"${this.canBarricade() || D.barricade ? '' : ' disabled'}`, D.barricade, pic(itemOf(B.log)?.icon || ''), 'Barricade', D.barricade ? 'ON' : '')}
+      </div>
+      <p class="lhead">Food ${this.foodTaken()}/${this.foodCap()}</p>
+      ${foods.length ? `<div class="dpfoods">${foodHtml}</div>` : '<p class="placenote">No cooked food: cook some to heal in the dungeon</p>'}
+      <p class="sockinfo dsynline">Synergies: ${this.synLine(party)}</p>
+      <div class="ddoors">${UI.buy('dungeon', 'Start', {value: 'start'})}${UI.buy('dungeon', 'Back', {value: 'back'})}</div></div>`);
+    for(const img of screenBody().querySelectorAll('.dprep .dworker:not([src])')) workerPicture(+img.dataset.look, +img.dataset.face || 0).then(src => { img.src = src; });
   },
   // The chest on the room: what's in the bag so far (and this run's blessings), in a little window.
   openBag(anchor){
@@ -23525,6 +23634,8 @@ const TAPS = [
   ['dgbag', (v, el) => DUNGEON.openBag(el)],
   ['dgrow', v => DUNGEON.swapRow(v)],
   ['dgeat', v => DUNGEON.eat(v)],
+  ['dgpick', v => DUNGEON.prepPick(v)],
+  ['dgfood', v => DUNGEON.prepFood(v)],
   ['dgbless', v => DUNGEON.bless(v === 'yes')],
   ['dgbuy', v => DUNGEON.buy(v)],
   ['dgcharmset', v => DUNGEON.setCharm(v)],
@@ -23539,7 +23650,7 @@ const TAPS = [
   ['dgmiles', (v, el) => DUNGEON.openMiles(el)],                 // the next milestone: the list of them all
   ['dgcharm', (v, el) => DUNGEON.pickCharm(DUNGEON.tileEl('charms') || el, +v)],   // (shown from the Charms tile)
   ['dgcharms', (v, el) => DUNGEON.openCharms(el)], ['dgcurses', (v, el) => DUNGEON.openCurses(el)],   // the start screen's Charms / Curses tiles
-  ['dungeon', (v, el) => v === 'enter' ? DUNGEON.enter() : v === 'daily' ? DUNGEON.enter(true) : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
+  ['dungeon', (v, el) => v === 'enter' ? DUNGEON.prepare() : v === 'daily' ? DUNGEON.prepare(true) : v === 'start' ? DUNGEON.prepStart() : v === 'back' ? DUNGEON.prepBack() : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
   ['heal', v => HEALTH.feed(v === 'miner' ? 'miner' : +v)],                // a Heal button (cooked food): the miner, or a Worker
   ['wequip', v => { SLOTPOP.close(); EQUIP.tab = 'workers'; EQUIP.wi = +v; EQUIP.open(); }],   // a Worker's window: their equipment, tapped
   ['lvup', v => LEVELUP.spend(v)],                                         // Level up: a token on a stat ("mine:hp")
