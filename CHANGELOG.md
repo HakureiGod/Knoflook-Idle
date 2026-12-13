@@ -15,6 +15,27 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.9.1 (alpha)
+
+- Fixed: the BOSS button at the lake didn't work (it shared a name with the forest's). It now sits in the middle at
+  the bottom, just above the fishing buttons.
+- Fixed: windows sometimes stayed tiny (opened while another was closing) or grew too big and then jumped (the Forest
+  and Quarry windows).
+- Fixed: the Forest window's right side was covered by a grey strip (its crew button had lost its place) and the
+  picture was wider than the window on phones.
+- Only the play area on screen shows its effects: the mine's damage numbers, ore pops and notes don't show over the
+  lake, Farm, Base or Bench.
+- The lake:
+  - The sun and the moon go across the sky, and clouds come over in the rain.
+  - Every Worker's boat has a lantern glowing at night. Buy your own lantern at the fishing shop to light up round you.
+  - Boats are bigger, and you don't see as far (less to draw).
+  - Fewer trees, and the paths are trodden earth now.
+  - A little river joins the lake to the pond in the north-east: row your boat there, under the bridges.
+- The fishing shop has tabs (Buy, Today's tasks, Trade fish), always opening on Buy. Buy is two rows of square
+  buttons that scroll sideways; tap one for its window.
+- The fish log has tabs: the log first, then tasks, the contest, trophies, goals, odd catches (and the aquarium).
+- Tackle has a tab for each part: Bait, the bench, Lures, Line, Hook.
+
 ## 0.9.0 (alpha)
 
 - New progression: what unlocks Workshop and Surface places (and the Shop's Surface, Expeditions and Base) now

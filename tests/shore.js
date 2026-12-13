@@ -84,6 +84,26 @@ async function open(browser, html, storage){
     await G('SCREEN.shut()'); await page.waitForTimeout(400);
     await page.click('#fishInfoBtn'); await page.waitForTimeout(400); expect(/market/i.test(await page.textContent('#screenBody')), 'Info: the forecast and market');
     await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    // 0.9.1: tabs, the shop's squares and the lantern, boats under bridges, only this area's numbers
+    await G('POND.tab.shop = "trade"; POND.openShop()'); await page.waitForTimeout(400);
+    expect(await G("POND.tab.shop") === 'buy' && await page.locator('.shopgrid .shopsq').count() > 4, 'the shop opens on Buy: squares');
+    const rowsN = await page.evaluate(() => new Set([...document.querySelectorAll('.shopgrid .shopsq')].map(b => Math.round(b.getBoundingClientRect().top))).size);
+    expect(rowsN === 2, 'two rows of squares, scrolling sideways (rows: ' + rowsN + ')');
+    await G("S.inv.fishTicket = 100"); await page.click('[data-fshopitem="lantern"]'); await page.waitForTimeout(300);
+    await page.locator('.slotpop [data-fshop="lantern"]').click(); await page.waitForTimeout(300);
+    expect(await G('S.fishLantern') && await G('POND.tab.shop') === 'buy', 'the lantern bought from its square');
+    await page.click('[data-ptab="shop:tasks"]'); await page.waitForTimeout(300); expect(await page.locator('.ptabs .on').textContent() === "Today's tasks", "the Today's tasks tab");
+    await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    await G('POND.showLog()'); await page.waitForTimeout(400);
+    expect(await page.locator('.ptabs button').count() >= 6 && await page.locator('.fishsq').count() > 0 && !(await page.textContent('#screenBody')).includes("This week's contest"), 'the fish log: the log, the rest on tabs');
+    await page.click('[data-ptab="log:contest"]'); await page.waitForTimeout(300); expect((await page.textContent('#screenBody')).includes("This week's contest"), 'the Contest tab');
+    await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    await G('POND.pickBait()'); await page.waitForTimeout(400);
+    expect(await page.locator('.ptabs button').count() >= 4, 'Tackle: tabs');
+    await page.click('[data-ptab="bait:hook"]'); await page.waitForTimeout(300); expect(await page.locator('[data-tackle^="hook:"]').count() > 0 && await page.locator('[data-tackle^="line:"]').count() === 0, 'the Hook tab shows hooks only');
+    await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    expect(await G("POND.map().under.some(Boolean)") && !(await G("(() => { const c = POND.center(22, 33); return POND.walkable(c.x, c.d, 'boat'); })()")), 'boats can go under the river bridges, not through the pier');
+    await G("FX.live.length = 0; FX.hit(document.getElementById('shaft'), 5)"); expect(await G('FX.live.length') === 0, "the mine's numbers don't show over the lake");
     for(const e of errors) expect(false, e);
     const saved = await page.evaluate(() => { window.__G('save()'); return localStorage.getItem('knoflook-idle-v1'); });
     await page.close();

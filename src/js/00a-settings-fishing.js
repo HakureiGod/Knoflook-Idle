@@ -27,9 +27,13 @@ Object.assign(CFG, {
             // camEye, camBack: the camera's height and how far behind you; nearHalf: how much of the shore either side
             // of you fits on the screen; fog: how far until things fade into the haze.
             lake: {walk: 40, near: 4, pitDepth: 8,   // (walk: on the ice; near: how close to the shore fish come)
-                   camBack: 32, camEye: 50, nearHalf: 25, fog: 1000,   // (from behind: close to you)
+                   camBack: 32, camEye: 50, nearHalf: 25, fog: 650,   // (from behind: close to you; fog: how far you see, less drawn)
                    meSize: 1.375,   // (you and your own boat, from behind: drawn this much bigger, with more pixels)
-                   boatSink: 5,   // (how far down into a boat you and the rowers sit, in art pixels: less sticks out more)
+                   boatSink: 5,
+                   boatScale: 1.3,   // (the boats' hulls: drawn this much bigger than the rowers' own size)
+                   // Lanterns at night: every Worker's boat has one, and so do you once it's bought at the shop
+                   // (S.fishLantern): a warm glow "glow" across (on the water), brightest at full night.
+                   lantern: {glow: 46, strength: 0.32, price: 30},   // (how far down into a boat you and the rowers sit, in art pixels: less sticks out more)
                    // You're in a boat (in winter: on the ice, on foot). row: rowing speed (walk: on the ice), turn: how fast the boat
                    // turns. You see fish shadows within "see" (seePer more per pair of Polarised glasses; from
                    // behind × 1.5); further out a fish shows itself by rings (signs a second) and leaps. A pulling

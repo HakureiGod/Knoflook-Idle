@@ -75,7 +75,7 @@ Object.assign(POND, {
     const [what, arg] = v.split(':');
     if(what === 'put'){ if(this.tank().length >= this.tankSlots() || !(S.inv[arg] > 0)) return; S.inv[arg]--; this.tank().push(arg); this.checkAch(); }
     else { const i = +arg, id = this.tank()[i]; if(!id) return; this.tank().splice(i, 1); gain(id); }
-    renderInventory(); save(); this.showLog();
+    renderInventory(); save(); this.showLog(true);
   },
   tankHtml(){
     const n = this.tankSlots(); if(!n) return '';
@@ -123,7 +123,7 @@ Object.assign(POND, {
     const r = this.P().baitBench.find(x => x.item === item); if(!r || !Object.entries(r.inputs).every(([id, n]) => (S.inv[id] || 0) >= n)) return;
     for(const [id, n] of Object.entries(r.inputs)) S.inv[id] -= n;
     gain(item, r.n); this.stats().bench = (this.stats().bench || 0) + 1; this.checkAch(); buzz?.(15, 'tap');
-    renderInventory(); save(); this.pickBait();
+    renderInventory(); save(); this.pickBait(true);
   },
 
   // ---- The journal and achievements ----

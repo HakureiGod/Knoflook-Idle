@@ -67,14 +67,16 @@ export const FISHBOSS = {
   // Lasting bonuses: each boss's bonus, the first time it was landed.
   bonus(kind){ return this.waters().reduce((n, w) => n + (w.boss?.reward.bonus?.[kind] && this.beaten(w.id) ? w.boss.reward.bonus[kind] : 0), 0); },
 
-  // ---- The boss bar (top of the lake's screen) ----
+  // ---- The boss bar (top of the lake's screen) and, once it's full, the BOSS button (bottom middle, above the
+  // row of buttons) ----
   hud(){
-    const el = $('pondBoss'); if(!el) return;
-    const id = this.here(), B = this.def(id), f = this.present(), bar = this.bar(id);
+    const el = $('pondBoss'), btn = $('pondBossBtn'); if(!el || !btn) return;
+    const id = this.here(), B = this.def(id), f = this.present(), bar = this.bar(id), ready = !!B && bar >= 1 && !f;
     const html = !B ? '' : f ? `<small>${esc(B.name)} is here!</small>`
-      : bar >= 1 ? UI.buy('fboss', 'BOSS', {note: esc(B.name)})
-      : `<small>${this.beaten(id) ? 'Rematch' : 'Boss'}</small><span class="cbar"><i style="width:${bar * 100}%"></i></span>`;
-    if(el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; el.classList.toggle('ready', bar >= 1 && !f); }
+      : `<small>${ready ? esc(B.name) + ': ready' : this.beaten(id) ? 'Rematch' : 'Boss'}</small><span class="cbar"><i style="width:${Math.min(1, bar) * 100}%"></i></span>`;
+    if(el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
+    const bh = ready ? UI.buy('fishboss', 'BOSS', {note: esc(B.name)}) : '';
+    if(btn.dataset.h !== bh){ btn.dataset.h = bh; btn.innerHTML = bh; btn.hidden = !ready; }
   },
   update(){ if(POND.open?.()) this.hud(); },
   // A line for the fish log's Waters list: this water's boss and how its bar is doing.

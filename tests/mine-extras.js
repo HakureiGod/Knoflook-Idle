@@ -221,6 +221,17 @@ function hooked(){
     expect(await G(`stationReady(${cook})`) && await G('S.stOpen.cooking'), 'then Cooking opens');
     await G("S.shop.fishing = false"); expect(await G(`stationReady(${cook})`), 'and stays open once opened'); await G("S.shop.fishing = true");
     expect(await G("shopNeeds(CFG.stations.find(s => s.id === 'quarry'))").then(t => /Fish bosses landed/.test(t)) && await G("shopNeeds(CFG.stations.find(s => s.id === 'raid'))").then(t => /Dungeon floor/.test(t)), 'the Quarry needs a fish boss, the Raid a Dungeon floor');
+    current = 'windows';
+    await G("SCREEN.panel('A', '<div class=furnace><p>First window with some text</p></div>')"); await page.waitForTimeout(500);
+    await G("SCREEN.shut()"); await page.waitForTimeout(60);
+    await G("SCREEN.panel('B', '<div class=furnace><p>Second window, full size</p></div>')"); await page.waitForTimeout(900);
+    const wr = await page.evaluate(() => document.querySelector('#screen .mwin').getBoundingClientRect());
+    expect(wr.width > 150 && wr.height > 60, 'a window opened while the last one was closing comes out full size ' + Math.round(wr.width) + 'x' + Math.round(wr.height));
+    await G('SCREEN.shut()'); await page.waitForTimeout(500);
+    await G("S.shop.surface = true; S.stOpen.woodcutting = true; SCREEN.open('woodcutting')"); await page.waitForTimeout(1200);
+    const fw = await page.evaluate(() => { const v = document.querySelector('.fview').getBoundingClientRect(), b = document.getElementById('screenBody').getBoundingClientRect(), c = getComputedStyle(document.getElementById('forestCrew')).position; return {fit: v.width <= b.width + 1, c}; });
+    expect(fw.fit && fw.c === 'absolute', "the forest's picture fits its window, its crew button floats over it " + JSON.stringify(fw));
+    await G('SCREEN.shut()'); await page.waitForTimeout(500);
     current = 'mine screen 2';
     expect(/^Lvl \d+$/.test((await page.textContent('#skillHud')).trim()), 'the mine shows just "Lvl" and the number: ' + (await page.textContent('#skillHud')).trim());
     expect(await G("['lbSideBtn', 'friendsBtn'].every(id => $(id).closest('#sideBody'))"), 'Leaderboard and Friends buttons in the side menu');

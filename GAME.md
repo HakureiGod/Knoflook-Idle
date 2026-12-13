@@ -1,6 +1,6 @@
 # Knoflook Idle: game description (for AI assistants)
 
-Version 0.9.0, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
+Version 0.9.1, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
 (`index.html` in the project folder, built from `src/`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
 APK builder exists in `android/`.
 
@@ -97,6 +97,11 @@ APK builder exists in `android/`.
   and The Core. Each has its own colours, ores and random layer rules (e.g. "Slimes everywhere").
 - **Bosses** appear every 100 m. The miner and Workers fight them using equipment (attack, defence, HP, crit), food
   for healing, and blocking: hold a finger on the mine (`BLOCK.holdMs`) to raise the shield (block or parry).
+- **Only the play area on screen shows its effects** (`fullArea`, `areaKey` in `01-basics.js`): with a full-screen
+  area open (the pond, the Farm, the Base, the Bench), the mine's damage numbers, ore pops and notes (from a fight
+  going on underneath, say) don't appear over it; a note waits hidden until you're back.
+- **Windows** (`WIN.grow`): measured two frames after opening (so they don't grow to a size and jump away), and a
+  step left over from a window closing can't shrink the next one open.
 - **The mine's screen:** the Mining level at the top left ("Lvl 30", its bar under it), depth and gold under it; a
   boss's bar at the top in the middle; the crew button at the lower left; at the lower right Orders & bounties
   (`ORDERS.openBoard`: one window, two tabs; a red blip for a new order or bounty, `ORDERS.entries`) and the Inbox (a
@@ -237,10 +242,18 @@ Resets the run for ascension points, which are spent in a perk tree.
   tap Board; row back to the bridge and tap Get off. Fish marked `boat` (Bream, Glowfin, Eel, Carp, Burbot) swim too
   far out to reach from the shore. In winter the lake freezes and you walk out on the ice instead.
 - **The fishing screen:** Back to mine at the top left (gold under it), what to do now (`POND.hint`) at the top under
-  the boss bar, and a row of buttons at the bottom left, the same size and height as Orders and the Inbox: Bait, Fish
+  the boss bar, the BOSS button (once the bar is full, `data-fishboss`) in the middle just above the buttons, and a
+  row of buttons at the bottom left, the same size and height as Orders and the Inbox: Bait, Fish
   log, Waters (`POND.showWaters`) and Info (`POND.showInfo`: forecast, event, market). No rod to pick: the best rod you
   have is used (`ROD.current`, `auto`).
-- **The fishing shop:** tap it (you walk there): your boat, rods, bait and lures (`CFG.fishing.shop`).
+- **The fishing shop:** tap it (you walk there): tabs (`POND.tabsHtml`; Buy first every time, Today's tasks, Trade
+  fish). Buy: two rows of squares scrolling sideways, each opening a little window (`POND.shopItem`): your boat, the
+  lantern, rods, bait, lures, tackle (`CFG.fishing.shop`). The fish log and Tackle have tabs the same way.
+- **The lake's look:** the sun and the moon cross the sky with the world's clock and clouds drift over in the rain
+  (`POND.drawSkyBodies`); every Worker's boat carries a lantern, and so do you once bought (`S.fishLantern`): a warm
+  glow at night (`CFG.fishing.lake.lantern`, `POND.drawLamps`). Boats are drawn `boatScale` bigger than their
+  rowers; you see `fog` far. Paths are trodden earth (`POND.dirtPath`). A little river joins the lake to the pond
+  in the north-east: boats go under bridges that span water bank to bank (`map().under`), not through the pier.
   Everything costs **fish tickets** (item `fishTicket`), never gold: the boat is `shop.boat` tickets, other things
   are their gold value (rods and lures 1×, bait packs the value of the pack) ÷ `shop.ticketGold`, at least 1.
 - **Fish tickets** (where they drop: `CFG.drops`): found in chests, slimes, Dungeon floors, nests, hunting traps and orders,
