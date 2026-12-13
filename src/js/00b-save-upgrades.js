@@ -2,7 +2,7 @@ import {S} from './01-basics.js';
 import {DRILLS} from './05-mine-helpers.js';
 import {CREW} from './12a-crew.js';
 import {FISHBOSS} from './12s3-fish-bosses.js';
-import {CRAFTERS} from './13-skills-offline.js';
+import {CRAFTERS, SKILLS} from './13-skills-offline.js';
 // ===== SAVE UPGRADES =====
 // A save remembers which upgrades it has had: S.saveVersion. When an old save loads, load() runs the upgrades it
 // hasn't had yet, in order, and then it's up to date (a new game starts up to date). To change what's saved in a
@@ -35,6 +35,11 @@ const SAVE_UPGRADES = [
    run(){ FISHBOSS.keepOpen(); }},
   {v: 9, when: 'read', what: 'No more chum: any left is sold (40 gold each)',
    run(S){ if(S.inv?.chum > 0) S.gold = (S.gold || 0) + S.inv.chum * 40; if(S.inv) delete S.inv.chum; if(S.invNew) delete S.invNew.chum; }},
+  {v: 10, when: 'ready', what: 'New unlock requirements: Workshop stations that were open under the old ones stay open',
+   run(){ const open = S.stOpen ||= {}, lv = id => SKILLS.level(id);
+     if(lv('smelting') >= 5) open.anvil = true;
+     if(S.shop.surface){ open.cooking = open.crafting = open.sawmill = true; }
+     if(lv('woodcutting') >= 10) open.herbalist = true; }},
 ];
 export const SAVE_VERSION = SAVE_UPGRADES.at(-1).v;   // (what a new game starts at)
 

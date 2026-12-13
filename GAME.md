@@ -1,6 +1,6 @@
 # Knoflook Idle: game description (for AI assistants)
 
-Version 0.8.2, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
+Version 0.9.0, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
 (`index.html` in the project folder, built from `src/`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
 APK builder exists in `android/`.
 
@@ -149,6 +149,28 @@ APK builder exists in `android/`.
   - General
   - Inventory (sell ores)
   - Shop: one-time purchases, which unlock the Workshop, Surface, Base and so on.
+- **What opens when** (`CFG.shop`, `CFG.stations`, `CFG.ranch.unlock`; `shopReady` / `shopNeeds`): each step uses
+  what the one before gave you. Requirements can be depth, levels, bought things, mine bosses, fish bosses landed
+  (`fishBosses`), a Dungeon floor (`floor`) and items (`items`: used up when bought).
+  | Unlock | Needs |
+  |---|---|
+  | Workshop (Furnace) | depth 75, Mining 15 |
+  | Anvil | Smelting 5 |
+  | Surface (Forest) | depth 120, Mining 18, Smelting 5 |
+  | Sawmill | Woodcutting 5 |
+  | Crafting | Smithing 5, Woodcutting 8 |
+  | Fishing | depth 200, Woodcutting 10, Crafting 5, 20 oak planks |
+  | Cooking | Fishing |
+  | Herbalist | Woodcutting 12, Cooking 5 |
+  | Expeditions | depth 200, Mining 20, Woodcutting 10, Smelting 10, 1 boss |
+  | Base | Crafting 8, Woodcutting 12, 40 oak planks |
+  | Hunting | Miner combat 10, Woodcutting 15, Crafting 10, 10 iron bars |
+  | Dungeon | 3 bosses, Smithing 15, Worker combat 10, Cooking 10 |
+  | Quarry | depth 350, Mining 30, Smithing 15, 1 fish boss, 20 iron bars, 20 oak beams |
+  | Raid | Dungeon, Base, Dungeon floor 10, Worker combat 20 |
+  | Farm | Cooking 15, Herblore 10, Woodcutting 20, 30 oak beams |
+  | Ranch (pens) | Farming 10, Cooking 20, 40 oak beams |
+  A free station, once open, stays open (`S.stOpen`) until an ascension.
   - Upgrades
   - Workshop: Furnace, Anvil, Cooking, Crafting, Sawmill, Herbalist. These turn ores into bars, then into weapons and
     armour, food, planks and potions.

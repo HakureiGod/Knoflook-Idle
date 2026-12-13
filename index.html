@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="4fe4ea9ad4bf">
+<meta name="build" content="60ff6ab67459">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1751,7 +1751,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.8.2',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.9.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2029,35 +2029,43 @@ const CFG = {
   ],
 
   // ---- Shop (one-time purchases) ----
-  // req = what you need before it can be bought: a depth reached, miners owned, levels reached
-  // (e.g. levels:{mining:15}) and/or other shop items bought. Stations in the Workshop and Surface tabs can use req too.
+  // req = what you need before it can be bought (or, for a free station, before it opens):
+  //   depth (reached), miners: {id: owned}, levels: {skill: level}, shop: [shop items or bought stations],
+  //   bosses (mine bosses beaten), fishBosses (fish bosses landed), floor (best Dungeon floor),
+  //   items: {item: count}: brought along and used up when it's bought (only on things with a gold cost).
+  // The order things open in, each step using what the one before gave you:
+  //   Mine → Workshop (Furnace, then the Anvil) → Surface (the Forest) → Sawmill (logs into planks)
+  //   → Crafting (planks and bars: rods) → Fishing (a pier of planks) → Cooking (fish over a log fire)
+  //   → Herbalist (forest finds, brewed over the fire) → Expeditions → Base → Hunting → Dungeon
+  //   → Quarry (once the lake's boss is landed) → Raid (deep in the Dungeon) → Farm (cooks and brewers) → Ranch.
+  // Something you already have open stays open (S.stOpen), even if its requirements change later.
   shop: [
     // id stays 'furnace' so existing saves keep it; it unlocks the Workshop tab.
-    {id:'furnace', name:'Workshop', cost:1500, req:{depth:75, levels:{mining:15}}},   // unlocks the Workshop tab (no sprites yet: shop items without a card show the blank card)
-    {id:'surface', name:'Surface', cost:2500, req:{depth:150, levels:{mining:20}}},    // unlocks the Surface tab
-    {id:'expeditions', name:'Expeditions', cost:3500, req:{depth:200, levels:{mining:20}, shop:['furnace', 'surface'], bosses:1}},   // adds Expeditions to the Workers window (and the first boss beaten)
-    {id:'base', name:'Base', cost:10000, req:{shop:['surface', 'furnace']}},   // unlocks the Base button (needs Surface and Workshop)
+    {id:'furnace', name:'Workshop', cost:1500, req:{depth:75, levels:{mining:15}}},   // unlocks the Workshop tab: the Furnace (the start)
+    {id:'surface', name:'Surface', cost:2500, req:{depth:120, levels:{mining:18, smelting:5}}},   // unlocks the Surface tab: the Forest (once you've used the Furnace)
+    {id:'expeditions', name:'Expeditions', cost:3500, req:{depth:200, levels:{mining:20, woodcutting:10, smelting:10}, shop:['furnace', 'surface'], bosses:1}},   // adds Expeditions to the Workers window
+    {id:'base', name:'Base', cost:10000, req:{levels:{crafting:8, woodcutting:12}, shop:['surface', 'furnace'], items:{oakPlank:40}}},   // unlocks the Base button (Workers build it from what you make)
   ],
 
   // ---- Workshop and Surface tabs (each unlocked by buying it in the shop) ----
   // Each station opens its own screen. tab = which tab lists it: 'work' (Workshop) or 'out' (Surface).
   stations: [
     {id:'furnace', name:'Furnace', desc:'Smelt ores into bars.', card:SPRITES.cardFurnace, tab:'work', skill:'smelting'},
-    {id:'anvil', name:'Anvil', desc:'Hammer bars into weapons and armor.', tab:'work', skill:'smithing', req:{levels:{smelting:5}}},   // locked until Smelting (the Furnace) is level 5
-    {id:'cooking', name:'Cooking', desc:'Cook fish and meat.', tab:'work', skill:'cooking', req:{shop:['surface']}},   // req: locked until Surface is bought
-    {id:'crafting', name:'Crafting', desc:'Make things from logs and bars.', tab:'work', skill:'crafting', req:{shop:['surface']}},
+    {id:'anvil', name:'Anvil', desc:'Hammer bars into weapons and armor.', tab:'work', skill:'smithing', req:{levels:{smelting:5}}},   // once the Furnace has made some bars
+    {id:'cooking', name:'Cooking', desc:'Cook fish and meat.', tab:'work', skill:'cooking', req:{shop:['fishing']}},   // once there's fish to cook
+    {id:'crafting', name:'Crafting', desc:'Make things from logs and bars.', tab:'work', skill:'crafting', req:{shop:['surface'], levels:{smithing:5, woodcutting:8}}},   // planks and bars
     {id:'woodcutting', name:'Woodcutting', label:'Forest', desc:'Visit the forest.', tab:'out', skill:'woodcutting'},   // label: "Woodcutting" is too long for its card
     // cost: bought right there on the Surface tab (once its req is met), instead of just opening.
-    {id:'sawmill', name:'Sawmill', desc:'Saw logs into planks and beams.', tab:'work', skill:'crafting', req:{shop:['surface']}},
-    {id:'fishing', name:'Fishing', desc:'Catch fish at the pond.', tab:'out', skill:'fishing', cost:4500, req:{depth:450}},
-    {id:'farm', name:'Farm', desc:'Grow crops by the seasons, and keep animals in pens beside them.', tab:'out', cost:5000, req:{depth:600}, incomplete:true},   // incomplete: still being made (an INCOMPLETE label on its card)
-    {id:'herbalist', name:'Herbalist', desc:'Brew forest finds into potions.', tab:'work', skill:'herblore', req:{levels:{woodcutting:10}}},
+    {id:'sawmill', name:'Sawmill', desc:'Saw logs into planks and beams.', tab:'work', skill:'crafting', req:{shop:['surface'], levels:{woodcutting:5}}},   // once you've chopped some logs
+    {id:'fishing', name:'Fishing', desc:'Catch fish at the pond.', tab:'out', skill:'fishing', cost:4500, req:{depth:200, levels:{woodcutting:10, crafting:5}, items:{oakPlank:20}}},   // a pier of planks, and a rod from Crafting
+    {id:'farm', name:'Farm', desc:'Grow crops by the seasons, and keep animals in pens beside them.', tab:'out', cost:12000, req:{levels:{cooking:15, herblore:10, woodcutting:20}, items:{oakBeam:30}}, incomplete:true},   // incomplete: still being made (an INCOMPLETE label on its card)
+    {id:'herbalist', name:'Herbalist', desc:'Brew forest finds into potions.', tab:'work', skill:'herblore', req:{levels:{woodcutting:12, cooking:5}}},   // forest finds, brewed over the cooking fire
     // New play areas (see PLACES2): bought on the Surface tab once their req is met.
-    {id:'hunting', name:'Hunting grounds', label:'Hunting', desc:'Hunt wild creatures for meat, leather and bone.', tab:'out', cost:7500, req:{depth:250}, incomplete:true},
+    {id:'hunting', name:'Hunting grounds', label:'Hunting', desc:'Hunt wild creatures for meat, leather and bone.', tab:'out', cost:7500, req:{levels:{combat:10, woodcutting:15, crafting:10}, items:{ironBar:10}}, incomplete:true},
     // (The Ranch is part of the Farm now: its pens are bought there, see CFG.ranch.unlock. S.shop.ranch = bought.)
-    {id:'dungeon', name:'Dungeon', desc:'Fight down its floors for loot and relics.', tab:'out', cost:25000, req:{depth:300, bosses:3}},
-    {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{depth:400, shop:['dungeon']}, incomplete:true},
-    {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, bosses:2}, incomplete:true},   // (see QUARRY)
+    {id:'dungeon', name:'Dungeon', desc:'Fight down its floors for loot and relics.', tab:'out', cost:25000, req:{bosses:3, levels:{smithing:15, workerCombat:10, cooking:10}}},   // gear and food for the crew
+    {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{shop:['dungeon', 'base'], floor:10, levels:{workerCombat:20}}, incomplete:true},
+    {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, levels:{mining:30, smithing:15}, fishBosses:1, items:{ironBar:20, oakBeam:20}}, incomplete:true},   // (see QUARRY)
   ],
   // (skill = which level it counts towards; see Levels below.)
   // Each tab's list is padded with greyed-out entries up to "slots", as placeholders for stations
@@ -4350,7 +4358,7 @@ Object.assign(CFG, {
   // happySpeed faster, and above goldenFrom each product has up to goldenChance (more the happier) of being its
   // golden one. Cows and chickens leave manure (manure: chance per product). In winter every product takes
   // winterEat crops; in spring sheep give springWool wool each time.
-  ranch: {unlock: {cost: 12000, req: {depth: 650}},
+  ranch: {unlock: {cost: 12000, req: {levels: {farming: 10, cooking: 20}, items: {oakBeam: 40}}},
     care: {start: 60, favUp: 3, primeUp: 6, otherUp: 0.5, hungry: 5, pet: 12, petHours: 4, happySpeed: 0.5, goldenFrom: 70, goldenChance: 0.15, winterEat: 2, springWool: 2},
     animals: [
     {id: 'chicken', name: 'Chickens', one: 'Chicken', product: 'egg',  golden: 'goldenEgg', likes: ['wheat', 'corn'],        manure: 0.15, every: 300, price: 600,  growth: 1.5, max: 6, cap: 6},
@@ -4772,6 +4780,11 @@ const SAVE_UPGRADES = [
    run(){ FISHBOSS.keepOpen(); }},
   {v: 9, when: 'read', what: 'No more chum: any left is sold (40 gold each)',
    run(S){ if(S.inv?.chum > 0) S.gold = (S.gold || 0) + S.inv.chum * 40; if(S.inv) delete S.inv.chum; if(S.invNew) delete S.invNew.chum; }},
+  {v: 10, when: 'ready', what: 'New unlock requirements: Workshop stations that were open under the old ones stay open',
+   run(){ const open = S.stOpen ||= {}, lv = id => SKILLS.level(id);
+     if(lv('smelting') >= 5) open.anvil = true;
+     if(S.shop.surface){ open.cooking = open.crafting = open.sawmill = true; }
+     if(lv('woodcutting') >= 10) open.herbalist = true; }},
 ];
 const SAVE_VERSION = SAVE_UPGRADES.at(-1).v;   // (what a new game starts at)
 
@@ -8333,14 +8346,33 @@ const SELL_HOLD = {
 
 // ===== SHOP TAB (one-time purchases with requirements) =====
 
+// Progress the requirements look at, beyond depth and levels (see CFG.shop).
+const fishBossesLanded = () => Object.values(S.fishBoss?.beaten || {}).filter(Boolean).length;
+const bestFloor = () => S.dungeon?.best || 0;
+const reqName = id => [...CFG.shop, ...CFG.stations].find(x => x.id === id)?.name || id;   // (a shop item or a bought station)
+
 // Are item's requirements met?
 function shopReady(item){
   const req = item.req || {};
   return S.depth >= (req.depth || 0) && Object.entries(req.miners || {}).every(([id, n]) => owned(id) >= n)
     && (req.shop || []).every(id => S.shop[id])
     && Object.entries(req.levels || {}).every(([id, n]) => SKILLS.level(id) >= n)
-    && (S.bossesBeaten || 0) >= (req.bosses || 0);
+    && (S.bossesBeaten || 0) >= (req.bosses || 0)
+    && fishBossesLanded() >= (req.fishBosses || 0) && bestFloor() >= (req.floor || 0)
+    && Object.entries(req.items || {}).every(([id, n]) => (S.inv[id] || 0) >= n);
 }
+// Its requirements in short (for the level-up and depth lists), leaving out the one that list is about:
+// e.g. ["depth 200", "Woodcutting 10", "Crafting", "20 Oak plank"].
+function reqShort(item, skip = {}){
+  const r = item.req || {};
+  return [r.depth && !skip.depth && `depth ${fmt(r.depth)}`, ...Object.entries(r.levels || {}).filter(([k]) => k !== skip.level).map(([k, n]) => `${CFG.skills[k]?.name || k} ${n}`),
+    ...(r.shop || []).map(reqName), r.bosses && `${r.bosses} boss${r.bosses === 1 ? '' : 'es'} beaten`, r.fishBosses && `${r.fishBosses} fish boss landed`,
+    r.floor && `Dungeon floor ${r.floor}`, reqItemsText(item)].filter(Boolean);
+}
+// What it uses up when bought (its req.items), e.g. "20 Oak planks", or ''.
+const reqItemsText = item => Object.entries(item.req?.items || {}).map(([id, n]) => `${fmt(n)} ${itemOf(id)?.name || id}`).join(', ');
+// Buying it: the items it needs are used up.
+const spendReqItems = item => { for(const [id, n] of Object.entries(item.req?.items || {})) S.inv[id] = Math.max(0, (S.inv[id] || 0) - n); };
 
 // What's still needed, one per line, e.g. "Depth 12/150", "Mining Lv 4/15", "Surface".
 function shopNeeds(item){
@@ -8352,8 +8384,11 @@ function shopNeeds(item){
   }
   for(const [id, n] of Object.entries(req.levels || {}))
     parts.push(`${CFG.skills[id]?.name || id} Lv ${Math.min(SKILLS.level(id), n)}/${n}`);   // e.g. "Mining Lv 12/15"
-  for(const id of req.shop || []) if(!S.shop[id]) parts.push(CFG.shop.find(x => x.id === id)?.name || id);   // shop items not bought yet
+  for(const id of req.shop || []) if(!S.shop[id]) parts.push(reqName(id));   // shop items (or stations) not bought yet
   if(req.bosses) parts.push(`Bosses beaten ${Math.min(S.bossesBeaten || 0, req.bosses)}/${req.bosses}`);
+  if(req.fishBosses) parts.push(`Fish bosses landed ${Math.min(fishBossesLanded(), req.fishBosses)}/${req.fishBosses}`);
+  if(req.floor) parts.push(`Dungeon floor ${Math.min(bestFloor(), req.floor)}/${req.floor}`);
+  for(const [id, n] of Object.entries(req.items || {})) parts.push(`${itemOf(id)?.name || id} ${fmt(Math.min(S.inv[id] || 0, n))}/${fmt(n)}`);   // (used up when bought)
   return parts.join('\n');                                  // (the description shows each on its own line)
 }
 
@@ -8396,7 +8431,8 @@ function renderShop(){
     const bought = !!S.shop[item.id], ready = shopReady(item);
     row.hidden = bought;                                     // bought: off the list
     row.classList.toggle('locked', !bought && !ready);       // greyed out until the requirements are met
-    setText(row.querySelector('.ds'), bought ? 'Bought.' : ready ? 'Unlocked: ready to buy.' : 'Requires:\n' + shopNeeds(item));
+    const uses = reqItemsText(item);
+    setText(row.querySelector('.ds'), bought ? 'Bought.' : ready ? 'Unlocked: ready to buy.' + (uses ? '\nUses ' + uses : '') : 'Requires:\n' + shopNeeds(item));
     const label = bought ? 'Bought' : money(item.cost) + GOLD();
     if(button.firstChild.innerHTML !== label) button.firstChild.innerHTML = label;   // (only when it changes, so the coin keeps spinning)
     setText(button.lastChild, bought ? '' : ready ? 'buy' : 'locked');
@@ -8408,7 +8444,7 @@ function renderShop(){
 function buyShop(id){
   const item = CFG.shop.find(x => x.id === id);
   if(!item || S.shop[id] || !shopReady(item) || S.gold < item.cost) return;
-  S.gold -= item.cost;
+  S.gold -= item.cost; spendReqItems(item);
   S.shop[id] = 1;
   drawCounters();
   save();
@@ -8423,11 +8459,17 @@ function buyShop(id){
 // Is a Workshop station unlocked? (Its requirements, like the shop's: depth and/or miners.)
 // A station can be opened: its requirements met (and, with a cost, bought: then S.shop[its id] is set). One
 // that's bought stays open (after an ascension too, when depth and levels start over).
-const stationReady = st => st.cost ? !!S.shop[st.id] : shopReady(st);
+// A free one, once open, stays open (S.stOpen), even if its requirements change in an update.
+const stationReady = st => {
+  if(st.cost) return !!S.shop[st.id];
+  if(S.stOpen?.[st.id]) return true;
+  const ok = shopReady(st); if(ok) (S.stOpen ||= {})[st.id] = true;
+  return ok;
+};
 const stationForSale = st => st.cost && !S.shop[st.id] && shopReady(st);
 function buyStation(st){
   if(!stationForSale(st) || S.gold < st.cost) return;
-  S.gold -= st.cost; S.shop[st.id] = true;
+  S.gold -= st.cost; spendReqItems(st); S.shop[st.id] = true;
   buzz(30, 'drop'); drawCounters(); save(); render();
 }
 const woodcuttingUnlocked = () => !!S.shop.surface && stationReady(CFG.stations.find(st => st.id === 'woodcutting'));
@@ -8437,7 +8479,7 @@ function stationInfo(id, anchor){
   const st = CFG.stations.find(x => x.id === id); if(!st) return;
   const ready = stationReady(st), sale = stationForSale(st);
   const btn = ready ? `<button class="buy wide gobtn" data-stgo="${id}"><span>Go!</span></button>`
-    : sale ? `${UI.buy('stgo', `${fmt(st.cost)}${GOLD()}`, {value: `${id}`, off: S.gold < st.cost, wide: true, note: 'buy'})}`
+    : sale ? `${reqItemsText(st) ? `<p class="sockinfo">Uses ${esc(reqItemsText(st))}</p>` : ''}${UI.buy('stgo', `${fmt(st.cost)}${GOLD()}`, {value: `${id}`, off: S.gold < st.cost, wide: true, note: 'buy'})}`
     : `<p class="sockinfo">Requires:<br>${esc(shopNeeds(st)).replace(/\n/g, '<br>')}${st.cost ? `<br>Then ${fmt(st.cost)} gold` : ''}</p>`;
   SLOTPOP.custom(anchor, st.name + (st.skill && ready ? ' · Lv ' + SKILLS.level(st.skill) : ''),
     `<div class="popin stdetail">${pictureBox(st)}<p class="ds">${esc(st.desc)}</p>${btn}</div>`);
@@ -16146,6 +16188,7 @@ const RANCH = {
     const U = this.C().unlock;
     if(this.owned() || !shopReady(U) || S.gold < U.cost) return;
     S.gold -= U.cost; S.shop.ranch = true;
+    for(const [id, n] of Object.entries(U.req?.items || {})) S.inv[id] = Math.max(0, (S.inv[id] || 0) - n);   // (the beams for the pens)
     buzz(30, 'drop'); drawCounters(); save(); SLOTPOP.close(); FARMING.penAnchor = null;
   },
   buy(id){
@@ -22708,7 +22751,7 @@ function levelRewards(id, level){
   if(id === 'farming') CFG.farm.areas.forEach((a, k) => { if(a.level === level) add(`Farm area ${k + 1}`, `${CFG.farm.cols * CFG.farm.rows} more plots`); });
   if(id === 'combat' || id === 'workerCombat') for(const t of EQUIP.tiersAt(level)) add(t.name + ' equipment', id === 'combat' ? 'The miner can wear it' : 'Workers can wear it');
   for(const x of [...CFG.shop, ...CFG.stations]) if(x.req?.levels?.[id] === level){
-    const more = [x.req.depth && `depth ${fmt(x.req.depth)}`, ...Object.entries(x.req.levels).filter(([k]) => k !== id).map(([k, n]) => `${CFG.skills[k]?.name} ${n}`), (x.req.shop || []).map(k => CFG.shop.find(y => y.id === k)?.name).join(', ')].filter(Boolean);
+    const more = reqShort(x, {level: id});
     add(x.label || x.name, (CFG.shop.includes(x) ? 'In the Shop' : x.tab === 'work' ? 'In the Workshop' : 'On the Surface') + (more.length ? ' · also needs ' + more.join(', ') : ''));
   }
   return out;
@@ -22801,8 +22844,7 @@ $('skillHud').addEventListener('click', e => { e.stopPropagation(); showLevelRew
 function showDepthRewards(){
   const now = S.depth, list = [], add = (depth, name, desc) => list.push({depth, name, desc});
   for(const x of [...CFG.shop, ...CFG.stations]) if(x.req?.depth){
-    const more = [...Object.entries(x.req.levels || {}).map(([id, n]) => `${CFG.skills[id]?.name || id} ${n}`), ...(x.req.shop || []).map(k => CFG.shop.find(y => y.id === k)?.name),
-                  x.req.bosses && `${x.req.bosses} boss beaten`].filter(Boolean);
+    const more = reqShort(x, {depth: true});
     add(x.req.depth, x.label || x.name, (CFG.shop.includes(x) ? 'In the Shop' : 'On the Surface') + (x.cost ? `, ${fmt(x.cost)} gold` : '') + (more.length ? ' · also ' + more.join(', ') : ''));
   }
   for(const ore of CFG.ores) if(ore.minDepth) add(ore.minDepth, ore.name, `Only this deep or deeper · also Mining ${ore.level}`);

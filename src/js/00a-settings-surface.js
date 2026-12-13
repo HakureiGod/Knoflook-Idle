@@ -103,7 +103,7 @@ Object.assign(CFG, {
   // happySpeed faster, and above goldenFrom each product has up to goldenChance (more the happier) of being its
   // golden one. Cows and chickens leave manure (manure: chance per product). In winter every product takes
   // winterEat crops; in spring sheep give springWool wool each time.
-  ranch: {unlock: {cost: 12000, req: {depth: 650}},
+  ranch: {unlock: {cost: 12000, req: {levels: {farming: 10, cooking: 20}, items: {oakBeam: 40}}},
     care: {start: 60, favUp: 3, primeUp: 6, otherUp: 0.5, hungry: 5, pet: 12, petHours: 4, happySpeed: 0.5, goldenFrom: 70, goldenChance: 0.15, winterEat: 2, springWool: 2},
     animals: [
     {id: 'chicken', name: 'Chickens', one: 'Chicken', product: 'egg',  golden: 'goldenEgg', likes: ['wheat', 'corn'],        manure: 0.15, every: 300, price: 600,  growth: 1.5, max: 6, cap: 6},

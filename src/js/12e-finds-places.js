@@ -200,6 +200,7 @@ export const RANCH = {
     const U = this.C().unlock;
     if(this.owned() || !shopReady(U) || S.gold < U.cost) return;
     S.gold -= U.cost; S.shop.ranch = true;
+    for(const [id, n] of Object.entries(U.req?.items || {})) S.inv[id] = Math.max(0, (S.inv[id] || 0) - n);   // (the beams for the pens)
     buzz(30, 'drop'); drawCounters(); save(); SLOTPOP.close(); FARMING.penAnchor = null;
   },
   buy(id){

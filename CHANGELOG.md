@@ -15,6 +15,26 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.9.0 (alpha)
+
+- New progression: what unlocks Workshop and Surface places (and the Shop's Surface, Expeditions and Base) now
+  follows a chain through the whole game, each step using what the one before gave you, instead of mostly mine depth:
+  - Surface: Smelting 5 as well (use the Furnace first), and a little sooner (120 m).
+  - Sawmill: Woodcutting 5. Crafting: Smithing 5 and Woodcutting 8.
+  - Fishing: much sooner (200 m instead of 450 m), with Woodcutting 10, Crafting 5 and 20 oak planks for the pier.
+  - Cooking opens with Fishing (before, it opened long before there was anything to cook).
+  - Herbalist: Woodcutting 12 and Cooking 5.
+  - Expeditions: also Woodcutting 10 and Smelting 10.
+  - Base: Crafting 8, Woodcutting 12 and 40 oak planks.
+  - Hunting: Miner combat 10, Woodcutting 15, Crafting 10 and 10 iron bars.
+  - Dungeon: 3 bosses, Smithing 15, Worker combat 10 and Cooking 10.
+  - Quarry: Mining 30, Smithing 15, a fish boss landed, 20 iron bars and 20 oak beams.
+  - Raid: the Base, Dungeon floor 10 and Worker combat 20.
+  - Farm: Cooking 15, Herblore 10, Woodcutting 20 and 30 oak beams (instead of 600 m).
+  - Ranch pens: Farming 10, Cooking 20 and 40 oak beams (instead of 650 m).
+- New kinds of requirements: items you bring (used up when you buy), fish bosses landed and Dungeon floors.
+- Nothing you already have open locks again.
+
 ## 0.8.2 (alpha)
 
 - The mine: the goal window is exactly in the middle at the bottom, and Orders & bounties is back next to the Inbox.
