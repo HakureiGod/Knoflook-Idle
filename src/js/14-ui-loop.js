@@ -282,7 +282,6 @@ const TAPS = [
   ['eqback', () => EQUIP.fill()],
   ['eqtab', v => EQUIP.setTab(v)],                                          // Equipment: Miner / Workers
   ['eqslot', v => EQUIP.choose(v)],                                         // a slot: choose for it in the Inventory
-  ['#rodBtn', () => ROD.open()],
   ['bitpick', (v, el) => { const k = +v; DRILLPOP.close(); DRILLS.pickBit(el, k); }],   // a Drill's window: its bit
   ['drillbit', v => { const [k, id] = v.split(':'); DRILLS.fitBit(+k, id); }],
   ['rideroff', v => { DRILLPOP.close(); DRILLS.riderOff(+v); }],

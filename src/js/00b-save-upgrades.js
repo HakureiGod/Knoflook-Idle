@@ -33,6 +33,8 @@ const SAVE_UPGRADES = [
      DRILLS.riders().forEach((r, k) => { if(r == null){ const w = CREW.free('mine').at(-1); if(w != null){ DRILLS.seat(k, w); CREW.memo.clear(); } } }); }},
   {v: 8, when: 'ready', what: 'Boss fish open each water: waters a save could already go to stay open',
    run(){ FISHBOSS.keepOpen(); }},
+  {v: 9, when: 'read', what: 'No more chum: any left is sold (40 gold each)',
+   run(S){ if(S.inv?.chum > 0) S.gold = (S.gold || 0) + S.inv.chum * 40; if(S.inv) delete S.inv.chum; if(S.invNew) delete S.invNew.chum; }},
 ];
 export const SAVE_VERSION = SAVE_UPGRADES.at(-1).v;   // (what a new game starts at)
 

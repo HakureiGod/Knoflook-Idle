@@ -192,8 +192,10 @@ function hooked(){
     expect(await page.isVisible('#screenClose'), 'with an X'); await G('SCREEN.shut()'); await page.waitForTimeout(400);
     await G("S.skills.mining = {xp: 1e9}; ORDERS.update()").catch(() => {});
     const oB = await page.locator('#orderBtn').boundingBox(), cB2 = await page.locator('#crewChip').boundingBox(), gB = await page.locator('#goalChip').boundingBox();
-    expect(oB && oB.x > cB2.x && oB.x < cB2.x + 80 && Math.abs(oB.y - cB2.y) < 2, 'Orders & bounties sit right of the crew button ' + JSON.stringify(oB));
-    expect(!gB || gB.x >= oB.x + oB.width, "the goal window doesn't cover it");
+    const iB2 = await page.locator('#inboxBtn').boundingBox(), vw = page.viewportSize().width;
+    expect(oB && oB.x < iB2.x && iB2.x - oB.x < 80 && Math.abs(oB.y - iB2.y) < 2, 'Orders & bounties sit left of the Inbox ' + JSON.stringify(oB));
+    expect(!gB || Math.abs(gB.x + gB.width / 2 - vw / 2) < 3, 'the goal window is in the middle ' + JSON.stringify(gB));
+    expect(!gB || (gB.x > cB2.x + cB2.width && gB.x + gB.width < oB.x), "and doesn't cover the buttons");
     expect(!(await G("!!document.getElementById('bountyBtn')")), 'no separate Bounty board button');
     await G("S.jobsSeen = []; ORDERS.update()"); expect(await G("$('orderBtn').classList.contains('blip')"), 'something new: a blip');
     await page.click('#orderBtn'); await page.waitForTimeout(400);

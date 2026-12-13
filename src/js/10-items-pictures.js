@@ -201,9 +201,8 @@ CFG.specials.find(s => s.id === 'birdNest').icon = pixelIcon(['...OO.OO...', '..
 const SMITH_SHAPES = {
   helmet:     ['...OOOOO...', '..OLLLLFO..', '.OLFFFFFDO.', '.OFFFFFFDO.', '.OFOOOOFDO.', '.OFO...OFO.', '.OOO...OOO.'],
   chestplate: ['.OOO...OOO.', 'OLLFOOOFFDO', 'OLFFFFFFFDO', '.OFFFFFFDO.', '.OFFFFFFDO.', '.OFFFFFFDO.', '.ODDDDDDDO.', '..OOOOOOO..'],
-  // A lure (a hook under a shiny body) and chum (a bucket of fish bits): drawn placeholders.
+  // A lure (a hook under a shiny body): a drawn placeholder.
   lure:       ['....OOO....', '...OLFFO...', '..OLFFFDO..', '..OFFFFDO..', '...OFFDO...', '....OOO....', '.....O.....', '...O.O.....', '...OOO.....'],
-  chum:       ['...........', '.OOOOOOOOO.', 'OHRHHRHHRHO', 'OOOOOOOOOOO', '.OFFFFFFFO.', '.OFLFFFFDO.', '.OFFFFFFDO.', '..OFFFFDO..', '..OOOOOOO..'],
   // A quarry pick: a heavy two-sided head on a long handle.
   pick:       ['..OOOOOOO..', '.OLLLFFFDO.', 'OLFOOHOOFDO', 'OFO.OHO.ODO', 'OO..OHO..OO', '....OHO....', '....OHO....', '....OHO....', '....OHO....', '....OOO....'],
   rod:        ['.........OO', '........OHO', '.......OHO.', '......OHOL.', '.....OHO.L.', '....OHO..L.', '...OHO...L.', '..OFO....L.', '.OFDO...OFO', 'OFDO....ODO', 'OOO......O.'],
@@ -241,7 +240,7 @@ for(const item of [...CFG.smithing, ...CFG.crafting]){
     item.icon = pixelIcon(...item.pic);
     item.iconW = sprite[0].length; item.iconH = sprite.length;   // its size in art pixels
   } else if(item.img) item.icon = item.img;                    // (its own sprite)
-  else { item.pic = [SMITH_SHAPES[item.shape] || SMITH_SHAPES.helmet, {O: '#000', L: light, F: main, D: dark, H: '#7a4b26', R: '#c84a3a', ...(item.shape === 'chum' ? {F: '#8a8f99', L: '#c8ccd4', D: '#5a5f69'} : {})}]; item.icon = pixelIcon(...item.pic); }
+  else { item.pic = [SMITH_SHAPES[item.shape] || SMITH_SHAPES.helmet, {O: '#000', L: light, F: main, D: dark, H: '#7a4b26', R: '#c84a3a'}]; item.icon = pixelIcon(...item.pic); }
 }
 
 // The "Welcome back" window: it fades in, then its lines come in one by one, each number counting up from 0

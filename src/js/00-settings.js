@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.8.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.8.2',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -538,8 +538,6 @@ export const CFG = {
     {id:'spinner',   name:'Spinner',    inputs:{copperBar:2, seaweed:1}, seconds:40, value:700,  xp:12, shape:'lure', metal:'copperBar', lure:{fish:['fish', 'trout', 'icePerch'], weight:3, bite:0.75, ease:0.85}},
     {id:'jig',       name:'Heavy jig',  inputs:{ironBar:2, oakLog:1},    seconds:60, value:1300, xp:20, shape:'lure', metal:'ironBar',   lure:{fish:['carp', 'bream', 'burbot'], weight:3, bite:0.75, ease:0.85}},
     {id:'spoon',     name:'Silver spoon', inputs:{silverBar:2, glowcap:1}, seconds:80, value:2400, xp:35, shape:'lure', metal:'silverBar', lure:{fish:['pike', 'goldenCarp', 'arcticChar', 'eel'], weight:3, bite:0.75, ease:0.85}},
-    // Chum: thrown where you fish (the Chum button at the lake), see CFG.fishing.chum.
-    {id:'chum',      name:'Chum',       inputs:{fish:2, seaweed:1},      seconds:20, value:40,   xp:6,  shape:'chum'},
   ],
 
   // ---- Coins from blocks ----
