@@ -10,7 +10,7 @@ import {BIT, EQUIP} from './09-pond-tools-equipment.js';
 import {ITEMS, iconSize, itemOf, make} from './10-items-pictures.js';
 import {MADE, SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST, DROPS} from './12-chests.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {BOOSTS} from './12c-boosts.js';
@@ -64,7 +64,7 @@ export const WORKERS = {
   // Add or remove workers on screen to match how many you own.
   sync(){
     const info = this.info();
-    crowd(this.list, Math.min(owned('worker') - CREW.away('mine'), CFG.workerCap), 'worker', x =>   // (not those away on an expedition)
+    crowd(this.list, Math.min(owned('worker') - CREW.away('mine'), CFG.workerCap), 'worker', x =>   // (not those away at a job)
       ({x, y: this.groundTop(x), tx: x, timer: Math.random() * info.hitEvery, goal: -1, vy: 0, air: false, shake: 0}));
     // Each one on screen is one Worker (w.id: their id in the roster; w.wi, their number in the mine, is worked
     // out from it every time it's asked for, so it's always right even after someone leaves).
@@ -705,7 +705,7 @@ export const DRILLPOP = {
     const k = DRILLS.list.indexOf(d), r = DRILLS.riders()[k], bit = DRILLS.bitOf(k);
     const pic = bit ? `<img class="cardicon" alt="" src="${bit.icon}" style="width:calc(${bit.iconW || 11}*var(--sp));height:calc(${bit.iconH || 12}*var(--sp));left:calc(${17.5 - (bit.iconW || 11) / 2}*var(--sp));top:calc(${12 - (bit.iconH || 12) / 2}*var(--sp))">` : '';
     const lv = DRILLS.level(k), next = DRILLS.need(lv.lvl), maxed = lv.lvl >= CFG.drillLevel.max;
-    this.el = WIN.pop('drillpop', `<div class="mwin-title"><span>${r == null ? 'Drill (idle)' : esc(EXPED.label(r))}</span></div>
+    this.el = WIN.pop('drillpop', `<div class="mwin-title"><span>${r == null ? 'Drill (idle)' : esc(WORKERINFO.label(r))}</span></div>
       <div class="drilllv"><b>Lv. ${lv.lvl}</b><small>Speed +${Math.round(DRILLS.speedOf(k) * 100 - 100)}% · Damage +${Math.round(DRILLS.damageOf(k) * 100 - 100)}%</small>
         <i class="xpbar"><i style="width:${maxed ? 100 : lv.xp / next * 100}%"></i></i><small>${maxed ? 'Max level' : `${fmt(lv.xp)} / ${fmt(next)} xp`}</small></div>
       <div class="nestbtns col">${UI.buy('riderlist', `${r == null ? 'Add rider' : 'Swap rider'}`, {value: `${k}`})}
@@ -765,7 +765,7 @@ export const DRILLS = {
     const k = this.riders().indexOf(wi);
     return k >= 0 && k < this.list.length && !this.seats().has(k) ? k : null;
   },
-  // Mine Workers free to ride: not on an expedition and not on a Drill already (the best buffed first).
+  // Mine Workers free to ride: not away at a job and not on a Drill already (the best buffed first).
   free(){ return CREW.free('mine'); },
   // ---- Bits: each Drill its own (S.drillBits[k] = {id, wear: passes so far}, or null) ----
   // (Older saves had one kind for all: the first Drills get one each of it, as many as there were.)
@@ -809,7 +809,7 @@ export const DRILLS = {
   pickRider(anchor, k){
     const free = this.free();
     SLOTPOP.custom(anchor, k === 'new' ? 'Drill: pick a rider' : 'Drill rider', `<div class="poplist popin">${free.map(i =>
-      `<button class="poprow${EXPED.rarityClass(i)}" data-rider="${k}:${i}">${EXPED.icon(i)}<span class="rtext"><b>${esc(EXPED.label(i))}</b>
+      `<button class="poprow${WORKERINFO.rarityClass(i)}" data-rider="${k}:${i}">${WORKERINFO.icon(i)}<span class="rtext"><b>${esc(WORKERINFO.label(i))}</b>
         <small>${['speed', 'atk'].map(s => EQUIP.total(i, s) ? `${s === 'atk' ? 'ATK' : 'Speed'} +${Math.round(EQUIP.total(i, s))}%` : '').filter(Boolean).join(' · ') || 'No buffs yet'}</small></span></button>`).join('')
       || '<div class="stub">No free workers in the mine.</div>'}</div>`);
   },
@@ -970,12 +970,12 @@ export const DRILLS = {
       if(d.hopOn) d.rider.animate([{translate: `0 ${6 * M.px}px`}, {translate: `0 ${-8 * M.px}px`, offset: 0.45}, {translate: '0 0'}], {duration: 320, easing: 'ease-out'});   // (just got on: a little hop)
     }
     d.hopOn = false;
-    d.face = faceOf(EXPED.rec(i));
-    const look = i + ':' + EXPED.color(i) + ':' + d.face + ':' + px;
+    d.face = faceOf(WORKERINFO.rec(i));
+    const look = i + ':' + WORKERINFO.color(i) + ':' + d.face + ':' + px;
     if(d.riderLook === look) return;
     d.riderLook = look;
     Object.assign(d.rider.style, {left: -2 * px + 'px', top: -18 * px + 'px', width: P.w * px + 'px', height: P.h * px + 'px',
-      backgroundImage: `url(${P.faces[d.face]}), url(${P.colors[EXPED.color(i)].stand})`,
+      backgroundImage: `url(${P.faces[d.face]}), url(${P.colors[WORKERINFO.color(i)].stand})`,
       backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, ${P.w * px}px ${P.h * px}px`});
   },
 

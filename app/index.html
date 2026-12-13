@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="1e5b4213bd03">
+<meta name="build" content="dac5f52e4048">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -581,13 +581,6 @@ body.atbase .tabs > *, body.atbase main > *{visibility:hidden}
 .cslot.locked{opacity:.4}
 .cslot small{position:absolute;bottom:calc(-1*var(--sp));font-size:inherit}
 .cslot.ready{animation:expready 0.9s ease-in-out infinite}
-.exprow.on{background:#ffffff22;outline:var(--sp) solid #f0d020}
-.exprow .wicon{margin:0}
-.expscene{position:relative;align-self:stretch;height:calc(80*var(--sp));overflow:hidden}
-.expw{position:absolute;bottom:0;background-repeat:no-repeat;image-rendering:pixelated}
-.expreel{position:absolute;display:grid;place-items:center;background:no-repeat 0 0/100% 100%;image-rendering:pixelated;transform:scale(0)}
-.expreel img{image-rendering:pixelated}
-.explabel{position:absolute;text-align:center;white-space:nowrap;transform:translateX(-50%)}
 .stats{display:inline-flex;flex-wrap:wrap;align-items:center;gap:calc(2*var(--sp)) calc(5*var(--sp))}
 .stats.col{flex-direction:column;align-items:flex-start}
 .stat{display:inline-flex;align-items:center;gap:var(--sp);white-space:nowrap}
@@ -1530,6 +1523,64 @@ span.rmember{cursor:default;color:#ffd84a}
 /* A play area over the whole screen (the lake, the forest, the farm...): the mine under it isn't drawn (it still
    runs: only its picture stops, so the phone doesn't paint what nobody can see) */
 .stage:has(> .forest:not([hidden])) > #tap{visibility:hidden}
+
+
+/* ---- Ascending (see ASC.rise / ASC.intro): everyone floats up, a ray of light floods the screen white; after the
+   reload the white fades and the miner drops in from above ---- */
+.ascfx{position:fixed;inset:0;z-index:200;pointer-events:all;overflow:hidden}
+.ascfx .ascray{position:absolute;left:50%;bottom:0;width:2px;height:100%;transform:translateX(-50%) scaleY(0);transform-origin:50% 100%;
+  background:linear-gradient(to top,#fff,#fffbe0 40%,rgba(255,250,220,.6));box-shadow:0 0 12px 4px rgba(255,250,210,.8);
+  animation:ascray 3.4s ease-in forwards}
+@keyframes ascray{0%{transform:translateX(-50%) scaleY(0);width:2px;opacity:.9}
+  30%{transform:translateX(-50%) scaleY(1);width:3px}
+  55%{width:16px}
+  85%{width:110vw;opacity:1;background:#fff}
+  100%{width:110vw;transform:translateX(-50%) scaleY(1);background:#fff;opacity:1}}
+body.ascending #miner,body.ascending .worker,body.ascending .drill{animation:ascrise 3.2s ease-in forwards}
+@keyframes ascrise{0%{translate:0 0}15%{translate:0 2px}100%{translate:0 -110vh}}
+.ascfx.white{background:#fff}
+.ascfx.white.out{animation:ascwhite 1.5s ease-out forwards}
+@keyframes ascwhite{0%,25%{opacity:1}100%{opacity:0}}
+body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
+@keyframes ascdrop{0%{translate:0 -100vh}80%{translate:0 0}88%{translate:0 -6px}100%{translate:0 0}}
+@media (prefers-reduced-motion: reduce){.ascfx .ascray,body.ascending #miner,body.ascending .worker,body.ascending .drill,body.ascdrop #miner,.ascfx.white.out{animation-duration:.01s}}
+/* Rare fish (shiny, sparkling): a gold dot on its square in the fish log, and its rare looks on its page */
+.fishsq .fsqvar{position:absolute;left:calc(2*var(--sp));top:calc(2*var(--sp));width:calc(2*var(--sp));height:calc(2*var(--sp));background:#ffd84a;box-shadow:0 0 0 var(--sp) #7a4a10;pointer-events:none}
+.fishpage .fpvars{display:flex;gap:calc(4*var(--sp));justify-content:center;margin-top:calc(2*var(--sp))}
+.fishpage .fpvar{display:flex;flex-direction:column;align-items:center;gap:var(--sp);position:relative}
+.fishpage .fpvar img.unseen{filter:brightness(0);opacity:.45}
+/* The Waters window: tabs that scroll sideways, the little turning view of the water, what it's like, Go */
+.ptabs.wtabs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ptabs.wtabs::-webkit-scrollbar{display:none}
+.ptabs.wtabs button{flex:0 0 auto;white-space:nowrap;padding:0 8px}
+.fishwaters .wview{position:relative;align-self:center;line-height:0;border:var(--sp) solid #0c1626;box-shadow:0 0 0 var(--sp) #3a5a80;margin:calc(2*var(--sp)) 0}
+.fishwaters .wview canvas{image-rendering:pixelated;display:block}
+.fishwaters .wview.locked canvas{filter:grayscale(.8) brightness(.6)}
+.fishwaters .wtag{position:absolute;left:50%;bottom:calc(2*var(--sp));transform:translateX(-50%);line-height:1;font-size:.7em;color:#ffd84a;text-shadow:0 1px 0 #000;white-space:nowrap}
+.fishwaters .wsays{text-align:center;margin:calc(1*var(--sp)) 0}
+.fishwaters .wgo{align-self:center;margin-top:calc(2*var(--sp))}
+/* The dungeon's getting-ready screen: the party hopping on a little stage, Workers to pick, food to take */
+.dprep{position:relative;align-self:center;width:calc(160*var(--sp));height:calc(44*var(--sp));background:linear-gradient(#141224 0 70%,#2a2238 70% 100%);border:var(--sp) solid #000;box-shadow:0 0 0 var(--sp) #4a3a60;overflow:hidden;margin:calc(2*var(--sp)) 0}
+.dpf{position:absolute;bottom:calc(5*var(--sp));left:var(--x);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.dpf>img,.dpf>.dminer{animation:dprephop 1.3s ease-in-out var(--d) infinite;image-rendering:pixelated;position:relative;z-index:1}
+.dpshadow{display:block;width:calc(12*var(--sp));height:calc(2*var(--sp));background:#0006;margin-top:calc(-1*var(--sp));animation:dprepshadow 1.3s ease-in-out var(--d) infinite}
+@keyframes dprephop{0%,55%,100%{transform:translateY(0)}68%{transform:translateY(calc(-6*var(--sp)))}80%{transform:translateY(0)}88%{transform:translateY(calc(-2*var(--sp)))}}
+@keyframes dprepshadow{0%,55%,100%{transform:scaleX(1)}68%{transform:scaleX(.6)}80%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.dpf>img,.dpf>.dminer,.dpshadow{animation:none}}
+.dpicks{display:flex;gap:calc(2*var(--sp));overflow-x:auto;align-self:stretch;padding-bottom:var(--sp);scrollbar-width:none}
+.dpicks::-webkit-scrollbar{display:none}
+.dpick{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp);width:calc(34*var(--sp));min-height:0;padding:calc(2*var(--sp)) var(--sp);border:var(--sp) solid #3a3550;background:#15131f;color:#aaa}
+.dpick.on{border-color:var(--gold);color:#fff;background:#2a2412}
+.dpick small{font-size:.6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dpick .cbar{width:90%}
+.dpick:disabled{opacity:.4}
+.dpfoods{display:flex;gap:calc(2*var(--sp));overflow-x:auto;align-self:stretch;scrollbar-width:none}
+.dpfoods::-webkit-scrollbar{display:none}
+.dpfood{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:var(--sp);border:var(--sp) solid #3a3550;background:#15131f}
+.dpfood.on{border-color:#6fbf5a}
+.dpfood small{font-size:.55em;white-space:nowrap}
+.dpfbtns{display:flex;gap:var(--sp)}.dpfbtns .buy{min-width:24px;min-height:22px;padding:0}
+.dprepwin .lhead{align-self:flex-start;margin:calc(2*var(--sp)) 0 var(--sp)}
 </style>
 </head>
 
@@ -1618,7 +1669,7 @@ span.rmember{cursor:default;color:#ffd84a}
       <!-- The buttons, in groups (a heading, then rows of 4 from the left; a button that isn't unlocked yet leaves no
            gap, and a group with none showing is left out). Base and Settings at the bottom. -->
       <div class="sidegroup"><p class="sidehead">Crew</p><div class="sidegrid">
-        <!-- Workers (and Expeditions): the same button picture with a Worker in it (glows when some are back) -->
+        <!-- Workers: the same button picture with a Worker in it -->
         <button class="equipbtn" id="expBtn" aria-label="Workers"><img alt="" id="expIcon"></button>
         <!-- Equipment (once the Workshop is bought): your button picture with the area's tool or a sword in it -->
         <button class="equipbtn" id="equipBtn" aria-label="Equipment" hidden><img alt="" id="equipIcon"></button>
@@ -1773,7 +1824,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.10.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.12.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2058,14 +2109,13 @@ const CFG = {
   // The order things open in, each step using what the one before gave you:
   //   Mine → Workshop (Furnace, then the Anvil) → Surface (the Forest) → Sawmill (logs into planks)
   //   → Crafting (planks and bars: rods) → Fishing (a pier of planks) → Cooking (fish over a log fire)
-  //   → Herbalist (forest finds, brewed over the fire) → Expeditions → Base → Hunting → Dungeon
+  //   → Herbalist (forest finds, brewed over the fire) → Base → Hunting → Dungeon
   //   → Quarry (once the lake's boss is landed) → Raid (deep in the Dungeon) → Farm (cooks and brewers) → Ranch.
   // Something you already have open stays open (S.stOpen), even if its requirements change later.
   shop: [
     // id stays 'furnace' so existing saves keep it; it unlocks the Workshop tab.
     {id:'furnace', name:'Workshop', cost:1500, req:{depth:75, levels:{mining:15}}},   // unlocks the Workshop tab: the Furnace (the start)
     {id:'surface', name:'Surface', cost:2500, req:{depth:120, levels:{mining:18, smelting:5}}},   // unlocks the Surface tab: the Forest (once you've used the Furnace)
-    {id:'expeditions', name:'Expeditions', cost:3500, req:{depth:200, levels:{mining:20, woodcutting:10, smelting:10}, shop:['furnace', 'surface'], bosses:1}},   // adds Expeditions to the Workers window
     {id:'base', name:'Base', cost:10000, req:{levels:{crafting:8, woodcutting:12}, shop:['surface', 'furnace'], items:{oakPlank:40}}},   // unlocks the Base button (Workers build it from what you make)
   ],
 
@@ -2393,7 +2443,7 @@ const CFG = {
   // every regenEvery seconds (cooked food from the Heal buttons fills it at once; in fights they eat by themselves,
   // see boss.eatBelow). A miner knocked out by a slime gets up with getUp of their health.
   // A Worker knocked out outside a boss fight is injured: they leave to rest for injuredSeconds (can't mine, ride
-  // a Drill, run a station or go on an expedition), then come back with full health; Heal (food) ends it early.
+  // a Drill or run a station), then come back with full health; Heal (food) ends it early.
   // (In boss fights a knocked-out Worker still just gets up again after boss.koSeconds.)
   health: {regenEvery: 20, getUp: 0.3, injuredSeconds: 240},
 
@@ -2531,7 +2581,7 @@ const CFG = {
     from: 1500, base: 10, per: 100,
     points: {dungeonFloors: 10, forestBoss: 3, mineBosses: 2},
     // The perk tree: three branches; a perk can be bought once "needs" (another perk at a level) is met.
-    // unlock: a one-time ascension unlock (max 1): keepShop = Expeditions and the Base stay bought; party4 = a
+    // unlock: a one-time ascension unlock (max 1): keepShop = the Base stays bought; party4 = a
     // 4th in the Dungeon party; regionPass = Willow marsh's boss counts as beaten every run; maps = start each
     // run with 3 treasure maps. dgAtk: Dungeon attack + that % a level.
     branches: [{id: 'mine', name: 'Mining'}, {id: 'wilds', name: 'Wilds'}, {id: 'crew', name: 'Crew'}],
@@ -2539,7 +2589,7 @@ const CFG = {
       {id: 'power',   branch: 'mine',  name: 'Heavy pick',    bonus: {power: 5},   max: 20, cost: 1, growth: 1.3},
       {id: 'coins',   branch: 'mine',  name: 'Golden touch',  bonus: {coins: 10},  max: 20, cost: 1, growth: 1.25, needs: ['power', 1]},
       {id: 'gold',    branch: 'mine',  name: 'Nest egg',      gold: 5000,          max: 10, cost: 1, growth: 1.5,  needs: ['coins', 2]},
-      {id: 'keepShop', branch: 'mine', name: 'Old maps',      unlock: 'Expeditions and the Base stay bought when you ascend', max: 1, cost: 8, growth: 1, needs: ['coins', 3]},
+      {id: 'keepShop', branch: 'mine', name: 'Old maps',      unlock: 'The Base stays bought when you ascend', max: 1, cost: 8, growth: 1, needs: ['coins', 3]},
       {id: 'maps',    branch: 'mine',  name: 'Treasure hunter', unlock: 'Start every run with 3 treasure maps', max: 1, cost: 5, growth: 1, needs: ['gold', 1]},
       {id: 'xp',      branch: 'wilds', name: 'Quick learner', bonus: {xp: 10},     max: 20, cost: 1, growth: 1.25},
       {id: 'away',    branch: 'wilds', name: 'Long nights',   away: 2,             max: 10, cost: 2, growth: 1.35, needs: ['xp', 1]},
@@ -2621,7 +2671,8 @@ Object.assign(CFG, {
   // damageGrowth. Each floor cleared adds loot to the bag: Go deeper, or Leave with it. Everyone down: the bag is
   // lost, and the Workers who fell are injured (see CFG.health). From relicFloor, a relicChance per floor of an
   // ancient relic; from meteoriteFloor, meteorite pieces.
-  dungeon: {party: 3, tick: 0.4, enemies: [1, 3], hp: 6, hpGrowth: 1.22, damage: 1, damageGrowth: 1.12,
+  // prep: the getting-ready screen before a run; food: how many bits of food you may take along (in all).
+  dungeon: {party: 3, prep: {food: 5}, tick: 0.4, enemies: [1, 3], hp: 6, hpGrowth: 1.22, damage: 1, damageGrowth: 1.12,
     // The rooms (your layouts, top row first; the party comes in at the bottom, leaves at the top): # = wall,
     // . = floor, T = floor with a torch, R = red carpet, a space = nothing (open sides). An opening in the top row
     // has your mine door with its gate (not on carpet: the way into the boss's room is open). Regular floors are
@@ -3684,6 +3735,11 @@ Object.assign(CFG, {
             // ---- The fishing journal (the fish log): a kind's page is finished with "catches" of it and a gold
             // medal; each finished page adds pageBonus (bonusKinds) for good. Achievements pay fish tickets once.
             journal: {catches: 10, pageBonus: {fish: 1}},
+            // ---- Rare looks of every fish (your own catches only; not trophies or bosses): chance (one catch in
+            // so many), tickets (fish tickets for one). shiny: recoloured (hue: its colours turned this many degrees
+            // round the colour wheel, sat: × how colourful); sparkle: sparkling (the game's sparkles on it).
+            variants: {shiny:   {name: 'Shiny',     chance: 1 / 600,  tickets: 5,  hue: 55, sat: 1.25},
+                       sparkle: {name: 'Sparkling', chance: 1 / 2500, tickets: 15}},
             achievements: [
               {id: 'catch100',  name: 'Busy angler',    says: 'Catch 100 fish',                  stat: 'caught', n: 100,  pay: 5},
               {id: 'catch1000', name: 'Old salt',       says: 'Catch 1,000 fish',                stat: 'caught', n: 1000, pay: 20},
@@ -4031,9 +4087,13 @@ Object.assign(CFG, {
     // Log piles: each level lets every kind of log pile up perLevel higher.
     {id:'logCap', name:'Log piles', label:'Piles', desc:'Every kind of log can pile up higher.', base:2000, growth:1.7, max:20, logCap:{perLevel:500}, forest:true},
   ],
-  // The pond's own upgrades: a Boat with a Worker in it, fishing (see fishing.boat).
+  // The pond's own upgrades: a Boat with a Worker in it, fishing (see fishing.boat). Every water has boats of its
+  // own (water: which; only that water's are shown, and only the boats of the water you've picked fish), each
+  // water's dearer than the one before it.
   fishUpgrades: [
-    {id:'fishWorker', name:'Boat', desc:'A Worker rows around the pond, fishing.', base:4000, growth:3, max:3, pond:true},
+    {id:'fishWorker', name:'Boat', desc:'A Worker rows around the lake, fishing (only while the lake is picked).', base:4000, growth:3, max:3, pond:true, water:'lake'},
+    ...CFG.fishing.waters.filter(w => w.id !== 'lake').map((w, i) => ({id: 'fishWorker_' + w.id, name: 'Boat', label: 'Boat',
+      desc: `A Worker rows around ${w.name.replace(/^The /, 'the ')}, fishing (only while it's picked).`, base: 4000 * 3 ** (i + 1), growth: 3, max: 3, pond: true, water: w.id})),
     // Your own boat's extras (see CFG.fishing.lake): see fish further, a sonar screen, a faster boat.
     {id:'glasses',    name:'Polarised glasses', label:'Glasses', desc:'See fish under the water further away.', base:6000, growth:4, max:3, pond:true},
     {id:'fishFinder', name:'Fish finder', label:'Finder', desc:'A sonar screen in your boat shows the fish around you.', base:25000, growth:1, max:1, pond:true},
@@ -4493,45 +4553,17 @@ Object.assign(CFG, {
     },
   },
 });
-// ===== SETTINGS: Workers: expeditions, sockets, orders, worker tickets and traits, the Base and the bench =====
+// ===== SETTINGS: Workers: upgrades and names, sockets, orders, worker tickets and traits, the Base and the bench =====
 // Part of CFG (see 00-settings.js): these entries are added to it here, so each area's numbers sit in a file of
 // their own. Change them to tune the game.
 Object.assign(CFG, {
-  // ---- Expeditions (the button under Equipment) ----
-  // Send up to maxWorkers of a play area's own Workers away (the mine's Workers, or the forest's) to a place
-  // for some real-time minutes. slotLevels = the area's skill level that opens slot 1, 2 and 3. Each place
-  // opens at a "level" of that skill; rewards = [item, from, to]: each Worker brings back one of these.
-  // names = the Workers' names (each gets one at random, the first time it's needed).
-  expeditions: {
-    slotLevels: [1, 15, 30], maxWorkers: 3,
-    // A dangerous place's "danger" is the chance each Worker sent there is lost for good. Their combat lowers it:
-    // the chance is danger / (1 + combat / dangerSafety), combat = their attack + defence in % (gear, ticket buffs,
-    // upgrades, role, trophies), so a Worker with 60 combat has half the danger.
-    dangerSafety: 60,
-    areas: {
-      // (the mine starts at Mining 20: Expeditions can't be bought before that)
-      mine: {name: 'Mine', skill: 'mining', worker: 'worker', slotLevels: [20, 30, 40], places: [
-        {id: 'oldTunnels',    name: 'Old tunnels',    level: 20, minutes: 10,  rewards: [['coal', 15, 40], ['copper', 8, 20], ['tin', 8, 20]]},
-        {id: 'floodedShaft',  name: 'Flooded shaft',  level: 30, minutes: 30,  rewards: [['iron', 10, 25], ['silver', 4, 12], ['copperBar', 2, 5]]},
-        {id: 'crystalGrotto', name: 'Crystal grotto', level: 40, minutes: 60,  rewards: [['sapphire', 1, 3], ['emerald', 1, 2], ['silver', 12, 25]]},
-        {id: 'dragonHoard',   name: "Dragon's hoard", level: 50, minutes: 180, rewards: [['gold', 12, 30], ['ruby', 1, 2], ['chest', 1, 1]]},
-        // Dangerous places (danger: see dangerSafety below): much better rewards, but Workers may not come back.
-        {id: 'collapsedDepths', name: 'Collapsed depths', level: 35, minutes: 60,  danger: 0.12, rewards: [['silverBar', 4, 10], ['ruby', 1, 3], ['chest', 1, 2]]},
-        {id: 'lavaRift',        name: 'Lava rift',        level: 50, minutes: 120, danger: 0.25, rewards: [['goldBar', 5, 12], ['ruby', 2, 4], ['workerTicket', 2, 5], ['chest', 2, 3]]},
-        {id: 'theAbyss',        name: 'The abyss',        level: 65, minutes: 240, danger: 0.45, rewards: [['platinumBar', 4, 10], ['ruby', 3, 6], ['workerTicket', 5, 10], ['chest', 3, 5]]},
-      ]},
-      forest: {name: 'Forest', skill: 'woodcutting', worker: 'woodWorker', places: [
-        {id: 'quietGrove',  name: 'Quiet grove',  level: 1,  minutes: 10, rewards: [['oakLog', 10, 25]]},
-        {id: 'rockyHills',  name: 'Rocky hills',  level: 10, minutes: 30, rewards: [['rock', 15, 35], ['oakLog', 15, 30]]},
-        {id: 'ancientWood', name: 'Ancient wood', level: 25, minutes: 90, rewards: [['oakLog', 40, 80], ['emerald', 1, 1], ['chest', 1, 1]]},
-        {id: 'wolfDen',      name: 'Wolf den',      level: 20, minutes: 45,  danger: 0.12, rewards: [['willowLog', 30, 60], ['emerald', 1, 2], ['chest', 1, 1]]},
-        {id: 'hauntedWoods', name: 'Haunted woods', level: 40, minutes: 120, danger: 0.3,  rewards: [['yewLog', 30, 60], ['emerald', 2, 4], ['workerTicket', 2, 5], ['chest', 1, 3]]},
-      ]},
-    },
+  // ---- Workers: upgrades and names ----
+  crew: {
     // A Worker's own upgrades (in their window from the Workers button): each level makes them this much
     // faster in boss fights (% attack speed; a socketed weapon can do more), up to max. Costs cost × growth^level.
     // (and hp more health in boss fights)
-    workerUpgrade: {speed: 2, hp: 2, perks: 0.2, max: 5, cost: 2500, growth: 2.5},   // (each level: +2% speed, +2 HP, and their own buffs 20% stronger)
+    upgrade: {speed: 2, hp: 2, perks: 0.2, max: 5, cost: 2500, growth: 2.5},   // (each level: +2% speed, +2 HP, and their own buffs 20% stronger)
+    // The Workers' names (each gets one at random, the first time it's needed).
     names: ['Bram', 'Floor', 'Joep', 'Sanne', 'Kees', 'Lotte', 'Pim', 'Noor', 'Teun', 'Fenna', 'Gijs', 'Roos', 'Bas', 'Mies',
             'Thijs', 'Anouk', 'Wout', 'Ilse', 'Daan', 'Femke', 'Stijn', 'Lieke', 'Ruud', 'Jet', 'Koen', 'Saar', 'Hidde', 'Tess',
             'Niels', 'Fleur', 'Job', 'Isa', 'Luuk', 'Merel', 'Sem', 'Evi', 'Mats', 'Zoe', 'Otto', 'Puck'],
@@ -4610,15 +4642,15 @@ Object.assign(CFG, {
   //            defence, speed and mining power together
   //   where    changes only in one area: {mine: {...}, forest: {...}}
   //   when     changes only in a situation, a list of {mods, and what must be true}: night (true at night, false by
-  //            day, by the forest's clock), area, place ('station', 'exped', 'dungeon', 'base'), layerTo / layerFrom
+  //            day, by the forest's clock), area, place ('station', 'dungeon', 'base'), layerTo / layerFrom
   //            (the mine's layer, 1 = The Mine), alone (the only Worker in their crew), crewAtLeast (crew size),
   //            rested (in the hour after leaving the bench)
   //   mates    {each, most}: +each% all stats for every other Worker in their crew, up to most
   //   leads    +this% all stats to every other Worker in their crew
-  //   effects  what isn't a stat (shares: 0.4 = 40%): danger (expedition danger), axeWear, injury (rest time),
+  //   effects  what isn't a stat (shares: 0.4 = 40%): axeWear, injury (rest time),
   //            wage (Base wages), ore (chance of a bonus ore on each block they break), luck (chests and tickets from
   //            their blocks likelier), heal (a Medic's heals), slam (raid slams on their crew)
-  // A Worker's crew: who they work with right now (their expedition, Dungeon party or Base builders; alone on a
+  // A Worker's crew: who they work with right now (their Dungeon party or Base builders; alone on a
   // station or a Drill; otherwise everyone on foot in their area). Kept small next to ticket buffs, so a good
   // ticket still matters more. (Their pictures are in WTRAITS.pics.)
   workerTraits: {
@@ -4634,7 +4666,7 @@ Object.assign(CFG, {
        when: [{night: true, mods: {speed: 25, power: 25}}, {night: false, mods: {speed: -10, power: -10}}]},
       {id: 'earlyBird',  name: 'Early bird',  desc: 'Up with the sun, useless after dark',
        when: [{night: false, mods: {speed: 20, power: 20}}, {night: true, mods: {speed: -15, power: -15}}]},
-      {id: 'careful',    name: 'Careful',     desc: 'Watches every step, hits softly',      mods: {atk: -10}, effects: {danger: -0.4}},
+      {id: 'careful',    name: 'Careful',     desc: 'Watches every step, hits softly',      mods: {atk: -10}, effects: {injury: -0.4}},
       {id: 'loner',      name: 'Loner',       desc: 'Best by themself, grumpy in a crowd',
        when: [{alone: true, mods: {all: 20}}, {crewAtLeast: 3, mods: {all: -10}}]},
       {id: 'social',     name: 'Social',      desc: 'Loves company, lost alone',            mates: {each: 3, most: 15}, when: [{alone: true, mods: {all: -10}}]},
@@ -4653,14 +4685,13 @@ Object.assign(CFG, {
       {id: 'oldHand',    name: 'Old hand',      desc: 'Has broken a mountain of rock',  count: 'blocks', at: 20000, where: {mine: {power: 10}}},
       {id: 'lumberjack', name: 'Lumberjack',    desc: 'Has felled a whole forest',      count: 'trees', at: 2000, where: {forest: {power: 10}}, effects: {axeWear: -0.15}},
       {id: 'diver',      name: 'Dungeon diver', desc: 'Knows the Dungeon by heart',     count: 'floors', at: 50, when: [{place: 'dungeon', mods: {atk: 6, def: 6}}]},
-      {id: 'survivor',   name: 'Survivor',      desc: 'Came back when others did not',  count: 'expeds', at: 5, effects: {danger: -0.25}},
       {id: 'shieldWall', name: 'Shield wall',   desc: 'Has stood up to many slams',     count: 'slams', at: 30, effects: {slam: -0.1}},
       {id: 'regular',    name: 'Regular',       desc: 'Knows the station inside out',   count: 'stationSec', at: 8 * 3600, when: [{place: 'station', mods: {speed: 10}}]},
       {id: 'wellRested', name: 'Well rested',   desc: 'Comes back from the bench fresh', count: 'benchSec', at: 24 * 3600, when: [{rested: true, mods: {speed: 25}}]},
       {id: 'fieldMedic', name: 'Field medic',   desc: 'Has patched up a lot of cuts',   count: 'healed', at: 200, effects: {heal: 0.2}},
     ],
     // What each count is, in words (for holding a trait you're working towards).
-    counts: {blocks: 'blocks broken', trees: 'trees chopped', floors: 'Dungeon floors cleared', expeds: 'dangerous expeditions survived',
+    counts: {blocks: 'blocks broken', trees: 'trees chopped', floors: 'Dungeon floors cleared',
              slams: 'raid slams taken as a Guard', stationSec: 'hours running a station', benchSec: 'hours on the bench', healed: 'HP healed as a Medic'},
   },
 
@@ -4826,6 +4857,8 @@ const SAVE_UPGRADES = [
      if(lv('smelting') >= 5) open.anvil = true;
      if(S.shop.surface){ open.cooking = open.crafting = open.sawmill = true; }
      if(lv('woodcutting') >= 10) open.herbalist = true; }},
+  {v: 11, when: 'read', what: 'No more Expeditions: anyone away comes home, and the Shop item is gone',
+   run(S){ delete S.expeds; if(S.shop) delete S.shop.expeditions; }},
 ];
 const SAVE_VERSION = SAVE_UPGRADES.at(-1).v;   // (what a new game starts at)
 
@@ -5097,7 +5130,7 @@ const faceOf = rec => {
 // Each Worker is one record in S.workers, in the order they joined:
 //   {id, job, name, look, perks, traits, up, role, equip, hp, injured, axe}
 //   id       their own number, for good: anything that needs to remember a Worker (a station, the Base, an
-//            expedition, a Drill) keeps this, so nothing has to be renumbered when someone leaves
+//            a Drill) keeps this, so nothing has to be renumbered when someone leaves
 //   job      where they are: 'mine', 'forest' or 'bench'
 //   name, look (their colour), perks (rarity and buffs from a ticket, or null), traits ({born, earned, offer, passed}: see WTRAITS), done (what they've done, counted: see WTRAITS.count), rested (Well rested until), up (upgrade level), role (see
 //   ROLES), equip (gear worn, by slot), hp (health left, null = full), injured (when their rest is over, 0 = not
@@ -5134,7 +5167,7 @@ const ROSTER = {
   },
   // A name nobody has yet (if there's one left).
   freshName(){
-    const used = new Set(this.all().map(w => w.name)), N = CFG.expeditions.names.map(n => n.replace('Zoë', 'Zoe'));   // (the font has no ë)
+    const used = new Set(this.all().map(w => w.name)), N = CFG.crew.names.map(n => n.replace('Zoë', 'Zoe'));   // (the font has no ë)
     const free = N.filter(n => !used.has(n)), pool = free.length ? free : N;
     return pool[randomInt(pool.length)];
   },
@@ -5161,7 +5194,6 @@ const ROSTER = {
     // The jobs: by id now.
     for(const [st, k] of Object.entries(S.operators || {})){ if(at[k]) S.operators[st] = at[k]; else delete S.operators[st]; }
     if(S.base?.builders) S.base.builders = S.base.builders.map(k => at[k]).filter(Boolean);
-    for(const [area, jobs] of Object.entries(S.expeds || {})) for(const j of jobs || []) if(j) j.workers = (j.workers || []).map(i => at[area + ':' + i]).filter(Boolean);
     if(S.riders) S.riders = S.riders.map(i => i == null ? null : at['mine:' + i] ?? null);
     // The old lists are gone.
     for(const k of ['workerUp', 'workerPerks', 'workerLook', 'workerRole', 'injured', 'workerNames', 'crew']) delete S[k];
@@ -5226,7 +5258,7 @@ function load(){
   upgradeSave('read', saved);                                // (see SAVE_UPGRADES)
   // Saves from before the five stats: old buffs and proficiencies become them. Then saves from before the roster:
   // every Worker becomes one record (see ROSTER). (First, so everything after this counts Workers right.)
-  STATS.migrate(); ROSTER.migrate(); WTRAITS.migrate(); oldShards(); ASC.arrive();   // (WTRAITS: a trait for Workers from before traits)
+  STATS.migrate(); ROSTER.migrate(); WTRAITS.migrate(); oldShards(); ASC.arrive(); ASC.intro();   // (WTRAITS: a trait for Workers from before traits)
   // Saves from before "bought" existed: count what was owned plus what was spent on other miners
   // (Drills used to cost 10 Workers each), so prices carry on from where they would have been.
   for(const m of CFG.miners) if(m.base && S.bought[m.id] == null) S.bought[m.id] = owned(m.id) + (m.id === 'worker' ? owned('drill') * 10 : 0);
@@ -6107,7 +6139,7 @@ const BOSS = {
     return d;
   },
   number(){ return Math.floor((S.depth - CFG.boss.startDepth) / CFG.boss.every) + 1; },   // 1, 2, 3 ...
-  // A Worker's full health in a fight: workerHp, plus their own upgrades (CFG.expeditions.workerUpgrade.hp each).
+  // A Worker's full health in a fight: workerHp, plus their own upgrades (CFG.crew.upgrade.hp each).
   // (their HP stat: upgrades, ticket buffs, gear, role, trophies; and the Canteen)
   wHp(w){ return CFG.boss.workerHp + (w?.wi != null ? Math.round(EQUIP.total(w.wi, 'hp')) : 0) + BONUS.of('bossHp'); },
   maxHp(){ const B = CFG.boss; return Math.round(B.hp * B.hpGrowth ** (this.number() - 1) * (LAYERRULE.rule().boss?.hp || 1)); },   // (× the layer's boss: see CFG.realms.rules)
@@ -7018,7 +7050,7 @@ const WORKERS = {
   // Add or remove workers on screen to match how many you own.
   sync(){
     const info = this.info();
-    crowd(this.list, Math.min(owned('worker') - CREW.away('mine'), CFG.workerCap), 'worker', x =>   // (not those away on an expedition)
+    crowd(this.list, Math.min(owned('worker') - CREW.away('mine'), CFG.workerCap), 'worker', x =>   // (not those away at a job)
       ({x, y: this.groundTop(x), tx: x, timer: Math.random() * info.hitEvery, goal: -1, vy: 0, air: false, shake: 0}));
     // Each one on screen is one Worker (w.id: their id in the roster; w.wi, their number in the mine, is worked
     // out from it every time it's asked for, so it's always right even after someone leaves).
@@ -7659,7 +7691,7 @@ const DRILLPOP = {
     const k = DRILLS.list.indexOf(d), r = DRILLS.riders()[k], bit = DRILLS.bitOf(k);
     const pic = bit ? `<img class="cardicon" alt="" src="${bit.icon}" style="width:calc(${bit.iconW || 11}*var(--sp));height:calc(${bit.iconH || 12}*var(--sp));left:calc(${17.5 - (bit.iconW || 11) / 2}*var(--sp));top:calc(${12 - (bit.iconH || 12) / 2}*var(--sp))">` : '';
     const lv = DRILLS.level(k), next = DRILLS.need(lv.lvl), maxed = lv.lvl >= CFG.drillLevel.max;
-    this.el = WIN.pop('drillpop', `<div class="mwin-title"><span>${r == null ? 'Drill (idle)' : esc(EXPED.label(r))}</span></div>
+    this.el = WIN.pop('drillpop', `<div class="mwin-title"><span>${r == null ? 'Drill (idle)' : esc(WORKERINFO.label(r))}</span></div>
       <div class="drilllv"><b>Lv. ${lv.lvl}</b><small>Speed +${Math.round(DRILLS.speedOf(k) * 100 - 100)}% · Damage +${Math.round(DRILLS.damageOf(k) * 100 - 100)}%</small>
         <i class="xpbar"><i style="width:${maxed ? 100 : lv.xp / next * 100}%"></i></i><small>${maxed ? 'Max level' : `${fmt(lv.xp)} / ${fmt(next)} xp`}</small></div>
       <div class="nestbtns col">${UI.buy('riderlist', `${r == null ? 'Add rider' : 'Swap rider'}`, {value: `${k}`})}
@@ -7719,7 +7751,7 @@ const DRILLS = {
     const k = this.riders().indexOf(wi);
     return k >= 0 && k < this.list.length && !this.seats().has(k) ? k : null;
   },
-  // Mine Workers free to ride: not on an expedition and not on a Drill already (the best buffed first).
+  // Mine Workers free to ride: not away at a job and not on a Drill already (the best buffed first).
   free(){ return CREW.free('mine'); },
   // ---- Bits: each Drill its own (S.drillBits[k] = {id, wear: passes so far}, or null) ----
   // (Older saves had one kind for all: the first Drills get one each of it, as many as there were.)
@@ -7763,7 +7795,7 @@ const DRILLS = {
   pickRider(anchor, k){
     const free = this.free();
     SLOTPOP.custom(anchor, k === 'new' ? 'Drill: pick a rider' : 'Drill rider', `<div class="poplist popin">${free.map(i =>
-      `<button class="poprow${EXPED.rarityClass(i)}" data-rider="${k}:${i}">${EXPED.icon(i)}<span class="rtext"><b>${esc(EXPED.label(i))}</b>
+      `<button class="poprow${WORKERINFO.rarityClass(i)}" data-rider="${k}:${i}">${WORKERINFO.icon(i)}<span class="rtext"><b>${esc(WORKERINFO.label(i))}</b>
         <small>${['speed', 'atk'].map(s => EQUIP.total(i, s) ? `${s === 'atk' ? 'ATK' : 'Speed'} +${Math.round(EQUIP.total(i, s))}%` : '').filter(Boolean).join(' · ') || 'No buffs yet'}</small></span></button>`).join('')
       || '<div class="stub">No free workers in the mine.</div>'}</div>`);
   },
@@ -7924,12 +7956,12 @@ const DRILLS = {
       if(d.hopOn) d.rider.animate([{translate: `0 ${6 * M.px}px`}, {translate: `0 ${-8 * M.px}px`, offset: 0.45}, {translate: '0 0'}], {duration: 320, easing: 'ease-out'});   // (just got on: a little hop)
     }
     d.hopOn = false;
-    d.face = faceOf(EXPED.rec(i));
-    const look = i + ':' + EXPED.color(i) + ':' + d.face + ':' + px;
+    d.face = faceOf(WORKERINFO.rec(i));
+    const look = i + ':' + WORKERINFO.color(i) + ':' + d.face + ':' + px;
     if(d.riderLook === look) return;
     d.riderLook = look;
     Object.assign(d.rider.style, {left: -2 * px + 'px', top: -18 * px + 'px', width: P.w * px + 'px', height: P.h * px + 'px',
-      backgroundImage: `url(${P.faces[d.face]}), url(${P.colors[EXPED.color(i)].stand})`,
+      backgroundImage: `url(${P.faces[d.face]}), url(${P.colors[WORKERINFO.color(i)].stand})`,
       backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, ${P.w * px}px ${P.h * px}px`});
   },
 
@@ -8051,6 +8083,7 @@ function renderMiners(){
   for(const m of ALL_UPGRADES()){
     if(m === CFG.woodUpgrades[0] || m === CFG.fishUpgrades[0]) ownPrevious = true;   // the woodcutting and pond lists have their own order
     const row = $('m-' + m.id), button = row.querySelector('.buy');
+    if(m.water){ const here = m.water === POND.waterId(); if(row.hidden === here) row.hidden = !here; if(!here) continue; }   // (each water's own boats)
     if(m.auto){
       // Auto mine: a level, and how often it digs now (and at the next level).
       const level = owned(m.id), now = AUTO.interval(level), next = AUTO.interval(level + 1);
@@ -8678,7 +8711,7 @@ const WIN = {
     // Big windows: a tap anywhere outside them (not while a treasure or ticket roll is going, nor on the
     // Inventory while picking something from it for the window, nor on the button that toggles it).
     const out = id => !$(id).hidden && !$(id).querySelector('.mwin').contains(t) && !t.closest('.slotpop');
-    if(out('screen') && !FULL.on && !CHEST.spinning && !GACHA.spinning && !EXPED.revealing && !(INVUI.for && t.closest('.side'))) return SCREEN.shut();
+    if(out('screen') && !FULL.on && !CHEST.spinning && !GACHA.spinning && !(INVUI.for && t.closest('.side'))) return SCREEN.shut();
     if(out('settingsScreen') && !t.closest('#settingsBtn')) return this.closeBig($('settingsScreen'));
   },
 };
@@ -8736,7 +8769,6 @@ const SCREEN = {
   panel(title, html){ this.present(title, html); },                                  // a window with an X
   shut(){ if(!$('screen').hidden) WIN.closeBig($('screen'), false, () => this.close()); },   // (shrinks away)
   close(){
-    if(EXPED.revealing){ const R = EXPED.revealing; for(const f of R.found) gain(f.item.id, f.n); EXPED.jobs(R.area)[R.k] = null; EXPED.revealing = null; renderInventory(); save(); }   // (closed early: it's all collected)
     const was = this.current;
     if(FULL.on) FULL.set(false, true);                       // (closing from full screen: back to normal size)
     WIN.reset($('screen')); $('screen').hidden = true; this.current = null; this.message = false;
@@ -9127,7 +9159,7 @@ const FOREST = {
     return {x: c * 16 + 8, y: r * 16 + 8};
   },
   // Where the camera's looking (the Worker it follows, or the middle of its roaming).
-  focus(){ return this.workers.find(w => w.placed && this.viewId && EXPED.rec(w.wi, 'forest').id === this.viewId) || this.workers.find(w => w.placed) || null; },
+  focus(){ return this.workers.find(w => w.placed && this.viewId && WORKERINFO.rec(w.wi, 'forest').id === this.viewId) || this.workers.find(w => w.placed) || null; },
   focusSpot(){ const w = this.focus(), C = this.cam; return w ? {x: w.x, y: w.y} : C ? {x: (C.roamX ?? C.x) + Math.sin(C.t * 0.15) * 48, y: (C.roamY ?? C.y) - this.camBack} : {x: 8, y: 8}; },
 
   // Called every frame, whether or not the forest is on screen: woodcutting keeps going in the background.
@@ -9496,13 +9528,13 @@ const FOREST = {
   workerPic(w){
     const S2 = CFG.workerSprite, padX = 12, padY = 10, c = w.pic ||= Object.assign(document.createElement('canvas'), {width: S2.w + padX * 2, height: S2.h + padY});
     const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false;
-    const rec = EXPED.rec(w.wi ?? 0, 'forest'); w.color = rec.look ?? 0; w.face = faceOf(rec);   // (their colour and face)
+    const rec = WORKERINFO.rec(w.wi ?? 0, 'forest'); w.color = rec.look ?? 0; w.face = faceOf(rec);   // (their colour and face)
     const body = this.pics['w_' + w.facing + w.color], face = this.pics.faces?.[w.face], x = padX, y = padY;
     if(body?.complete) g.drawImage(body, x, y);
     const [fx, fy] = S2.faceAt[w.facing] || S2.faceAt.stand;
     if(face?.complete) g.drawImage(face, x + fx, y + fy);
     if(w.mode === 'talk' && w.t % 1.2 < 0.7) chatBubble(g, x, y, w.facing);
-    this.drawHeld(g, EXPED.forestAxe(w.wi ?? 0), x, y, S2.w, S2.h, w.facing === 'left' ? 'left' : 'right');
+    this.drawHeld(g, WORKERINFO.forestAxe(w.wi ?? 0), x, y, S2.w, S2.h, w.facing === 'left' ? 'left' : 'right');
     if(STAMINA.of(w.wi ?? 0) <= 0){
       const zy = y - 6 - Math.round((performance.now() / 300) % 3);
       g.fillStyle = '#9fc0ff'; g.fillRect(x + S2.w - 4, zy, 4, 1); g.fillRect(x + S2.w - 2, zy + 1, 1, 1); g.fillRect(x + S2.w - 3, zy + 2, 1, 1); g.fillRect(x + S2.w - 4, zy + 3, 4, 1);
@@ -9617,7 +9649,7 @@ const FOREST = {
     const hit = (this.hits || []).filter(h => x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1).sort((a, b) => a.d - b.d)[0];   // (the nearest)
     if(hit?.find) return FORAGE.take(hit.find);
     if(hit?.tap){ const b = box, sx = b.width / this.W; return hit.tap(new DOMRect(b.left + hit.x0 * sx, b.top + hit.y0 * sx, (hit.x1 - hit.x0) * sx, (hit.y1 - hit.y0) * sx)); }
-    if(hit?.worker) return this.workerInfo(EXPED.rec(hit.worker.wi, 'forest').id);
+    if(hit?.worker) return this.workerInfo(WORKERINFO.rec(hit.worker.wi, 'forest').id);
     if(this.infoFor){ this.infoFor = null; SLOTPOP.close(); }
   },
   // A forest Worker's little window (tap them): their name, condition and axe, a button to equip one, and View
@@ -9627,15 +9659,15 @@ const FOREST = {
     const rec = ROSTER.byId(id), i = rec ? CREW.index(rec) : -1;
     if(!rec || rec.job !== 'forest'){ this.infoFor = null; return SLOTPOP.close(); }
     this.infoFor = id;
-    const axe = EXPED.forestAxe(i), forest = this;
+    const axe = WORKERINFO.forestAxe(i), forest = this;
     const anchor = {                                         // (the window's "button": where the Worker is on screen now)
       getBoundingClientRect(){
-        const b = forest.canvas.getBoundingClientRect(), sx = b.width / forest.W, h = (forest.hits || []).find(o => o.worker && EXPED.rec(o.worker.wi, 'forest').id === id);
+        const b = forest.canvas.getBoundingClientRect(), sx = b.width / forest.W, h = (forest.hits || []).find(o => o.worker && WORKERINFO.rec(o.worker.wi, 'forest').id === id);
         return h ? new DOMRect(b.left + h.x0 * sx, b.top + h.y0 * sx, (h.x1 - h.x0) * sx, (h.y1 - h.y0) * sx) : new DOMRect(b.left + b.width / 2 - 10, b.top + b.height / 2, 20, 20);
       },
       contains: t => t === forest.canvas, closest: () => null, isConnected: true,
     };
-    SLOTPOP.custom(anchor, EXPED.name('forest', i), `<div class="popin fwinfo">${STAMINA.html(i)}
+    SLOTPOP.custom(anchor, WORKERINFO.name('forest', i), `<div class="popin fwinfo">${STAMINA.html(i)}
       <p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}> ${esc(axe.name)}: ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</p>
       <div class="nestbtns">${UI.buy('faxelist', `${axe ? 'Axe' : 'Equip axe'}`, {value: `${i}`})}${UI.buy('fview', 'View', {value: `${id}`, off: this.viewId === id})}</div></div>`);
   },
@@ -9670,7 +9702,7 @@ const FOREST = {
         for(let k = 0; k < w.hops.length; k++){ w.hops[k] -= dt; if(w.hops[k] <= 0 && w.hops[k] > -dt) this.hop(w); }
         if(w.t <= 0){ w.mode = 'roam'; w.t = 0; w.pause = 0.5; w.route = null; }
         continue;                                            // (they keep facing each other)
-      } else if(w.mode === 'roam' && !EXPED.forestAxe(w.wi)){   // no working axe: idle (see idle)
+      } else if(w.mode === 'roam' && !WORKERINFO.forestAxe(w.wi)){   // no working axe: idle (see idle)
         w.idle = true; this.idle(w, dt);
       } else if(w.mode === 'roam'){
         w.t += dt;
@@ -9696,12 +9728,12 @@ const FOREST = {
         }
       } else if(w.target){
         if(w.target.stump){ w.mode = 'roam'; w.t = 0; w.target = null; continue; }
-        const axe = EXPED.forestAxe(w.wi), t = w.target;
+        const axe = WORKERINFO.forestAxe(w.wi), t = w.target;
         if(!axe && !t.rock){ this.unclaim(t, w); w.target = null; w.mode = 'roam'; w.route = null; continue; }   // (their axe broke: they stop)
         // There: chop (or hit the rock): faster with a better axe, their mining power and speed, and a
         // chop boost; slower when they're tired (chopping uses up their condition, and wears their axe: see STAMINA).
         if(this.follow(dt, w) && this.work(w, t, dt, (axe?.chop || 1) * Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') + STATS.of('forest', w.wi, 'speed')) / 100) * BOOSTS.mult('chop') * FWORLD.chopMult() * (t.rock ? 1 : STAMINA.use(w.wi, dt)))){
-          if(!t.rock) WTRAITS.count(EXPED.rec(w.wi, 'forest'), 'trees');   // (see Lumberjack)
+          if(!t.rock) WTRAITS.count(WORKERINFO.rec(w.wi, 'forest'), 'trees');   // (see Lumberjack)
           w.target = null; w.mode = 'roam'; w.t = 0; w.route = null;
         }
       } else { w.mode = 'roam'; w.t = 0; }
@@ -9876,14 +9908,14 @@ const REGION = {
 // ---- Condition (forest Workers): one bar for tiredness and axe wear ----
 const STAMINA = {
   C: () => CFG.forestLife.stamina,
-  of(i){ const r = EXPED.rec(i, 'forest'); return r.stamina ?? this.C().max; },
+  of(i){ const r = WORKERINFO.rec(i, 'forest'); return r.stamina ?? this.C().max; },
   foods: () => [...CFG.cooking, ...CFG.crops].filter(f => S.inv[f.id] > 0).sort((a, b) => a.value - b.value),
   gives: f => Math.round(10 + f.value * 0.5),
   meals(){ return [...CFG.cooking, ...CFG.crops].reduce((n, f) => n + (S.inv[f.id] || 0), 0); },
   // A second of chopping by forest Worker i: their condition goes down (and their axe wears with it); under
   // eatBelow they eat (the cheapest first). How fast they work now: 1, or "tired" with none left.
   use(i, dt){
-    const C = this.C(), r = EXPED.rec(i, 'forest');
+    const C = this.C(), r = WORKERINFO.rec(i, 'forest');
     const was = r.stamina ?? C.max;
     r.stamina = Math.max(0, was - C.drain * dt);
     this.drained = (this.drained || 0) + (was - r.stamina);   // (counted, for the time away: see OFFLINE)
@@ -9893,9 +9925,9 @@ const STAMINA = {
   },
   // Condition used by forest Worker i (n points): their axe wears that much (one tree's wear every wearEvery).
   wear(i, n){
-    const ax = EXPED.forestAxe(i), r = EXPED.rec(i, 'forest'); if(!ax) return;
+    const ax = WORKERINFO.forestAxe(i), r = WORKERINFO.rec(i, 'forest'); if(!ax) return;
     r.worn = (r.worn || 0) + n * (ax.chop || 1);
-    while(r.worn >= this.C().wearEvery && EXPED.forestAxe(i)){ r.worn -= this.C().wearEvery; AXEWEAR.wear(i); }
+    while(r.worn >= this.C().wearEvery && WORKERINFO.forestAxe(i)){ r.worn -= this.C().wearEvery; AXEWEAR.wear(i); }
   },
   html(i){ const C = this.C(), s = Math.round(this.of(i));
     return `<p class="wprof">Condition ${s}/${C.max}${s <= 0 ? ' (tired!)' : ''}</p><span class="cbar stambar"><i style="width:${s / C.max * 100}%"></i></span>`; },
@@ -9906,11 +9938,11 @@ const AXEWEAR = {
   // One tree's wear on forest Worker i's axe (it comes from their condition: see STAMINA). Worn out: that axe is
   // gone from the Inventory (another of the same kind, if you have one spare, takes its place).
   wear(who){
-    const ax = EXPED.forestAxe(who), r = EXPED.rec(who, 'forest'); if(!ax) return;
-    if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${EXPED.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
+    const ax = WORKERINFO.forestAxe(who), r = WORKERINFO.rec(who, 'forest'); if(!ax) return;
+    if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${WORKERINFO.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
   },
   broke(what){ if(!OFFLINE.quiet) BOSS.note(`${what} broke!`, 'Make or equip another axe'); },
-  left(who){ const ax = EXPED.forestAxe(who); return ax ? Math.ceil(ax.lasts - (EXPED.rec(who, 'forest').axeWear || 0)) : 0; },   // (traits wear in parts: Clumsy, Lumberjack)
+  left(who){ const ax = WORKERINFO.forestAxe(who); return ax ? Math.ceil(ax.lasts - (WORKERINFO.rec(who, 'forest').axeWear || 0)) : 0; },   // (traits wear in parts: Clumsy, Lumberjack)
 };
 
 // ---- Finds on the forest floor ----
@@ -10048,16 +10080,17 @@ const POND = {
   waters(){ return this.P().waters; },
   waterOpen(w){ const U = w.unlock; if(!FISHBOSS.gateOpen(w)) return false; if(!U) return true; return SKILLS.level('fishing') >= (U.level || 0) && (!U.depth || (S.fishDeepest || 0) >= U.depth); },   // (and the water before it: its boss fish landed)
   // The water you're at (the lake when away, or while working out what the boats catch).
-  waterId(){ if(this.forceLake) return 'lake'; const w = this.waters().find(x => x.id === S.fishWater); return w && this.waterOpen(w) ? w.id : 'lake'; },
+  waterId(){ const w = this.waters().find(x => x.id === S.fishWater); return w && this.waterOpen(w) ? w.id : 'lake'; },
   water_(){ return this.waters().find(x => x.id === this.waterId()) || this.waters()[0]; },
   inWater(k){ return (k.waters || ['lake']).includes(this.waterId()); },
-  // Off to another water: a fresh start there (its map, its fish; the boats stay at the lake).
+  // Off to another water: a fresh start there (its map, its fish, its own boats; the last water's boats stop).
   travel(id){
     this.ev = null;   // (a water event stays where it was)
     const w = this.waters().find(x => x.id === id); if(!w || !this.waterOpen(w) || id === this.waterId()) return;
     if(this.line?.fish) this.line.fish.target = null;
     S.fishWater = id; this._mapKey = null; this._mapCfg = this._map = this.scenery = null;
-    Object.assign(this, {line: null, held: false, fish: [], respawn: [], rowTo: null, route: null, steer: null, bottle: null, tspot: null, spots: [], spotT: 8, holes: [], pressed: [], trophyT: null, showcase: null});
+    for(const b of this.boats) this.scare(b.fish);
+    Object.assign(this, {boats: [], awayLeft: [], line: null, held: false, fish: [], respawn: [], rowTo: null, route: null, steer: null, bottle: null, tspot: null, spots: [], spotT: 8, holes: [], pressed: [], trophyT: null, showcase: null});
     this.me = null; SCREEN.close(); this.layout(); this.resize(); this.hint(w.says); this.drawButtons(); save();
   },
   testMap(){ try { localStorage.removeItem('knoflook-fishmap'); return sessionStorage.getItem('knoflook-fishmap') || (localStorage.getItem('knoflook-fishmap-mine') ? 'mine:' + localStorage.getItem('knoflook-fishmap-mine') : ''); } catch { return ''; } },
@@ -10544,7 +10577,7 @@ const POND = {
   tab: {},
   tabsHtml(win, list){ const cur = this.tab[win] = list.some(([id]) => id === this.tab[win]) ? this.tab[win] : list[0][0];
     return {cur, html: `<div class="seg anviltabs ptabs">${list.map(([id, name]) => `<button data-ptab="${win}:${id}" class="${cur === id ? 'on' : ''}">${name}</button>`).join('')}</div>`}; },
-  pickTab(v){ const [win, id] = v.split(':'); this.tab[win] = id; ({shop: () => this.openShop(true), log: () => this.showLog(true), bait: () => this.pickBait(true)})[win]?.(); },
+  pickTab(v){ const [win, id] = v.split(':'); this.tab[win] = id; ({shop: () => this.openShop(true), log: () => this.showLog(true), bait: () => this.pickBait(true), waters: () => this.showWaters(true)})[win]?.(); },
   // The fishing shop: tabs (Buy, always first; Today's tasks; Trade fish). Buy is two rows of square buttons that
   // scroll sideways; tap one for its little window (what it is, the price, Buy).
   openShop(keep = false){
@@ -10736,11 +10769,12 @@ const POND = {
       if(f.back){ S.fishReleased = this.released().filter(e => e !== f.back); }
       const before = this.medalFor(k, this.log()[k.id]?.kg || 0);
       this.remove(f); gain(k.id);
+      const look = f.trophy ? null : this.rollVariant(k);   // (now and then a shiny or sparkling one: 08c3)
       if(Math.random() < BONUS.of('fish') / 100) gain(k.id);
       const news = this.note(k.id, kg), after = this.medalFor(k, this.log()[k.id].kg); this.onCatch(k, kg, c.from);   // (the journal, achievements: 08c2)
       SKILLS.add('fishing', k.xp * (news === 'new' ? 3 : 1) * (f.trophy ? 5 : 1));
       const C = this.contest(), contest = C.kind === k.id && kg > C.best; if(contest) C.best = kg;
-      let lines = [];
+      let lines = look ? [this.gotVariant(look, k)] : [];
       if(f.trophy?.boss) FISHBOSS.landed(f, kg, lines); else FISHBOSS.fill(k);   // (a boss fish: its reward; any other catch fills the boss bar)
       if(f.trophy && !f.trophy.boss){ (S.fishTrophies ||= {})[f.trophy.name] = kg; const R = P.trophy.reward; S.gold += R.gold; drawCounters(); if(R.chest) gain('chest', R.chest); if(R.gem) gain(FINDS.gem().id, R.gem);
         lines.push(`Trophy! ${f.trophy.name}`, `+${fmt(R.gold)} gold, a treasure chest and a gem`); INBOX.add(`Trophy fish: ${f.trophy.name}`, `${kg} kg ${k.name}`, k); }
@@ -10760,8 +10794,8 @@ const POND = {
       const tl = this.ticketLine(); if(tl) lines.push(tl);
       // Show it off: the camera comes in, you turn round and hold it up; the card comes after.
       this.pending = f.trophy ? null : {id: k.id, kg, medal: !!after};   // (Keep or Release on the card: not for a trophy)
-      const card = () => this.card(k, `${f.trophy ? f.trophy.name : k.name}, ${kg} kg`, lines.join('\n'), after !== before ? after : null, !f.trophy);   // (a medal only when it's new)
-      this.showcase = {t: 0, kind: k, name: f.trophy ? f.trophy.name : k.name, kg, isNew: news === 'new', record: news === 'record', trophy: !!f.trophy, medal: after !== before ? after : null, yaw: this.yaw, from: Math.PI - (this.me.heading - this.yaw), card};
+      const card = () => this.card(this.variantItem(k, look), `${look ? this.variants()[look].name + ' ' : ''}${f.trophy ? f.trophy.name : k.name}, ${kg} kg`, lines.join('\n'), after !== before ? after : null, !f.trophy);   // (a medal only when it's new)
+      this.showcase = {t: 0, kind: k, name: f.trophy ? f.trophy.name : k.name, kg, isNew: news === 'new', record: news === 'record', trophy: !!f.trophy, look, medal: after !== before ? after : null, yaw: this.yaw, from: Math.PI - (this.me.heading - this.yaw), card};
       this.rowTo = null; this.route = null; this.steer = null; this.me.v = 0;
     }
     renderInventory(); save();
@@ -10772,6 +10806,7 @@ const POND = {
     const el = $('pondCard'); clearTimeout(this.cardT);
     el.innerHTML = `<img alt="" src="${item.icon}"${iconSize(item, true)}><div><b>${esc(title)}</b>${medal ? this.medalImg(medal) : ''}${text ? `<small>${esc(text).replace(/\n/g, '<br>')}</small>` : ''}${ask ? '<span class="pcbtns"><button class="buy" data-fkeep="1">Keep</button><button class="buy" data-frelease="1">Release</button></span>' : ''}</div>`;
     el.classList.toggle('ask', !!ask); if(!ask) this.pending = null;
+    if(item.sparkle) SPARKLE.on(el.querySelector('img'), el);   // (a sparkling fish: the sparkles on it)
     el.hidden = false; this.cardT = setTimeout(() => { el.hidden = true; el.classList.remove('ask'); this.pending = null; }, ask ? this.P().release.seconds * 1000 : 2800);
     buzz?.(30, 'drop');
   },
@@ -10839,12 +10874,18 @@ const POND = {
 
   // ---- Boats: Workers rowing about and fishing (winter: standing on the ice), each with a job ----
   // A boat rower's trait (CFG.fishing.boatTraits), picked the first time it's asked for.
-  boatTrait(k){ const L = this.P().boatTraits, T = S.boatTraits ||= []; if(!L.some(t => t.id === T[k])) T[k] = L[randomInt(L.length)].id; return L.find(t => t.id === T[k]); },
+  // Each water has its own boats (bought there, in the fishing Upgrades: fishWorker for the lake, fishWorker_<water>
+  // for the others), and only the boats of the water you've picked fish: the others wait at their moorings.
+  // Their jobs and traits are kept per water too (the lake's in S.boatJobs and S.boatTraits, as before).
+  crewId(w = this.waterId()){ return w === 'lake' ? 'fishWorker' : 'fishWorker_' + w; },
+  crew(){ return owned(this.crewId()); },
+  crewList(key){ const w = this.waterId(); if(w === 'lake') return S[key] ||= []; const o = S[key + 'At'] ||= {}; return o[w] ||= []; },
+  boatTrait(k){ const L = this.P().boatTraits, T = this.crewList('boatTraits'); if(!L.some(t => t.id === T[k])) T[k] = L[randomInt(L.length)].id; return L.find(t => t.id === T[k]); },
   // × how long boat k takes for a catch now (its trait; away: while you're away from the lake).
   boatTime(k, away){ const t = this.boatTrait(k), n = this.night() > 0.5; return (t.time || 1) * ((n ? t.night : t.day) || 1) * (away ? t.away || 1 : 1) * SHORE.boatTime(); },   // (the Shore's boathouse: faster)
-  job(k){ const J = this.P().boatJobs; return J[(S.boatJobs || [])[k]] ? (S.boatJobs || [])[k] : 'line'; },
+  job(k){ const J = this.P().boatJobs, L = this.crewList('boatJobs'); return J[L[k]] ? L[k] : 'line'; },
   syncBoats(){
-    const n = this.waterId() === 'lake' ? owned('fishWorker') : 0;   // (boats fish the lake only)
+    const n = this.crew();   // (this water's own boats)
     while(this.boats.length < n){
       const i = this.boats.length, spot = this.freeSpot();
       this.boats.push({...spot, tx: spot.x, td: spot.d, k: i, look: i % CFG.workerSprite.colors.length, face: (i * 3 + 1) % CFG.workerSprite.faces.length, state: 'wait', t: 1 + i, h: i * 2.1});
@@ -10920,28 +10961,27 @@ const POND = {
     SLOTPOP.custom(anchor, `Boat ${b.k + 1}: ${J[cur].name}`, `<p class="sockinfo"><b>${esc(tr.name)}</b>: ${esc(tr.says)}</p><div class="poplist popin">${Object.entries(J).map(([id, j]) =>
       `<button class="poprow${id === cur ? ' on' : ''}" data-boatjob="${b.k}:${id}"${id === cur ? ' disabled' : ''}><span class="rtext"><b>${esc(j.name)}</b><small>${esc(j.text)}</small></span></button>`).join('')}</div>`);
   },
-  setJob(v){ const [k, id] = v.split(':'); (S.boatJobs ||= [])[+k] = id; save(); SLOTPOP.close(); const b = this.boats[+k]; if(b){ this.scare(b.fish); b.fish = null; b.state = 'wait'; b.t = 0.3; } },
-  // Away from the lake (or the game closed), boats keep catching, each at its job's pace.
+  setJob(v){ const [k, id] = v.split(':'); this.crewList('boatJobs')[+k] = id; save(); SLOTPOP.close(); const b = this.boats[+k]; if(b){ this.scare(b.fish); b.fish = null; b.state = 'wait'; b.t = 0.3; } },
+  // Away from the fishing screen (or the game closed), the picked water's boats keep catching, each at its job's pace.
   awayEvery(k = 0){ const [a, b] = this.P().boat.catchSeconds; return ((a + b) / 2 + 6) * this.P().boatJobs[this.job(k)].every * this.boatTime(k, true); },
   catchAway(seconds){
-    let xp = 0; this.forceLake = true;   // (they fish the lake, wherever you are)
-    for(let k = 0; k < owned('fishWorker'); k++){
+    let xp = 0;
+    for(let k = 0; k < this.crew(); k++){
       // (time left over from last time counts too: called every 10 seconds, a catch takes longer than that)
       const every = this.awayEvery(k), left = ((this.awayLeft ||= [])[k] || 0) + seconds, n = Math.min(5000, Math.floor(left / every)); this.awayLeft[k] = n >= 5000 ? 0 : left - n * every;
       for(let i = 0; i < n; i++) for(const [id, c] of this.jobLoot(this.job(k), k)){ gain(id, c); const kind = CFG.fishItems.find(x => x.id === id); if(kind){ xp += kind.xp * this.P().boat.xpShare; } else if(CFG.oddItems.some(o => o.id === id)){ const odd = this.log().odd ||= {}; odd[id] = (odd[id] || 0) + c; } }
     }
-    this.forceLake = false;
     if(xp) SKILLS.add('fishing', Math.round(xp));
     this.ticketNote = [];   // (given while away: no pop)
   },
   idle(dt){
     if(S.depth > (S.fishDeepest || 0)) S.fishDeepest = S.depth;   // (for the cave pool: the deepest you've dug)
     if((this.contestT = (this.contestT || 0) - dt) <= 0){ this.contestT = 5; if(S.shop.fishing) this.contest(); }
-    if(!S.shop.fishing || !owned('fishWorker')) return;
+    if(!S.shop.fishing || !this.crew()) return;
     this.awayT = (this.awayT || 0) + dt;
     if(this.awayT >= 10){ this.catchAway(this.awayT); this.awayT = 0; renderInventory(); }
   },
-  offline(seconds){ if(S.shop.fishing && owned('fishWorker')) this.catchAway(Math.min(seconds, 4 * 3600)); },
+  offline(seconds){ if(S.shop.fishing && this.crew()) this.catchAway(Math.min(seconds, 4 * 3600)); },
 
   // ---- The river's current (water.current): it carries your line (too far: it's gone), your boat and the fish ----
   stepCurrent(dt){
@@ -10968,7 +11008,6 @@ const POND = {
     if((this.contestT = (this.contestT || 0) - dt) <= 0){ this.contestT = 5; this.contest(); }
     const P = this.P(), m = this.me, A = P.lake;
     this.syncBoats();
-    if(this.waterId() !== 'lake' && S.shop.fishing && owned('fishWorker')){ this.awayT = (this.awayT || 0) + dt; if(this.awayT >= 10){ this.catchAway(this.awayT); this.awayT = 0; } }   // (the lake's boats, while you're elsewhere)
     this.stepCurrent(dt);
     this.trophyTick(dt);
     this.stepEvents(dt);
@@ -11099,6 +11138,16 @@ const POND = {
     }
     M.ftSeason = season; return M.ft = ft;
   },
+  // A pixel of a bank's wall, f down from its top (0: the top, 1: the water's depth; v: the wall picture's row):
+  // the top has grass hanging over it (the ground's own grass, so it changes with the seasons) with a ragged dark
+  // edge under it, like the edge ground tiles; below that the dirt wall.
+  wallLip: [3, 3, 2, 3, 4, 3, 2, 2, 3, 4, 4, 3, 2, 3, 3, 2],   // (how far the grass hangs down, in sixteenths of the depth, along 16 pixels)
+  wallPx(wall, grass, f, v, u){
+    const r = Math.floor(f * 16), lip = this.wallLip[u];
+    if(grass && r < lip) return grass[(r & 15) * 16 + u];
+    if(r === lip) return u % 3 ? 0xff3b5224 : 0xff4e6723;    // (the edge: dark greens, #24523b and #23674e)
+    return wall ? wall[(v & 7) * 16 + u] : 0xff2a3a4a;
+  },
   // The lake's paths: trodden earth with grass at their edges (the forest's path tile is short grass): its middle
   // colour turned to a few earthy shades, speckled, the same every time.
   dirtPath(g){
@@ -11217,7 +11266,7 @@ const POND = {
             // water) and where it would meet the water (not water any more); that pixel of your pit wall.
             let lo = t0, hi = t1; for(let k = 0; k < 6; k++){ const mm = (lo + hi) / 2; if(codeAt(C.x + dx * mm, -(C.y + dy * mm)) === 2) lo = mm; else hi = mm; }
             const th = hi, depth = Math.max(0, Math.min(D - 0.01, -(eye + vy * th))), v = Math.floor(depth / D * 8), u = Math.floor(C.x + dx * th - (C.y + dy * th));
-            const q = wall ? wall[v * 16 + ((u % 16) + 16) % 16] : 0xff2a3a4a, dark = 1 - 0.25 * depth / D;
+            const q = this.wallPx(wall, grass, depth / D, v, ((u % 16) + 16) % 16), dark = 1 - 0.25 * depth / D;
             p = (0xff000000 | ((q >> 16 & 255) * dark) << 16 | ((q >> 8 & 255) * dark) << 8 | ((q & 255) * dark)) >>> 0;
           }
         }
@@ -11461,7 +11510,7 @@ const POND = {
             if(!(lastH <= -D + 0.01)){ const slopeP = lit(p, 0.86); for(; y < faceTo; y++) px[y * W + x] = slopeP; }
             else {
               const u = Math.floor(X - Yw) & 15, span = Math.max(1e-3, syP - sy), tall = h - lastH;
-              for(; y < faceTo; y++){ const below = (y - sy) / span * tall, w0 = wall ? wall[(Math.floor(below) % 8) * 16 + u] : 0xff2a3a4a, dk = 1 - 0.3 * Math.min(1, below / Math.max(D, tall));
+              for(; y < faceTo; y++){ const below = (y - sy) / span * tall, w0 = this.wallPx(wall, grass, below / D, Math.floor(below) % 8, u), dk = 1 - 0.3 * Math.min(1, below / Math.max(D, tall));
                 let q = (0xff000000 | ((w0 >> 16 & 255) * dk) << 16 | ((w0 >> 8 & 255) * dk) << 8 | ((w0 & 255) * dk)) >>> 0; if(mix > 0) q = shade(q, mix, hr, hg, hb);
                 px[y * W + x] = q; }
             }
@@ -11485,24 +11534,25 @@ const POND = {
   // above your head, and NEW! (blinking) the first time you catch that kind.
   drawShowcase(g, you, size){
     const s = this.showcase, Sc = this.P().showcase, z = this.zoom(); if(!s) return;
-    const it = this.pic('fish_' + s.kind.id, s.kind.icon); if(!it.complete) return;
+    const it0 = this.pic('fish_' + s.kind.id, s.kind.icon); if(!it0.complete) return;
+    const it = s.look === 'shiny' && this.shinyCanvas(s.kind) || it0;   // (a shiny one: recoloured)
     const up = Math.min(1, Math.max(0, (s.t - Sc.turn * 0.6) / 0.3)), k = Math.max(1, Math.round(size * (s.trophy ? 1.6 : 1.15)));
     const fw = it.width * k, fh = it.height * k, fx = Math.round(you.x0 + you.w * 0.62), fy = Math.round(you.y0 + you.h * 0.45 - up * you.h * 0.35 + Math.sin(performance.now() / 160) * 1);
-    g.globalAlpha = up; g.drawImage(it, fx, fy, fw, fh); g.globalAlpha = 1;
+    g.globalAlpha = up; g.drawImage(it, fx, fy, fw, fh); if(s.look === 'sparkle' && up > 0.5) this.drawSparkles(g, s, it, fx, fy, k); g.globalAlpha = 1;
     if(up > 0.5 && Math.floor(performance.now() / 120) % 3 === 0){ g.fillStyle = '#fff8c0'; g.fillRect(fx + fw - 2, fy - 1, 1, 1); g.fillRect(fx - 1, fy + fh, 1, 1); }   // (a glint)
     const name = DGROOM.popPic(s.name.toUpperCase(), s.trophy ? '#ffd84a' : '#ffffff'); if(!name) return;   // (the font has capitals only)
     g.globalAlpha = Math.min(1, z * 1.5) * up;
     // (its weight under the name; above it NEW the first time, or RECORD when it beats your biggest)
     // The weigh-in: the weight counts up once the fish is held up, then a fanfare for something special.
     const w0 = Sc.turn * 0.6 + 0.3, wu = Math.max(0, Math.min(1, (s.t - w0) / (Sc.weigh || 0.01))), shownKg = (Math.round(s.kg * (1 - (1 - wu) ** 3) * 100) / 100).toFixed(2);
-    const special = s.isNew || s.record || s.medal || s.trophy;
+    const special = s.isNew || s.record || s.medal || s.trophy || s.look;
     if(wu >= 1 && special && !s.fanfare){ s.fanfare = performance.now(); buzz?.(40, 'drop'); }
     const kg = DGROOM.popPic(`${wu < 1 ? shownKg : s.kg} KG`, wu < 1 ? '#9fb8d0' : '#cfe8ff'), cx = you.x0 + you.w / 2;
     const ky = Math.round(you.y0 - (kg ? kg.height : 0) - 4), ny = ky - name.height - 1;
     if(kg) g.drawImage(kg, Math.round(cx - kg.width / 2), ky);
     g.drawImage(name, Math.round(cx - name.width / 2), ny);
-    const tag = s.trophy ? 'TROPHY' : s.isNew ? 'NEW' : s.record ? 'RECORD' : s.medal ? s.medal.toUpperCase() + ' MEDAL' : null;
-    if(tag && s.fanfare && Math.floor(performance.now() / 260) % 2 === 0){ const nw = DGROOM.popPic(tag, s.medal === 'silver' && !s.isNew && !s.record ? '#e0e6f0' : s.medal === 'bronze' && !s.isNew && !s.record ? '#e8a060' : '#ffd84a'); if(nw) g.drawImage(nw, Math.round(cx - nw.width / 2), ny - nw.height - 2); }
+    const tag = s.look ? this.variants()[s.look].name.toUpperCase() : s.trophy ? 'TROPHY' : s.isNew ? 'NEW' : s.record ? 'RECORD' : s.medal ? s.medal.toUpperCase() + ' MEDAL' : null;
+    if(tag && s.fanfare && Math.floor(performance.now() / 260) % 2 === 0){ const nw = DGROOM.popPic(tag, !s.look && s.medal === 'silver' && !s.isNew && !s.record ? '#e0e6f0' : !s.look && s.medal === 'bronze' && !s.isNew && !s.record ? '#e8a060' : '#ffd84a'); if(nw) g.drawImage(nw, Math.round(cx - nw.width / 2), ny - nw.height - 2); }
     if(s.fanfare){ const e = (performance.now() - s.fanfare) / 700; if(e < 1){   // (a burst of sparkles from the fish)
       for(let k = 0; k < 16; k++){ const an = k / 16 * Math.PI * 2, rr = 4 + e * 26; g.fillStyle = k % 2 ? '#ffd84a' : '#fff8c0'; g.globalAlpha = (1 - e) * up;
         g.fillRect(Math.round(fx + fw / 2 + Math.cos(an) * rr), Math.round(fy + fh / 2 + Math.sin(an) * rr * 0.8), 1 + (k % 3 === 0), 1 + (k % 3 === 0)); } g.globalAlpha = 1; } }
@@ -11749,7 +11799,7 @@ const POND = {
     SCREEN.panel('Fish log', ''); SCREEN.current = 'fishlog'; $('screen').classList.add('compact');
     const log = this.log(), seen = CFG.fishItems.filter(k => log[k.id]?.n).length;
     const squares = CFG.fishItems.map(k => { const e = log[k.id], medal = this.medalFor(k, e?.kg || 0);
-      return `<button class="fishsq${e?.n ? '' : ' unseen'}" data-fishpage="${k.id}" aria-label="${e?.n ? esc(k.name) : 'Not caught yet'}" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${k.icon}"${iconSize(k)}>${medal ? `<i class="fsqmedal">${this.medalImg(medal)}</i>` : ''}</button>`; }).join('');
+      return `<button class="fishsq${e?.n ? '' : ' unseen'}" data-fishpage="${k.id}" aria-label="${e?.n ? esc(k.name) : 'Not caught yet'}" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${k.icon}"${iconSize(k)}>${medal ? `<i class="fsqmedal">${this.medalImg(medal)}</i>` : ''}${this.anyVariant(k.id) ? '<i class="fsqvar"></i>' : ''}</button>`; }).join('');
     const odd = log.odd || {}, odds = CFG.oddCatches.map(([id]) => itemOf(id)).filter(it => odd[it.id]);
     const C = this.contest(), ck = itemOf(C.kind), rivals = [...this.contestRivals(C), {name: 'You', kg: C.best, you: true}].sort((a, b) => b.kg - a.kg);
     const left = clock(((this.week() + 1) * 7 - 3) * 86400 - Date.now() / 1000);
@@ -11775,16 +11825,80 @@ const POND = {
       : [k.level > lv ? `Fishing Lv ${k.level}` : k.bait ? `Needs ${itemOf(k.bait).name.toLowerCase()} bait` : k.rare ? 'Rare: bait helps' : 'Not caught yet'];
     const where = this.fishWhere(k);
     SLOTPOP.custom(anchor, e?.n ? k.name : '???', `<div class="popin fishpage"><div class="fphead"><img alt="" class="${e?.n ? '' : 'unseen'}" src="${k.icon}"${iconSize(k)}>${medal ? this.medalImg(medal) : ''}</div>
-      ${lines.map(l => `<p>${esc(l)}</p>`).join('')}${where ? `<p><small>${esc(where[0].toUpperCase() + where.slice(1))}</small></p>` : ''}</div>`);
+      ${lines.map(l => `<p>${esc(l)}</p>`).join('')}${where ? `<p><small>${esc(where[0].toUpperCase() + where.slice(1))}</small></p>` : ''}${e?.n ? `<div class="fpvars">${this.variantHtml(k)}</div>` : ''}</div>`);
+    for(const img of document.querySelectorAll('.fpspark')) SPARKLE.on(img, img.parentNode);   // (a sparkling one caught: its sparkles)
   },
-  // Waters (a button on the fishing screen): where you can fish, and how to open the rest.
-  showWaters(){
+  // Waters (a button on the fishing screen): a tab for each water (they scroll sideways), the one you're at first;
+  // a tab shows a little bit of that water from above at an angle, slowly turning round, then what it's like, how
+  // to open it, and Go.
+  showWaters(keep = false){
+    if(!keep) this.tab.waters = this.waterId();
     SCREEN.panel('Waters', ''); SCREEN.current = 'fishwaters'; $('screen').classList.add('compact');
     const here = this.waterId(), lvF = SKILLS.level('fishing');
-    const waters = this.waters().map(w => { const open = this.waterOpen(w), on = w.id === here, U = w.unlock || {};
-      const need = [FISHBOSS.gateText(w), U.level > lvF ? `Fishing Lv ${U.level}` : '', U.depth && (S.fishDeepest || 0) < U.depth ? `dig to ${U.depth} m` : ''].filter(Boolean).join(' and ');
-      return `<div class="brow${open ? '' : ' eqoff'}"><span class="rtext"><b>${esc(w.name)}</b><small>${esc(w.says)}${open ? '' : ' · needs ' + need}${FISHBOSS.gateOpen(w) && w.boss ? '<br>' + esc(FISHBOSS.logText(w)) : ''}</small></span><span class="bbtns">${UI.buy('fwater', `${on ? 'Here' : 'Go'}`, {value: `${w.id}`, off: !(open && !on)})}</span></div>`; }).join('');
-    screenBody().innerHTML = `<div class="furnace fishlog">${UI.list('', waters)}</div>`;
+    const {cur, html: tabs} = this.tabsHtml('waters', this.waters().map(w => [w.id, esc(w.name.replace(/^The /, ''))]));
+    const w = this.waters().find(x => x.id === cur), open = this.waterOpen(w), on = w.id === here, U = w.unlock || {};
+    const need = [FISHBOSS.gateText(w), U.level > lvF ? `Fishing Lv ${U.level}` : '', U.depth && (S.fishDeepest || 0) < U.depth ? `dig to ${U.depth} m` : ''].filter(Boolean).join(' and ');
+    const boats = owned(this.crewId(w.id));
+    screenBody().innerHTML = `<div class="furnace fishlog fishwaters">${tabs.replace('ptabs', 'ptabs wtabs')}<div class="wview${open ? '' : ' locked'}"><canvas id="waterView"></canvas>${on ? '<span class="wtag">You are here</span>' : ''}</div>
+      <p class="wsays">${esc(w.says)}${boats ? ` · ${boats} boat${boats > 1 ? 's' : ''} of yours` : ''}</p>${open ? '' : `<p class="wsays"><small>Needs ${esc(need)}</small></p>`}${FISHBOSS.gateOpen(w) && w.boss ? `<p class="wsays"><small>${esc(FISHBOSS.logText(w))}</small></p>` : ''}
+      <div class="wgo">${UI.buy('fwater', `${on ? 'Here' : 'Go'}`, {value: `${w.id}`, off: !(open && !on)})}</div></div>`;
+    const tab = screenBody().querySelector('.wtabs .on'); if(tab) tab.scrollIntoView({block: 'nearest', inline: 'center'});
+    this.waterView(w);
+  },
+  // The little view in the Waters window: the whole water in 3D, seen from above at an angle and slowly turning
+  // round it. Each map square is a little block (ground raised above the water, with dirt walls down to it and its
+  // hills from the map's heights), trees as little cones; drawn back to front.
+  waterView(w){
+    const cv = $('waterView'); if(!cv) return;
+    const Wd = 160, Ht = 100; cv.width = Wd; cv.height = Ht; cv.style.width = `calc(${Wd}*var(--sp))`; cv.style.height = `calc(${Ht}*var(--sp))`;
+    const Mp = w.map || this.P().map, rows = Mp.rows.length, cols = Mp.rows[0].length, at = Mp.start || [cols >> 1, rows >> 1];
+    const code = {'.': 1, '~': 2, B: 3, S: 4, ',': 5}, grid = Mp.rows.map(s => [...s].map(ch => code[ch] || 1));
+    const tree = Mp.things ? Mp.things.map(s => [...s].map(ch => 'tw'.includes(ch) ? 2 : 'ub'.includes(ch) ? 1 : 0)) : null;
+    const VC = cols + 1, lift = new Float32Array(VC * (rows + 1));
+    (Mp.heights || []).forEach((s, r) => [...s].forEach((ch, c) => { if(c < VC) lift[r * VC + c] = (parseInt(ch, 36) - 2) * 0.5; }));
+    const winter = this.winter?.(), G0 = 0.9, WL = 0;   // (the ground's height, the water's)
+    const COL = {1: [72, 150, 98], 3: [150, 104, 64], 4: [214, 196, 140], 5: [176, 146, 98], water: winter ? [176, 214, 238] : [46, 124, 200], wall: [150, 96, 58], tree: [34, 96, 62], trunk: [96, 62, 36], bush: [58, 124, 78]};
+    const isLow = (c, r) => c < 0 || r < 0 || c >= cols || r >= rows ? false : grid[r][c] === 2;
+    const hAt = (c, r) => G0 + lift[Math.max(0, Math.min(rows, r)) * VC + Math.max(0, Math.min(cols, c))];
+    const land = [], water = [];
+    for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++) (grid[r][c] === 2 ? water : land).push([c, r]);
+    const g = cv.getContext('2d'), cx = cols / 2, cy = rows / 2, dist = Math.max(cols, rows) * 0.74, hc = dist * 0.85, pitch = Math.atan2(hc, dist), cp = Math.cos(pitch), spn = Math.sin(pitch), f = Wd * 1.05;
+    const rgb = (c, k) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
+    let last = 0;
+    const frame = now => {
+      if(!cv.isConnected) return;
+      requestAnimationFrame(frame);
+      if(now - last < 100) return; last = now;
+      const ang = now / 1000 * 0.15, ca = Math.cos(ang), sa = Math.sin(ang), t = now / 1000;
+      const P = (x, y, z) => { const dx = x - cx, dy = y - cy, rx = dx * ca - dy * sa, fz = dx * sa + dy * ca + dist, up = z - hc;
+        const depth = fz * cp - up * spn, vy = fz * spn + up * cp; return [Wd / 2 + f * rx / depth, Ht * 0.5 - f * vy / depth, depth]; };
+      const quad = (pts, col, seam) => { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for(let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); if(seam){ g.strokeStyle = col; g.lineWidth = 0.6; g.stroke(); } };   // (seam: no gaps between squares)
+      const sky = g.createLinearGradient(0, 0, 0, Ht); sky.addColorStop(0, '#0e1a2c'); sky.addColorStop(1, '#1c2e48'); g.fillStyle = sky; g.fillRect(0, 0, Wd, Ht);
+      // the water first (it's the lowest), glinting a little
+      for(const [c, r] of water){ const k = 0.9 + 0.12 * Math.sin(c * 1.7 + r * 1.3 + t * 2);
+        quad([P(c, r, WL), P(c + 1, r, WL), P(c + 1, r + 1, WL), P(c, r + 1, WL)], rgb(COL.water, k), true); }
+      // then the ground, back to front, with its walls down to the water and its trees
+      const order = land.map(([c, r]) => [c, r, P(c + 0.5, r + 0.5, G0)[2]]).sort((a, b) => b[2] - a[2]);
+      for(const [c, r] of order){
+        const kind = grid[r][c], bridge = kind === 3, h = (dc, dr) => bridge ? G0 * 0.7 : hAt(c + dc, r + dr);
+        const a = P(c, r, h(0, 0)), b = P(c + 1, r, h(1, 0)), d = P(c + 1, r + 1, h(1, 1)), e = P(c, r + 1, h(0, 1));
+        if(!bridge) for(const [dc, dr, p1, p2, z1, z2, k] of [[0, -1, [c, r], [c + 1, r], h(0, 0), h(1, 0), 0.8], [1, 0, [c + 1, r], [c + 1, r + 1], h(1, 0), h(1, 1), 0.65], [0, 1, [c + 1, r + 1], [c, r + 1], h(1, 1), h(0, 1), 0.8], [-1, 0, [c, r + 1], [c, r], h(0, 1), h(0, 0), 0.65]]){
+          if(!isLow(c + dc, r + dr)) continue;   // (a wall only where the ground drops to the water)
+          quad([P(p1[0], p1[1], z1), P(p2[0], p2[1], z2), P(p2[0], p2[1], WL), P(p1[0], p1[1], WL)], rgb(COL.wall, k));
+        }
+        const slope = 1 + ((h(0, 0) + h(0, 1)) - (h(1, 0) + h(1, 1))) * 0.25 + ((h(0, 0) + h(1, 0)) - (h(0, 1) + h(1, 1))) * 0.18;
+        quad([a, b, d, e], rgb(COL[kind] || COL[1], Math.max(0.6, Math.min(1.35, slope)) * ((c + r) & 1 ? 0.96 : 1.03)), true);
+        const th = tree && !bridge ? tree[r]?.[c] : 0;
+        if(th){ const z = (h(0, 0) + h(1, 1)) / 2, base = P(c + 0.5, r + 0.5, z), top = P(c + 0.5, r + 0.5, z + (th === 2 ? 1.6 : 0.6)), s = f / base[2] * (th === 2 ? 0.42 : 0.35);
+          if(th === 2){ g.fillStyle = rgb(COL.trunk, 1); g.fillRect(base[0] - s * 0.15, base[1] - s * 0.6, s * 0.3, s * 0.6); }
+          quad([[top[0], top[1]], [base[0] + s, base[1] - (th === 2 ? s * 0.5 : 0)], [base[0] - s, base[1] - (th === 2 ? s * 0.5 : 0)]], rgb(th === 2 ? COL.tree : COL.bush, 1)); }
+      }
+      // (where you start: a little yellow flag)
+      const z0 = hAt(at[0], at[1]), p0 = P(at[0] + 0.5, at[1] + 0.5, z0), p1 = P(at[0] + 0.5, at[1] + 0.5, z0 + 1.8);
+      g.fillStyle = '#000'; g.fillRect(Math.round(p0[0]), Math.round(p1[1]), 1, Math.max(1, Math.round(p0[1] - p1[1])));
+      g.fillStyle = '#ffd84a'; g.fillRect(Math.round(p0[0]) + 1, Math.round(p1[1]), 3, 2);
+    };
+    requestAnimationFrame(frame);
   },
   // Info (a button on the fishing screen): the weather and who's biting, an event going on, today's market.
   showInfo(){
@@ -12007,6 +12121,78 @@ Object.assign(POND, {
 
 // ===== THE LAKE IN THE LIST OF AREAS (see AREAS) =====
 AREAS.add({id: 'lake', station: 'fishing', show: () => POND.show(), step: dt => POND.step(dt), away: seconds => POND.offline(seconds)});   // (away: the boats' catches)
+// ===== RARE FISH (added to POND): shiny and sparkling ones =====
+// Every fish now and then comes up shiny (its colours turned a little round the colour wheel) or, rarer still,
+// sparkling (the game's sparkles, CFG.sparkle, twinkling on it). Numbers: CFG.fishing.variants.
+// Saved: S.fishVariants {shiny: {kind id: how many}, sparkle: {...}} (the fish itself goes to the Inventory as usual).
+
+Object.assign(POND, {
+  forceVariant: null,   // (tests: the next catch's look)
+  variants(){ return this.P().variants; },
+  variantCount(v, id){ return S.fishVariants?.[v]?.[id] || 0; },
+  // A catch's look: null (as usual), 'shiny' or 'sparkle'. The rarest is tried first.
+  rollVariant(){
+    const V = this.variants(), f = this.forceVariant; this.forceVariant = null;
+    if(f) return f;
+    if(Math.random() < V.sparkle.chance) return 'sparkle';
+    return Math.random() < V.shiny.chance ? 'shiny' : null;
+  },
+  // Caught one: counted, tickets, a line for the card and a letter in the Inbox.
+  gotVariant(v, k){
+    const V = this.variants()[v], all = (S.fishVariants ||= {})[v] ||= {}, first = !all[k.id];
+    all[k.id] = (all[k.id] || 0) + 1;
+    this.giveTickets(V.tickets, V.name.toLowerCase() + ' fish');
+    INBOX.add(`${V.name} ${k.name}!`, `A very rare one (about 1 in ${fmt(Math.round(1 / V.chance))})${first ? ': new in your log' : ''}`, this.variantItem(k, v));
+    return `${V.name}! A very rare ${k.name.toLowerCase()}${first ? ' (new in your log)' : ''}`;
+  },
+  // The shiny picture of kind k (a canvas; null until its picture has loaded): every pixel's colour turned hue
+  // degrees round the colour wheel and made a little more colourful.
+  shinyCanvas(k){
+    const key = 'shiny_' + k.id; if(this.pics[key]) return this.pics[key];
+    const img = this.pic('fish_' + k.id, k.icon); if(!img.complete || !img.naturalWidth) return null;
+    const V = this.variants().shiny, w = img.naturalWidth, h = img.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data;
+    for(let i = 0; i < p.length; i += 4){ if(!p[i + 3]) continue; const [r, gg, b] = this.turnHue(p[i], p[i + 1], p[i + 2], V.hue, V.sat); p[i] = r; p[i + 1] = gg; p[i + 2] = b; }
+    g.putImageData(d, 0, 0);
+    return this.pics[key] = c;
+  },
+  turnHue(r, g, b, deg, sat){
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+    if(mx !== mn){ const dd = mx - mn; s = l > 0.5 ? dd / (2 - mx - mn) : dd / (mx + mn);
+      h = mx === r ? (g - b) / dd + (g < b ? 6 : 0) : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4; h /= 6; }
+    h = (h + deg / 360) % 1; s = Math.min(1, s * sat);
+    if(!s) return [l * 255, l * 255, l * 255].map(Math.round);
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, pp = 2 * l - q;
+    const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? pp + (q - pp) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? pp + (q - pp) * (2 / 3 - t) * 6 : pp; };
+    return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(x => Math.round(x * 255));
+  },
+  // Kind k as an item for a window (its picture: the shiny one, or with sparkle: 1 for the sparkles).
+  variantItem(k, v){
+    if(v === 'sparkle') return {...k, sparkle: 1};
+    const c = v === 'shiny' && this.shinyCanvas(k); if(!c) return k;
+    return {...k, icon: this.pics['shinyUrl_' + k.id] ||= c.toDataURL()};
+  },
+  // Sparkles on a canvas picture (the showcase): one starts every CFG.sparkle.every seconds on a pixel of it, plays
+  // its frames while falling, as in the windows. s keeps them; (x, y): the picture's corner, k: its pixel size.
+  drawSparkles(g, s, img, x, y, k){
+    const C = CFG.sparkle, now = performance.now(), life = C.frames.length * C.frameMs, frames = C.frames.map((src, i) => this.pic('spark' + i, src));
+    if(!frames.every(f => f.complete)) return;
+    if(!s.spots){ const c = document.createElement('canvas'), w = img.width, h = img.height; c.width = w; c.height = h; const cg = c.getContext('2d'); cg.drawImage(img, 0, 0);
+      const d = cg.getImageData(0, 0, w, h).data; s.spots = []; for(let yy = 0; yy < h; yy++) for(let xx = 0; xx < w; xx++) if(d[(yy * w + xx) * 4 + 3]) s.spots.push([xx, yy]); s.sparks = []; s.nextSpark = 0; }
+    if(!s.spots.length) return;
+    if(now >= s.nextSpark){ s.nextSpark = now + C.every * 1000; s.sparks.push({p: s.spots[Math.floor(Math.random() * s.spots.length)], born: now}); }
+    s.sparks = s.sparks.filter(sp => now - sp.born < life);
+    for(const sp of s.sparks){ const t = now - sp.born, f = frames[Math.min(frames.length - 1, Math.floor(t / C.frameMs))], fall = Math.floor(t / life * (C.fall + 1));
+      g.drawImage(f, Math.round(x + (sp.p[0] - (f.width >> 1)) * k), Math.round(y + (sp.p[1] - (f.height >> 1) + fall) * k), f.width * k, f.height * k); }
+  },
+  // The fish log: a kind's rare looks, for its page (seen: the picture and how many; not yet: a dark one).
+  variantHtml(k){
+    return Object.entries(this.variants()).map(([v, V]) => { const n = this.variantCount(v, k.id), it = n ? this.variantItem(k, v) : k;
+      return `<span class="fpvar"><img alt="" class="${n ? '' : 'unseen'}${n && v === 'sparkle' ? ' fpspark' : ''}" src="${it.icon}" style="width:calc(${k.iconW || 11}*var(--sp));height:calc(${k.iconH || 11}*var(--sp))"><small>${n ? `${V.name} ×${fmt(n)}` : `${V.name}: ???`}</small></span>`; }).join('');
+  },
+  anyVariant(id){ return Object.keys(this.variants()).some(v => this.variantCount(v, id)); },
+});
 // ===== THE FOREST'S WORLD: DAY AND NIGHT, WEATHER, ANIMALS, LANDMARKS, THE CAMP, FISHING AND RARE FINDS =====
 // (See CFG.forestWorld.) Everything here lives on top of FOREST: it adds things to its picture (see things and
 // over), gives forest Workers a few more things to do (see pick and act), and keeps a little in the save
@@ -12357,7 +12543,7 @@ const FWORLD = {
     const crew = FOREST.workers.filter(w => w.placed && w.mode === 'fight');
     if((F.slamIn -= dt) <= 0){   // a slam: everyone close loses condition
       F.slamIn = C.slamEvery; F.slam = 0.35; buzz?.(25, 'drop');
-      for(const w of crew) if(Math.hypot(w.x - F.x, w.y - F.y) < C.range){ const r = EXPED.rec(w.wi ?? 0, 'forest'); r.stamina = Math.max(0, (r.stamina ?? CFG.forestLife.stamina.max) - C.slam); this.pops.push({x: w.x, y: w.y, h: 22, text: '-' + C.slam, color: '#ff5a5a', t: 0}); }
+      for(const w of crew) if(Math.hypot(w.x - F.x, w.y - F.y) < C.range){ const r = WORKERINFO.rec(w.wi ?? 0, 'forest'); r.stamina = Math.max(0, (r.stamina ?? CFG.forestLife.stamina.max) - C.slam); this.pops.push({x: w.x, y: w.y, h: 22, text: '-' + C.slam, color: '#ff5a5a', t: 0}); }
     }
     if(F.slam > 0) F.slam -= dt;
     const up = crew.filter(w => STAMINA.of(w.wi ?? 0) > 0);
@@ -12374,7 +12560,7 @@ const FWORLD = {
     w.facing = F.x < w.x ? 'left' : 'right';
     if((w.hitIn -= dt) <= 0){
       w.hitIn = C.hitEvery * (0.85 + Math.random() * 0.3);
-      const axe = EXPED.forestAxe(w.wi ?? 0), power = Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') || 0) / 100);
+      const axe = WORKERINFO.forestAxe(w.wi ?? 0), power = Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') || 0) / 100);
       const dmg = Math.max(1, Math.round(C.dmg * (1 + SKILLS.level('woodcutting') / 10) * (axe?.chop || 0.5) * power));
       F.hp -= dmg; F.flash = 0.12; FOREST.hop(w);
       this.pops.push({x: F.x + (Math.random() - 0.5) * 16, y: F.y, h: 40, text: fmt(dmg), color: '#fff', t: 0});
@@ -12635,7 +12821,7 @@ const FWORLD = {
     if(w.mode === 'rest'){
       if(!F.follow(dt, w)) return false;
       w.route = null; w.facing = 'stand';
-      const r = EXPED.rec(w.wi ?? 0, 'forest'), max = CFG.forestLife.stamina.max;
+      const r = WORKERINFO.rec(w.wi ?? 0, 'forest'), max = CFG.forestLife.stamina.max;
       r.stamina = Math.min(max, (r.stamina ?? max) + this.C().camp.levels[0].rest * dt);
       if(r.stamina >= max || STAMINA.meals()){ w.mode = 'roam'; w.t = 0; }
       return true;
@@ -12801,7 +12987,7 @@ AREAS.add({
     crew0.forEach((w, k) => WTRAITS.count(w, 'trees', Math.floor(((w.done?.trees || 0) - trees0[k]) * scale * busy)));
     // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
     // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
-    const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));
+    const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => WORKERINFO.rec(i, 'forest'));
     let left = crew.reduce((t, r) => t + (r.stamina ?? CFG.forestLife.stamina.max), 0) - need;
     while(left < 0){ const f = STAMINA.foods()[0]; if(!f) break; S.inv[f.id]--; left += STAMINA.gives(f); }
     for(const r of crew) r.stamina = Math.max(0, Math.min(CFG.forestLife.stamina.max, left / Math.max(1, n)));
@@ -13011,7 +13197,7 @@ const EQUIP = {
       <button class="eqlevel skill" data-eqtiers>${SKILLS.html(this.skill(page))}</button>   <!-- tap: which metals unlock when -->
       <div class="eqgrid" style="background-image:url(${SPRITES.equipSlots})">${slots}</div>
       <p class="eqstats"><span class="stats">${totals || '&nbsp;'}</span></p>
-      ${page === 'workers' ? `<p class="eqnote">${EXPED.icon(this.wi)} ${esc(EXPED.label(this.wi))}</p>` : ''}
+      ${page === 'workers' ? `<p class="eqnote">${WORKERINFO.icon(this.wi)} ${esc(WORKERINFO.label(this.wi))}</p>` : ''}
       <div class="nestbtns">${page === 'workers' ? UI.buy('eqworkers', 'Change worker') : ''}${UI.buy('eqbest', 'Equip best')}</div>
     </div>`;
   },
@@ -13034,9 +13220,9 @@ const EQUIP = {
   workerPicker(anchor){
     this.pickWi = this.wi;
     const n = owned('worker');
-    SLOTPOP.custom(anchor, 'Workers', `<div class="wscroll">${EXPED.byBuffs('mine', n).map(i => {
+    SLOTPOP.custom(anchor, 'Workers', `<div class="wscroll">${WORKERINFO.byBuffs('mine', n).map(i => {
       const weapon = this.worn(i, 'hand');
-      return `<button class="wcard${i === this.wi ? ' on' : ''}${EXPED.rarityClass(i)}" data-wpick="${i}">${EXPED.icon(i)}<span>${esc(EXPED.name('mine', i))}</span>${weapon ? `<img alt="" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
+      return `<button class="wcard${i === this.wi ? ' on' : ''}${WORKERINFO.rarityClass(i)}" data-wpick="${i}">${WORKERINFO.icon(i)}<span>${esc(WORKERINFO.name('mine', i))}</span>${weapon ? `<img alt="" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
     }).join('')}</div><div class="wstats" id="wstats"></div>${UI.buy('wconfirm', 'Confirm', {wide: true})}`);
     this.showWorker(this.wi);
     SLOTPOP.el.querySelector('.wcard.on')?.scrollIntoView({inline: 'center', block: 'nearest'});
@@ -13046,7 +13232,7 @@ const EQUIP = {
     for(const c of SLOTPOP.el?.querySelectorAll('.wcard') || []) c.classList.toggle('on', +c.dataset.wpick === i);
     const st = STATS.ids.map(k => statHtml(k, this.total(i, k))).join('');
     const gear = CFG.equipment.slots.map(sl => this.worn(i, sl.id)).filter(Boolean);
-    $('wstats').innerHTML = `<b>${esc(EXPED.label(i))}</b>${rarityPic(EXPED.perks(i)?.rarity)}<span class="stats">${st || 'No gear yet'}</span><span class="wgear">${gear.map(it => `<img alt="${esc(it.name)}" src="${it.icon}"${iconSize(it)}>`).join('')}</span>`;
+    $('wstats').innerHTML = `<b>${esc(WORKERINFO.label(i))}</b>${rarityPic(WORKERINFO.perks(i)?.rarity)}<span class="stats">${st || 'No gear yet'}</span><span class="wgear">${gear.map(it => `<img alt="${esc(it.name)}" src="${it.icon}"${iconSize(it)}>`).join('')}</span>`;
   },
   confirmWorker(){ this.wi = this.pickWi ?? this.wi; SLOTPOP.close(); this.fill(); },
   // The Combat level tapped: every metal tier, the level it needs and the equipment made of it (in place of the
@@ -13100,7 +13286,7 @@ const EQUIP = {
     const now = this.picked(page, slot.id), fits = this.fits(slot.id);
     const have = fits.filter(it => S.inv[it.id] > 0)
       .sort((a, b) => (this.canWear(page, b) - this.canWear(page, a)) || a.value - b.value);   // (what they can wear first)
-    const header = `<div class="invfor"><span>${esc(slot.name)}: ${page === 'miner' ? 'Miner' : esc(EXPED.name('mine', this.wi))}</span>
+    const header = `<div class="invfor"><span>${esc(slot.name)}: ${page === 'miner' ? 'Miner' : esc(WORKERINFO.name('mine', this.wi))}</span>
       ${now ? UI.buy('equip', 'Remove', {value: 'none'}) : ''}${UI.buy('invcancel', 'Cancel')}</div>`;
     if(!have.length){
       INVUI.pick = null;
@@ -13287,8 +13473,8 @@ const AXES = {
   fill(){
     if(SCREEN.current !== 'axes') return;
     const pic = t => t ? `<img alt="" src="${t.icon}"${iconSize(t)}>` : '<span class="noimg"></span>';
-    const rows = [...Array(owned('woodWorker')).keys()].map(i => { const t = EXPED.forestAxe(i);
-      return `<div class="brow">${EXPED.icon(i, 'forest')}<span class="rtext"><b>${esc(EXPED.name('forest', i))}</b><small>${t ? `${pic(t)} ${esc(t.name)} (${t.chop}×) · ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</small></span>
+    const rows = [...Array(owned('woodWorker')).keys()].map(i => { const t = WORKERINFO.forestAxe(i);
+      return `<div class="brow">${WORKERINFO.icon(i, 'forest')}<span class="rtext"><b>${esc(WORKERINFO.name('forest', i))}</b><small>${t ? `${pic(t)} ${esc(t.name)} (${t.chop}×) · ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</small></span>
         <span class="bbtns">${UI.buy('axepick', 'Change', {value: `${i}`})}</span></div>`; }).join('');
     screenBody().innerHTML = `<div class="furnace axeswin">${UI.list('', rows) || '<div class="stub">No Workers in the forest yet: move some there in the Crew window.</div>'}
       ${AXE.list().some(t => S.inv[t.id] > 0) ? '' : '<div class="stub">Make axes at the Anvil.</div>'}
@@ -13297,7 +13483,7 @@ const AXES = {
   best(){
     const ok = AXE.list().filter(t => AXE.ok(t) && S.inv[t.id] > 0).sort((a, b) => b.chop - a.chop), left = Object.fromEntries(ok.map(t => [t.id, S.inv[t.id]]));
     const take = () => { const t = ok.find(t => left[t.id] > 0); if(t) left[t.id]--; return t || null; };
-    for(let i = 0; i < owned('woodWorker'); i++) EXPED.rec(i, 'forest').axe = take()?.id || null;
+    for(let i = 0; i < owned('woodWorker'); i++) WORKERINFO.rec(i, 'forest').axe = take()?.id || null;
     save(); render(); this.fill();
   },
 };
@@ -13902,8 +14088,8 @@ const BENCH = {
   list(){
     const box = $('benchList'); if(!box || !this.open()) return;
     const n = CREW.count('bench'), forest = woodcuttingUnlocked();
-    const rows = EXPED.byBuffs('bench', n).map(i => { const r = EXPED.rec(i, 'bench');
-      return `<div class="brow${EXPED.rarityClass(i, 'bench')}"><button class="bwho" data-cwdetail="${r.id}">${EXPED.icon(i, 'bench')}</button><span class="rtext"><b>${esc(EXPED.name('bench', i))}</b>
+    const rows = WORKERINFO.byBuffs('bench', n).map(i => { const r = WORKERINFO.rec(i, 'bench');
+      return `<div class="brow${WORKERINFO.rarityClass(i, 'bench')}"><button class="bwho" data-cwdetail="${r.id}">${WORKERINFO.icon(i, 'bench')}</button><span class="rtext"><b>${esc(WORKERINFO.name('bench', i))}</b>
         <small>${r.perks ? esc(r.perks.rarity) : 'Plain'}${r.role ? ' · ' + esc(CFG.combat.roles[r.role]?.name || '') : ''}${r.up ? ' · Lv ' + r.up : ''}</small></span>
         <span class="bbtns">${UI.buy('bout', 'Mine', {value: `${i}:mine`})}${forest ? `${UI.buy('bout', 'Forest', {value: `${i}:forest`})}` : ''}
         <button class="buy fire" data-bretire="${i}"><span>${this.armed === i ? 'Sure?' : 'Retire'}</span></button></span></div>`; }).join('');
@@ -13940,7 +14126,7 @@ const BENCH = {
     const B = CFG.bench, n = CREW.count('bench'), floor = B.floorTop, range = ([a, b]) => a + Math.random() * (b - a);
     while(this.people.length < n) this.people.push({x: 10 + Math.random() * (this.w - 20), y: floor, vy: 0, tx: null, facing: 'stand', mode: 'idle', t: range([0.5, 2])});
     this.people.length = Math.min(this.people.length, n);
-    this.people.forEach((p, i) => { const rec = EXPED.rec(i, 'bench'); p.look = rec.look ?? 0; p.face = faceOf(rec); });   // (their colour and face)
+    this.people.forEach((p, i) => { const rec = WORKERINFO.rec(i, 'bench'); p.look = rec.look ?? 0; p.face = faceOf(rec); });   // (their colour and face)
     // Now and then two who are just standing about walk up to each other for a chat.
     if((this.chatIn -= dt) <= 0){
       this.chatIn = range(B.chatEvery);
@@ -14029,7 +14215,7 @@ Object.assign(BASE, {
   // Builders: who (by id; as {area, i}: where they are now), their wage an hour (by rarity), and all the wages an
   // hour together.
   builders(){ return this.st().builders.map(id => ({...CREW.where(id), key: id})).filter(b => b.area && b.i >= 0); },
-  wage: (area, i) => { const r = EXPED.rec(i, area); return Math.round((CFG.base.wages[r.perks?.rarity] ?? CFG.base.wages.plain) * WTRAITS.mult(r, 'wage')); },   // (Greedy: more)
+  wage: (area, i) => { const r = WORKERINFO.rec(i, area); return Math.round((CFG.base.wages[r.perks?.rarity] ?? CFG.base.wages.plain) * WTRAITS.mult(r, 'wage')); },   // (Greedy: more)
   wagesPerHour(){ return this.builders().reduce((n, b) => n + this.wage(b.area, b.i), 0); },
   toggleBuilder(area, i){
     const st = this.st(), key = CREW.at(area, i)?.id, k = st.builders.indexOf(key);
@@ -14080,7 +14266,7 @@ Object.assign(BASE, {
     const team = this.builders();
     return `<div class="bpart now"><b>${esc(part.name)}</b><small>${esc(BONUS.text(part.bonus))}</small><small>Needs ${this.levelsText(part)}</small>
       ${delivered ? `<div class="bbuild"><div class="cbar"><i id="baseBar"></i></div><small id="baseTime"></small>
-        <div class="bteam">${team.map(b => EXPED.icon(b.i, b.area)).join('') || '<small>No builders yet</small>'}</div>
+        <div class="bteam">${team.map(b => WORKERINFO.icon(b.i, b.area)).join('') || '<small>No builders yet</small>'}</div>
         ${UI.buy('basebuilders', `Builders ${team.length}/${CFG.base.maxBuilders}`)}<small>Wages: ${money(this.wagesPerHour())}${GOLD()} an hour</small></div>`
       : `<div class="bneeds">${needs}</div>${UI.buy('basedeliver', `${ready ? 'Deliver' : 'Locked'}`, {off: !(ready), wide: true})}`}</div>`;
   },
@@ -14097,9 +14283,9 @@ Object.assign(BASE, {
     this.pickAnchor = anchor;
     const keys = this.st().builders;
     const rows = ['mine', 'forest', 'bench'].map(a => { const n = CREW.count(a); if(!n) return '';
-      return `<p class="sockinfo">${esc(BENCH.areaName(a))}</p>` + EXPED.byBuffs(a, n).sort((x, y) => this.wage(a, x) - this.wage(a, y)).map(i => {
+      return `<p class="sockinfo">${esc(BENCH.areaName(a))}</p>` + WORKERINFO.byBuffs(a, n).sort((x, y) => this.wage(a, x) - this.wage(a, y)).map(i => {
         const on = keys.includes(CREW.at(a, i).id), doing = !on && CREW.doing(a, i), w = this.wage(a, i);
-        return `<button class="poprow${on ? ' on' : ''}${EXPED.rarityClass(i, a)}" data-basebuilder="${a}:${i}"${doing ? ' disabled' : ''}>${EXPED.icon(i, a)}<span class="rtext"><b>${esc(EXPED.name(a, i))}</b><small>${doing || (w ? money(w) + ' gold an hour' : 'Works for free')}</small></span></button>`;
+        return `<button class="poprow${on ? ' on' : ''}${WORKERINFO.rarityClass(i, a)}" data-basebuilder="${a}:${i}"${doing ? ' disabled' : ''}>${WORKERINFO.icon(i, a)}<span class="rtext"><b>${esc(WORKERINFO.name(a, i))}</b><small>${doing || (w ? money(w) + ' gold an hour' : 'Works for free')}</small></span></button>`;
       }).join(''); }).join('');
     SLOTPOP.custom(anchor, 'Builders', `<div class="poplist popin">${rows}</div>`);
   },
@@ -14788,7 +14974,7 @@ function makeCrafter(o){
     // The button under the middle slot: who runs it (their picture, name and what they add), or a call for one.
     operatorHtml(){
       const who = this.operator(), sp = Math.round(CREW.speed(who) * 100);
-      return `<button class="buy opbtn${who ? '' : ' need'}" data-oppick="${o.station}">${who ? `${EXPED.icon(who.i, who.area)}<span>${esc(who.area === 'mine' ? EXPED.label(who.i) : EXPED.name(who.area, who.i))}</span>${sp ? `<small>+${sp}%</small>` : ''}` : '<span>Pick a worker</span>'}</button>
+      return `<button class="buy opbtn${who ? '' : ' need'}" data-oppick="${o.station}">${who ? `${WORKERINFO.icon(who.i, who.area)}<span>${esc(who.area === 'mine' ? WORKERINFO.label(who.i) : WORKERINFO.name(who.area, who.i))}</span>${sp ? `<small>+${sp}%</small>` : ''}` : '<span>Pick a worker</span>'}</button>
         ${who ? '' : '<p class="sockinfo">Needs a worker to run</p>'}`;
     },
 
@@ -15182,7 +15368,7 @@ const GACHA = {
     const i = CREW.index(w);
     save(); render(); renderInventory();
     this.show('Worker ticket', `<div class="gres" id="gachaRes"><small>&nbsp;</small></div>
-      <button class="buy wide" id="gachaDone" hidden><span>${this.canPay(id) && this.room() ? 'Recruit again' : 'Nice!'}</span></button>`, look, EXPED.name(area, i), perks.rarity, () => {
+      <button class="buy wide" id="gachaDone" hidden><span>${this.canPay(id) && this.room() ? 'Recruit again' : 'Nice!'}</span></button>`, look, WORKERINFO.name(area, i), perks.rarity, () => {
       $('gachaRes').innerHTML = `${this.perksHtml(perks, true)}${WTRAITS.html(w, false)}${WTRAITS.of(w)?.rare ? '<p class="sockinfo wtrare">A rare trait!</p>' : ''}<p class="sockinfo">${area === 'mine' ? 'Joined the mine' : 'Waiting on the bench'}</p>`;
       $('gachaDone').hidden = false;
     }, faceOf(w));
@@ -15279,72 +15465,26 @@ const SOCKET = {
     renderInventory(); save(); this.redraw();
   },
 };
-// THE WORKERS WINDOW and EXPEDITIONS. The window has two sides: Workers (the Crew list: see CREWWIN) and
-// Expeditions (below). This also holds the small helpers about a Worker used everywhere: their name, picture,
-// rarity, buffs, axe and big picture.
-//
-// EXPEDITIONS (see CFG.expeditions): each play area (the mine, the forest) sends its own Workers. Three slots
-// per area (two open at higher levels of that area's skill). An empty slot: pick a place, then up to 3 of your
-// Workers (by name; with their weapon, if they wear one) and send them. They come back in real time (also while
-// the game is closed); then the button glows. Opening it then: the game waits, the Workers walk in from the
-// right, and a reel pops out above each one with what they found.
-const EXPED = {
-  area: 'mine', pending: null, revealing: null,
-  A: () => CFG.expeditions.areas,
-  jobs(area){ S.expeds ||= {}; return S.expeds[area] ||= [null, null, null]; },
-  // An expedition's Workers, as their numbers in that area now (it remembers them by id).
-  crewOf(area, j){ return (j?.workers || []).map(id => { const w = ROSTER.byId(id); return w && w.job === area ? CREW.index(w) : -1; }).filter(i => i >= 0); },
-  areas(){ return Object.keys(this.A()).filter(a => owned(this.A()[a].worker) > 0); },
+// THE WORKERS WINDOW button, and the small helpers about a Worker used everywhere: their name, picture, rarity,
+// buffs, axe and big picture. (The window itself is the Crew list: see CREWWIN.)
+const WORKERINFO = {
   name(area, i){ const w = CREW.at(area, i); return w ? (w.name ||= ROSTER.freshName()) : ''; },
-  slotLevels(area){ return this.A()[area].slotLevels || CFG.expeditions.slotLevels; },
-  slotOpen(area, k){ return SKILLS.level(this.A()[area].skill) >= this.slotLevels(area)[k]; },
-  back(){ for(const area of Object.keys(this.A())) for(const [k, j] of this.jobs(area).entries()) if(j && Date.now() >= j.end) return {area, k, job: j}; return null; },
-
-  // The button: shows once you have Workers somewhere; glows when some are back.
+  // The Workers button (the side menu): always there.
   render(){
     const btn = $('expBtn');
-    btn.hidden = false;                                     // (the Workers button: always there)
+    btn.hidden = false;
     if(!btn.dataset.ready){ btn.dataset.ready = 1; btn.style.backgroundImage = `url(${SPRITES.equipButton})`;
       Object.assign($('expIcon').style, {width: 'calc(14*var(--sp))', height: 'calc(14*var(--sp))', left: 'calc(6*var(--sp))', top: 'calc(5*var(--sp))'}); $('expIcon').src = SPRITES.workerIcon; }
-    btn.classList.toggle('ready', !!this.back());
-    if(SCREEN.current === 'exped' && this.view === 'exped' && !this.revealing) this.live();
   },
-  // The Workers window: your Workers, or (once bought in the Shop) Expeditions, by the switch at the top.
-  view: 'workers',
-  // (crew: straight to the Worker list, even when Workers are back from an expedition)
-  open(crew = false){
-    const back = !crew && S.shop.expeditions && this.back();
-    if(back) return this.reveal(back);
-    if(crew) this.view = 'workers';
-    if(!S.shop.expeditions) this.view = 'workers';
+  // The Workers window: the Crew list.
+  open(){
     SCREEN.panel('Workers', '');
-    SCREEN.current = 'exped';
+    SCREEN.current = 'workers';
     $('screen').classList.add('compact');
-    this.fill();
-  },
-  setView(v){ this.view = v; SLOTPOP.close(); this.fill(); },
-  switchHtml(){
-    return S.shop.expeditions ? `<div class="seg anviltabs"><button data-expview="workers" class="${this.view === 'workers' ? 'on' : ''}">Worker</button><button data-expview="exped" class="${this.view === 'exped' ? 'on' : ''}">Expeditions</button></div>` : '';
-  },
-  fill(){
-    if(this.view === 'workers') return CREWWIN.fill();      // (the Crew list: see CREWWIN)
-    const areas = this.areas();
-    if(!areas.length){ screenBody().innerHTML = `<div class="furnace">${this.switchHtml()}<div class="stub">No workers to send yet.</div></div>`; return; }
-    if(!areas.includes(this.area)) this.area = areas[0];
-    const area = this.area, A = this.A()[area];
-    const tabs = areas.length > 1 ? `<div class="seg anviltabs">${areas.map(a => `<button data-exparea="${a}" class="${a === area ? 'on' : ''}">${esc(this.A()[a].name)}</button>`).join('')}</div>` : '';
-    const slots = this.jobs(area).map((j, k) => {
-      const open = this.slotOpen(area, k);
-      return `<div class="cslotwrap"><button class="cslot${open ? '' : ' locked'}" id="exp-slot-${k}" data-expslot="${k}" style="background-image:url(${SPRITES.equipButton})"${open ? '' : ' disabled'}>
-        ${j ? `<img alt="" src="${SPRITES.workerIcon}" style="width:calc(14*var(--sp));height:calc(14*var(--sp))">` : ''}${open ? '' : `<small>Lv ${this.slotLevels(area)[k]}</small>`}</button>
-        <div class="cbar${j ? '' : ' off'}"><i></i></div></div>`;
-    }).join('');
-    screenBody().innerHTML = `<div class="furnace">${this.switchHtml()}${tabs}<div class="skillline">${SKILLS.html(A.skill)}</div>
-      <div class="cslots">${slots}</div><p class="eqnote">${fmt(owned(A.worker) - CREW.away(area))}${WORKER()} at home</p></div>`;
-    this.live();
+    CREWWIN.fill();
   },
   // A Worker's buffs, to put the best first: their ticket buffs and upgrades.
-  buffs(i, area = 'mine'){ const r = this.rec(i, area), U = CFG.expeditions.workerUpgrade; return Object.values(r.perks?.mods || {}).reduce((a, b) => a + b, 0) + (r.up || 0) * (U.speed + U.hp); },
+  buffs(i, area = 'mine'){ const r = this.rec(i, area), U = CFG.crew.upgrade; return Object.values(r.perks?.mods || {}).reduce((a, b) => a + b, 0) + (r.up || 0) * (U.speed + U.hp); },
   byBuffs(area, n){ return [...Array(n).keys()].sort((a, b) => this.buffs(b, area) - this.buffs(a, area) || a - b); },
   // A Worker's own things: their record in the roster (see ROSTER). (Nobody there: a blank one, not kept.)
   rec(i, area = 'mine'){ return CREW.at(area, i) || {look: 0, up: 0, perks: null, equip: {}, role: 'miner'}; },
@@ -15395,153 +15535,16 @@ const EXPED = {
   rarityClass(i, area = 'mine'){ const p = this.rec(i, area).perks; return p ? ' r-' + p.rarity : ''; },
   // A Worker's own upgrade level and the price of the next one.
   upLevel(i){ return this.rec(i).up || 0; },
-  live(){
-    for(const [k, j] of this.jobs(this.area).entries()){
-      const el = $('exp-slot-' + k);
-      if(!el) continue;
-      if(!!j !== !!el.querySelector('img')) return this.fill();
-      if(!j) continue;
-      const p = Math.min(1, (Date.now() - j.start) / (j.end - j.start));
-      el.parentElement.querySelector('.cbar i').style.width = p * 100 + '%';
-      el.classList.toggle('ready', p >= 1);
-    }
-  },
-  place: (area, id) => CFG.expeditions.areas[area].places.find(p => p.id === id),
-  // A Worker's combat (attack + defence, %) and their chance of being lost at a dangerous place.
-  combat(area, i){ if(area === 'mine') return EQUIP.total(i, 'atk') + EQUIP.total(i, 'def'); return STATS.of(area, i, 'atk') + STATS.of(area, i, 'def'); },
-  risk(area, i, p){ return p.danger ? p.danger / (1 + this.combat(area, i) / CFG.expeditions.dangerSafety) * WTRAITS.mult(this.rec(i, area), 'danger') : 0; },   // (Careful, Survivor: less)
-  pct: x => Math.round(x * 100) + '%',
-  rewardIcons(p){ return p.rewards.map(([id, a, b]) => { return needIcon(itemOf(id) || {name: id}, a === b ? a : a + '-' + b); }).join(''); },
-  // A slot tapped: busy = who's away and when they're back; empty = the places to go.
-  slot(k, anchor){
-    const area = this.area, A = this.A()[area], j = this.jobs(area)[k];
-    if(j){
-      const p = this.place(area, j.place), left = Math.max(0, (j.end - Date.now()) / 1000);
-      return SLOTPOP.custom(anchor, p?.name || 'Away', `<p class="sockinfo">${left > 0 ? 'Back in ' + clock(left) : 'Back!'}</p>
-        <div class="poplist">${this.crewOf(area, j).map(i => `<div class="poprow">${area === 'mine' ? this.icon(i) : WORKER()}<span class="rtext"><b>${esc(area === 'mine' ? this.label(i) : this.name(area, i))}</b></span></div>`).join('')}</div>`);
-    }
-    const level = SKILLS.level(A.skill);
-    SLOTPOP.custom(anchor, 'Where to?', `<div class="poplist popin">${A.places.map(p => `
-      <button class="poprow" data-expplace="${k}:${p.id}"${level >= p.level ? '' : ' disabled'}><span class="rtext"><b>${esc(p.name)}</b>
-        <small class="needs">${level >= p.level ? this.rewardIcons(p) + '<span class="needplus">·</span>' + clock(p.minutes * 60) : 'Lv ' + p.level}</small>${p.danger ? `<small class="danger">Dangerous: ${this.pct(p.danger)} chance to lose each worker</small>` : ''}</span></button>`).join('')}</div>`);
-  },
-  // A place picked: choose up to 3 Workers (tap to pick or unpick), then Send.
-  choosePlace(k, id){ this.pending = {k, place: id, picked: []}; this.workerList(); },
-  workerList(){
-    const area = this.area, P = this.pending;
-    const free = CREW.free(area);   // (the best buffed first)
-    const p = this.place(area, P.place);
-    SLOTPOP.custom($('exp-slot-' + P.k), p.name, `<div class="poplist popin">${free.map(i => {
-      const weapon = area === 'mine' ? EQUIP.worn(i, 'hand') : null;
-      return `<button class="poprow exprow${P.picked.includes(i) ? ' on' : ''}" data-expworker="${i}">${this.icon(i, area)}<span class="rtext"><b>${esc(area === 'mine' ? this.label(i) : this.name(area, i))}</b>${p.danger ? `<small class="danger">${this.pct(WTRAITS.as('exped', Math.max(1, P.picked.length + (P.picked.includes(i) ? 0 : 1)), () => this.risk(area, i, p)))} risk</small>` : ''}</span>
-        ${weapon ? `<img alt="${esc(weapon.name)}" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
-    }).join('') || '<div class="stub">Everyone is away.</div>'}</div>${p.danger ? '<p class="sockinfo danger">Workers lost here never come back. Attack and defence lower the risk.</p>' : ''}
-      ${UI.buy('expsend', `Send ${P.picked.length}/${CFG.expeditions.maxWorkers}`, {off: !(P.picked.length), wide: true})}`);
-  },
-  toggleWorker(i){
-    const P = this.pending; if(!P) return;
-    if(P.picked.includes(i)) P.picked = P.picked.filter(x => x !== i);
-    else if(P.picked.length < CFG.expeditions.maxWorkers) P.picked.push(i);
-    this.workerList();
-  },
-  send(){
-    const P = this.pending, area = this.area, p = P && this.place(area, P.place);
-    if(!p || !P.picked.length) return;
-    const now = Date.now();
-    this.jobs(area)[P.k] = {place: p.id, workers: P.picked.map(i => CREW.at(area, i)?.id).filter(Boolean), start: now, end: now + p.minutes * 60000};   // (by id)
-    CREW.memo.clear(); WORKERS.colorKey = null;               // (they're busy from now on)
-    this.pending = null; SLOTPOP.close(); save(); this.fill();
-  },
-
-  // Back! The game waits; the Workers walk in from the right to the middle, and above each a reel spins and
-  // stops on what they found. Collect puts it all in the inventory.
-  reveal({area, k, job}){
-    const p = this.place(area, job.place), P = CFG.workerSprite, px = M.px;
-    // Each Worker: lost (a dangerous place, by their risk) or back with one find.
-    const party = this.crewOf(area, job).map(i => {
-      if(Math.random() < this.risk(area, i, p)) return {i, lost: true, shown: true};
-      const [id, a, b] = p.rewards[randomInt(p.rewards.length)]; return {i, item: itemOf(id), n: a + randomInt(b - a + 1)};
-    }).filter(x => x.lost || x.item);
-    const found = party.filter(x => !x.lost);
-    this.revealing = {area, k, found, lost: party.filter(x => x.lost).map(x => x.i), danger: !!p.danger};
-    SCREEN.panel('Expedition', `<div class="chestwin"><p class="sockinfo"><b>${esc(p.name)}</b>: back!</p><div class="expscene" id="expScene"></div>
-      <button class="buy wide" id="expCollect" hidden><span>Collect</span></button></div>`);
-    $('screen').classList.add('compact');
-    SCREEN.current = 'expreveal';
-    requestAnimationFrame(() => {
-      const scene = $('expScene'), W = scene.clientWidth, n = party.length, gap = 44 * px, w = P.w * px, h = P.h * px;
-      party.forEach((f, i) => {
-        const rec = this.rec(f.i, area), color = rec.look ?? 0, face = faceOf(rec);
-        const el = document.createElement('div'); el.className = 'expw';
-        const look = body => { const [fx, fy] = P.faceAt[body]; Object.assign(el.style, {backgroundImage: `url(${P.faces[face]}), url(${P.colors[color][body]})`,
-          backgroundPosition: `${fx * px}px ${fy * px}px, 0 0`, backgroundSize: `${P.faceW * px}px ${P.faceH * px}px, 100% 100%`}); };
-        look('left');
-        const x = W / 2 + (i - (n - 1) / 2) * gap - w / 2;
-        Object.assign(el.style, {width: w + 'px', height: h + 'px', left: W + i * gap + 'px'});
-        scene.appendChild(el);
-        const walk = el.animate([{left: W + i * gap + 'px'}, {left: x + 'px'}], {duration: 1400 + i * 250, easing: 'linear', fill: 'forwards'});
-        if(f.lost){                                          // lost: they don't come back (a grey shape that fades, and the word)
-          el.style.left = x + 'px'; el.style.filter = 'grayscale(1) brightness(.5)'; el.style.opacity = '.45'; walk.cancel();
-          const label = document.createElement('small'); label.className = 'explabel lost'; label.textContent = 'Lost';
-          Object.assign(label.style, {left: x + w / 2 + 'px', bottom: h + 4 * px + 'px'});
-          scene.append(label);
-          return;
-        }
-        walk.onfinish = () => {
-          look('stand');
-          const reel = document.createElement('div'); reel.className = 'expreel';
-          Object.assign(reel.style, {width: 26 * px + 'px', height: 25 * px + 'px', left: x + w / 2 - 13 * px + 'px', bottom: h + 18 * px + 'px', backgroundImage: `url(${SPRITES.equipButton})`});
-          reel.innerHTML = '<img alt="">';
-          const label = document.createElement('small'); label.className = 'explabel';
-          Object.assign(label.style, {left: x + w / 2 + 'px', bottom: h + 4 * px + 'px'});
-          scene.append(reel, label);
-          reel.animate([{transform: 'scale(0)'}, {transform: 'scale(1.2)'}, {transform: 'scale(1)'}], {duration: 300, easing: 'ease-out', fill: 'forwards'});
-          const img = reel.firstChild, pool = p.rewards.map(([id]) => itemOf(id)).filter(Boolean);
-          const show = it => { img.src = it.icon; img.style.width = `calc(${it.iconW || 11}*var(--sp))`; img.style.height = `calc(${it.iconH || 12}*var(--sp))`; };
-          const start = performance.now(), stopAt = 1200;
-          let next = 0;
-          const spin = now => {
-            const t = now - start;
-            if(t >= stopAt){
-              show(f.item); label.textContent = '×' + fmt(f.n); reel.title = f.item.name;   // (the picture says what; the label how many)
-              reel.animate([{filter: 'brightness(2.5)', transform: 'scale(1.3)'}, {filter: 'brightness(1)', transform: 'scale(1)'}], {duration: 350, easing: 'ease-out', fill: 'forwards'});
-              buzz(25, 'drop');
-              f.shown = true;
-              if(party.every(x => x.shown)) $('expCollect').hidden = false;
-              return;
-            }
-            if(t >= next){ show(pool[randomInt(pool.length)]); next = t + 50 + 220 * (t / stopAt) ** 3; }
-            requestAnimationFrame(spin);
-          };
-          requestAnimationFrame(spin);
-        };
-      });
-      if(party.every(x => x.shown)) $('expCollect').hidden = false;
-    });
-  },
-  collect(){
-    const R = this.revealing; if(!R) return;
-    for(const f of R.found) gain(f.item.id, f.n);
-    if(R.danger) for(const f of R.found) WTRAITS.count(CREW.at(R.area, f.i), 'expeds');   // (back from a dangerous place: see Survivor)
-    this.jobs(R.area)[R.k] = null;
-    // The lost leave for good.
-    const lost = R.lost.map(i => CREW.at(R.area, i)).filter(Boolean), names = lost.map(w => w.name);
-    for(const w of lost) CREW.remove(R.area, CREW.index(w));
-    if(names.length) BOSS.note(`${names.join(', ')} ${names.length > 1 ? 'were' : 'was'} lost`, 'on the expedition');
-    this.revealing = null; this.area = R.area; this.view = 'exped';   // (back on the Expeditions side)
-    renderInventory(); save();
-    this.open();                                             // (the next one back, or the window as usual)
-  },
 };
 // ===== WORKERS: THE CREW =====
 // The rules for who a Worker is and what they're doing, used by everything that has Workers in it (the mine,
-// the forest, Drills, stations, expeditions). Game rules first; the little picking window is at the end of CREW.
+// the forest, Drills, stations). Game rules first; the little picking window is at the end of CREW.
 // (Their stats are the five everyone has: see STATS and CFG.combat. Their role: see ROLES.)
 
 // ===== CREW: every Worker, wherever they are =====
 // The game's way of asking about Workers: by their play area ('mine', 'forest' or 'bench') and their number there,
 // which is just their place among the Workers with that job in the roster (see ROSTER), worked out fresh each time.
-// Jobs that take a Worker off their feet remember them by id: an expedition (EXPED), riding a Drill (DRILLS),
+// Jobs that take a Worker off their feet remember them by id: riding a Drill (DRILLS),
 // building the Base (BASE) and running a station (S.operators = {station: id}).
 const CREW = {
   // Where Workers can be: the two play areas they work in, and the bench (resting, not working: see BENCH).
@@ -15561,7 +15564,7 @@ const CREW = {
   busy(area){
     if(!this.memo.has(area)){
       const here = id => { const w = ROSTER.byId(id); return w && w.job === area ? this.index(w) : -1; };
-      const ids = [...Object.values(this.ops()), ...(S.base?.builders || []), ...EXPED.jobs(area).flatMap(j => j ? j.workers : []), ...DUNGEON.ids(), ...QUARRY.ids()];   // (and a Dungeon run's party, and the quarry crew)
+      const ids = [...Object.values(this.ops()), ...(S.base?.builders || []), ...DUNGEON.ids(), ...QUARRY.ids()];   // (and a Dungeon run's party, and the quarry crew)
       const set = new Set(ids.map(here).filter(i => i >= 0));
       if(area === 'mine') for(const i of DRILLS.riding()) set.add(i);
       for(const i of HEALTH.injuredList(area)) set.add(i);
@@ -15572,13 +15575,12 @@ const CREW = {
   away(area){ return this.busy(area).size; },
   // Workers of an area on foot (in order), and those free for a job (the best buffed first).
   home(area){ const busy = this.busy(area); return [...Array(this.count(area)).keys()].filter(i => !busy.has(i)); },
-  free(area){ const busy = this.busy(area), riders = area === 'mine' ? DRILLS.riding(true) : []; return EXPED.byBuffs(area, this.count(area)).filter(i => !busy.has(i) && !riders.includes(i)); },
+  free(area){ const busy = this.busy(area), riders = area === 'mine' ? DRILLS.riding(true) : []; return WORKERINFO.byBuffs(area, this.count(area)).filter(i => !busy.has(i) && !riders.includes(i)); },
   // What a busy Worker is doing, in words (or '' when they're on foot).
   doing(area, i){
     const w = this.at(area, i);
     if(!w) return '';
     if(HEALTH.injured(area, i)) return 'Injured: resting ' + clock(Math.ceil(HEALTH.left(i)));
-    if(EXPED.jobs(area).some(j => j?.workers.includes(w.id))) return 'On an expedition';
     if(area === 'mine' && DRILLS.riding(true).includes(i)) return DRILLS.battle() ? 'Off their drill, fighting' : DRILLS.riding().includes(i) ? 'Riding a drill' : 'Walking to their drill';
     if((S.base?.builders || []).includes(w.id)) return 'Building the Base';
     if(DUNGEON.ids().includes(w.id)) return 'In the Dungeon';
@@ -15593,7 +15595,6 @@ const CREW = {
     if(!w) return {rec: {}, name: null};
     for(const [st, id] of Object.entries(this.ops())) if(id === w.id) delete this.ops()[st];
     if(S.base?.builders) S.base.builders = S.base.builders.filter(id => id !== w.id);
-    for(const a of Object.keys(S.expeds || {})) for(const j of EXPED.jobs(a)) if(j) j.workers = j.workers.filter(id => id !== w.id);
     if(S.riders) S.riders = S.riders.map(id => id === w.id ? null : id);
     QUARRY.forget(w.id);
     const all = ROSTER.all(); all.splice(all.indexOf(w), 1);
@@ -15625,10 +15626,10 @@ const CREW = {
   pick(station, anchor){
     const cur = this.operator(station), st = CFG.stations.find(s => s.id === station);
     const area = a => { const n = this.count(a); if(!n) return '';
-      return `<p class="sockinfo">${esc(CFG.expeditions.areas[a]?.name || a)}</p>` + EXPED.byBuffs(a, n).map(i => {
+      return `<p class="sockinfo">${esc({mine: 'Mine', forest: 'Forest'}[a] || a)}</p>` + WORKERINFO.byBuffs(a, n).map(i => {
         const on = cur && cur.area === a && cur.i === i, doing = this.doing(a, i), sp = Math.round(WTRAITS.as('station', 1, () => this.speed({area: a, i})) * 100);
         const note = doing && !on ? doing : sp ? `+${sp}% speed` : 'No buffs';
-        return `<button class="poprow${on ? ' on' : ''}${EXPED.rarityClass(i, a)}" data-opset="${station}|${a}:${i}"${doing && !on ? ' disabled' : ''}>${EXPED.icon(i, a)}<span class="rtext"><b>${esc(a === 'mine' ? EXPED.label(i) : EXPED.name(a, i))}</b><small>${note}</small></span></button>`;
+        return `<button class="poprow${on ? ' on' : ''}${WORKERINFO.rarityClass(i, a)}" data-opset="${station}|${a}:${i}"${doing && !on ? ' disabled' : ''}>${WORKERINFO.icon(i, a)}<span class="rtext"><b>${esc(a === 'mine' ? WORKERINFO.label(i) : WORKERINFO.name(a, i))}</b><small>${note}</small></span></button>`;
       }).join(''); };
     SLOTPOP.custom(anchor, (st?.name || station) + ': worker', `<div class="poplist popin">
       ${cur ? `<button class="poprow" data-opset="${station}|none"><span class="noimg"></span><span class="rtext"><b>Nobody</b><small>The station stops</small></span></button>` : ''}
@@ -15650,9 +15651,9 @@ const CREW = {
 // a Worker who rolls legendary on a ticket may get a rare one instead. On top of that they earn up to earnedMax
 // traits (traits.earned) by doing one job a lot: each Worker counts what they've done (done in their record).
 // A trait changes their five stats (everywhere, in one area, or only in a situation: night, the mine's layer, how
-// big their crew is...) and maybe things that aren't stats (effects: expedition danger, axe wear, injuries, wages,
+// big their crew is...) and maybe things that aren't stats (effects: axe wear, injuries, wages,
 // bonus ore...). STATS.own adds the stats, so they count wherever their stats do: the mine (with their gear, see
-// EQUIP.sum), the forest, stations, expeditions and fights. Effects are asked for where they matter (effect()).
+// EQUIP.sum), the forest, stations and fights. Effects are asked for where they matter (effect()).
 const WTRAITS = {
   C: () => CFG.workerTraits,
   hitter: null,        // (the Worker whose hit on a block is being dealt: see blockDrops)
@@ -15680,13 +15681,12 @@ const WTRAITS = {
 
   // ----- Where they are and who with -----
   // Worked out at most once per frame for everyone (STATS asks many times a frame): each Worker's place
-  // ('mine', 'forest', 'bench', or a job: 'station', 'exped', 'dungeon', 'base', 'drill') and their crew (the ids
+  // ('mine', 'forest', 'bench', or a job: 'station', 'dungeon', 'base', 'drill') and their crew (the ids
   // of everyone working with them, themself included).
   pretend: null,       // (while picking someone for a job: {place, n}, as if they were already there)
   groups(){
     let M = CREW.memo.get('wtraits'); if(M) return M;           // (kept with CREW's: for a frame, or until someone moves)
     M = new Map(); CREW.memo.set('wtraits', M); const put = (ids, place) => { const crew = ids.filter(id => !M.has(id) && ROSTER.byId(id)); for(const id of crew) M.set(id, {place, crew}); };
-    for(const area of Object.keys(S.expeds || {})) for(const j of EXPED.jobs(area)) if(j) put(j.workers, 'exped');
     put(DUNGEON.ids(), 'dungeon');
     for(const id of Object.values(S.operators || {})) put([id], 'station');
     put(S.base?.builders || [], 'base');
@@ -15732,7 +15732,7 @@ const WTRAITS = {
     if(stat !== 'hp' && !this.pretend) for(const id of this.where(w).crew) if(id !== w.id){ const o = ROSTER.byId(id); for(const t of this.list(o)) if(t.leads) n += t.leads; }
     return n;
   },
-  // The total of one effect from their traits (a share: -0.4 = 40% less), e.g. effect(w, 'danger').
+  // The total of one effect from their traits (a share: -0.4 = 40% less), e.g. effect(w, 'axeWear').
   effect(w, key){ let n = 0; for(const t of this.list(w)) n += t.effects?.[key] || 0; return n; },
   // The same, times: 1 + effect (never below 0).
   mult(w, key){ return Math.max(0, 1 + this.effect(w, key)); },
@@ -15804,11 +15804,11 @@ const WTRAITS = {
     const L = CFG.realms.names, when = c => [
       c.night === true ? ' at night' : c.night === false ? ' by day' : '',
       c.area ? ' in the ' + c.area : '',
-      {station: ' running a station', exped: ' on an expedition', dungeon: ' in the Dungeon', base: ' building the Base'}[c.place] || '',
+      {station: ' running a station', dungeon: ' in the Dungeon', base: ' building the Base'}[c.place] || '',
       c.layerTo ? ` in ${L.slice(0, c.layerTo).join(' and ')}` : '', c.layerFrom ? ` from ${L[c.layerFrom - 1]} down` : '',
       c.alone ? ' when alone' : '', c.crewAtLeast ? ` in a crew of ${c.crewAtLeast} or more` : '',
       c.rested ? ` for ${this.C().restedHours === 1 ? 'an hour' : this.C().restedHours + ' hours'} after the bench` : ''].join('');
-    const fx = {danger: v => `expedition danger ${pct(Math.round(v * 100))}%`, axeWear: v => `axes wear ${Math.abs(Math.round(v * 100))}% ${v > 0 ? 'faster' : 'slower'}`,
+    const fx = {axeWear: v => `axes wear ${Math.abs(Math.round(v * 100))}% ${v > 0 ? 'faster' : 'slower'}`,
                 injury: v => `injury rest ${pct(Math.round(v * 100))}%`, wage: v => `Base wages ${pct(Math.round(v * 100))}%`,
                 ore: v => `${Math.round(v * 100)}% chance of a bonus ore from each block`, luck: v => `chests and tickets from their blocks ${Math.round(v * 100)}% likelier`,
                 heal: v => `heals ${Math.round(v * 100)}% more as a Medic`, slam: v => `raid slams on their crew ${pct(Math.round(v * 100))}%`};
@@ -16503,7 +16503,7 @@ const STATS = {
   ids: ['atk', 'def', 'hp', 'speed', 'power'],
   // A Worker's own, wherever they are ('mine', 'forest', 'bench'): ticket buffs, their upgrade levels and their trait.
   own(area, i, stat){
-    const r = EXPED.rec(i, area), U = CFG.expeditions.workerUpgrade;
+    const r = WORKERINFO.rec(i, area), U = CFG.crew.upgrade;
     return Math.round((r.perks?.mods?.[stat] || 0) * (1 + (r.up || 0) * U.perks)) + (r.up || 0) * (U[stat] || 0)   // (their buffs grow with their level)
       + WTRAITS.stat(r, area, stat);
   },
@@ -16955,7 +16955,7 @@ const CREWWIN = {
   jobName: job => ({mine: 'Mine', forest: 'Forest', bench: 'Bench'})[job] || job,
   cap(job){ return job === 'bench' ? BENCH.max() : capOf(minerOf(CREW.miner(job))); },
   room(job){ return job === 'bench' ? BENCH.room() : roomFor(minerOf(CREW.miner(job))); },
-  upCost(w){ const U = CFG.expeditions.workerUpgrade; return Math.round(U.cost * U.growth ** (w.up || 0) * (1 - BONUS.of('upgradeCost') / 100)); },
+  upCost(w){ const U = CFG.crew.upgrade; return Math.round(U.cost * U.growth ** (w.up || 0) * (1 - BONUS.of('upgradeCost') / 100)); },
   // One of a Worker's five stats where they are (in the mine with their gear and role; elsewhere without).
   stat(w, k){ const i = CREW.index(w); return w.job === 'mine' ? EQUIP.total(i, k) : STATS.of(w.job, i, k); },
 
@@ -16966,24 +16966,24 @@ const CREWWIN = {
     const tabs = `<div class="seg anviltabs crewtabs">${['all', ...jobs].map(j => `<button data-cwfilter="${j}" class="${this.filter === j ? 'on' : ''}">${j === 'all' ? 'All' : this.jobName(j)} ${j === 'all' ? ROSTER.all().length : CREW.count(j)}</button>`).join('')}</div>`;
     const sections = (this.filter === 'all' ? jobs : [this.filter]).map(job => {
       const n = CREW.count(job), busy = CREW.busy(job), step = job === 'mine' && nextCap(minerOf('worker'));
-      const cards = EXPED.byBuffs(job, n).map(i => this.card(job, i, busy.has(i))).join('');
+      const cards = WORKERINFO.byBuffs(job, n).map(i => this.card(job, i, busy.has(i))).join('');
       return `<p class="sockinfo wcap"><b>${this.jobName(job)}</b> ${WORKER()} ${n}/${this.cap(job)}${step ? ` <small>(Mining Lv ${step[0]}: ${step[1]})</small>` : ''}</p>
         ${n ? `<div class="wscroll wgrid">${cards}</div>` : '<div class="stub">Nobody here yet.</div>'}`;
     }).join('');
     const tools = CREW.count('mine') ? `<div class="wbtns crewtools">${UI.buy('healall', 'Heal all')}${UI.buy('bestgear', 'Best gear')}</div>` : '';
-    screenBody().innerHTML = `<div class="furnace">${EXPED.switchHtml()}${tabs}${tools}${sections}
+    screenBody().innerHTML = `<div class="furnace">${tabs}${tools}${sections}
       <button class="buy wbenchbtn" data-benchopen><span>Bench screen</span><small>${CREW.count('bench')}/${BENCH.max()}</small></button>
       <div class="skillline wcombat">${SKILLS.html('workerCombat')}</div></div>`;   // (Worker combat: bottom right)
   },
   // A Worker's card: their picture, name, role and what they're doing (or where they are). Busy ones are dimmed.
   card(job, i, busy){
     const w = CREW.at(job, i), weapon = job === 'mine' && EQUIP.worn(i, 'hand'), doing = CREW.doing(job, i);
-    return `<button class="wcard${busy ? ' away' : ''}${EXPED.rarityClass(i, job)}" data-cwdetail="${w.id}">${EXPED.icon(i, job)}<span>${esc(w.name)}</span>
+    return `<button class="wcard${busy ? ' away' : ''}${WORKERINFO.rarityClass(i, job)}" data-cwdetail="${w.id}">${WORKERINFO.icon(i, job)}<span>${esc(w.name)}</span>
       <small class="wjob">${ROLES.pic(w.role || 'miner')}<em>${esc(doing ? doing.split(':')[0] : this.filter === 'all' ? this.jobName(job) : COMBAT().roles[w.role || 'miner'].name)}</em></small>
       ${weapon ? `<img alt="" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
   },
   // The list again (if it's showing), and the Bench screen's list.
-  refresh(){ if(SCREEN.current === 'exped' && EXPED.view === 'workers') this.fill(); BENCH.list(); },
+  refresh(){ if(SCREEN.current === 'workers') this.fill(); BENCH.list(); },
 
   // ---- A Worker's window ----
   // Tabs, so it stays small: Worker (their picture and rarity, their gear under it; on the right their level, health
@@ -16995,7 +16995,7 @@ const CREWWIN = {
     const w = ROSTER.byId(id);
     if(!w) return SLOTPOP.close();
     this.shown = id;
-    const job = w.job, i = CREW.index(w), busy = CREW.busy(job).has(i), doing = CREW.doing(job, i), U = CFG.expeditions.workerUpgrade;
+    const job = w.job, i = CREW.index(w), busy = CREW.busy(job).has(i), doing = CREW.doing(job, i), U = CFG.crew.upgrade;
     const lv = w.up || 0, cost = this.upCost(w), maxed = lv >= U.max;
     const tabs = `<div class="seg wtabs">${this.tabs.map(([t, name]) => `<button data-cwtab="${t}" class="${this.tab === t ? 'on' : ''}">${name}</button>`).join('')}</div>`;
     let body = '';
@@ -17014,12 +17014,12 @@ const CREWWIN = {
         bar = `<p class="wbarline">${HEALTH.injured(job, i) ? bandagePic() + ' ' : ''}HP ${fmt(hp)}/${fmt(full)}</p><span class="cbar whp"><i style="width:${full ? hp / full * 100 : 0}%"></i></span>`;
         button = `<button class="buy healbtn" data-cwheal="${id}"${hp < full && HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span><small>cooked food</small></button>`;
       } else if(job === 'forest'){
-        const axe = EXPED.forestAxe(i);
+        const axe = WORKERINFO.forestAxe(i);
         gear = `<p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}><small>${AXEWEAR.left(i)} trees</small>` : '<small>No axe</small>'}</p>`;
         bar = STAMINA.html(i);
         button = UI.buy('faxelist', 'Change axe', {value: `${i}`});
       }
-      body = `<div class="wmain"><div class="wleft"><div class="wmid">${EXPED.bigPic(w.look || 0, faceOf(w))}${w.perks ? rarityPic(w.perks.rarity) : ''}</div>${gear}</div>
+      body = `<div class="wmain"><div class="wleft"><div class="wmid">${WORKERINFO.bigPic(w.look || 0, faceOf(w))}${w.perks ? rarityPic(w.perks.rarity) : ''}</div>${gear}</div>
         <div class="wtext"><p>Level ${lv}/${U.max}</p>${bar}<span class="stats wbuffs">${st || '<small>No buffs yet</small>'}</span>${button}</div></div>`;
     } else if(this.tab === 'traits'){
       body = `${WTRAITS.html(w)}${w.medals || w.scars ? `<p class="sockinfo">Dungeon: ${w.medals || 0} medal${w.medals === 1 ? '' : 's'}, ${w.scars || 0} scar${w.scars === 1 ? '' : 's'}</p>` : ''}`;
@@ -17053,7 +17053,7 @@ const CREWWIN = {
     this.armed = null; save(); render(); this.reopen(id);
   },
   upgrade(id){
-    const w = ROSTER.byId(id), U = CFG.expeditions.workerUpgrade; if(!w) return;
+    const w = ROSTER.byId(id), U = CFG.crew.upgrade; if(!w) return;
     const cost = this.upCost(w);
     if((w.up || 0) >= U.max || S.gold < cost) return;
     S.gold -= cost; w.up = (w.up || 0) + 1;
@@ -17092,7 +17092,7 @@ const CREWCHIP = {
     el.innerHTML = `<img alt="" src="${SPRITES.workerIcon}"><b>${n}/${CREWWIN.cap(job)}</b>`;
     el.setAttribute('aria-label', `${CREWWIN.jobName(job)} crew: ${n} of ${CREWWIN.cap(job)}`);
   },
-  open(){ const job = this.job(); if(!job) return; CREWWIN.filter = job; EXPED.open(true); },
+  open(){ const job = this.job(); if(!job) return; CREWWIN.filter = job; WORKERINFO.open(); },
 };
 // ===== LASTING BONUSES =====
 // Everything that gives a lasting bonus (collection sets, relics, boss trophies, Base parts) says so the same way:
@@ -17126,7 +17126,7 @@ const BONUS = {
 // ===== THE INBOX (the chest button in the side menu) =====
 // One place for rewards. On top: everything waiting for a tap (the daily reward; treasure chests, night haul crates,
 // geodes and bird's nests to open, treasure maps to use,
-// Workers back from an expedition, goals done), each with its button. Under it: what happened lately (newest
+// goals done), each with its button. Under it: what happened lately (newest
 // first): trophies, relics, collection sets, Base parts, bounties, and what came in while you were away. The
 // button glows while something waits or there's news you haven't seen, and has a red blip while treasure waits
 // unopened. (Notes still pop up at the top as before.)
@@ -17151,13 +17151,13 @@ const INBOX = {
   // What's waiting for a tap: [picture, name, how many, button attribute, button text, a note].
   waiting(){
     const out = [], item = (id, name, attr, label = 'Open') => { const n = S.inv[id] || 0; if(n > 0) out.push([itemOf(id), name, n, attr, label]); };
+    for(const m of S.msPending || []) out.push([{icon: SPRITES.arrowUp, iconW: 9, iconH: 13}, `${fmt(m)} m milestone`, 0, `data-msclaim="${m}"`, 'Claim', MILESTONE.rewardText(m)]);   // (mining milestones: see MILESTONE)
     if(DAILY.ready()) out.push([{icon: SPRITES.coin, iconW: 9, iconH: 9}, `Daily reward: day ${DAILY.stepNow() + 1}`, 0, 'data-daily', 'Claim', DAILY.text(DAILY.reward(DAILY.stepNow()))]);
     item('chest', 'Treasure chests', 'data-openchest="chest"');
     item('nightCrate', 'Night haul crates', 'data-openchest="nightCrate"');
     item('treasureMap', 'Treasure maps', 'data-usemap', 'Use');
     item('geode', 'Geodes', 'data-opengeode="all"', 'Open all');
     item('birdNest', "Bird's nests", 'data-opennest="all"', 'Open all');
-    if(S.shop.expeditions && EXPED.back()) out.push([{icon: SPRITES.workerIcon, iconW: 14, iconH: 14}, 'Workers back', 0, 'data-inboxgo="exped"', 'See']);
     for(const w of WTRAITS.offers()){ const t = WTRAITS.get(w.traits.offer); out.push([{icon: WTRAITS.pics[t.id], iconW: 7, iconH: 7}, `${w.name}: ${t.name}`, 0, `data-wtoffer="${w.id}"`, 'Choose', 'A new trait: keep it or let it go']); }
     const goals = (S.goals || []).filter(g => GOALS.done(g)).length;
     if(goals) out.push([{icon: SPRITES.coin, iconW: 9, iconH: 9}, 'Goals done', goals, 'data-inboxgo="goals"', 'Claim']);
@@ -17189,7 +17189,7 @@ const INBOX = {
       btn.insertAdjacentHTML('beforeend', '<i class="iblip"></i>'); }
     const W = this.waiting(), key = W.map(w => w[1] + w[2]).join('|');
     btn.classList.toggle('ready', W.length > 0 || (S.inboxNew || 0) > 0);
-    btn.classList.toggle('blip', this.treasure.some(id => S.inv[id] > 0));   // (the red blip: unopened treasure)
+    btn.classList.toggle('blip', this.treasure.some(id => S.inv[id] > 0) || !!(S.msPending || []).length);   // (the red blip: unopened treasure, or a milestone to claim)
     if(key !== this.key){ this.key = key; this.fill(); }     // (something opened or claimed: the list again)
   },
 };
@@ -17264,7 +17264,7 @@ const DAILY = {
   // mine): the window opens by itself, once a day. (Not for the automatic checks in tests/, unless they ask.)
   maybeShow(){
     const d = this.data();
-    if(d.shown === this.today() || OFFLINE.quiet || (navigator.webdriver && !window.__dailyTest) || !$('screen').hidden || !$('signScreen').hidden || !$('settingsScreen').hidden || awayFromMine() || EXPED.revealing) return;
+    if(d.shown === this.today() || OFFLINE.quiet || (navigator.webdriver && !window.__dailyTest) || !$('screen').hidden || !$('signScreen').hidden || !$('settingsScreen').hidden || awayFromMine() || WORKERINFO.revealing) return;
     d.shown = this.today(); save();
     if(this.ready()) this.show();
   },
@@ -17438,8 +17438,8 @@ const ASC = {
     if(SCREEN.current !== 'asc') return;
     const A = this.data(), C = this.C();
     // The bar on top: points and ascensions, with what starts over and what's kept behind the ? button.
-    const help = `<b>Starts over:</b> depth, gold, items, upgrades, equipment, Workers${this.friendsMax() ? ' (but the ones you bring along)' : ''}, levels, Expeditions and the Base.<br>
-      <b>Kept:</b> the collection book (with relics and trophies), your perks, the Workshop, Surface and the places bought there, the Dungeon's progress (best floor, charms, milestones, hall of fame) and the forest's camp and animal friends.`;
+    const help = `<b>Starts over:</b> depth, gold, items, upgrades, equipment, Workers${this.friendsMax() ? ' (but the ones you bring along)' : ''}, Mining and combat levels, and the Base.<br>
+      <b>Kept:</b> the collection book (with relics and trophies), your perks, the Workshop, Surface and the places bought there, your levels in them (smelting, smithing, cooking, crafting, herblore, woodcutting, fishing, farming, quarrying) and the stations open, fishing (log, boat, the Workers' boats on every water, lantern, tackle, rods, tickets, bosses, aquarium), the Farm and Ranch, the Dungeon's progress (best floor, charms, milestones, hall of fame) and the forest's camp and animal friends.`;
     const head = UI.top([`${A.points} pts`, `Ascended ${A.count}×`], help);
     const top = this.can()
       ? `<button class="buy wide asclaunch" data-ascend><span>${this.armed ? 'Tap again to ascend' : `Ascend for +${this.earn()} pts`}</span><small>${this.parts().filter(([, v]) => v).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}</small></button>`
@@ -17447,7 +17447,7 @@ const ASC = {
     const n = this.friendsMax(), P = n && this.can() ? this.friends() : null;
     const friends = P ? `<p class="lhead">Bring along ${P.size}/${n} <small>(tap to pick)</small></p>
       <div class="wscroll wgrid">${ROSTER.all().map(w => { const i = CREW.index(w);
-        return `<button class="wcard${P.has(w.id) ? ' picked' : ' away'}${EXPED.rarityClass(i, w.job)}" data-ascfriend="${w.id}">${EXPED.icon(i, w.job)}<span>${esc(w.name)}</span></button>`; }).join('')}</div>` : '';
+        return `<button class="wcard${P.has(w.id) ? ' picked' : ' away'}${WORKERINFO.rarityClass(i, w.job)}" data-ascfriend="${w.id}">${WORKERINFO.icon(i, w.job)}<span>${esc(w.name)}</span></button>`; }).join('')}</div>` : '';
     // The perks: a list per branch; a perk that needs another is greyed (saying what it needs) until that's met.
     const perk = p => { const lv = this.level(p.id), max = lv >= p.max, cost = this.cost(p), open = this.open_(p), need = p.needs && C.perks.find(x => x.id === p.needs[0]);
       return UI.row({name: `${esc(p.name)}${p.unlock ? '' : ` <small class="alv">${lv}/${p.max}</small>`}`, cls: `aperk${open ? '' : ' locked'}${p.unlock ? ' unlock' : ''}`,
@@ -17469,15 +17469,45 @@ const ASC = {
     A.points -= cost; A.perks[id] = this.level(id) + 1;
     EQUIP.memo.clear(); save(); this.fill(); render();
   },
-  // Start over: a fresh game, keeping what ascension keeps, then the page loads again (everything starts clean).
+  // Start over: the miner and Workers rise, a ray of light floods the screen (see rise), then a fresh game keeping
+  // what ascension keeps, and the page loads again (everything starts clean): you drop in at the top and the
+  // Ascension window opens before the game goes on (see intro).
   ascend(){
     if(!this.can()) return;
     if(!this.armed){ this.armed = true; this.fill(); return; }
+    if(this.rising) return;
+    this.rising = true; SCREEN.shut?.();
+    this.rise(() => this.reset());
+  },
+  // Skills that start over (the mine's); the rest (the Workshop's and Surface's) are kept.
+  resetSkills: ['mining', 'combat', 'workerCombat'],
+  // The rise: everyone on screen floats up, a thin ray of light climbs from below, widens and turns the screen white.
+  rise(done){
+    const fx = document.createElement('div'); fx.className = 'ascfx'; fx.innerHTML = '<i class="ascray"></i>'; document.body.appendChild(fx);
+    document.body.classList.add('ascending');
+    buzz?.([30, 80, 30, 80, 200], 'drop');
+    setTimeout(done, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 3600);
+  },
+  // After the page loads again: the white fades, the miner drops onto the ground, then the Ascension window
+  // (the game waits until it's closed: see paused).
+  paused: false,
+  intro(){
+    if(!S.ascIntro) return;
+    delete S.ascIntro; this.paused = true;
+    const fx = document.createElement('div'); fx.className = 'ascfx white out'; document.body.appendChild(fx);
+    document.body.classList.add('ascdrop');
+    setTimeout(() => fx.remove(), 1600);
+    setTimeout(() => { document.body.classList.remove('ascdrop'); buzz?.(40, 'drop'); }, 1900);
+    setTimeout(() => this.open(), 2300);
+  },
+  // (called every frame) the game goes on once the window after an ascension is closed.
+  step(){ if(this.paused && performance.now() > 3000 && SCREEN.current !== 'asc' && !document.querySelector('.ascfx')) this.paused = false; },
+  reset(){
     const A = this.data(), earned = this.earn();
     const carry = this.friendsMax() ? ROSTER.all().filter(w => this.friends().has(w.id)).slice(0, this.friendsMax())
       .map(w => ({name: w.name, look: w.look, perks: w.perks, traits: w.traits, done: w.done, role: w.role, medals: w.medals, scars: w.scars})) : [];   // (Old friends: who comes along, traits and what they've done, medals and scars too)
     // (The Workshop and Surface tabs, and the places bought on them, stay bought: no need to buy them again.)
-    const kept = ['furnace', 'surface', 'ranch', ...(this.has('keepShop') ? ['expeditions', 'base'] : []), ...CFG.stations.filter(st => st.cost && ['work', 'out'].includes(st.tab)).map(st => st.id)];
+    const kept = ['furnace', 'surface', 'ranch', ...(this.has('keepShop') ? ['base'] : []), ...CFG.stations.filter(st => st.cost && ['work', 'out'].includes(st.tab)).map(st => st.id)];
     const shop = Object.fromEntries(kept.filter(id => S.shop?.[id]).map(id => [id, S.shop[id]]));
     // (The Dungeon's progress stays: best floor, charms, milestones, the hall of fame, curse picks. A run in
     // progress doesn't. The forest keeps its camp and animal friends.)
@@ -17492,7 +17522,15 @@ const ASC = {
     const quarry = S.quarry ? {ledge: S.quarry.ledge, beaten: [...(S.quarry.beaten || [])], yard: {...(S.quarry.yard || {})}} : undefined;
     // (The lake's shore keeps its buildings; the Smokery's racks are emptied.)
     const shore = S.shore ? {...S.shore, racks: []} : undefined;
-    const keep = {found: S.found, shop, dungeon, forestWorld, raid, quarry, shore, asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
+    // (The Workshop's and Surface's progress: those levels, the stations open, fishing, the Farm and the Ranch.)
+    const xp = Object.fromEntries(Object.entries(S.xp || {}).filter(([k]) => !this.resetSkills.includes(k)));
+    const fishing = Object.fromEntries(Object.keys(S).filter(k => /^fish|^boat(Jobs|Traits)(At)?$|^tackle$|^lure$/.test(k)).map(k => [k, S[k]]));
+    const tools = new Set(['fishTicket', ...CFG.crafting.filter(t => t.shape === 'rod' || t.shape === 'lure').map(t => t.id)]);
+    const inv = Object.fromEntries(Object.entries(S.inv || {}).filter(([k, n]) => tools.has(k) && n > 0));
+    // (the woodcutting and fishing Upgrades: the boats on every water, the forest's helpers)
+    const surf = new Set([...CFG.woodUpgrades, ...CFG.fishUpgrades].map(m => m.id)), pick = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => surf.has(k)));
+    const keep = {found: S.found, miners: pick(S.miners), bought: pick(S.bought), shop, dungeon, forestWorld, raid, quarry, shore, xp, inv, stOpen: {...(S.stOpen || {})}, farm: S.farm, ranch: S.ranch, ...fishing, ascIntro: 1,
+                  asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
                   inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noLakeMates: S.noLakeMates, race: S.race, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
                   started: S.started, ascendedAt: Date.now()};
     setState(Object.assign(freshState(), keep));
@@ -17531,7 +17569,7 @@ const CREWTOOLS = {
   bestGear(){
     const n = CREW.count('mine'); if(!n) return;
     const score = it => Object.values(EQUIP.stats(it)).reduce((s, v) => s + v, 0);
-    const order = EXPED.byBuffs('mine', n), used = {};
+    const order = WORKERINFO.byBuffs('mine', n), used = {};
     for(const sl of CFG.equipment.slots){ const m = EQUIP.set('miner')[sl.id]; if(m) used[m] = 1; }
     for(const i of order) CREW.at('mine', i).equip = {};
     let changed = 0;
@@ -18374,8 +18412,10 @@ const DUNGEON = {
   // Workers in a run (ids), for CREW.busy.
   ids(){ return (this.run?.party || []).filter(m => m.who !== 'miner').map(m => m.who); },
   partyFor(){
-    const free = CREW.free('mine').filter(i => HEALTH.now(i) > 0).slice(0, this.partySize() - 1), rows = this.data().rows;
-    return [{who: 'miner', name: 'Miner'}, ...free.map(i => ({who: CREW.at('mine', i).id, name: EXPED.name('mine', i)}))].map(m => ({...m, row: rows[m.who] || 'front'}));
+    const ok = CREW.free('mine').filter(i => HEALTH.now(i) > 0), rows = this.data().rows, picks = this.prep?.party;
+    // (getting ready: the Workers picked there; otherwise the first free ones)
+    const free = picks ? picks.map(id => ok.find(i => CREW.at('mine', i).id === id)).filter(i => i != null).slice(0, this.partySize() - 1) : ok.slice(0, this.partySize() - 1);
+    return [{who: 'miner', name: 'Miner'}, ...free.map(i => ({who: CREW.at('mine', i).id, name: WORKERINFO.name('mine', i)}))].map(m => ({...m, row: rows[m.who] || 'front'}));
   },
   partySize(){ return this.C().party + (ASC.has('party4') ? 1 : 0); },   // (Bigger party: an ascension unlock)
   hp(m){ const i = this.at(m); return i === -1 ? 0 : HEALTH.now(i); },
@@ -18451,7 +18491,45 @@ const DUNGEON = {
 
   // ----- A run -----
   // (from: the floor to start on; only the Dev tools start anywhere but floor 1)
-  enter(daily = false, from = 1){
+  // ----- Getting ready (Enter / Daily open it; Start begins the run): who comes along, the charms and gear, and
+  // which food to take (no more than prep.food bits). S.dungeonRun.food: the food taken along; what's left comes
+  // back when the run ends. -----
+  prep: null,          // {daily, party: [Worker ids], food: {id: n}}
+  foodCap(){ return this.C().prep.food; },
+  foodTaken(){ return Object.values(this.prep?.food || {}).reduce((a, b) => a + b, 0); },
+  prepare(daily = false){
+    if(this.run) return;
+    SLOTPOP.close(); DGHALL.look(null);
+    if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
+    if(daily && this.data().daily === this.today().key) return;
+    this.prep = null; const party = this.partyFor().slice(1).map(m => m.who);   // (to start with: the first free Workers)
+    this.prep = {daily, party, food: {}};
+    // (and the best food you have, up to the cap)
+    const foods = Object.keys(CFG.boss.heal).filter(id => S.inv[id] > 0).sort((a, b) => CFG.boss.heal[b] - CFG.boss.heal[a]);
+    for(const id of foods){ const n = Math.min(S.inv[id], this.foodCap() - this.foodTaken()); if(n > 0) this.prep.food[id] = n; }
+    this.fill();
+  },
+  // A Worker in or out of the party (only as many as there's room for).
+  prepPick(id){
+    const P = this.prep; if(!P) return;
+    if(P.party.includes(id)) P.party = P.party.filter(x => x !== id);
+    else if(P.party.length < this.partySize() - 1) P.party.push(id);
+    else return BOSS.note('The party is full', 'Tap someone to leave them home');
+    this.fill();
+  },
+  // One more (n = 1) or one less (n = -1) of a food.
+  prepFood(v){
+    const P = this.prep; if(!P) return; const [id, d] = v.split(':'), n = +d, have = P.food[id] || 0;
+    if(n > 0 && (this.foodTaken() >= this.foodCap() || have >= (S.inv[id] || 0))) return BOSS.note(this.foodTaken() >= this.foodCap() ? `Only ${this.foodCap()} bits of food` : 'No more of that', '');
+    P.food[id] = Math.max(0, have + n); if(!P.food[id]) delete P.food[id];
+    this.fill();
+  },
+  prepStart(){
+    const P = this.prep; if(!P) return;
+    this.enter(P.daily, 1, true);
+  },
+  prepBack(){ this.prep = null; this.fill(); },
+  enter(daily = false, from = 1, prepped = false){
     if(this.run) return;
     SLOTPOP.close(); DGHALL.look(null);
     if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
@@ -18464,6 +18542,11 @@ const DUNGEON = {
     this.run = {floor, room: first, path: Array(floor).fill('fight'), party: this.partyFor(), enemies, bag: {gold: 0, items: {}, relics: [], charms: []},
                 phase: 'fight', t: 0, left: this.timeFor(first), log: daily ? 'The daily challenge!' : first === 'boss' ? `The ${DGBOSS.of(floor).name}!` : 'Enemies!', bless: [], blocked: {}, frozen: {}, burn: {}, slams: 0, curses, daily: daily ? day.key : null,
                 barricade: !daily && this.useBarricade(), layout: this.layoutFor(floor)};
+    if(prepped){   // (the food picked while getting ready comes out of the Inventory into the run)
+      const F = this.run.food = {}; for(const [id, n] of Object.entries(this.prep.food)){ const k = Math.min(n, S.inv[id] || 0); if(k > 0){ S.inv[id] -= k; F[id] = k; } }
+      renderInventory();
+    }
+    this.prep = null;
     if(this.gifts('blessing').length){ const B = this.C().blessings, b = B[randomInt(B.length)]; this.run.bless.push(b.id); this.run.log = `Blessed: ${b.name}`; }
     // The first room comes in like the later ones (fading in, turning into place), then everyone walks in.
     DGROOM.swap = {t0: DGROOM.clock - DGROOM.swapTime * 500};
@@ -18526,7 +18609,8 @@ const DUNGEON = {
   finish(){
     const R = this.run; if(!R) return;
     for(const m of R.party) if(this.hp(m) <= 0){ const i = this.at(m); if(i === 'miner') BOSS.hpMiner = 1; else if(i >= 0) HEALTH.injure(i); }
-    this.run = null; save(); this.fill();
+    for(const [id, n] of Object.entries(R.food || {})) if(n > 0) gain(id, n);   // (food not eaten comes back)
+    this.run = null; renderInventory(); save(); this.fill();
   },
   // A floor's loot into the bag: gold × the risk multiplier (deeper = more) × gold bonuses; the item rolls once,
   // twice for an elite room or a boss. A boss also leaves a relic / charm / epic ticket; a treasure room a charm.
@@ -18566,15 +18650,15 @@ const DUNGEON = {
     const [kind, id] = what.split(':'), cost = this.price(kind, id);
     if(R.bag.gold < cost || (kind === 'charm' && R.offer !== id)) return;
     R.bag.gold -= cost;
-    if(kind === 'charm'){ R.bag.charms.push(id); R.offer = null; } else gain(id, 1);
+    if(kind === 'charm'){ R.bag.charms.push(id); R.offer = null; } else if(R.food) R.food[id] = (R.food[id] || 0) + 1; else gain(id, 1);   // (food: into the run's food)
     renderInventory(); save(); this.fill();
   },
   // Tap a food in a run: it heals whoever of the party is worst off (still standing).
   eat(id){
-    const R = this.run, heal = CFG.boss.heal[id]; if(!R || !heal || this.cursed('noFood') || !(S.inv[id] > 0)) return;
+    const R = this.run, heal = CFG.boss.heal[id], F = R?.food || S.inv; if(!R || !heal || this.cursed('noFood') || !(F[id] > 0)) return;   // (the food taken along; a run from before: the Inventory)
     const up = R.party.filter(m => this.hp(m) > 0 && this.hp(m) < this.full(m)); if(!up.length) return;
     const m = up.sort((a, b) => this.hp(a) / this.full(a) - this.hp(b) / this.full(b))[0];
-    S.inv[id]--; const got = this.heal(m, heal); DGROOM.pop(m, '+' + got, 'heal');
+    F[id]--; const got = this.heal(m, heal); DGROOM.pop(m, '+' + got, 'heal');
     renderInventory(); save(); this.fill();
   },
 
@@ -18701,7 +18785,7 @@ const DUNGEON = {
     this.title();
     const R = this.run, D = this.data(), C = this.C();
     const bar = (hp, max) => `<span class="cbar"><i style="width:${Math.max(0, hp / max * 100)}%"></i></span>`;
-    const face = m => { const i = this.at(m); return i === 'miner' ? '<span class="dminer"></span>' : i >= 0 ? EXPED.icon(i) : '<span class="noimg"></span>'; };
+    const face = m => { const i = this.at(m); return i === 'miner' ? '<span class="dminer"></span>' : i >= 0 ? WORKERINFO.icon(i) : '<span class="noimg"></span>'; };
     // A party member's head on the room (bottom right): their picture, rarity and health. Tap one between floors
     // to move them to the front / back row (the back row sits a little lower).
     // In a fight, a Worker whose fight move is ready glows: tap to use it (see DGMOVES).
@@ -18730,22 +18814,17 @@ const DUNGEON = {
       const worn = D.worn.slice(0, this.slots()).map(id => this.charm(id)).filter(Boolean), gear = C.gear.pieces.filter(p => this.gearOf(p.id));
       const pic = (src, w = 9) => `<img alt="" src="${src}" style="width:calc(${w}*var(--sp))">`;
       const tile = (attrs, on, icons, label, badge = '') => `<button class="dtile${on ? ' on' : ''}" ${attrs}>${badge ? `<i class="dtbadge">${badge}</i>` : ''}<span class="dtic">${icons}</span><span>${label}</span></button>`;
+      if(this.prep) return this.prepFill(put, tile, pic, worn, gear, bonus, B);
       put(`<div class="furnace dungeonwin">
         <div class="dhall">${fame}<button class="dfame${DGHALL.fame ? ' on' : ''}" data-dungeon="fame" aria-label="Hall of fame">FAME</button></div>
-        <div class="dtiles">
-          ${tile('data-dgcharms="1" aria-label="Charms"', worn.length, worn.map(c => pic(c.icon)).join('') || '<span class="dtnone">-</span>', `Charms ${worn.length}/${this.slots()}`)}
-          ${tile('data-dggear="1" aria-label="Boss gear"', gear.length, gear.slice(0, 3).map(p => pic(this.gearIcon(p))).join('') || '<span class="dtnone">-</span>', `Gear ${gear.length}/${C.gear.pieces.length}`)}
-          ${tile('data-dgcurses="1" aria-label="Curses"', D.curses.length, pic(this.skullIcon(), 9) + (D.curses.length ? `<b>${D.curses.length}</b>` : ''), 'Curses', bonus ? `+${Math.round(bonus * 100)}%` : '')}
-          ${tile(`data-dgbarr="1" data-info="dgbarr"${this.canBarricade() || D.barricade ? '' : ' disabled'}`, D.barricade, pic(itemOf(B.log)?.icon || ''), 'Barricade', D.barricade ? 'ON' : '')}
-        </div>
-        <p class="sockinfo dsynline">Synergies: ${this.synLine(this.partyFor())}</p>
+        <p class="sockinfo dsynline">Tap Enter to get ready: pick who comes, charms, gear and food.</p>
         <div class="ddoors">${UI.buy('dungeon', 'Enter', {value: 'enter', off: !(HEALTH.now('miner') > 0)})}
         <button class="buy" data-dungeon="daily" data-info="dgdaily"${HEALTH.now('miner') > 0 && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
       return;
     }
     const coin = `<img class="coin" alt="gold" src="${CFG.coins.at(-1).icon || CFG.coins.at(-1).img}">`;
-    const foods = this.cursed('noFood') ? '' : Object.keys(CFG.boss.heal).filter(id => S.inv[id] > 0)
-      .map(id => `<button class="dfood" data-dgeat="${id}" data-info="item:${id}">${itemPic(id, S.inv[id])}</button>`).join('');
+    const F = R.food || S.inv, foods = this.cursed('noFood') ? '' : Object.keys(CFG.boss.heal).filter(id => F[id] > 0)
+      .map(id => `<button class="dfood" data-dgeat="${id}" data-info="item:${id}">${itemPic(id, F[id])}</button>`).join('');
     // Between floors: what the room offers and the two doorways (or leave).
     let between = '';
     // (Not while the party is still walking out and into the next room: tapping fast through the doorways
@@ -18779,6 +18858,39 @@ const DUNGEON = {
       </div>
       ${foods ? `<div class="dfoods">${foods}</div>` : ''}
       ${R.phase === 'lost' ? UI.buy('dungeon', 'Back out', {value: 'out', wide: true}) : between}</div>`);
+  },
+  // The getting-ready screen: a little stage with the party on it (the miner and the Workers picked, hopping), the
+  // Workers to pick from, the loadout tiles (charms, boss gear, curses, barricade), the food to take, and Start.
+  prepFill(put, tile, pic, worn, gear, bonus, B){
+    const P = this.prep, D = this.data(), C = this.C(), party = this.partyFor(), size = this.partySize() - 1;
+    const bar = (hp, max) => `<span class="cbar"><i style="width:${Math.max(0, hp / max * 100)}%"></i></span>`;
+    const fig = (m, i) => { const w = m.who === 'miner' ? null : ROSTER.byId(m.who);
+      return `<div class="dpf" style="--x:${(i + 1) / (party.length + 1) * 100}%;--d:${(i * 0.37) % 1.3}s">${w ? `<img class="dworker" alt="" data-look="${w.look ?? 0}" data-face="${faceOf(w)}">` : '<span class="dminer small"></span>'}<i class="dpshadow"></i></div>`; };
+    const all = CREW.free('mine');
+    const picks = all.map(i => { const w = CREW.at('mine', i), on = P.party.includes(w.id), down = HEALTH.now(i) <= 0;
+      return `<button class="dpick${on ? ' on' : ''}" data-dgpick="${w.id}"${down ? ' disabled' : ''} aria-label="${esc(WORKERINFO.name('mine', i))}">${WORKERINFO.icon(i)}<small>${esc(WORKERINFO.name('mine', i))}</small>${bar(HEALTH.now(i), HEALTH.full(i))}</button>`; }).join('');
+    const foods = Object.keys(CFG.boss.heal).filter(id => S.inv[id] > 0).sort((a, b) => CFG.boss.heal[b] - CFG.boss.heal[a]);
+    const foodHtml = foods.map(id => { const n = P.food[id] || 0;
+      return `<span class="dpfood${n ? ' on' : ''}"><span data-info="item:${id}">${itemPic(id, n)}</span><small>+${CFG.boss.heal[id]} hp · ${fmt(S.inv[id])}</small>
+        <span class="dpfbtns"><button class="buy" data-dgfood="${id}:-1"${n ? '' : ' disabled'} aria-label="One less">-</button><button class="buy" data-dgfood="${id}:1"${n < S.inv[id] && this.foodTaken() < this.foodCap() ? '' : ' disabled'} aria-label="One more">+</button></span></span>`; }).join('');
+    const day = P.daily ? this.today() : null;
+    put(`<div class="furnace dungeonwin dprepwin">
+      <p class="sockinfo wcap"><b>${P.daily ? `Daily challenge: floor ${day.floor}` : 'Get ready'}</b></p>
+      <div class="dprep">${party.map(fig).join('')}</div>
+      <p class="lhead">Workers ${party.length - 1}/${size}</p>
+      ${all.length ? `<div class="dpicks">${picks}</div>` : '<p class="placenote">No free mine Workers: the miner goes alone</p>'}
+      <p class="lhead">Gear</p>
+      <div class="dtiles">
+        ${tile('data-dgcharms="1" aria-label="Charms"', worn.length, worn.map(c => pic(c.icon)).join('') || '<span class="dtnone">-</span>', `Charms ${worn.length}/${this.slots()}`)}
+        ${tile('data-dggear="1" aria-label="Boss gear"', gear.length, gear.slice(0, 3).map(p => pic(this.gearIcon(p))).join('') || '<span class="dtnone">-</span>', `Gear ${gear.length}/${C.gear.pieces.length}`)}
+        ${tile('data-dgcurses="1" aria-label="Curses"', D.curses.length, pic(this.skullIcon(), 9) + (D.curses.length ? `<b>${D.curses.length}</b>` : ''), 'Curses', bonus ? `+${Math.round(bonus * 100)}%` : '')}
+        ${tile(`data-dgbarr="1" data-info="dgbarr"${this.canBarricade() || D.barricade ? '' : ' disabled'}`, D.barricade, pic(itemOf(B.log)?.icon || ''), 'Barricade', D.barricade ? 'ON' : '')}
+      </div>
+      <p class="lhead">Food ${this.foodTaken()}/${this.foodCap()}</p>
+      ${foods.length ? `<div class="dpfoods">${foodHtml}</div>` : '<p class="placenote">No cooked food: cook some to heal in the dungeon</p>'}
+      <p class="sockinfo dsynline">Synergies: ${this.synLine(party)}</p>
+      <div class="ddoors">${UI.buy('dungeon', 'Start', {value: 'start'})}${UI.buy('dungeon', 'Back', {value: 'back'})}</div></div>`);
+    for(const img of screenBody().querySelectorAll('.dprep .dworker:not([src])')) workerPicture(+img.dataset.look, +img.dataset.face || 0).then(src => { img.src = src; });
   },
   // The chest on the room: what's in the bag so far (and this run's blessings), in a little window.
   openBag(anchor){
@@ -20008,7 +20120,7 @@ const RAID = {
         if(!woodcuttingUnlocked()) continue;
         members = ROSTER.list('forest').map((w, i) => ({kind: 'worker', look: w.look, wi: i, id: w.id, role: w.role || 'miner', axe: true}));
         if(!members.length) continue;
-        hit = members.reduce((n, m) => n + tap * (EXPED.forestAxe(m.wi)?.chop || 0.5) * Math.max(0.2, 1 + (STATS.of('forest', m.wi, 'power') + STATS.of('forest', m.wi, 'speed')) / 100), 0) / members.length;
+        hit = members.reduce((n, m) => n + tap * (WORKERINFO.forestAxe(m.wi)?.chop || 0.5) * Math.max(0.2, 1 + (STATS.of('forest', m.wi, 'power') + STATS.of('forest', m.wi, 'speed')) / 100), 0) / members.length;
       } else if(G.id === 'dungeon'){
         if(!S.shop?.dungeon) continue;
         const D = DUNGEON.data(), n = DUNGEON.partySize();
@@ -20355,13 +20467,13 @@ const RAID = {
   memberPic(m, down){
     if(m.kind === 'miner') return (this.owns('crown') ? HUNT_PICS.crowned : HUNT_PICS.miner)[0];
     const fi = down ? CFG.workerSprite.downFace : faceOf(ROSTER.byId(m.id));
-    const key = 'm' + m.look + (m.axe ? 'a' + (EXPED.forestAxe(m.wi)?.id || '') : '') + 'f' + fi, cache = this.mpics ||= {};
+    const key = 'm' + m.look + (m.axe ? 'a' + (WORKERINFO.forestAxe(m.wi)?.id || '') : '') + 'f' + fi, cache = this.mpics ||= {};
     if(cache[key]) return cache[key];
     const S2 = CFG.workerSprite, body = FOREST.pics['w_stand' + (m.look ?? 0)], face = FOREST.pics.faces?.[fi];
     if(!body?.complete || !face?.complete) return null;
     const c = document.createElement('canvas'); c.width = S2.w + 12; c.height = S2.h + 4; const g = c.getContext('2d');
     g.drawImage(body, 6, 4); const [fx, fy] = S2.faceAt.stand; g.drawImage(face, 6 + fx, 4 + fy);
-    if(m.axe){ const axe = EXPED.forestAxe(m.wi); if(axe) try { FOREST.drawHeld(g, axe, 6, 4, S2.w, S2.h, 'right'); } catch(e){ return null; } }   // (their own axe; not loaded yet: next frame)
+    if(m.axe){ const axe = WORKERINFO.forestAxe(m.wi); if(axe) try { FOREST.drawHeld(g, axe, 6, 4, S2.w, S2.h, 'right'); } catch(e){ return null; } }   // (their own axe; not loaded yet: next frame)
     return cache[key] = c;
   },
   pop(crew, text, color, over = false){ this.pops.push({crew, text, color, t: 0, dx: (Math.random() - 0.5) * 20, over}); },
@@ -21039,9 +21151,9 @@ const QUARRY = {
     this.crewAnchor = anchor; this.cartUpdate();
     const D = this.data(), team = this.crew(), ids = this.ids();
     const rows = ['mine', 'forest'].map(a => { const n = CREW.count(a); if(!n) return '';
-      return `<p class="sockinfo">${esc(BENCH.areaName(a))}</p>` + EXPED.byBuffs(a, n).map(i => {
+      return `<p class="sockinfo">${esc(BENCH.areaName(a))}</p>` + WORKERINFO.byBuffs(a, n).map(i => {
         const on = ids.includes(CREW.at(a, i).id), doing = !on && CREW.doing(a, i), full = !on && team.length >= this.maxCrew();
-        return `<button class="poprow${on ? ' on' : ''}${EXPED.rarityClass(i, a)}" data-qcrewpick="${a}:${i}"${doing || full ? ' disabled' : ''}>${EXPED.icon(i, a)}<span class="rtext"><b>${esc(EXPED.name(a, i))}</b><small>${on ? 'At the quarry' : doing || `Power ${fmt(Math.round(STATS.of(a, i, 'power')))}%`}</small></span></button>`;
+        return `<button class="poprow${on ? ' on' : ''}${WORKERINFO.rarityClass(i, a)}" data-qcrewpick="${a}:${i}"${doing || full ? ' disabled' : ''}>${WORKERINFO.icon(i, a)}<span class="rtext"><b>${esc(WORKERINFO.name(a, i))}</b><small>${on ? 'At the quarry' : doing || `Power ${fmt(Math.round(STATS.of(a, i, 'power')))}%`}</small></span></button>`;
       }).join(''); }).join('');
     const note = team.length ? `${team.length}/${this.maxCrew()} Workers cutting stone. The cart holds ${fmt(D.cart)}/${fmt(this.cartCap())}.` : `Send up to ${this.maxCrew()} Workers here: they cut stone into the cart by themselves, even while you're away (and help against the boss).`;
     SLOTPOP.custom(anchor, 'Quarry crew', `<div class="popin fwinfo"><p class="placenote">${note}</p>
@@ -22613,7 +22725,8 @@ const MYSTERY = {
 };
 
 // ---- Milestones ----
-// Every 500 m, once a run: a banner sweeps across (the depth, big, and the layer's name) and loot bursts out.
+// Every 500 m, once a run: a banner sweeps across (the depth, big, and the layer's name), and its rewards wait in
+// the Inbox (S.msPending) until you claim them there.
 const MILESTONE = {
   C: () => CFG.milestone,
   check(){
@@ -22624,17 +22737,25 @@ const MILESTONE = {
     this.celebrate(m);
   },
   celebrate(m){
-    const C = this.C(), n = m / C.every, el = blockNow(), got = new Map(), add = (id, k) => { if(k > 0){ gain(id, k); got.set(itemOf(id), k); } };
-    const chests = C.chests[0] + Math.floor(n / C.chests[1]);
-    add('chest', chests); add('geode', C.geodes); add('bomb', C.bombs);
+    (S.msPending ||= []).includes(m) || S.msPending.push(m);   // (its rewards: in the Inbox, to claim)
     const layer = LAYER.name(S.layer || 1);
     if(!OFFLINE.quiet && !awayFromMine()){
       const b = make('div', 'milestone', {innerHTML: `<div class="msband"><b>${fmt(m)} M</b><span>${esc(layer.toUpperCase())}</span></div>`}, $('tap'));
       setTimeout(() => b.remove(), 3600);
-      setTimeout(() => { const g = coinsOut(C.coins + C.perDepth * m, el); if(el) ORE_FLY.drop(el, got); drawCounters(); INBOX.add(`${fmt(m)} m reached!`, `+${fmt(g)} gold, ${[...got].map(([it, k]) => `${k}× ${it.name}`).join(', ')}`); }, 700);
       buzz([40, 60, 40, 60, 160], 'drop');
-    } else { const g = coinsOut(C.coins + C.perDepth * m, null); INBOX.add(`${fmt(m)} m reached!`, `+${fmt(g)} gold, ${[...got].map(([it, k]) => `${k}× ${it.name}`).join(', ')}`); }
-    renderInventory(); save();
+    }
+    INBOX.render(); save();
+  },
+  // What milestone m gives: gold, chests (more every few milestones), geodes and bombs.
+  rewards(m){ const C = this.C(), n = m / C.every; return {gold: Math.round(C.coins + C.perDepth * m), items: [['chest', C.chests[0] + Math.floor(n / C.chests[1])], ['geode', C.geodes], ['bomb', C.bombs]].filter(([, k]) => k > 0)}; },
+  rewardText(m){ const R = this.rewards(m); return [`+${fmt(R.gold)} gold`, ...R.items.map(([id, k]) => `${k}× ${itemOf(id).name}`)].join(', '); },
+  // Claimed in the Inbox: the gold and items, a note, and a line in Recent Loot.
+  claim(m){
+    const P = S.msPending || [], i = P.indexOf(m); if(i < 0) return;
+    P.splice(i, 1);
+    const R = this.rewards(m); S.gold += R.gold; for(const [id, k] of R.items) gain(id, k);
+    INBOX.add(`${fmt(m)} m milestone`, this.rewardText(m)); BOSS.note(`${fmt(m)} m milestone`, this.rewardText(m));
+    buzz?.(30, 'drop'); drawCounters(); renderInventory(); save(); INBOX.fill(); INBOX.render();
   },
 };
 
@@ -22991,7 +23112,7 @@ $('lvupBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;   // (blank 
 
 // Everything reaching this level of this skill unlocks, each {name, desc} (desc: a short line about it; html:
 // shown after the name in the rewards window). Ores, block tiers, gems, more Workers, upgrades, sockets,
-// expedition places and slots, equipment tiers, and any shop item or station that needs this level.
+// equipment tiers, and any shop item or station that needs this level.
 const workerCapAt = level => minerOf('worker').capLevels?.find(([lv]) => lv === level)?.[1] || 0;
 function levelRewards(id, level){
   const out = [], add = (name, desc = '', html = '') => out.push({name, desc, html});
@@ -23003,10 +23124,6 @@ function levelRewards(id, level){
     if(cap && level > 1) add(`Up to ${cap} workers`, 'More workers can be bought or rolled', WORKER());
     for(const m of CFG.miners) if(m.minLevel === level) add(m.name, 'Can be bought in Upgrades');
     if(CFG.sockets.level === level) add('Sockets', 'Put gems into weapons (the Anvil)');
-  }
-  for(const [area, A] of Object.entries(CFG.expeditions.areas)) if(A.skill === id){
-    for(const pl of A.places) if(pl.level === level && (level > 1 || id !== 'mining')) add(`Expedition: ${pl.name}`, `${clock(pl.minutes * 60)} away · ${A.name}`);
-    EXPED.slotLevels(area).forEach((lv, k) => { if(k && lv === level) add(`Expedition slot ${k + 1}`, `${A.name}: one more expedition at a time`); });
   }
   if(id === 'farming') CFG.farm.areas.forEach((a, k) => { if(a.level === level) add(`Farm area ${k + 1}`, `${CFG.farm.cols * CFG.farm.rows} more plots`); });
   if(id === 'combat' || id === 'workerCombat') for(const t of EQUIP.tiersAt(level)) add(t.name + ' equipment', id === 'combat' ? 'The miner can wear it' : 'Workers can wear it');
@@ -23231,7 +23348,7 @@ function render(){
   // A note from another play area (the mine's, with the pond on screen, say) waits hidden until you're back there.
   const here = areaKey(); for(const n of document.querySelectorAll('.stage > .levelup')) n.hidden = !!n.dataset.area && n.dataset.area !== here;
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
-  EXPED.render();
+  WORKERINFO.render();
   ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
   if($('gold').dataset.shown !== fmt(Math.max(0, S.gold - COINS.pending))) drawCounters();
   renderMiners();
@@ -23426,7 +23543,7 @@ const TAPS = [
   ['fvtrade', v => FWORLD.trade(+v)],                             // a trader in the forest: swap
   ['fvguide', () => FWORLD.guide()],                              // a lost traveller: a Worker takes them home
   ['ffeed', () => FWORLD.feed()],                                 // an animal: feed it (to make a friend)                               // a landmark's window: send the nearest Worker there
-  ['fcrew', () => { CREWWIN.filter = 'forest'; EXPED.open(true); }],                // the forest's crew button: the Crew window, forest Workers                                          // View in a forest Worker's window: the camera follows them
+  ['fcrew', () => { CREWWIN.filter = 'forest'; WORKERINFO.open(); }],                // the forest's crew button: the Crew window, forest Workers                                          // View in a forest Worker's window: the camera follows them
   ['#regionBtn', (v, el) => REGION.pick(el)],
   ['region', v => REGION.go(v)],
   ['opennest', (v, el) => openNest(el, v === 'all')],
@@ -23454,7 +23571,7 @@ const TAPS = [
   ['tool', v => { const [k, id] = v.split(':'); TOOLS[k].pick(id); }],       // "rod:bambooRod" ("rod:none" = no rod)
   ['#equipBtn', () => AREATOOL.open()],                                     // the Equipment button: the area's own (see AREATOOL)
   ['eqbest', () => EQUIP.best(EQUIP.tab)],
-  ['axepick', (v, el) => EXPED.axePicker(+v, el)],                  // the Axes window: a forest Worker's axe
+  ['axepick', (v, el) => WORKERINFO.axePicker(+v, el)],                  // the Axes window: a forest Worker's axe
   ['axebest', () => AXES.best()],
   ['#shopBtn', () => openShop()],
   ['eqtiers', () => EQUIP.showTiers()],
@@ -23467,17 +23584,18 @@ const TAPS = [
   ['bitpick', (v, el) => { const k = +v; DRILLPOP.close(); DRILLS.pickBit(el, k); }],   // a Drill's window: its bit
   ['drillbit', v => { const [k, id] = v.split(':'); DRILLS.fitBit(+k, id); }],
   ['rideroff', v => { DRILLPOP.close(); DRILLS.riderOff(+v); }],
-  ['#expBtn', () => EXPED.open()],
+  ['#expBtn', () => WORKERINFO.open()],
   ['#orderBtn', () => ORDERS.openBoard()],
   ['jobtab', v => ORDERS.pickTab(v)],                                         // Orders & bounties: a tab
   ['#levelsBtn', () => showLevels()],
   ['#lvupBtn', () => LEVELUP.open()],
   ['#colBtn', () => COLLECTION.open()],
   ['#inboxBtn', () => INBOX.open()],
-  ['recentloot', () => INBOX.openRecent()],                                    // the Inbox: the Recent Loot window
+  ['recentloot', () => INBOX.openRecent()],
+  ['msclaim', v => MILESTONE.claim(+v)],                                         // the Inbox: claim a mining milestone                                    // the Inbox: the Recent Loot window
   ['invtab', v => { invSeen(); INVUI.tab = v; INVUI.pick = null; renderInventory(); $('invList').scrollTop = 0; }],   // an Inventory tab
   ['#crewChip', () => CREWCHIP.open()],
-  ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : (EXPED.view = 'exped', EXPED.open())],   // (the Inbox: go there)
+  ['inboxgo', v => v === 'goals' ? (SCREEN.shut(), GOALS.open()) : WORKERINFO.open()],   // (the Inbox: go there)
   ['#goalChip', () => GOALS.open()],
   ['wtoffer', (v, el) => WTRAITS.offerPop(v, el)],                          // the Inbox: an earned trait to keep or let go
   ['wtpick', v => WTRAITS.decide(v)],
@@ -23516,6 +23634,8 @@ const TAPS = [
   ['dgbag', (v, el) => DUNGEON.openBag(el)],
   ['dgrow', v => DUNGEON.swapRow(v)],
   ['dgeat', v => DUNGEON.eat(v)],
+  ['dgpick', v => DUNGEON.prepPick(v)],
+  ['dgfood', v => DUNGEON.prepFood(v)],
   ['dgbless', v => DUNGEON.bless(v === 'yes')],
   ['dgbuy', v => DUNGEON.buy(v)],
   ['dgcharmset', v => DUNGEON.setCharm(v)],
@@ -23530,7 +23650,7 @@ const TAPS = [
   ['dgmiles', (v, el) => DUNGEON.openMiles(el)],                 // the next milestone: the list of them all
   ['dgcharm', (v, el) => DUNGEON.pickCharm(DUNGEON.tileEl('charms') || el, +v)],   // (shown from the Charms tile)
   ['dgcharms', (v, el) => DUNGEON.openCharms(el)], ['dgcurses', (v, el) => DUNGEON.openCurses(el)],   // the start screen's Charms / Curses tiles
-  ['dungeon', (v, el) => v === 'enter' ? DUNGEON.enter() : v === 'daily' ? DUNGEON.enter(true) : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
+  ['dungeon', (v, el) => v === 'enter' ? DUNGEON.prepare() : v === 'daily' ? DUNGEON.prepare(true) : v === 'start' ? DUNGEON.prepStart() : v === 'back' ? DUNGEON.prepBack() : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
   ['heal', v => HEALTH.feed(v === 'miner' ? 'miner' : +v)],                // a Heal button (cooked food): the miner, or a Worker
   ['wequip', v => { SLOTPOP.close(); EQUIP.tab = 'workers'; EQUIP.wi = +v; EQUIP.open(); }],   // a Worker's window: their equipment, tapped
   ['lvup', v => LEVELUP.spend(v)],                                         // Level up: a token on a stat ("mine:hp")
@@ -23538,7 +23658,6 @@ const TAPS = [
   ['opset', v => { const [st, who] = v.split('|'); CREW.choose(st, who); }],                                        // Workers window: every area's Workers
   ['order', (v, el) => ORDERS.detail(+v, el)],                              // an order: what it wants and gives
   ['orderdo', v => ORDERS.deliver(+v)],
-  ['expview', v => EXPED.setView(v)],                                       // Workers window: Worker / Expeditions
   // The Crew window (see CREWWIN): a tab, a Worker's card (their window), and the buttons in it.
   ['cwfilter', v => { CREWWIN.filter = v; SLOTPOP.close(); CREWWIN.fill(); }],
   ['cwdetail', (v, el) => { CREWWIN.armed = null; CREWWIN.tab = 'main'; CREWWIN.detail(+v, el); }],
@@ -23548,8 +23667,8 @@ const TAPS = [
   ['cwretire', v => CREWWIN.retire(+v)],
   ['cwrole', v => { const [id, r] = v.split(':'); CREWWIN.role(+id, r); }],
   ['cwheal', v => CREWWIN.heal(+v)],
-  ['faxelist', v => EXPED.axePicker(+v, SLOTPOP.anchor)],                    // a forest Worker: choose their axe
-  ['faxe', v => { const [i, id] = v.split(':'); EXPED.setForestAxe(+i, id, SLOTPOP.anchor); }],
+  ['faxelist', v => WORKERINFO.axePicker(+v, SLOTPOP.anchor)],                    // a forest Worker: choose their axe
+  ['faxe', v => { const [i, id] = v.split(':'); WORKERINFO.setForestAxe(+i, id, SLOTPOP.anchor); }],
   ['bounty', v => BOUNTIES.claim(+v)],                                      // the bounty board: claim a reward
   ['benchopen', () => { SCREEN.shut(); BENCH.show(); }],                    // the Workers window: the Bench screen
   ['bout', v => { const [i, to] = v.split(':'); BENCH.takeOut(+i, to); }],   // the Bench: back to work
@@ -23557,12 +23676,6 @@ const TAPS = [
   ['basedeliver', () => BASE.deliver()],                                     // the Base: put in what a part needs
   ['basebuilders', (v, el) => BASE.pickBuilders(el)],
   ['basebuilder', v => { const [a, i] = v.split(':'); BASE.toggleBuilder(a, +i); }],                           // (twice)
-  ['#expCollect', () => EXPED.collect()],
-  ['exparea', v => { EXPED.area = v; SLOTPOP.close(); EXPED.fill(); }],    // Expeditions: Mine / Forest
-  ['expslot', (v, el) => EXPED.slot(+v, el)],
-  ['expplace', v => { const [k, id] = v.split(':'); EXPED.choosePlace(+k, id); }],
-  ['expworker', v => EXPED.toggleWorker(+v)],
-  ['expsend', () => EXPED.send()],
   ['anviltab', v => { SOCKET.tab = v; SLOTPOP.close(); SOCKET.redraw(); }],   // the Anvil: Forge / Socket
   ['sockpick', (v, el) => SOCKET.choose(v, el)],
   ['sockchoose', v => { const [kind, id] = v.split(':'); SOCKET.pick(kind, id); }],
@@ -23772,8 +23885,8 @@ function loop(now){
   EQUIP.memo.clear(); CREW.memo.clear();                    // (worked-out stats and who's busy: kept for one frame only)
   const dt = Math.min((now - lastTime) / 1000, 1) * DEVMODE.speed();   // at most 1 second, e.g. after the tab was hidden (× the Dev tools' game speed)
   lastTime = now;
-  if(EXPED.revealing){ renderTimer += dt; if(renderTimer > 0.1){ renderTimer = 0; render(); } return; }   // (Workers back from an expedition: the game waits)
-  const frozen = BOSS.frozen() || LAYER.busy;                // (a boss fight waits while Welcome back is up; nothing digs while going through a door)
+  ASC.step();
+  const frozen = BOSS.frozen() || LAYER.busy || ASC.paused;   // (a boss fight waits while Welcome back is up; nothing digs while going through a door; after an ascension, until its window is closed)
   LAYER.step(dt);
   if(!frozen) AUTO.step(dt);
   BOSS.step(dt);
@@ -24335,7 +24448,7 @@ const DEV = {
       // Crew
       case 'worker': for(let k = 0; k < n; k++) this.addWorker(); return this.done(`${n} new Worker${n > 1 ? 's' : ''}.`);
       case 'unearn': { const w = ROSTER.byId(+id); if(w?.traits?.earned) w.traits.earned = w.traits.earned.filter(t => t !== x); return this.done(); }
-      case 'maxUp': { const max = CFG.expeditions.workerUpgrade.max; for(const w of v === 'all' ? ROSTER.all() : [ROSTER.byId(+v)]) if(w) w.up = max; CREW.memo.clear(); return this.done(); }
+      case 'maxUp': { const max = CFG.crew.upgrade.max; for(const w of v === 'all' ? ROSTER.all() : [ROSTER.byId(+v)]) if(w) w.up = max; CREW.memo.clear(); return this.done(); }
       case 'heal': this.heal(); return this.done('Everyone healed.');
       // World
       case 'time': this.setTime(v); return this.done();

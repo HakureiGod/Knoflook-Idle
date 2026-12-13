@@ -9,7 +9,7 @@ import {SCREEN, WIN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
 import {clock, iconSize, itemOf, make, needsHtml} from './10-items-pictures.js';
 import {SOCKET} from './12-sockets.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {BONUS} from './12h-bonus.js';
@@ -321,7 +321,7 @@ export function makeCrafter(o){
     // The button under the middle slot: who runs it (their picture, name and what they add), or a call for one.
     operatorHtml(){
       const who = this.operator(), sp = Math.round(CREW.speed(who) * 100);
-      return `<button class="buy opbtn${who ? '' : ' need'}" data-oppick="${o.station}">${who ? `${EXPED.icon(who.i, who.area)}<span>${esc(who.area === 'mine' ? EXPED.label(who.i) : EXPED.name(who.area, who.i))}</span>${sp ? `<small>+${sp}%</small>` : ''}` : '<span>Pick a worker</span>'}</button>
+      return `<button class="buy opbtn${who ? '' : ' need'}" data-oppick="${o.station}">${who ? `${WORKERINFO.icon(who.i, who.area)}<span>${esc(who.area === 'mine' ? WORKERINFO.label(who.i) : WORKERINFO.name(who.area, who.i))}</span>${sp ? `<small>+${sp}%</small>` : ''}` : '<span>Pick a worker</span>'}</button>
         ${who ? '' : '<p class="sockinfo">Needs a worker to run</p>'}`;
     },
 

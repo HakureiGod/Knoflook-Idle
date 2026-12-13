@@ -32,7 +32,7 @@ export const BOSS = {
     return d;
   },
   number(){ return Math.floor((S.depth - CFG.boss.startDepth) / CFG.boss.every) + 1; },   // 1, 2, 3 ...
-  // A Worker's full health in a fight: workerHp, plus their own upgrades (CFG.expeditions.workerUpgrade.hp each).
+  // A Worker's full health in a fight: workerHp, plus their own upgrades (CFG.crew.upgrade.hp each).
   // (their HP stat: upgrades, ticket buffs, gear, role, trophies; and the Canteen)
   wHp(w){ return CFG.boss.workerHp + (w?.wi != null ? Math.round(EQUIP.total(w.wi, 'hp')) : 0) + BONUS.of('bossHp'); },
   maxHp(){ const B = CFG.boss; return Math.round(B.hp * B.hpGrowth ** (this.number() - 1) * (LAYERRULE.rule().boss?.hp || 1)); },   // (× the layer's boss: see CFG.realms.rules)

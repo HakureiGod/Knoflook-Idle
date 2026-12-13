@@ -80,7 +80,7 @@ async function open(browser, html, storage){
     expect(await page.locator('.fishsq').count() === await G('CFG.fishItems.length') && !(await page.textContent('#screenBody')).includes('Biting well'), 'the log: a square per fish, no info at the top');
     await page.click('.fishsq'); await page.waitForTimeout(300); expect(await page.isVisible('.fishpage'), 'a square opens its fish page');
     await G('SLOTPOP.close(); SCREEN.shut()'); await page.waitForTimeout(400);
-    await page.click('#fishWaterBtn'); await page.waitForTimeout(400); expect(await page.locator('[data-fwater]').count() === await G('POND.waters().length'), 'Waters: its own window');
+    await page.click('#fishWaterBtn'); await page.waitForTimeout(400); expect(await page.locator('.wtabs [data-ptab]').count() === await G('POND.waters().length') && await page.locator('#waterView').count() === 1, 'Waters: its own window, a tab for each water');
     await G('SCREEN.shut()'); await page.waitForTimeout(400);
     await page.click('#fishInfoBtn'); await page.waitForTimeout(400); expect(/market/i.test(await page.textContent('#screenBody')), 'Info: the forecast and market');
     await G('SCREEN.shut()'); await page.waitForTimeout(400);

@@ -11,7 +11,7 @@ import {FOREST} from './08-forest.js';
 import {REGION, STAMINA, YARD} from './08b-forest-life.js';
 import {itemOf} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {BOOSTS} from './12c-boosts.js';
@@ -372,7 +372,7 @@ export const FWORLD = {
     const crew = FOREST.workers.filter(w => w.placed && w.mode === 'fight');
     if((F.slamIn -= dt) <= 0){   // a slam: everyone close loses condition
       F.slamIn = C.slamEvery; F.slam = 0.35; buzz?.(25, 'drop');
-      for(const w of crew) if(Math.hypot(w.x - F.x, w.y - F.y) < C.range){ const r = EXPED.rec(w.wi ?? 0, 'forest'); r.stamina = Math.max(0, (r.stamina ?? CFG.forestLife.stamina.max) - C.slam); this.pops.push({x: w.x, y: w.y, h: 22, text: '-' + C.slam, color: '#ff5a5a', t: 0}); }
+      for(const w of crew) if(Math.hypot(w.x - F.x, w.y - F.y) < C.range){ const r = WORKERINFO.rec(w.wi ?? 0, 'forest'); r.stamina = Math.max(0, (r.stamina ?? CFG.forestLife.stamina.max) - C.slam); this.pops.push({x: w.x, y: w.y, h: 22, text: '-' + C.slam, color: '#ff5a5a', t: 0}); }
     }
     if(F.slam > 0) F.slam -= dt;
     const up = crew.filter(w => STAMINA.of(w.wi ?? 0) > 0);
@@ -389,7 +389,7 @@ export const FWORLD = {
     w.facing = F.x < w.x ? 'left' : 'right';
     if((w.hitIn -= dt) <= 0){
       w.hitIn = C.hitEvery * (0.85 + Math.random() * 0.3);
-      const axe = EXPED.forestAxe(w.wi ?? 0), power = Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') || 0) / 100);
+      const axe = WORKERINFO.forestAxe(w.wi ?? 0), power = Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') || 0) / 100);
       const dmg = Math.max(1, Math.round(C.dmg * (1 + SKILLS.level('woodcutting') / 10) * (axe?.chop || 0.5) * power));
       F.hp -= dmg; F.flash = 0.12; FOREST.hop(w);
       this.pops.push({x: F.x + (Math.random() - 0.5) * 16, y: F.y, h: 40, text: fmt(dmg), color: '#fff', t: 0});
@@ -650,7 +650,7 @@ export const FWORLD = {
     if(w.mode === 'rest'){
       if(!F.follow(dt, w)) return false;
       w.route = null; w.facing = 'stand';
-      const r = EXPED.rec(w.wi ?? 0, 'forest'), max = CFG.forestLife.stamina.max;
+      const r = WORKERINFO.rec(w.wi ?? 0, 'forest'), max = CFG.forestLife.stamina.max;
       r.stamina = Math.min(max, (r.stamina ?? max) + this.C().camp.levels[0].rest * dt);
       if(r.stamina >= max || STAMINA.meals()){ w.mode = 'roam'; w.t = 0; }
       return true;
@@ -816,7 +816,7 @@ AREAS.add({
     crew0.forEach((w, k) => WTRAITS.count(w, 'trees', Math.floor(((w.done?.trees || 0) - trees0[k]) * scale * busy)));
     // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
     // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
-    const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => EXPED.rec(i, 'forest'));
+    const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => WORKERINFO.rec(i, 'forest'));
     let left = crew.reduce((t, r) => t + (r.stamina ?? CFG.forestLife.stamina.max), 0) - need;
     while(left < 0){ const f = STAMINA.foods()[0]; if(!f) break; S.inv[f.id]--; left += STAMINA.gives(f); }
     for(const r of crew) r.stamina = Math.max(0, Math.min(CFG.forestLife.stamina.max, left / Math.max(1, n)));

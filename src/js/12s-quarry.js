@@ -18,7 +18,7 @@ import {iconSize, itemOf, make} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {DROPS} from './12-chests.js';
 import {workerPicture} from './12-gacha.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {STATS} from './12f-combat.js';
 import {INBOX} from './12i-inbox.js';
@@ -234,9 +234,9 @@ export const QUARRY = {
     this.crewAnchor = anchor; this.cartUpdate();
     const D = this.data(), team = this.crew(), ids = this.ids();
     const rows = ['mine', 'forest'].map(a => { const n = CREW.count(a); if(!n) return '';
-      return `<p class="sockinfo">${esc(BENCH.areaName(a))}</p>` + EXPED.byBuffs(a, n).map(i => {
+      return `<p class="sockinfo">${esc(BENCH.areaName(a))}</p>` + WORKERINFO.byBuffs(a, n).map(i => {
         const on = ids.includes(CREW.at(a, i).id), doing = !on && CREW.doing(a, i), full = !on && team.length >= this.maxCrew();
-        return `<button class="poprow${on ? ' on' : ''}${EXPED.rarityClass(i, a)}" data-qcrewpick="${a}:${i}"${doing || full ? ' disabled' : ''}>${EXPED.icon(i, a)}<span class="rtext"><b>${esc(EXPED.name(a, i))}</b><small>${on ? 'At the quarry' : doing || `Power ${fmt(Math.round(STATS.of(a, i, 'power')))}%`}</small></span></button>`;
+        return `<button class="poprow${on ? ' on' : ''}${WORKERINFO.rarityClass(i, a)}" data-qcrewpick="${a}:${i}"${doing || full ? ' disabled' : ''}>${WORKERINFO.icon(i, a)}<span class="rtext"><b>${esc(WORKERINFO.name(a, i))}</b><small>${on ? 'At the quarry' : doing || `Power ${fmt(Math.round(STATS.of(a, i, 'power')))}%`}</small></span></button>`;
       }).join(''); }).join('');
     const note = team.length ? `${team.length}/${this.maxCrew()} Workers cutting stone. The cart holds ${fmt(D.cart)}/${fmt(this.cartCap())}.` : `Send up to ${this.maxCrew()} Workers here: they cut stone into the cart by themselves, even while you're away (and help against the boss).`;
     SLOTPOP.custom(anchor, 'Quarry crew', `<div class="popin fwinfo"><p class="placenote">${note}</p>

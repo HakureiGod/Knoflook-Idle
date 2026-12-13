@@ -40,6 +40,8 @@ const SAVE_UPGRADES = [
      if(lv('smelting') >= 5) open.anvil = true;
      if(S.shop.surface){ open.cooking = open.crafting = open.sawmill = true; }
      if(lv('woodcutting') >= 10) open.herbalist = true; }},
+  {v: 11, when: 'read', what: 'No more Expeditions: anyone away comes home, and the Shop item is gone',
+   run(S){ delete S.expeds; if(S.shop) delete S.shop.expeditions; }},
 ];
 export const SAVE_VERSION = SAVE_UPGRADES.at(-1).v;   // (what a new game starts at)
 

@@ -13,7 +13,7 @@ import {iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {DROPS, SPARKLE} from './12-chests.js';
 import {workerPicture} from './12-gacha.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
@@ -255,8 +255,10 @@ export const DUNGEON = {
   // Workers in a run (ids), for CREW.busy.
   ids(){ return (this.run?.party || []).filter(m => m.who !== 'miner').map(m => m.who); },
   partyFor(){
-    const free = CREW.free('mine').filter(i => HEALTH.now(i) > 0).slice(0, this.partySize() - 1), rows = this.data().rows;
-    return [{who: 'miner', name: 'Miner'}, ...free.map(i => ({who: CREW.at('mine', i).id, name: EXPED.name('mine', i)}))].map(m => ({...m, row: rows[m.who] || 'front'}));
+    const ok = CREW.free('mine').filter(i => HEALTH.now(i) > 0), rows = this.data().rows, picks = this.prep?.party;
+    // (getting ready: the Workers picked there; otherwise the first free ones)
+    const free = picks ? picks.map(id => ok.find(i => CREW.at('mine', i).id === id)).filter(i => i != null).slice(0, this.partySize() - 1) : ok.slice(0, this.partySize() - 1);
+    return [{who: 'miner', name: 'Miner'}, ...free.map(i => ({who: CREW.at('mine', i).id, name: WORKERINFO.name('mine', i)}))].map(m => ({...m, row: rows[m.who] || 'front'}));
   },
   partySize(){ return this.C().party + (ASC.has('party4') ? 1 : 0); },   // (Bigger party: an ascension unlock)
   hp(m){ const i = this.at(m); return i === -1 ? 0 : HEALTH.now(i); },
@@ -332,7 +334,45 @@ export const DUNGEON = {
 
   // ----- A run -----
   // (from: the floor to start on; only the Dev tools start anywhere but floor 1)
-  enter(daily = false, from = 1){
+  // ----- Getting ready (Enter / Daily open it; Start begins the run): who comes along, the charms and gear, and
+  // which food to take (no more than prep.food bits). S.dungeonRun.food: the food taken along; what's left comes
+  // back when the run ends. -----
+  prep: null,          // {daily, party: [Worker ids], food: {id: n}}
+  foodCap(){ return this.C().prep.food; },
+  foodTaken(){ return Object.values(this.prep?.food || {}).reduce((a, b) => a + b, 0); },
+  prepare(daily = false){
+    if(this.run) return;
+    SLOTPOP.close(); DGHALL.look(null);
+    if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
+    if(daily && this.data().daily === this.today().key) return;
+    this.prep = null; const party = this.partyFor().slice(1).map(m => m.who);   // (to start with: the first free Workers)
+    this.prep = {daily, party, food: {}};
+    // (and the best food you have, up to the cap)
+    const foods = Object.keys(CFG.boss.heal).filter(id => S.inv[id] > 0).sort((a, b) => CFG.boss.heal[b] - CFG.boss.heal[a]);
+    for(const id of foods){ const n = Math.min(S.inv[id], this.foodCap() - this.foodTaken()); if(n > 0) this.prep.food[id] = n; }
+    this.fill();
+  },
+  // A Worker in or out of the party (only as many as there's room for).
+  prepPick(id){
+    const P = this.prep; if(!P) return;
+    if(P.party.includes(id)) P.party = P.party.filter(x => x !== id);
+    else if(P.party.length < this.partySize() - 1) P.party.push(id);
+    else return BOSS.note('The party is full', 'Tap someone to leave them home');
+    this.fill();
+  },
+  // One more (n = 1) or one less (n = -1) of a food.
+  prepFood(v){
+    const P = this.prep; if(!P) return; const [id, d] = v.split(':'), n = +d, have = P.food[id] || 0;
+    if(n > 0 && (this.foodTaken() >= this.foodCap() || have >= (S.inv[id] || 0))) return BOSS.note(this.foodTaken() >= this.foodCap() ? `Only ${this.foodCap()} bits of food` : 'No more of that', '');
+    P.food[id] = Math.max(0, have + n); if(!P.food[id]) delete P.food[id];
+    this.fill();
+  },
+  prepStart(){
+    const P = this.prep; if(!P) return;
+    this.enter(P.daily, 1, true);
+  },
+  prepBack(){ this.prep = null; this.fill(); },
+  enter(daily = false, from = 1, prepped = false){
     if(this.run) return;
     SLOTPOP.close(); DGHALL.look(null);
     if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
@@ -345,6 +385,11 @@ export const DUNGEON = {
     this.run = {floor, room: first, path: Array(floor).fill('fight'), party: this.partyFor(), enemies, bag: {gold: 0, items: {}, relics: [], charms: []},
                 phase: 'fight', t: 0, left: this.timeFor(first), log: daily ? 'The daily challenge!' : first === 'boss' ? `The ${DGBOSS.of(floor).name}!` : 'Enemies!', bless: [], blocked: {}, frozen: {}, burn: {}, slams: 0, curses, daily: daily ? day.key : null,
                 barricade: !daily && this.useBarricade(), layout: this.layoutFor(floor)};
+    if(prepped){   // (the food picked while getting ready comes out of the Inventory into the run)
+      const F = this.run.food = {}; for(const [id, n] of Object.entries(this.prep.food)){ const k = Math.min(n, S.inv[id] || 0); if(k > 0){ S.inv[id] -= k; F[id] = k; } }
+      renderInventory();
+    }
+    this.prep = null;
     if(this.gifts('blessing').length){ const B = this.C().blessings, b = B[randomInt(B.length)]; this.run.bless.push(b.id); this.run.log = `Blessed: ${b.name}`; }
     // The first room comes in like the later ones (fading in, turning into place), then everyone walks in.
     DGROOM.swap = {t0: DGROOM.clock - DGROOM.swapTime * 500};
@@ -407,7 +452,8 @@ export const DUNGEON = {
   finish(){
     const R = this.run; if(!R) return;
     for(const m of R.party) if(this.hp(m) <= 0){ const i = this.at(m); if(i === 'miner') BOSS.hpMiner = 1; else if(i >= 0) HEALTH.injure(i); }
-    this.run = null; save(); this.fill();
+    for(const [id, n] of Object.entries(R.food || {})) if(n > 0) gain(id, n);   // (food not eaten comes back)
+    this.run = null; renderInventory(); save(); this.fill();
   },
   // A floor's loot into the bag: gold × the risk multiplier (deeper = more) × gold bonuses; the item rolls once,
   // twice for an elite room or a boss. A boss also leaves a relic / charm / epic ticket; a treasure room a charm.
@@ -447,15 +493,15 @@ export const DUNGEON = {
     const [kind, id] = what.split(':'), cost = this.price(kind, id);
     if(R.bag.gold < cost || (kind === 'charm' && R.offer !== id)) return;
     R.bag.gold -= cost;
-    if(kind === 'charm'){ R.bag.charms.push(id); R.offer = null; } else gain(id, 1);
+    if(kind === 'charm'){ R.bag.charms.push(id); R.offer = null; } else if(R.food) R.food[id] = (R.food[id] || 0) + 1; else gain(id, 1);   // (food: into the run's food)
     renderInventory(); save(); this.fill();
   },
   // Tap a food in a run: it heals whoever of the party is worst off (still standing).
   eat(id){
-    const R = this.run, heal = CFG.boss.heal[id]; if(!R || !heal || this.cursed('noFood') || !(S.inv[id] > 0)) return;
+    const R = this.run, heal = CFG.boss.heal[id], F = R?.food || S.inv; if(!R || !heal || this.cursed('noFood') || !(F[id] > 0)) return;   // (the food taken along; a run from before: the Inventory)
     const up = R.party.filter(m => this.hp(m) > 0 && this.hp(m) < this.full(m)); if(!up.length) return;
     const m = up.sort((a, b) => this.hp(a) / this.full(a) - this.hp(b) / this.full(b))[0];
-    S.inv[id]--; const got = this.heal(m, heal); DGROOM.pop(m, '+' + got, 'heal');
+    F[id]--; const got = this.heal(m, heal); DGROOM.pop(m, '+' + got, 'heal');
     renderInventory(); save(); this.fill();
   },
 
@@ -582,7 +628,7 @@ export const DUNGEON = {
     this.title();
     const R = this.run, D = this.data(), C = this.C();
     const bar = (hp, max) => `<span class="cbar"><i style="width:${Math.max(0, hp / max * 100)}%"></i></span>`;
-    const face = m => { const i = this.at(m); return i === 'miner' ? '<span class="dminer"></span>' : i >= 0 ? EXPED.icon(i) : '<span class="noimg"></span>'; };
+    const face = m => { const i = this.at(m); return i === 'miner' ? '<span class="dminer"></span>' : i >= 0 ? WORKERINFO.icon(i) : '<span class="noimg"></span>'; };
     // A party member's head on the room (bottom right): their picture, rarity and health. Tap one between floors
     // to move them to the front / back row (the back row sits a little lower).
     // In a fight, a Worker whose fight move is ready glows: tap to use it (see DGMOVES).
@@ -611,22 +657,17 @@ export const DUNGEON = {
       const worn = D.worn.slice(0, this.slots()).map(id => this.charm(id)).filter(Boolean), gear = C.gear.pieces.filter(p => this.gearOf(p.id));
       const pic = (src, w = 9) => `<img alt="" src="${src}" style="width:calc(${w}*var(--sp))">`;
       const tile = (attrs, on, icons, label, badge = '') => `<button class="dtile${on ? ' on' : ''}" ${attrs}>${badge ? `<i class="dtbadge">${badge}</i>` : ''}<span class="dtic">${icons}</span><span>${label}</span></button>`;
+      if(this.prep) return this.prepFill(put, tile, pic, worn, gear, bonus, B);
       put(`<div class="furnace dungeonwin">
         <div class="dhall">${fame}<button class="dfame${DGHALL.fame ? ' on' : ''}" data-dungeon="fame" aria-label="Hall of fame">FAME</button></div>
-        <div class="dtiles">
-          ${tile('data-dgcharms="1" aria-label="Charms"', worn.length, worn.map(c => pic(c.icon)).join('') || '<span class="dtnone">-</span>', `Charms ${worn.length}/${this.slots()}`)}
-          ${tile('data-dggear="1" aria-label="Boss gear"', gear.length, gear.slice(0, 3).map(p => pic(this.gearIcon(p))).join('') || '<span class="dtnone">-</span>', `Gear ${gear.length}/${C.gear.pieces.length}`)}
-          ${tile('data-dgcurses="1" aria-label="Curses"', D.curses.length, pic(this.skullIcon(), 9) + (D.curses.length ? `<b>${D.curses.length}</b>` : ''), 'Curses', bonus ? `+${Math.round(bonus * 100)}%` : '')}
-          ${tile(`data-dgbarr="1" data-info="dgbarr"${this.canBarricade() || D.barricade ? '' : ' disabled'}`, D.barricade, pic(itemOf(B.log)?.icon || ''), 'Barricade', D.barricade ? 'ON' : '')}
-        </div>
-        <p class="sockinfo dsynline">Synergies: ${this.synLine(this.partyFor())}</p>
+        <p class="sockinfo dsynline">Tap Enter to get ready: pick who comes, charms, gear and food.</p>
         <div class="ddoors">${UI.buy('dungeon', 'Enter', {value: 'enter', off: !(HEALTH.now('miner') > 0)})}
         <button class="buy" data-dungeon="daily" data-info="dgdaily"${HEALTH.now('miner') > 0 && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
       return;
     }
     const coin = `<img class="coin" alt="gold" src="${CFG.coins.at(-1).icon || CFG.coins.at(-1).img}">`;
-    const foods = this.cursed('noFood') ? '' : Object.keys(CFG.boss.heal).filter(id => S.inv[id] > 0)
-      .map(id => `<button class="dfood" data-dgeat="${id}" data-info="item:${id}">${itemPic(id, S.inv[id])}</button>`).join('');
+    const F = R.food || S.inv, foods = this.cursed('noFood') ? '' : Object.keys(CFG.boss.heal).filter(id => F[id] > 0)
+      .map(id => `<button class="dfood" data-dgeat="${id}" data-info="item:${id}">${itemPic(id, F[id])}</button>`).join('');
     // Between floors: what the room offers and the two doorways (or leave).
     let between = '';
     // (Not while the party is still walking out and into the next room: tapping fast through the doorways
@@ -660,6 +701,39 @@ export const DUNGEON = {
       </div>
       ${foods ? `<div class="dfoods">${foods}</div>` : ''}
       ${R.phase === 'lost' ? UI.buy('dungeon', 'Back out', {value: 'out', wide: true}) : between}</div>`);
+  },
+  // The getting-ready screen: a little stage with the party on it (the miner and the Workers picked, hopping), the
+  // Workers to pick from, the loadout tiles (charms, boss gear, curses, barricade), the food to take, and Start.
+  prepFill(put, tile, pic, worn, gear, bonus, B){
+    const P = this.prep, D = this.data(), C = this.C(), party = this.partyFor(), size = this.partySize() - 1;
+    const bar = (hp, max) => `<span class="cbar"><i style="width:${Math.max(0, hp / max * 100)}%"></i></span>`;
+    const fig = (m, i) => { const w = m.who === 'miner' ? null : ROSTER.byId(m.who);
+      return `<div class="dpf" style="--x:${(i + 1) / (party.length + 1) * 100}%;--d:${(i * 0.37) % 1.3}s">${w ? `<img class="dworker" alt="" data-look="${w.look ?? 0}" data-face="${faceOf(w)}">` : '<span class="dminer small"></span>'}<i class="dpshadow"></i></div>`; };
+    const all = CREW.free('mine');
+    const picks = all.map(i => { const w = CREW.at('mine', i), on = P.party.includes(w.id), down = HEALTH.now(i) <= 0;
+      return `<button class="dpick${on ? ' on' : ''}" data-dgpick="${w.id}"${down ? ' disabled' : ''} aria-label="${esc(WORKERINFO.name('mine', i))}">${WORKERINFO.icon(i)}<small>${esc(WORKERINFO.name('mine', i))}</small>${bar(HEALTH.now(i), HEALTH.full(i))}</button>`; }).join('');
+    const foods = Object.keys(CFG.boss.heal).filter(id => S.inv[id] > 0).sort((a, b) => CFG.boss.heal[b] - CFG.boss.heal[a]);
+    const foodHtml = foods.map(id => { const n = P.food[id] || 0;
+      return `<span class="dpfood${n ? ' on' : ''}"><span data-info="item:${id}">${itemPic(id, n)}</span><small>+${CFG.boss.heal[id]} hp · ${fmt(S.inv[id])}</small>
+        <span class="dpfbtns"><button class="buy" data-dgfood="${id}:-1"${n ? '' : ' disabled'} aria-label="One less">-</button><button class="buy" data-dgfood="${id}:1"${n < S.inv[id] && this.foodTaken() < this.foodCap() ? '' : ' disabled'} aria-label="One more">+</button></span></span>`; }).join('');
+    const day = P.daily ? this.today() : null;
+    put(`<div class="furnace dungeonwin dprepwin">
+      <p class="sockinfo wcap"><b>${P.daily ? `Daily challenge: floor ${day.floor}` : 'Get ready'}</b></p>
+      <div class="dprep">${party.map(fig).join('')}</div>
+      <p class="lhead">Workers ${party.length - 1}/${size}</p>
+      ${all.length ? `<div class="dpicks">${picks}</div>` : '<p class="placenote">No free mine Workers: the miner goes alone</p>'}
+      <p class="lhead">Gear</p>
+      <div class="dtiles">
+        ${tile('data-dgcharms="1" aria-label="Charms"', worn.length, worn.map(c => pic(c.icon)).join('') || '<span class="dtnone">-</span>', `Charms ${worn.length}/${this.slots()}`)}
+        ${tile('data-dggear="1" aria-label="Boss gear"', gear.length, gear.slice(0, 3).map(p => pic(this.gearIcon(p))).join('') || '<span class="dtnone">-</span>', `Gear ${gear.length}/${C.gear.pieces.length}`)}
+        ${tile('data-dgcurses="1" aria-label="Curses"', D.curses.length, pic(this.skullIcon(), 9) + (D.curses.length ? `<b>${D.curses.length}</b>` : ''), 'Curses', bonus ? `+${Math.round(bonus * 100)}%` : '')}
+        ${tile(`data-dgbarr="1" data-info="dgbarr"${this.canBarricade() || D.barricade ? '' : ' disabled'}`, D.barricade, pic(itemOf(B.log)?.icon || ''), 'Barricade', D.barricade ? 'ON' : '')}
+      </div>
+      <p class="lhead">Food ${this.foodTaken()}/${this.foodCap()}</p>
+      ${foods.length ? `<div class="dpfoods">${foodHtml}</div>` : '<p class="placenote">No cooked food: cook some to heal in the dungeon</p>'}
+      <p class="sockinfo dsynline">Synergies: ${this.synLine(party)}</p>
+      <div class="ddoors">${UI.buy('dungeon', 'Start', {value: 'start'})}${UI.buy('dungeon', 'Back', {value: 'back'})}</div></div>`);
+    for(const img of screenBody().querySelectorAll('.dprep .dworker:not([src])')) workerPicture(+img.dataset.look, +img.dataset.face || 0).then(src => { img.src = src; });
   },
   // The chest on the room: what's in the bag so far (and this run's blessings), in a little window.
   openBag(anchor){

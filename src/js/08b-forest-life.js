@@ -6,7 +6,7 @@ import {FOREST} from './08-forest.js';
 import {FWORLD} from './08d-forest-world.js';
 import {itemOf} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {CREWWIN} from './12g-crew-window.js';
@@ -63,14 +63,14 @@ export const REGION = {
 // ---- Condition (forest Workers): one bar for tiredness and axe wear ----
 export const STAMINA = {
   C: () => CFG.forestLife.stamina,
-  of(i){ const r = EXPED.rec(i, 'forest'); return r.stamina ?? this.C().max; },
+  of(i){ const r = WORKERINFO.rec(i, 'forest'); return r.stamina ?? this.C().max; },
   foods: () => [...CFG.cooking, ...CFG.crops].filter(f => S.inv[f.id] > 0).sort((a, b) => a.value - b.value),
   gives: f => Math.round(10 + f.value * 0.5),
   meals(){ return [...CFG.cooking, ...CFG.crops].reduce((n, f) => n + (S.inv[f.id] || 0), 0); },
   // A second of chopping by forest Worker i: their condition goes down (and their axe wears with it); under
   // eatBelow they eat (the cheapest first). How fast they work now: 1, or "tired" with none left.
   use(i, dt){
-    const C = this.C(), r = EXPED.rec(i, 'forest');
+    const C = this.C(), r = WORKERINFO.rec(i, 'forest');
     const was = r.stamina ?? C.max;
     r.stamina = Math.max(0, was - C.drain * dt);
     this.drained = (this.drained || 0) + (was - r.stamina);   // (counted, for the time away: see OFFLINE)
@@ -80,9 +80,9 @@ export const STAMINA = {
   },
   // Condition used by forest Worker i (n points): their axe wears that much (one tree's wear every wearEvery).
   wear(i, n){
-    const ax = EXPED.forestAxe(i), r = EXPED.rec(i, 'forest'); if(!ax) return;
+    const ax = WORKERINFO.forestAxe(i), r = WORKERINFO.rec(i, 'forest'); if(!ax) return;
     r.worn = (r.worn || 0) + n * (ax.chop || 1);
-    while(r.worn >= this.C().wearEvery && EXPED.forestAxe(i)){ r.worn -= this.C().wearEvery; AXEWEAR.wear(i); }
+    while(r.worn >= this.C().wearEvery && WORKERINFO.forestAxe(i)){ r.worn -= this.C().wearEvery; AXEWEAR.wear(i); }
   },
   html(i){ const C = this.C(), s = Math.round(this.of(i));
     return `<p class="wprof">Condition ${s}/${C.max}${s <= 0 ? ' (tired!)' : ''}</p><span class="cbar stambar"><i style="width:${s / C.max * 100}%"></i></span>`; },
@@ -93,11 +93,11 @@ export const AXEWEAR = {
   // One tree's wear on forest Worker i's axe (it comes from their condition: see STAMINA). Worn out: that axe is
   // gone from the Inventory (another of the same kind, if you have one spare, takes its place).
   wear(who){
-    const ax = EXPED.forestAxe(who), r = EXPED.rec(who, 'forest'); if(!ax) return;
-    if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${EXPED.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
+    const ax = WORKERINFO.forestAxe(who), r = WORKERINFO.rec(who, 'forest'); if(!ax) return;
+    if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${WORKERINFO.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
   },
   broke(what){ if(!OFFLINE.quiet) BOSS.note(`${what} broke!`, 'Make or equip another axe'); },
-  left(who){ const ax = EXPED.forestAxe(who); return ax ? Math.ceil(ax.lasts - (EXPED.rec(who, 'forest').axeWear || 0)) : 0; },   // (traits wear in parts: Clumsy, Lumberjack)
+  left(who){ const ax = WORKERINFO.forestAxe(who); return ax ? Math.ceil(ax.lasts - (WORKERINFO.rec(who, 'forest').axeWear || 0)) : 0; },   // (traits wear in parts: Clumsy, Lumberjack)
 };
 
 // ---- Finds on the forest floor ----

@@ -138,9 +138,13 @@ Object.assign(CFG, {
     // Log piles: each level lets every kind of log pile up perLevel higher.
     {id:'logCap', name:'Log piles', label:'Piles', desc:'Every kind of log can pile up higher.', base:2000, growth:1.7, max:20, logCap:{perLevel:500}, forest:true},
   ],
-  // The pond's own upgrades: a Boat with a Worker in it, fishing (see fishing.boat).
+  // The pond's own upgrades: a Boat with a Worker in it, fishing (see fishing.boat). Every water has boats of its
+  // own (water: which; only that water's are shown, and only the boats of the water you've picked fish), each
+  // water's dearer than the one before it.
   fishUpgrades: [
-    {id:'fishWorker', name:'Boat', desc:'A Worker rows around the pond, fishing.', base:4000, growth:3, max:3, pond:true},
+    {id:'fishWorker', name:'Boat', desc:'A Worker rows around the lake, fishing (only while the lake is picked).', base:4000, growth:3, max:3, pond:true, water:'lake'},
+    ...CFG.fishing.waters.filter(w => w.id !== 'lake').map((w, i) => ({id: 'fishWorker_' + w.id, name: 'Boat', label: 'Boat',
+      desc: `A Worker rows around ${w.name.replace(/^The /, 'the ')}, fishing (only while it's picked).`, base: 4000 * 3 ** (i + 1), growth: 3, max: 3, pond: true, water: w.id})),
     // Your own boat's extras (see CFG.fishing.lake): see fish further, a sonar screen, a faster boat.
     {id:'glasses',    name:'Polarised glasses', label:'Glasses', desc:'See fish under the water further away.', base:6000, growth:4, max:3, pond:true},
     {id:'fishFinder', name:'Fish finder', label:'Finder', desc:'A sonar screen in your boat shows the fish around you.', base:25000, growth:1, max:1, pond:true},

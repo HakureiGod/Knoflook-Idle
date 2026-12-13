@@ -12,7 +12,7 @@ import {AXEWEAR} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
 import {GEAR, iconSize, itemOf, make, rarityPic, statHtml} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {ROLES, STATS} from './12f-combat.js';
 import {LEVELUP, SKILLS} from './13-skills-offline.js';
@@ -216,7 +216,7 @@ export const EQUIP = {
       <button class="eqlevel skill" data-eqtiers>${SKILLS.html(this.skill(page))}</button>   <!-- tap: which metals unlock when -->
       <div class="eqgrid" style="background-image:url(${SPRITES.equipSlots})">${slots}</div>
       <p class="eqstats"><span class="stats">${totals || '&nbsp;'}</span></p>
-      ${page === 'workers' ? `<p class="eqnote">${EXPED.icon(this.wi)} ${esc(EXPED.label(this.wi))}</p>` : ''}
+      ${page === 'workers' ? `<p class="eqnote">${WORKERINFO.icon(this.wi)} ${esc(WORKERINFO.label(this.wi))}</p>` : ''}
       <div class="nestbtns">${page === 'workers' ? UI.buy('eqworkers', 'Change worker') : ''}${UI.buy('eqbest', 'Equip best')}</div>
     </div>`;
   },
@@ -239,9 +239,9 @@ export const EQUIP = {
   workerPicker(anchor){
     this.pickWi = this.wi;
     const n = owned('worker');
-    SLOTPOP.custom(anchor, 'Workers', `<div class="wscroll">${EXPED.byBuffs('mine', n).map(i => {
+    SLOTPOP.custom(anchor, 'Workers', `<div class="wscroll">${WORKERINFO.byBuffs('mine', n).map(i => {
       const weapon = this.worn(i, 'hand');
-      return `<button class="wcard${i === this.wi ? ' on' : ''}${EXPED.rarityClass(i)}" data-wpick="${i}">${EXPED.icon(i)}<span>${esc(EXPED.name('mine', i))}</span>${weapon ? `<img alt="" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
+      return `<button class="wcard${i === this.wi ? ' on' : ''}${WORKERINFO.rarityClass(i)}" data-wpick="${i}">${WORKERINFO.icon(i)}<span>${esc(WORKERINFO.name('mine', i))}</span>${weapon ? `<img alt="" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
     }).join('')}</div><div class="wstats" id="wstats"></div>${UI.buy('wconfirm', 'Confirm', {wide: true})}`);
     this.showWorker(this.wi);
     SLOTPOP.el.querySelector('.wcard.on')?.scrollIntoView({inline: 'center', block: 'nearest'});
@@ -251,7 +251,7 @@ export const EQUIP = {
     for(const c of SLOTPOP.el?.querySelectorAll('.wcard') || []) c.classList.toggle('on', +c.dataset.wpick === i);
     const st = STATS.ids.map(k => statHtml(k, this.total(i, k))).join('');
     const gear = CFG.equipment.slots.map(sl => this.worn(i, sl.id)).filter(Boolean);
-    $('wstats').innerHTML = `<b>${esc(EXPED.label(i))}</b>${rarityPic(EXPED.perks(i)?.rarity)}<span class="stats">${st || 'No gear yet'}</span><span class="wgear">${gear.map(it => `<img alt="${esc(it.name)}" src="${it.icon}"${iconSize(it)}>`).join('')}</span>`;
+    $('wstats').innerHTML = `<b>${esc(WORKERINFO.label(i))}</b>${rarityPic(WORKERINFO.perks(i)?.rarity)}<span class="stats">${st || 'No gear yet'}</span><span class="wgear">${gear.map(it => `<img alt="${esc(it.name)}" src="${it.icon}"${iconSize(it)}>`).join('')}</span>`;
   },
   confirmWorker(){ this.wi = this.pickWi ?? this.wi; SLOTPOP.close(); this.fill(); },
   // The Combat level tapped: every metal tier, the level it needs and the equipment made of it (in place of the
@@ -305,7 +305,7 @@ export const EQUIP = {
     const now = this.picked(page, slot.id), fits = this.fits(slot.id);
     const have = fits.filter(it => S.inv[it.id] > 0)
       .sort((a, b) => (this.canWear(page, b) - this.canWear(page, a)) || a.value - b.value);   // (what they can wear first)
-    const header = `<div class="invfor"><span>${esc(slot.name)}: ${page === 'miner' ? 'Miner' : esc(EXPED.name('mine', this.wi))}</span>
+    const header = `<div class="invfor"><span>${esc(slot.name)}: ${page === 'miner' ? 'Miner' : esc(WORKERINFO.name('mine', this.wi))}</span>
       ${now ? UI.buy('equip', 'Remove', {value: 'none'}) : ''}${UI.buy('invcancel', 'Cancel')}</div>`;
     if(!have.length){
       INVUI.pick = null;
@@ -492,8 +492,8 @@ export const AXES = {
   fill(){
     if(SCREEN.current !== 'axes') return;
     const pic = t => t ? `<img alt="" src="${t.icon}"${iconSize(t)}>` : '<span class="noimg"></span>';
-    const rows = [...Array(owned('woodWorker')).keys()].map(i => { const t = EXPED.forestAxe(i);
-      return `<div class="brow">${EXPED.icon(i, 'forest')}<span class="rtext"><b>${esc(EXPED.name('forest', i))}</b><small>${t ? `${pic(t)} ${esc(t.name)} (${t.chop}×) · ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</small></span>
+    const rows = [...Array(owned('woodWorker')).keys()].map(i => { const t = WORKERINFO.forestAxe(i);
+      return `<div class="brow">${WORKERINFO.icon(i, 'forest')}<span class="rtext"><b>${esc(WORKERINFO.name('forest', i))}</b><small>${t ? `${pic(t)} ${esc(t.name)} (${t.chop}×) · ${AXEWEAR.left(i)} trees left` : 'No axe: not working'}</small></span>
         <span class="bbtns">${UI.buy('axepick', 'Change', {value: `${i}`})}</span></div>`; }).join('');
     screenBody().innerHTML = `<div class="furnace axeswin">${UI.list('', rows) || '<div class="stub">No Workers in the forest yet: move some there in the Crew window.</div>'}
       ${AXE.list().some(t => S.inv[t.id] > 0) ? '' : '<div class="stub">Make axes at the Anvil.</div>'}
@@ -502,7 +502,7 @@ export const AXES = {
   best(){
     const ok = AXE.list().filter(t => AXE.ok(t) && S.inv[t.id] > 0).sort((a, b) => b.chop - a.chop), left = Object.fromEntries(ok.map(t => [t.id, S.inv[t.id]]));
     const take = () => { const t = ok.find(t => left[t.id] > 0); if(t) left[t.id]--; return t || null; };
-    for(let i = 0; i < owned('woodWorker'); i++) EXPED.rec(i, 'forest').axe = take()?.id || null;
+    for(let i = 0; i < owned('woodWorker'); i++) WORKERINFO.rec(i, 'forest').axe = take()?.id || null;
     save(); render(); this.fill();
   },
 };

@@ -11,7 +11,7 @@ import {EQUIP, awayFromMine} from './09-pond-tools-equipment.js';
 import {BENCH} from './09c-bench.js';
 import {iconSize, rarityPic, statHtml} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
-import {EXPED} from './12-workers-expeditions.js';
+import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {HEALTH, bandagePic} from './12d-health-layers-goals-collection.js';
@@ -34,7 +34,7 @@ export const CREWWIN = {
   jobName: job => ({mine: 'Mine', forest: 'Forest', bench: 'Bench'})[job] || job,
   cap(job){ return job === 'bench' ? BENCH.max() : capOf(minerOf(CREW.miner(job))); },
   room(job){ return job === 'bench' ? BENCH.room() : roomFor(minerOf(CREW.miner(job))); },
-  upCost(w){ const U = CFG.expeditions.workerUpgrade; return Math.round(U.cost * U.growth ** (w.up || 0) * (1 - BONUS.of('upgradeCost') / 100)); },
+  upCost(w){ const U = CFG.crew.upgrade; return Math.round(U.cost * U.growth ** (w.up || 0) * (1 - BONUS.of('upgradeCost') / 100)); },
   // One of a Worker's five stats where they are (in the mine with their gear and role; elsewhere without).
   stat(w, k){ const i = CREW.index(w); return w.job === 'mine' ? EQUIP.total(i, k) : STATS.of(w.job, i, k); },
 
@@ -45,24 +45,24 @@ export const CREWWIN = {
     const tabs = `<div class="seg anviltabs crewtabs">${['all', ...jobs].map(j => `<button data-cwfilter="${j}" class="${this.filter === j ? 'on' : ''}">${j === 'all' ? 'All' : this.jobName(j)} ${j === 'all' ? ROSTER.all().length : CREW.count(j)}</button>`).join('')}</div>`;
     const sections = (this.filter === 'all' ? jobs : [this.filter]).map(job => {
       const n = CREW.count(job), busy = CREW.busy(job), step = job === 'mine' && nextCap(minerOf('worker'));
-      const cards = EXPED.byBuffs(job, n).map(i => this.card(job, i, busy.has(i))).join('');
+      const cards = WORKERINFO.byBuffs(job, n).map(i => this.card(job, i, busy.has(i))).join('');
       return `<p class="sockinfo wcap"><b>${this.jobName(job)}</b> ${WORKER()} ${n}/${this.cap(job)}${step ? ` <small>(Mining Lv ${step[0]}: ${step[1]})</small>` : ''}</p>
         ${n ? `<div class="wscroll wgrid">${cards}</div>` : '<div class="stub">Nobody here yet.</div>'}`;
     }).join('');
     const tools = CREW.count('mine') ? `<div class="wbtns crewtools">${UI.buy('healall', 'Heal all')}${UI.buy('bestgear', 'Best gear')}</div>` : '';
-    screenBody().innerHTML = `<div class="furnace">${EXPED.switchHtml()}${tabs}${tools}${sections}
+    screenBody().innerHTML = `<div class="furnace">${tabs}${tools}${sections}
       <button class="buy wbenchbtn" data-benchopen><span>Bench screen</span><small>${CREW.count('bench')}/${BENCH.max()}</small></button>
       <div class="skillline wcombat">${SKILLS.html('workerCombat')}</div></div>`;   // (Worker combat: bottom right)
   },
   // A Worker's card: their picture, name, role and what they're doing (or where they are). Busy ones are dimmed.
   card(job, i, busy){
     const w = CREW.at(job, i), weapon = job === 'mine' && EQUIP.worn(i, 'hand'), doing = CREW.doing(job, i);
-    return `<button class="wcard${busy ? ' away' : ''}${EXPED.rarityClass(i, job)}" data-cwdetail="${w.id}">${EXPED.icon(i, job)}<span>${esc(w.name)}</span>
+    return `<button class="wcard${busy ? ' away' : ''}${WORKERINFO.rarityClass(i, job)}" data-cwdetail="${w.id}">${WORKERINFO.icon(i, job)}<span>${esc(w.name)}</span>
       <small class="wjob">${ROLES.pic(w.role || 'miner')}<em>${esc(doing ? doing.split(':')[0] : this.filter === 'all' ? this.jobName(job) : COMBAT().roles[w.role || 'miner'].name)}</em></small>
       ${weapon ? `<img alt="" src="${weapon.icon}"${iconSize(weapon)}>` : ''}</button>`;
   },
   // The list again (if it's showing), and the Bench screen's list.
-  refresh(){ if(SCREEN.current === 'exped' && EXPED.view === 'workers') this.fill(); BENCH.list(); },
+  refresh(){ if(SCREEN.current === 'workers') this.fill(); BENCH.list(); },
 
   // ---- A Worker's window ----
   // Tabs, so it stays small: Worker (their picture and rarity, their gear under it; on the right their level, health
@@ -74,7 +74,7 @@ export const CREWWIN = {
     const w = ROSTER.byId(id);
     if(!w) return SLOTPOP.close();
     this.shown = id;
-    const job = w.job, i = CREW.index(w), busy = CREW.busy(job).has(i), doing = CREW.doing(job, i), U = CFG.expeditions.workerUpgrade;
+    const job = w.job, i = CREW.index(w), busy = CREW.busy(job).has(i), doing = CREW.doing(job, i), U = CFG.crew.upgrade;
     const lv = w.up || 0, cost = this.upCost(w), maxed = lv >= U.max;
     const tabs = `<div class="seg wtabs">${this.tabs.map(([t, name]) => `<button data-cwtab="${t}" class="${this.tab === t ? 'on' : ''}">${name}</button>`).join('')}</div>`;
     let body = '';
@@ -93,12 +93,12 @@ export const CREWWIN = {
         bar = `<p class="wbarline">${HEALTH.injured(job, i) ? bandagePic() + ' ' : ''}HP ${fmt(hp)}/${fmt(full)}</p><span class="cbar whp"><i style="width:${full ? hp / full * 100 : 0}%"></i></span>`;
         button = `<button class="buy healbtn" data-cwheal="${id}"${hp < full && HEALTH.hasFood() ? '' : ' disabled'}><span>Heal</span><small>cooked food</small></button>`;
       } else if(job === 'forest'){
-        const axe = EXPED.forestAxe(i);
+        const axe = WORKERINFO.forestAxe(i);
         gear = `<p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}><small>${AXEWEAR.left(i)} trees</small>` : '<small>No axe</small>'}</p>`;
         bar = STAMINA.html(i);
         button = UI.buy('faxelist', 'Change axe', {value: `${i}`});
       }
-      body = `<div class="wmain"><div class="wleft"><div class="wmid">${EXPED.bigPic(w.look || 0, faceOf(w))}${w.perks ? rarityPic(w.perks.rarity) : ''}</div>${gear}</div>
+      body = `<div class="wmain"><div class="wleft"><div class="wmid">${WORKERINFO.bigPic(w.look || 0, faceOf(w))}${w.perks ? rarityPic(w.perks.rarity) : ''}</div>${gear}</div>
         <div class="wtext"><p>Level ${lv}/${U.max}</p>${bar}<span class="stats wbuffs">${st || '<small>No buffs yet</small>'}</span>${button}</div></div>`;
     } else if(this.tab === 'traits'){
       body = `${WTRAITS.html(w)}${w.medals || w.scars ? `<p class="sockinfo">Dungeon: ${w.medals || 0} medal${w.medals === 1 ? '' : 's'}, ${w.scars || 0} scar${w.scars === 1 ? '' : 's'}</p>` : ''}`;
@@ -132,7 +132,7 @@ export const CREWWIN = {
     this.armed = null; save(); render(); this.reopen(id);
   },
   upgrade(id){
-    const w = ROSTER.byId(id), U = CFG.expeditions.workerUpgrade; if(!w) return;
+    const w = ROSTER.byId(id), U = CFG.crew.upgrade; if(!w) return;
     const cost = this.upCost(w);
     if((w.up || 0) >= U.max || S.gold < cost) return;
     S.gold -= cost; w.up = (w.up || 0) + 1;
@@ -171,5 +171,5 @@ export const CREWCHIP = {
     el.innerHTML = `<img alt="" src="${SPRITES.workerIcon}"><b>${n}/${CREWWIN.cap(job)}</b>`;
     el.setAttribute('aria-label', `${CREWWIN.jobName(job)} crew: ${n} of ${CREWWIN.cap(job)}`);
   },
-  open(){ const job = this.job(); if(!job) return; CREWWIN.filter = job; EXPED.open(true); },
+  open(){ const job = this.job(); if(!job) return; CREWWIN.filter = job; WORKERINFO.open(); },
 };

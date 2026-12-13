@@ -15,6 +15,31 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.12.0 (alpha)
+
+- The Dungeon has a getting-ready screen: Enter opens it before the run. Pick which Workers come along, set your
+  charms and boss gear, and pick the food to take (5 bits at most). The miner and the Workers you picked hop about
+  on a little stage. Food you don't eat comes back after the run.
+- The Waters window's view is now 3D and shows the whole water: little blocks of ground and water, walls down to the
+  water, hills and trees, slowly turning.
+
+## 0.11.0 (alpha)
+
+- Ascending is a little show now: the miner, Workers and Drills float up, a ray of light rises from below and fills
+  the screen white, then you're back at 0 m, the miner drops onto the ground and the Ascension window opens before
+  the game goes on.
+- Ascending keeps the Workshop's and Surface's progress: their levels, the stations you opened, all of fishing (log,
+  tackle, tickets, rods, boats), the Farm, the Ranch and the woodcutting and fishing Upgrades.
+- Expeditions are gone from the game (old saves are cleaned up).
+- Mining milestones (every 500 m): their loot now waits in the Inbox with a Claim button.
+- Fishing:
+  - Every water has its own Workers' boats to buy, and only the boats of the water you've picked fish.
+  - Shiny fish (recoloured, about 1 in 600) and sparkling fish (about 1 in 2,500) of every kind: fish tickets, a
+    letter, and they show in the fish log.
+  - The Waters window: a tab for each water that scrolls sideways, with a small turning view of that water from
+    above.
+  - Where the ground drops down to the water, the walls have grass hanging over the top.
+
 ## 0.10.0 (alpha)
 
 - Fishing has more skill to it:

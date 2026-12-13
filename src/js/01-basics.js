@@ -199,7 +199,7 @@ export const faceOf = rec => {
 // Each Worker is one record in S.workers, in the order they joined:
 //   {id, job, name, look, perks, traits, up, role, equip, hp, injured, axe}
 //   id       their own number, for good: anything that needs to remember a Worker (a station, the Base, an
-//            expedition, a Drill) keeps this, so nothing has to be renumbered when someone leaves
+//            a Drill) keeps this, so nothing has to be renumbered when someone leaves
 //   job      where they are: 'mine', 'forest' or 'bench'
 //   name, look (their colour), perks (rarity and buffs from a ticket, or null), traits ({born, earned, offer, passed}: see WTRAITS), done (what they've done, counted: see WTRAITS.count), rested (Well rested until), up (upgrade level), role (see
 //   ROLES), equip (gear worn, by slot), hp (health left, null = full), injured (when their rest is over, 0 = not
@@ -236,7 +236,7 @@ export const ROSTER = {
   },
   // A name nobody has yet (if there's one left).
   freshName(){
-    const used = new Set(this.all().map(w => w.name)), N = CFG.expeditions.names.map(n => n.replace('Zoë', 'Zoe'));   // (the font has no ë)
+    const used = new Set(this.all().map(w => w.name)), N = CFG.crew.names.map(n => n.replace('Zoë', 'Zoe'));   // (the font has no ë)
     const free = N.filter(n => !used.has(n)), pool = free.length ? free : N;
     return pool[randomInt(pool.length)];
   },
@@ -263,7 +263,6 @@ export const ROSTER = {
     // The jobs: by id now.
     for(const [st, k] of Object.entries(S.operators || {})){ if(at[k]) S.operators[st] = at[k]; else delete S.operators[st]; }
     if(S.base?.builders) S.base.builders = S.base.builders.map(k => at[k]).filter(Boolean);
-    for(const [area, jobs] of Object.entries(S.expeds || {})) for(const j of jobs || []) if(j) j.workers = (j.workers || []).map(i => at[area + ':' + i]).filter(Boolean);
     if(S.riders) S.riders = S.riders.map(i => i == null ? null : at['mine:' + i] ?? null);
     // The old lists are gone.
     for(const k of ['workerUp', 'workerPerks', 'workerLook', 'workerRole', 'injured', 'workerNames', 'crew']) delete S[k];
@@ -328,7 +327,7 @@ export function load(){
   upgradeSave('read', saved);                                // (see SAVE_UPGRADES)
   // Saves from before the five stats: old buffs and proficiencies become them. Then saves from before the roster:
   // every Worker becomes one record (see ROSTER). (First, so everything after this counts Workers right.)
-  STATS.migrate(); ROSTER.migrate(); WTRAITS.migrate(); oldShards(); ASC.arrive();   // (WTRAITS: a trait for Workers from before traits)
+  STATS.migrate(); ROSTER.migrate(); WTRAITS.migrate(); oldShards(); ASC.arrive(); ASC.intro();   // (WTRAITS: a trait for Workers from before traits)
   // Saves from before "bought" existed: count what was owned plus what was spent on other miners
   // (Drills used to cost 10 Workers each), so prices carry on from where they would have been.
   for(const m of CFG.miners) if(m.base && S.bought[m.id] == null) S.bought[m.id] = owned(m.id) + (m.id === 'worker' ? owned('drill') * 10 : 0);

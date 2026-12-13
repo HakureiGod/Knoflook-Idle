@@ -5,7 +5,6 @@ import {BOSS} from './03-boss.js';
 import {EQUIP} from './09-pond-tools-equipment.js';
 import {pixelIcon, statHtml} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
-import {EXPED} from './12-workers-expeditions.js';
 import {CREW} from './12a-crew.js';
 import {STAT_NAMES} from './12f-combat.js';
 import {INBOX} from './12i-inbox.js';
@@ -17,9 +16,9 @@ import {render} from './14-ui-loop.js';
 // a Worker who rolls legendary on a ticket may get a rare one instead. On top of that they earn up to earnedMax
 // traits (traits.earned) by doing one job a lot: each Worker counts what they've done (done in their record).
 // A trait changes their five stats (everywhere, in one area, or only in a situation: night, the mine's layer, how
-// big their crew is...) and maybe things that aren't stats (effects: expedition danger, axe wear, injuries, wages,
+// big their crew is...) and maybe things that aren't stats (effects: axe wear, injuries, wages,
 // bonus ore...). STATS.own adds the stats, so they count wherever their stats do: the mine (with their gear, see
-// EQUIP.sum), the forest, stations, expeditions and fights. Effects are asked for where they matter (effect()).
+// EQUIP.sum), the forest, stations and fights. Effects are asked for where they matter (effect()).
 export const WTRAITS = {
   C: () => CFG.workerTraits,
   hitter: null,        // (the Worker whose hit on a block is being dealt: see blockDrops)
@@ -47,13 +46,12 @@ export const WTRAITS = {
 
   // ----- Where they are and who with -----
   // Worked out at most once per frame for everyone (STATS asks many times a frame): each Worker's place
-  // ('mine', 'forest', 'bench', or a job: 'station', 'exped', 'dungeon', 'base', 'drill') and their crew (the ids
+  // ('mine', 'forest', 'bench', or a job: 'station', 'dungeon', 'base', 'drill') and their crew (the ids
   // of everyone working with them, themself included).
   pretend: null,       // (while picking someone for a job: {place, n}, as if they were already there)
   groups(){
     let M = CREW.memo.get('wtraits'); if(M) return M;           // (kept with CREW's: for a frame, or until someone moves)
     M = new Map(); CREW.memo.set('wtraits', M); const put = (ids, place) => { const crew = ids.filter(id => !M.has(id) && ROSTER.byId(id)); for(const id of crew) M.set(id, {place, crew}); };
-    for(const area of Object.keys(S.expeds || {})) for(const j of EXPED.jobs(area)) if(j) put(j.workers, 'exped');
     put(DUNGEON.ids(), 'dungeon');
     for(const id of Object.values(S.operators || {})) put([id], 'station');
     put(S.base?.builders || [], 'base');
@@ -99,7 +97,7 @@ export const WTRAITS = {
     if(stat !== 'hp' && !this.pretend) for(const id of this.where(w).crew) if(id !== w.id){ const o = ROSTER.byId(id); for(const t of this.list(o)) if(t.leads) n += t.leads; }
     return n;
   },
-  // The total of one effect from their traits (a share: -0.4 = 40% less), e.g. effect(w, 'danger').
+  // The total of one effect from their traits (a share: -0.4 = 40% less), e.g. effect(w, 'axeWear').
   effect(w, key){ let n = 0; for(const t of this.list(w)) n += t.effects?.[key] || 0; return n; },
   // The same, times: 1 + effect (never below 0).
   mult(w, key){ return Math.max(0, 1 + this.effect(w, key)); },
@@ -171,11 +169,11 @@ export const WTRAITS = {
     const L = CFG.realms.names, when = c => [
       c.night === true ? ' at night' : c.night === false ? ' by day' : '',
       c.area ? ' in the ' + c.area : '',
-      {station: ' running a station', exped: ' on an expedition', dungeon: ' in the Dungeon', base: ' building the Base'}[c.place] || '',
+      {station: ' running a station', dungeon: ' in the Dungeon', base: ' building the Base'}[c.place] || '',
       c.layerTo ? ` in ${L.slice(0, c.layerTo).join(' and ')}` : '', c.layerFrom ? ` from ${L[c.layerFrom - 1]} down` : '',
       c.alone ? ' when alone' : '', c.crewAtLeast ? ` in a crew of ${c.crewAtLeast} or more` : '',
       c.rested ? ` for ${this.C().restedHours === 1 ? 'an hour' : this.C().restedHours + ' hours'} after the bench` : ''].join('');
-    const fx = {danger: v => `expedition danger ${pct(Math.round(v * 100))}%`, axeWear: v => `axes wear ${Math.abs(Math.round(v * 100))}% ${v > 0 ? 'faster' : 'slower'}`,
+    const fx = {axeWear: v => `axes wear ${Math.abs(Math.round(v * 100))}% ${v > 0 ? 'faster' : 'slower'}`,
                 injury: v => `injury rest ${pct(Math.round(v * 100))}%`, wage: v => `Base wages ${pct(Math.round(v * 100))}%`,
                 ore: v => `${Math.round(v * 100)}% chance of a bonus ore from each block`, luck: v => `chests and tickets from their blocks ${Math.round(v * 100)}% likelier`,
                 heal: v => `heals ${Math.round(v * 100)}% more as a Medic`, slam: v => `raid slams on their crew ${pct(Math.round(v * 100))}%`};
