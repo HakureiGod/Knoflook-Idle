@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.8.2',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.9.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -298,35 +298,43 @@ export const CFG = {
   ],
 
   // ---- Shop (one-time purchases) ----
-  // req = what you need before it can be bought: a depth reached, miners owned, levels reached
-  // (e.g. levels:{mining:15}) and/or other shop items bought. Stations in the Workshop and Surface tabs can use req too.
+  // req = what you need before it can be bought (or, for a free station, before it opens):
+  //   depth (reached), miners: {id: owned}, levels: {skill: level}, shop: [shop items or bought stations],
+  //   bosses (mine bosses beaten), fishBosses (fish bosses landed), floor (best Dungeon floor),
+  //   items: {item: count}: brought along and used up when it's bought (only on things with a gold cost).
+  // The order things open in, each step using what the one before gave you:
+  //   Mine → Workshop (Furnace, then the Anvil) → Surface (the Forest) → Sawmill (logs into planks)
+  //   → Crafting (planks and bars: rods) → Fishing (a pier of planks) → Cooking (fish over a log fire)
+  //   → Herbalist (forest finds, brewed over the fire) → Expeditions → Base → Hunting → Dungeon
+  //   → Quarry (once the lake's boss is landed) → Raid (deep in the Dungeon) → Farm (cooks and brewers) → Ranch.
+  // Something you already have open stays open (S.stOpen), even if its requirements change later.
   shop: [
     // id stays 'furnace' so existing saves keep it; it unlocks the Workshop tab.
-    {id:'furnace', name:'Workshop', cost:1500, req:{depth:75, levels:{mining:15}}},   // unlocks the Workshop tab (no sprites yet: shop items without a card show the blank card)
-    {id:'surface', name:'Surface', cost:2500, req:{depth:150, levels:{mining:20}}},    // unlocks the Surface tab
-    {id:'expeditions', name:'Expeditions', cost:3500, req:{depth:200, levels:{mining:20}, shop:['furnace', 'surface'], bosses:1}},   // adds Expeditions to the Workers window (and the first boss beaten)
-    {id:'base', name:'Base', cost:10000, req:{shop:['surface', 'furnace']}},   // unlocks the Base button (needs Surface and Workshop)
+    {id:'furnace', name:'Workshop', cost:1500, req:{depth:75, levels:{mining:15}}},   // unlocks the Workshop tab: the Furnace (the start)
+    {id:'surface', name:'Surface', cost:2500, req:{depth:120, levels:{mining:18, smelting:5}}},   // unlocks the Surface tab: the Forest (once you've used the Furnace)
+    {id:'expeditions', name:'Expeditions', cost:3500, req:{depth:200, levels:{mining:20, woodcutting:10, smelting:10}, shop:['furnace', 'surface'], bosses:1}},   // adds Expeditions to the Workers window
+    {id:'base', name:'Base', cost:10000, req:{levels:{crafting:8, woodcutting:12}, shop:['surface', 'furnace'], items:{oakPlank:40}}},   // unlocks the Base button (Workers build it from what you make)
   ],
 
   // ---- Workshop and Surface tabs (each unlocked by buying it in the shop) ----
   // Each station opens its own screen. tab = which tab lists it: 'work' (Workshop) or 'out' (Surface).
   stations: [
     {id:'furnace', name:'Furnace', desc:'Smelt ores into bars.', card:SPRITES.cardFurnace, tab:'work', skill:'smelting'},
-    {id:'anvil', name:'Anvil', desc:'Hammer bars into weapons and armor.', tab:'work', skill:'smithing', req:{levels:{smelting:5}}},   // locked until Smelting (the Furnace) is level 5
-    {id:'cooking', name:'Cooking', desc:'Cook fish and meat.', tab:'work', skill:'cooking', req:{shop:['surface']}},   // req: locked until Surface is bought
-    {id:'crafting', name:'Crafting', desc:'Make things from logs and bars.', tab:'work', skill:'crafting', req:{shop:['surface']}},
+    {id:'anvil', name:'Anvil', desc:'Hammer bars into weapons and armor.', tab:'work', skill:'smithing', req:{levels:{smelting:5}}},   // once the Furnace has made some bars
+    {id:'cooking', name:'Cooking', desc:'Cook fish and meat.', tab:'work', skill:'cooking', req:{shop:['fishing']}},   // once there's fish to cook
+    {id:'crafting', name:'Crafting', desc:'Make things from logs and bars.', tab:'work', skill:'crafting', req:{shop:['surface'], levels:{smithing:5, woodcutting:8}}},   // planks and bars
     {id:'woodcutting', name:'Woodcutting', label:'Forest', desc:'Visit the forest.', tab:'out', skill:'woodcutting'},   // label: "Woodcutting" is too long for its card
     // cost: bought right there on the Surface tab (once its req is met), instead of just opening.
-    {id:'sawmill', name:'Sawmill', desc:'Saw logs into planks and beams.', tab:'work', skill:'crafting', req:{shop:['surface']}},
-    {id:'fishing', name:'Fishing', desc:'Catch fish at the pond.', tab:'out', skill:'fishing', cost:4500, req:{depth:450}},
-    {id:'farm', name:'Farm', desc:'Grow crops by the seasons, and keep animals in pens beside them.', tab:'out', cost:5000, req:{depth:600}, incomplete:true},   // incomplete: still being made (an INCOMPLETE label on its card)
-    {id:'herbalist', name:'Herbalist', desc:'Brew forest finds into potions.', tab:'work', skill:'herblore', req:{levels:{woodcutting:10}}},
+    {id:'sawmill', name:'Sawmill', desc:'Saw logs into planks and beams.', tab:'work', skill:'crafting', req:{shop:['surface'], levels:{woodcutting:5}}},   // once you've chopped some logs
+    {id:'fishing', name:'Fishing', desc:'Catch fish at the pond.', tab:'out', skill:'fishing', cost:4500, req:{depth:200, levels:{woodcutting:10, crafting:5}, items:{oakPlank:20}}},   // a pier of planks, and a rod from Crafting
+    {id:'farm', name:'Farm', desc:'Grow crops by the seasons, and keep animals in pens beside them.', tab:'out', cost:12000, req:{levels:{cooking:15, herblore:10, woodcutting:20}, items:{oakBeam:30}}, incomplete:true},   // incomplete: still being made (an INCOMPLETE label on its card)
+    {id:'herbalist', name:'Herbalist', desc:'Brew forest finds into potions.', tab:'work', skill:'herblore', req:{levels:{woodcutting:12, cooking:5}}},   // forest finds, brewed over the cooking fire
     // New play areas (see PLACES2): bought on the Surface tab once their req is met.
-    {id:'hunting', name:'Hunting grounds', label:'Hunting', desc:'Hunt wild creatures for meat, leather and bone.', tab:'out', cost:7500, req:{depth:250}, incomplete:true},
+    {id:'hunting', name:'Hunting grounds', label:'Hunting', desc:'Hunt wild creatures for meat, leather and bone.', tab:'out', cost:7500, req:{levels:{combat:10, woodcutting:15, crafting:10}, items:{ironBar:10}}, incomplete:true},
     // (The Ranch is part of the Farm now: its pens are bought there, see CFG.ranch.unlock. S.shop.ranch = bought.)
-    {id:'dungeon', name:'Dungeon', desc:'Fight down its floors for loot and relics.', tab:'out', cost:25000, req:{depth:300, bosses:3}},
-    {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{depth:400, shop:['dungeon']}, incomplete:true},
-    {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, bosses:2}, incomplete:true},   // (see QUARRY)
+    {id:'dungeon', name:'Dungeon', desc:'Fight down its floors for loot and relics.', tab:'out', cost:25000, req:{bosses:3, levels:{smithing:15, workerCombat:10, cooking:10}}},   // gear and food for the crew
+    {id:'raid', name:'Raid', label:'RAID', desc:'Every Worker you have against one massive boss.', tab:'out', cost:50000, req:{shop:['dungeon', 'base'], floor:10, levels:{workerCombat:20}}, incomplete:true},
+    {id:'quarry', name:'Mountain quarry', label:'Quarry', desc:'Cut stone and dig up rare minerals, one ledge higher at a time.', tab:'out', skill:'quarrying', cost:30000, req:{depth:350, levels:{mining:30, smithing:15}, fishBosses:1, items:{ironBar:20, oakBeam:20}}, incomplete:true},   // (see QUARRY)
   ],
   // (skill = which level it counts towards; see Levels below.)
   // Each tab's list is padded with greyed-out entries up to "slots", as placeholders for stations

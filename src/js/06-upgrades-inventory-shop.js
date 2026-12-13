@@ -471,14 +471,33 @@ export const SELL_HOLD = {
 
 // ===== SHOP TAB (one-time purchases with requirements) =====
 
+// Progress the requirements look at, beyond depth and levels (see CFG.shop).
+const fishBossesLanded = () => Object.values(S.fishBoss?.beaten || {}).filter(Boolean).length;
+const bestFloor = () => S.dungeon?.best || 0;
+const reqName = id => [...CFG.shop, ...CFG.stations].find(x => x.id === id)?.name || id;   // (a shop item or a bought station)
+
 // Are item's requirements met?
 export function shopReady(item){
   const req = item.req || {};
   return S.depth >= (req.depth || 0) && Object.entries(req.miners || {}).every(([id, n]) => owned(id) >= n)
     && (req.shop || []).every(id => S.shop[id])
     && Object.entries(req.levels || {}).every(([id, n]) => SKILLS.level(id) >= n)
-    && (S.bossesBeaten || 0) >= (req.bosses || 0);
+    && (S.bossesBeaten || 0) >= (req.bosses || 0)
+    && fishBossesLanded() >= (req.fishBosses || 0) && bestFloor() >= (req.floor || 0)
+    && Object.entries(req.items || {}).every(([id, n]) => (S.inv[id] || 0) >= n);
 }
+// Its requirements in short (for the level-up and depth lists), leaving out the one that list is about:
+// e.g. ["depth 200", "Woodcutting 10", "Crafting", "20 Oak plank"].
+export function reqShort(item, skip = {}){
+  const r = item.req || {};
+  return [r.depth && !skip.depth && `depth ${fmt(r.depth)}`, ...Object.entries(r.levels || {}).filter(([k]) => k !== skip.level).map(([k, n]) => `${CFG.skills[k]?.name || k} ${n}`),
+    ...(r.shop || []).map(reqName), r.bosses && `${r.bosses} boss${r.bosses === 1 ? '' : 'es'} beaten`, r.fishBosses && `${r.fishBosses} fish boss landed`,
+    r.floor && `Dungeon floor ${r.floor}`, reqItemsText(item)].filter(Boolean);
+}
+// What it uses up when bought (its req.items), e.g. "20 Oak planks", or ''.
+const reqItemsText = item => Object.entries(item.req?.items || {}).map(([id, n]) => `${fmt(n)} ${itemOf(id)?.name || id}`).join(', ');
+// Buying it: the items it needs are used up.
+const spendReqItems = item => { for(const [id, n] of Object.entries(item.req?.items || {})) S.inv[id] = Math.max(0, (S.inv[id] || 0) - n); };
 
 // What's still needed, one per line, e.g. "Depth 12/150", "Mining Lv 4/15", "Surface".
 export function shopNeeds(item){
@@ -490,8 +509,11 @@ export function shopNeeds(item){
   }
   for(const [id, n] of Object.entries(req.levels || {}))
     parts.push(`${CFG.skills[id]?.name || id} Lv ${Math.min(SKILLS.level(id), n)}/${n}`);   // e.g. "Mining Lv 12/15"
-  for(const id of req.shop || []) if(!S.shop[id]) parts.push(CFG.shop.find(x => x.id === id)?.name || id);   // shop items not bought yet
+  for(const id of req.shop || []) if(!S.shop[id]) parts.push(reqName(id));   // shop items (or stations) not bought yet
   if(req.bosses) parts.push(`Bosses beaten ${Math.min(S.bossesBeaten || 0, req.bosses)}/${req.bosses}`);
+  if(req.fishBosses) parts.push(`Fish bosses landed ${Math.min(fishBossesLanded(), req.fishBosses)}/${req.fishBosses}`);
+  if(req.floor) parts.push(`Dungeon floor ${Math.min(bestFloor(), req.floor)}/${req.floor}`);
+  for(const [id, n] of Object.entries(req.items || {})) parts.push(`${itemOf(id)?.name || id} ${fmt(Math.min(S.inv[id] || 0, n))}/${fmt(n)}`);   // (used up when bought)
   return parts.join('\n');                                  // (the description shows each on its own line)
 }
 
@@ -534,7 +556,8 @@ export function renderShop(){
     const bought = !!S.shop[item.id], ready = shopReady(item);
     row.hidden = bought;                                     // bought: off the list
     row.classList.toggle('locked', !bought && !ready);       // greyed out until the requirements are met
-    setText(row.querySelector('.ds'), bought ? 'Bought.' : ready ? 'Unlocked: ready to buy.' : 'Requires:\n' + shopNeeds(item));
+    const uses = reqItemsText(item);
+    setText(row.querySelector('.ds'), bought ? 'Bought.' : ready ? 'Unlocked: ready to buy.' + (uses ? '\nUses ' + uses : '') : 'Requires:\n' + shopNeeds(item));
     const label = bought ? 'Bought' : money(item.cost) + GOLD();
     if(button.firstChild.innerHTML !== label) button.firstChild.innerHTML = label;   // (only when it changes, so the coin keeps spinning)
     setText(button.lastChild, bought ? '' : ready ? 'buy' : 'locked');
@@ -546,7 +569,7 @@ export function renderShop(){
 export function buyShop(id){
   const item = CFG.shop.find(x => x.id === id);
   if(!item || S.shop[id] || !shopReady(item) || S.gold < item.cost) return;
-  S.gold -= item.cost;
+  S.gold -= item.cost; spendReqItems(item);
   S.shop[id] = 1;
   drawCounters();
   save();
@@ -561,11 +584,17 @@ export function buyShop(id){
 // Is a Workshop station unlocked? (Its requirements, like the shop's: depth and/or miners.)
 // A station can be opened: its requirements met (and, with a cost, bought: then S.shop[its id] is set). One
 // that's bought stays open (after an ascension too, when depth and levels start over).
-export const stationReady = st => st.cost ? !!S.shop[st.id] : shopReady(st);
+// A free one, once open, stays open (S.stOpen), even if its requirements change in an update.
+export const stationReady = st => {
+  if(st.cost) return !!S.shop[st.id];
+  if(S.stOpen?.[st.id]) return true;
+  const ok = shopReady(st); if(ok) (S.stOpen ||= {})[st.id] = true;
+  return ok;
+};
 export const stationForSale = st => st.cost && !S.shop[st.id] && shopReady(st);
 export function buyStation(st){
   if(!stationForSale(st) || S.gold < st.cost) return;
-  S.gold -= st.cost; S.shop[st.id] = true;
+  S.gold -= st.cost; spendReqItems(st); S.shop[st.id] = true;
   buzz(30, 'drop'); drawCounters(); save(); render();
 }
 export const woodcuttingUnlocked = () => !!S.shop.surface && stationReady(CFG.stations.find(st => st.id === 'woodcutting'));
@@ -575,7 +604,7 @@ export function stationInfo(id, anchor){
   const st = CFG.stations.find(x => x.id === id); if(!st) return;
   const ready = stationReady(st), sale = stationForSale(st);
   const btn = ready ? `<button class="buy wide gobtn" data-stgo="${id}"><span>Go!</span></button>`
-    : sale ? `${UI.buy('stgo', `${fmt(st.cost)}${GOLD()}`, {value: `${id}`, off: S.gold < st.cost, wide: true, note: 'buy'})}`
+    : sale ? `${reqItemsText(st) ? `<p class="sockinfo">Uses ${esc(reqItemsText(st))}</p>` : ''}${UI.buy('stgo', `${fmt(st.cost)}${GOLD()}`, {value: `${id}`, off: S.gold < st.cost, wide: true, note: 'buy'})}`
     : `<p class="sockinfo">Requires:<br>${esc(shopNeeds(st)).replace(/\n/g, '<br>')}${st.cost ? `<br>Then ${fmt(st.cost)} gold` : ''}</p>`;
   SLOTPOP.custom(anchor, st.name + (st.skill && ready ? ' · Lv ' + SKILLS.level(st.skill) : ''),
     `<div class="popin stdetail">${pictureBox(st)}<p class="ds">${esc(st.desc)}</p>${btn}</div>`);

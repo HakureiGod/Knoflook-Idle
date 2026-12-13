@@ -210,6 +210,17 @@ function hooked(){
       expect(!(await G('BLOCK.raised()')), 'a tap is just a tap');
       await page.waitForTimeout(220); expect(await G('BLOCK.raised()'), 'holding raises the shield (block and parry)'); await page.mouse.up();
     } else expect(false, 'no fight to test in');
+    current = 'unlocks';
+    await G("S.stOpen = {}; S.shop.fishing = false; SKILLS.memo = {}");
+    const cook = "CFG.stations.find(s => s.id === 'cooking')", fishSt = "CFG.stations.find(s => s.id === 'fishing')";
+    expect(!(await G(`stationReady(${cook})`)) && /Fishing/.test(await G(`shopNeeds(${cook})`)), 'Cooking waits for Fishing (nothing to cook before)');
+    await G("S.xp.woodcutting = Math.max(S.xp.woodcutting || 0, 2000); S.xp.crafting = Math.max(S.xp.crafting || 0, 300); S.inv.oakPlank = 5; SKILLS.memo = {}");
+    expect(!(await G(`stationForSale(${fishSt})`)) && /Oak plank 5\/20/.test(await G(`shopNeeds(${fishSt})`)), 'Fishing needs 20 oak planks for its pier ' + await G(`shopNeeds(${fishSt})`));
+    await G(`S.inv.oakPlank = 25; S.gold = Math.max(S.gold, 1e5); buyStation(${fishSt})`);
+    expect(await G('S.shop.fishing') && await G('S.inv.oakPlank') === 5, 'buying it uses the planks up');
+    expect(await G(`stationReady(${cook})`) && await G('S.stOpen.cooking'), 'then Cooking opens');
+    await G("S.shop.fishing = false"); expect(await G(`stationReady(${cook})`), 'and stays open once opened'); await G("S.shop.fishing = true");
+    expect(await G("shopNeeds(CFG.stations.find(s => s.id === 'quarry'))").then(t => /Fish bosses landed/.test(t)) && await G("shopNeeds(CFG.stations.find(s => s.id === 'raid'))").then(t => /Dungeon floor/.test(t)), 'the Quarry needs a fish boss, the Raid a Dungeon floor');
     current = 'mine screen 2';
     expect(/^Lvl \d+$/.test((await page.textContent('#skillHud')).trim()), 'the mine shows just "Lvl" and the number: ' + (await page.textContent('#skillHud')).trim());
     expect(await G("['lbSideBtn', 'friendsBtn'].every(id => $(id).closest('#sideBody'))"), 'Leaderboard and Friends buttons in the side menu');

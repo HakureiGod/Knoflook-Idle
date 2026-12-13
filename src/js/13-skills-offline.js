@@ -5,7 +5,7 @@ import {blockDamage, dropPic, freshLine, hit, resetShaft, standingBlocks, tapDam
 import {BOSS} from './03-boss.js';
 import {AUTO} from './04-movement.js';
 import {DRILLS, LAYER} from './05-mine-helpers.js';
-import {hitInterval, minerOf, renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
+import {hitInterval, minerOf, renderInventory, reqShort, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
@@ -164,7 +164,7 @@ function levelRewards(id, level){
   if(id === 'farming') CFG.farm.areas.forEach((a, k) => { if(a.level === level) add(`Farm area ${k + 1}`, `${CFG.farm.cols * CFG.farm.rows} more plots`); });
   if(id === 'combat' || id === 'workerCombat') for(const t of EQUIP.tiersAt(level)) add(t.name + ' equipment', id === 'combat' ? 'The miner can wear it' : 'Workers can wear it');
   for(const x of [...CFG.shop, ...CFG.stations]) if(x.req?.levels?.[id] === level){
-    const more = [x.req.depth && `depth ${fmt(x.req.depth)}`, ...Object.entries(x.req.levels).filter(([k]) => k !== id).map(([k, n]) => `${CFG.skills[k]?.name} ${n}`), (x.req.shop || []).map(k => CFG.shop.find(y => y.id === k)?.name).join(', ')].filter(Boolean);
+    const more = reqShort(x, {level: id});
     add(x.label || x.name, (CFG.shop.includes(x) ? 'In the Shop' : x.tab === 'work' ? 'In the Workshop' : 'On the Surface') + (more.length ? ' · also needs ' + more.join(', ') : ''));
   }
   return out;
@@ -257,8 +257,7 @@ $('skillHud').addEventListener('click', e => { e.stopPropagation(); showLevelRew
 function showDepthRewards(){
   const now = S.depth, list = [], add = (depth, name, desc) => list.push({depth, name, desc});
   for(const x of [...CFG.shop, ...CFG.stations]) if(x.req?.depth){
-    const more = [...Object.entries(x.req.levels || {}).map(([id, n]) => `${CFG.skills[id]?.name || id} ${n}`), ...(x.req.shop || []).map(k => CFG.shop.find(y => y.id === k)?.name),
-                  x.req.bosses && `${x.req.bosses} boss beaten`].filter(Boolean);
+    const more = reqShort(x, {depth: true});
     add(x.req.depth, x.label || x.name, (CFG.shop.includes(x) ? 'In the Shop' : 'On the Surface') + (x.cost ? `, ${fmt(x.cost)} gold` : '') + (more.length ? ' · also ' + more.join(', ') : ''));
   }
   for(const ore of CFG.ores) if(ore.minDepth) add(ore.minDepth, ore.name, `Only this deep or deeper · also Mining ${ore.level}`);

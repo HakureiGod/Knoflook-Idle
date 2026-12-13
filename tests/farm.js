@@ -82,8 +82,11 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     const pen0 = await G(`FARMING.areas.find(r => r.pen === 'chicken')`), penAt = [pen0.tx * 16 + 40, pen0.ty * 16 - 8];   // (on its fence: never on an animal)
     expect(!(await G('RANCH.owned()')) && !(await G(`CFG.stations.some(s => s.id === 'ranch')`)), 'no Ranch card; the pens start locked');
     await tap(...penAt); await page.waitForTimeout(300);
+    expect(await page.locator('[data-ranchunlock]').isDisabled(), 'the pens need Farming, Cooking and oak beams first');
+    await G("S.xp.farming = 1e5; S.xp.cooking = 1e5; S.inv.oakBeam = 45; S.gold = Math.max(S.gold, 2e4); SKILLS.memo = {}");
+    await G('SLOTPOP.close()'); await page.waitForTimeout(200); await tap(...penAt); await page.waitForTimeout(300);
     await page.locator('[data-ranchunlock]').click(); await page.waitForTimeout(300);
-    expect(await G('RANCH.owned()'), 'the pens bought on the Farm');
+    expect(await G('RANCH.owned()') && await G('S.inv.oakBeam') === 5, 'the pens bought on the Farm (using 40 oak beams)');
     await tap(...penAt); await page.waitForTimeout(300);
     await page.locator('[data-ranchbuy="chicken"]').click(); await page.waitForTimeout(500);
     await page.locator('[data-ranchbuy="chicken"]').last().click(); await page.waitForTimeout(500);
