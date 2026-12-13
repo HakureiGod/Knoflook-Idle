@@ -1282,6 +1282,10 @@ export const POND = {
     const grass = this.tilePx('grass', 0, 0), water = this.tilePx('water', 17, 17), wall = FOREST.pitPx(), winter = this.winter();
     const haze = this.haze(), Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
     const shade = (p, mix, r0, g0, b0) => { const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255; return (0xff000000 | (b + (b0 - b) * mix) << 16 | (g + (g0 - g) * mix) << 8 | (r + (r0 - r) * mix)) >>> 0; };
+    // Slight waves (lake.waves): two gentle swells crossing, rolling slowly along; each bit of water is a little
+    // lighter on a crest and darker in a trough, and its pattern bends with them. Not on the ice; calmer in the cave.
+    const WV = this.L.waves || {}, wvA = this.winter() ? 0 : (WV.strength ?? 1) * (this.water_().dark ? 0.5 : 1), wvT = t * (WV.speed ?? 1);
+    this.waveSet = {a: wvA, t: wvT};   // (for drawHills)
     const wob = t * 3, night = this.night(), stars = night > 0.5 && !this.water_().dark, skyTop = this.water_().dark ? 0xff1a1212 : 0xffeecf8c;   // (#8ccfee, little-endian; the cave: a dark roof)
     // Distant hills and stars go round with where you look.
     if(this.hillRow?.length !== W) this.hillRow = new Float32Array(W), this.angRow = new Int32Array(W);
@@ -1322,9 +1326,11 @@ export const POND = {
           const wx = C.x + dx * t1, wy = C.y + dy * t1, wi = cellAt(wx, -wy);
           if(wi >= 0 && (grid[wi] === 2 || deck[wi] === 1)){
             // The water (or the ice), darker further from the shore, with a slow shimmer.
-            const sx = Math.floor(wx + Math.sin(wy * 0.15 + wob) * 1.5), syy = Math.floor(wy + wob * 0.6), deep = Math.min(1, dist[wi] / maxD);
+            const wv = wvA ? (Math.sin(wx * 0.055 + wy * 0.035 + wvT * 1.25) + Math.sin(wx * -0.03 + wy * 0.07 + wvT * 0.85) * 0.7) * wvA : 0;
+            const sx = Math.floor(wx + Math.sin(wy * 0.15 + wob) * 1.5 + wv * 1.4), syy = Math.floor(wy + wob * 0.6 + wv), deep = Math.min(1, dist[wi] / maxD);
             p = water ? water[(((syy % 16) + 16) % 16) * 16 + (((sx % 16) + 16) % 16)] : 0xff8a5a2a;
             p = winter ? shade(p, 0.62 + 0.1 * deep, 222, 238, 246) : shade(p, deep * 0.45, 14, 38, 66);
+            if(wv > 0.7) p = shade(p, Math.min(0.16, (wv - 0.7) * 0.14), 214, 238, 252); else if(wv < -0.7) p = shade(p, Math.min(0.14, (-wv - 0.7) * 0.12), 10, 34, 64);   // (a crest, a trough)
             if(!winter && t1 > 45 && ((Math.floor(wx * 0.7) * 73 + Math.floor(wy * 0.9) * 37 + Math.floor(t * 2)) % 97) === 0) p = 0xfff4f0e0;   // (a glint; not right by you)
             if(winter && t1 > 35 && ((Math.floor(wx) * 13 + Math.floor(wy) * 7) % 53) === 0) p = 0xffc8b8a8;   // (cracks in the ice; not right by you)
             if(deck[wi] === 1 || shadowAt(wx, -wy)) p = shade(p, deck[wi] === 1 ? 0.62 : 0.45, 4, 10, 20);   // (under a bridge, or in its shadow)
@@ -1494,6 +1500,7 @@ export const POND = {
   zIndex(z){ const zs = this.zSteps(); let lo = 0, hi = zs.length - 1; if(zs[0] >= z) return -1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(zs[m] < z) lo = m; else hi = m - 1; } return lo; },
   drawHills(px, o){
     const {shade, grass, water, wall, hills, angs, haze, stars, skyTop, winter, t, wob} = o;
+    const {a: wvA, t: wvT} = this.waveSet || {a: 0, t: 0};
     const W = this.w, H = this.h, L = this.L, C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF;
     const eye = this.camEye, alt = eye + (this.camZ || 0), D = L.pitDepth, fog = L.fog, Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
     const Mp = this.map(), grid = Mp.grid, dist = Mp.dist, COLS = Mp.cols, ROWS = Mp.rows, inv = 1 / Mp.cell, maxD = Mp.max || 1, light = Mp.light;
@@ -1517,9 +1524,11 @@ export const POND = {
     for(let k = 0; k < N; k++){ const rz = zs[k]; zcp[k] = rz * cp; zsp[k] = rz * sp; zmix[k] = Math.min(1, Math.max(0, (rz - fog * 0.55) / (fog * 0.45))); }
     // A bit of water: its colour now (the ripples and sparkles move with the time).
     const waterPx = (X, Yw, ci, k) => {
-      const sx = Math.floor(X + Math.sin(Yw * 0.15 + wob) * 1.5), syy = Math.floor(Yw + wob * 0.6), deep = Math.min(1, dist[ci] / maxD), rz = zs[k];
+      const wv = wvA ? (Math.sin(X * 0.055 + Yw * 0.035 + wvT * 1.25) + Math.sin(X * -0.03 + Yw * 0.07 + wvT * 0.85) * 0.7) * wvA : 0;   // (slight waves, see draw)
+      const sx = Math.floor(X + Math.sin(Yw * 0.15 + wob) * 1.5 + wv * 1.4), syy = Math.floor(Yw + wob * 0.6 + wv), deep = Math.min(1, dist[ci] / maxD), rz = zs[k];
       let p = water ? water[(syy & 15) * 16 + (sx & 15)] : 0xff8a5a2a;
       p = winter ? shade(p, 0.62 + 0.1 * deep, 222, 238, 246) : shade(p, deep * 0.45, 14, 38, 66);
+      if(wv > 0.7) p = shade(p, Math.min(0.16, (wv - 0.7) * 0.14), 214, 238, 252); else if(wv < -0.7) p = shade(p, Math.min(0.14, (-wv - 0.7) * 0.12), 10, 34, 64);
       if(!winter && rz > 45 && ((Math.floor(X * 0.7) * 73 + Math.floor(Yw * 0.9) * 37 + Math.floor(t * 2)) % 97) === 0) p = 0xfff4f0e0;
       if(winter && rz > 35 && ((Math.floor(X) * 13 + Math.floor(Yw) * 7) % 53) === 0) p = 0xffc8b8a8;
       { const sc = Math.floor((X + SHX) * inv), sr = ROWS - 1 - Math.floor((-Yw + SHD) * inv); if(sc >= 0 && sr >= 0 && sc < COLS && sr < ROWS && deck[sr * COLS + sc] === 1) p = shade(p, 0.45, 4, 10, 20); }   // (in a bridge's shadow)

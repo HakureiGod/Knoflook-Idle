@@ -377,6 +377,9 @@ Resets the run for ascension points, which are spent in a perk tree.
   `POND.shinyCanvas`) or **sparkling** (about 1 in 2,500: the game's sparkles twinkle on it). They pay fish tickets,
   get a letter in the Inbox, are shown off with SHINY / SPARKLING over them, and show on the fish's page in the log
   (a gold dot on its square). Saved: `S.fishVariants`. Check: `node tests/fishing-round.js`.
+- **Waves** (0.12.2, `CFG.fishing.lake.waves`: strength, speed): two gentle swells cross the water and roll along;
+  each bit of water is a little lighter on a crest, darker in a trough, and its pattern bends with them (in both the
+  flat and the hilly drawing). None on the ice; half as strong in the cave.
 - **Bridges** (0.12.1): a bridge square over the water (`map().deck`) is a flat deck: from the side you see its thin
   edge and the water under it, in its shade (no dirt wall), and it casts a shadow onto the water toward you.
 - **Bank walls** (0.11.0): where the ground drops to the water, the top of the dirt wall has the ground's grass

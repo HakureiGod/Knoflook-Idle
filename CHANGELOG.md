@@ -15,6 +15,11 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.12.2 (alpha)
+
+- The water in the fishing game has slight waves now: soft swells rolling across it, a little lighter on the crests
+  and darker in the troughs. Not on the ice in winter, and calmer in the cave.
+
 ## 0.12.1 (alpha)
 
 - The Waters window's 3D view runs smoothly now (60 frames a second): it's worked out pixel by pixel instead of
