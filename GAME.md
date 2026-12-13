@@ -1,6 +1,6 @@
 # Knoflook Idle: game description (for AI assistants)
 
-Version 0.9.1, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
+Version 0.10.0, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
 (`index.html` in the project folder, built from `src/`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
 APK builder exists in `android/`.
 
@@ -246,6 +246,14 @@ Resets the run for ascension points, which are spent in a perk tree.
   row of buttons at the bottom left, the same size and height as Orders and the Inbox: Bait, Fish
   log, Waters (`POND.showWaters`) and Info (`POND.showInfo`: forecast, event, market). No rod to pick: the best rod you
   have is used (`ROD.current`, `auto`).
+- **Hooking and the fight** (0.10.0): a float bobs on a nibble (a tap then is too early) and goes under on the bite,
+  with a ring round it shrinking over the bite window: gold while a strike is Perfect (a calm start, further in),
+  white while Good, then Late (`CFG.fishing.strike`). Reeling, keep the tension in the green band on the bar for
+  faster reeling; slack while the fish runs or leaps and it throws the hook (`tensionPlay`).
+- **Activity on the water** (`POND.spots`, `CFG.fishing.activity`): bubbles (quick bites), diving birds (bigger
+  fish) or baitfish (rarer fish) drift about within reach; cast near them for their bonus, not right on top.
+- **The weigh-in** (`showcase.weigh`): a catch's weight counts up as you hold it up, then NEW, RECORD, a medal or
+  TROPHY flashes with sparkles.
 - **The fishing shop:** tap it (you walk there): tabs (`POND.tabsHtml`; Buy first every time, Today's tasks, Trade
   fish). Buy: two rows of squares scrolling sideways, each opening a little window (`POND.shopItem`): your boat, the
   lantern, rods, bait, lures, tackle (`CFG.fishing.shop`). The fish log and Tackle have tabs the same way.

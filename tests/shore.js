@@ -104,6 +104,22 @@ async function open(browser, html, storage){
     await G('SCREEN.shut()'); await page.waitForTimeout(400);
     expect(await G("POND.map().under.some(Boolean)") && !(await G("(() => { const c = POND.center(22, 33); return POND.walkable(c.x, c.d, 'boat'); })()")), 'boats can go under the river bridges, not through the pier');
     await G("FX.live.length = 0; FX.hit(document.getElementById('shaft'), 5)"); expect(await G('FX.live.length') === 0, "the mine's numbers don't show over the lake");
+    // 0.10.0: activity spots, strikes, tension play, the weigh-in
+    const sp = await G(`(() => { const m = POND.me, p = POND.center(14, 44); m.mode = 'boat'; m.x = p.x; m.d = p.d; POND.line = null; POND.spots = [];
+      for(let k = 0; k < 40; k++){ const d = m.d + 60 + k * 3; if(POND.isWater(m.x, d)){ POND.spots.push({x: m.x, d, kind: 'bubbles', t: 3, life: 999, vx: 0, vd: 0}); break; } }
+      const s = POND.spots[0]; POND.cast(s.x + 15, s.d); POND.line.t = 0; POND.stepLine(0.01); const near = POND.line.hot;
+      POND.line = null; POND.cast(s.x + 1, s.d); POND.line.t = 0; POND.stepLine(0.01); return {near, gone: !POND.spots.length}; })()`);
+    expect(sp.near === 'bubbles' && sp.gone, 'a cast near the bubbles is in them; right on top scatters them ' + JSON.stringify(sp));
+    const strike = await G(`(() => { const P = POND.P(), f = POND.newFish({x: POND.me.x, d: POND.me.d + 20}); POND.fish.push(f); const go = t => { POND.line = {x: f.x, d: f.d, state: 'bite', t, fish: f}; POND.hook(); return POND.line; };
+      const a = go(P.biteWindow), b = go(P.biteWindow * 0.2); return {perfectCalm: a.calm > 0, perfectProg: a.progress, lateProg: b.progress}; })()`);
+    expect(strike.perfectCalm && strike.perfectProg > strike.lateProg, 'a perfect strike: a calm start, further in than a late one ' + JSON.stringify(strike));
+    const tp = await G(`(() => { const c = POND.line; c.fs = null; c.calm = 0; POND.held = true; const run = ten => { c.progress = 0.4; c.tension = ten; POND.fight(c, 0.1); return c.progress - 0.4; };
+      const sweet = run(0.5), loose = run(0.05); c.phase = 'pull'; c.fs = POND.P().fights.heavy; POND.held = false; c.progress = 0.6; c.tension = 0; c.slack = 0; c.pt = 9;
+      for(let i = 0; i < 30 && POND.line; i++) POND.fight(c, 0.1); return {sweet, loose, lost: !POND.line}; })()`);
+    expect(tp.sweet > tp.loose && tp.lost, 'reeling in the sweet band is faster; slack in a run throws the hook ' + JSON.stringify(tp));
+    await G(`(() => { const f = POND.newFish({x: POND.me.x, d: POND.me.d + 10}); POND.fish.push(f); POND.landed({fish: f, from: {x: f.x, d: f.d}}); return 1; })()`);
+    expect(await G('POND.showcase && POND.showcase.t < 0.5'), 'a catch starts the weigh-in');
+    await page.waitForTimeout(2200); expect(await G('!POND.showcase || !!POND.showcase.fanfare || !(POND.showcase.isNew || POND.showcase.record || POND.showcase.medal)'), 'and a fanfare for something special');
     for(const e of errors) expect(false, e);
     const saved = await page.evaluate(() => { window.__G('save()'); return localStorage.getItem('knoflook-idle-v1'); });
     await page.close();

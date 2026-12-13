@@ -15,6 +15,19 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.10.0 (alpha)
+
+- Fishing has more skill to it:
+  - Striking: the float bobs while a fish nibbles and goes under when it bites, with a ring round it that shrinks.
+    Strike while it's gold for a Perfect hook (a calm start to the fight), white for a Good one; after that it's
+    Late and the fight starts further back. Too early still scares it off.
+  - The fight: keep the line's tension in the green band and you reel faster. Let it go slack while the fish runs
+    or leaps and it throws the hook ("SLACK!" warns you first). Too tight still snaps the line.
+  - Activity on the water: bubbles, diving birds and jumping baitfish turn up and drift about. Cast near them:
+    bubbles bring a quick bite, birds bigger fish, baitfish rarer fish. Cast right on top and they scatter.
+  - The weigh-in: when you hold up a catch its weight counts up, then a fanfare with sparkles for a new kind, a
+    record, a new medal or a trophy.
+
 ## 0.9.1 (alpha)
 
 - Fixed: the BOSS button at the lake didn't work (it shared a name with the forest's). It now sits in the middle at

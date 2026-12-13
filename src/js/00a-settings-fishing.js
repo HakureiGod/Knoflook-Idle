@@ -85,7 +85,9 @@ Object.assign(CFG, {
             // face it (in "turn" seconds) and hold up the fish, its name over you (NEW! the first time); the
             // camera eases in (zoomIn seconds) and back out (zoomOut) over "seconds" in all. size: how big you're
             // drawn up close (more pixels, never bigger ones). A tap skips it.
-            showcase: {seconds: 2.8, zoomIn: 0.5, zoomOut: 0.45, back: 40, eye: 30, turn: 0.4, size: 2.25},
+            // weigh: (0.10.0) the weight counts up for weigh seconds once the fish is held up, then a fanfare for a new
+            // kind, a record, a new medal or a trophy.
+            showcase: {seconds: 3.4, zoomIn: 0.5, zoomOut: 0.45, back: 40, eye: 30, turn: 0.4, size: 2.25, weigh: 0.9},
             landWalk: 56, landDrag: 10, shoreReach: 60, shorePerRod: 8,
             // The fishing shop takes fish tickets (an item, see CFG.drops), not gold: boat (your own boat),
             // and everything else at its gold value ÷ ticketGold (at least 1 ticket). Bait comes in packs of baitPack.
@@ -135,6 +137,19 @@ Object.assign(CFG, {
             },
             // A perfect hook: tapped within "perfect" seconds of the bite, the fight starts perfectBoost further in.
             perfect: 0.25, perfectBoost: 0.15,
+            // Striking (0.10.0): tapped within "good" × biteWindow of the bite a Good hook, after that a Late one (it
+            // starts lateDrop less far in). A perfect hook gives a calm start: for calmSeconds the line tightens at
+            // calmTension × the pace. The ring round the float shrinks over the bite window, gold while it's perfect.
+            strike: {good: 0.6, lateDrop: 0.08, calmSeconds: 1.5, calmTension: 0.4},
+            // Line tension (0.10.0): kept in the sweet band (green on the bar) while reeling you reel sweetBonus × faster.
+            // Slack (tension under slackBelow while the fish runs or leaps, slackSeconds in a row): it throws the hook.
+            tensionPlay: {sweet: [0.35, 0.75], sweetBonus: 1.5, slackBelow: 0.12, slackSeconds: 1.8},
+            // Activity on the water (0.10.0): now and then (every [a, b] seconds, up to "max" at once, not on the ice)
+            // bubbles, diving birds or jumping baitfish turn up within reach and drift (speed) for "life" seconds.
+            // A cast within "radius": bites come bite × as soon and a fish swims right in; within "tooClose" they
+            // scatter. Bubbles: the quickest bites; birds: bigger fish (big ×); baitfish: rarer fish (rare ×).
+            activity: {every: [18, 34], max: 2, life: [26, 40], speed: 3, radius: 34, tooClose: 7,
+                       kinds: {bubbles: {name: 'Bubbles', bite: 0.3}, birds: {name: 'Diving birds', bite: 0.5, big: 1.25}, baitfish: {name: 'Baitfish', bite: 0.5, rare: 2.5}}},
             // Phone buzzes during a fight (milliseconds, or buzz, pause, buzz ...; off with the tap vibration setting):
             // a pull's warning, a jumper leaving the water, the line getting tense (tense: from that much tension, once
             // until it eases), the line snapping, a fish getting away, and a trophy's shadow turning up.
