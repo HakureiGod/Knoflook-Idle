@@ -15,6 +15,11 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.12.3 (alpha)
+
+- The fishing shop at the lake is a low-poly 3D hut now, made from its picture (red roof, plank walls, the fish
+  sign, windows and door): it turns as you walk round it. After dark its windows light up.
+
 ## 0.12.2 (alpha)
 
 - The water in the fishing game has slight waves now: soft swells rolling across it, a little lighter on the crests

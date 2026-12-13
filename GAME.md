@@ -377,6 +377,11 @@ Resets the run for ascension points, which are spent in a perk tree.
   `POND.shinyCanvas`) or **sparkling** (about 1 in 2,500: the game's sparkles twinkle on it). They pay fish tickets,
   get a letter in the Inbox, are shown off with SHINY / SPARKLING over them, and show on the fish's page in the log
   (a gold dot on its square). Saved: `S.fishVariants`. Check: `node tests/fishing-round.js`.
+- **The shop** (0.12.3, `SHOP3D`, `12r3-lowpoly-shop.js`): a low-poly hut built from the shop's picture
+  (`POND.shopPic`'s colours: red shingled roof, plank walls, the fish sign over the door, two windows, the door with
+  its knob, a window on each end), drawn like the boats (flat-shaded, outlined) and turned as the camera sees it;
+  its door faces the porch. After dark its windows light up (`pic(angle).glow`, drawn over the darkness, cut like
+  the hut where ground in front hides it) with a soft warm glow round it.
 - **Waves** (0.12.2, `CFG.fishing.lake.waves`: strength, speed): two gentle swells cross the water and roll along;
   each bit of water is a little lighter on a crest, darker in a trough, and its pattern bends with them (in both the
   flat and the hilly drawing). None on the ice; half as strong in the cave.
@@ -649,6 +654,7 @@ For the developer: look at any part of the game without playing up to it. `14b-d
 | Bosses & health | `03-boss.js`, `12d-health-layers-goals-collection.js` |
 | Windows, full screen | `07-windows.js` (`SCREEN`, `FULL`, `SLOTPOP`) |
 | Items, smithing, equipment | `09-pond-tools-equipment.js`, `10-items-pictures.js` |
+| Low-poly shop | `12r3-lowpoly-shop.js` (`SHOP3D`) |
 | Fishing extras | `08c2-pond-extras.js` (market, moods, aquarium, quests, bait bench, events, journal), `08c3-pond-variants.js` (shiny and sparkling fish) |
 | Workers / crew | `12a-crew.js`, `12a2-traits.js`, `12g-crew-window.js`, `12-workers.js` (`WORKERINFO`: the Workers button and helpers) |
 | Combat, bounties | `12f-combat.js` |
