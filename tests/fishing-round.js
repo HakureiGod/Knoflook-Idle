@@ -69,8 +69,30 @@ function hooked(){
     await shot('2-log');
 
     current = 'shop';
-    expect(await G(`(() => { const a = SHOP3D.pic(0), b = SHOP3D.pic(Math.PI / 2); return a.pic.width > 40 && a.glow && a !== b && SHOP3D.pic(0) === a; })()`), 'the shop is a low-poly model, turned as the camera sees it, with lit windows');
-    expect(await G(`(() => { const d = document.createElement('canvas'); d.width = 92; d.height = 84; const g = d.getContext('2d'); g.drawImage(SHOP3D.pic(0).glow, 0, 0); const px = g.getImageData(0, 0, 92, 84).data; let n = 0; for(let i = 3; i < px.length; i += 4) if(px[i]) n++; return n > 20; })()`), 'its windows have light to show after dark');
+    await G(`(() => { const sh = POND.sceneryList().find(o => o.kind === 'shop'), q = POND.spot('porch', 'land'), m = POND.me; m.mode = 'land'; m.x = q.x; m.d = q.d + 30; m.heading = Math.PI; POND.yaw = Math.atan2(sh.x - m.x, -sh.y - m.d); POND.cam = null; return 1; })()`);
+    await page.waitForTimeout(700);
+    const hb = JSON.parse(await G(`JSON.stringify(POND.hits.find(h => h.shop) || null)`));
+    expect(hb && hb.x1 - hb.x0 > 20, 'the shop is drawn in real 3D, and tapping it still works ' + JSON.stringify(hb));
+    const a1 = await G(`(() => { POND.yaw += 0.05; POND.cam = null; return 1; })()`); await page.waitForTimeout(300);
+    const hb2 = JSON.parse(await G(`JSON.stringify(POND.hits.find(h => h.shop) || null)`));
+    expect(a1 && hb2 && Math.abs(hb2.x0 - hb.x0) < 25, 'a small turn moves it a little, smoothly ' + JSON.stringify(hb2));
+
+    current = 'camera';
+    const cam = JSON.parse(await G(`(() => { const m = POND.me, h0 = m.heading; POND.yaw = h0 + 1.2; POND.cam = null; for(let i = 0; i < 30; i++) POND.step(1 / 30); const kept = Math.abs(m.heading - h0) < 1e-6;
+      POND.stick = 1; for(let i = 0; i < 90; i++) POND.step(1 / 30); POND.stick = 0; return JSON.stringify({kept, turned: Math.abs(Math.atan2(Math.sin(m.heading - POND.yaw), Math.cos(m.heading - POND.yaw))) < 0.3}); })()`));
+    expect(cam.kept, 'turning the camera leaves you facing as you were');
+    expect(cam.turned, 'moving with the stick turns you to the way the camera looks');
+
+    current = 'emotes';
+    const cover = await G(`(() => { SCREEN.close(); SLOTPOP.close?.(); const r = document.getElementById('emoteBtn').getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return el?.closest('#emoteBtn') ? 'ok' : (el?.id || el?.className || 'none'); })()`);
+    if(cover !== 'ok') console.log('  (covered by: ' + cover + ')');
+    await page.waitForTimeout(400);
+    await page.click('#emoteBtn'); await page.waitForTimeout(150);
+    expect(await G(`document.querySelectorAll('#emotePick [data-emote]').length`) === 4, 'four emotes: happy, sad, angry, suspicious');
+    await page.click('[data-emote=happy]'); await page.waitForTimeout(300);
+    expect(await G(`!document.getElementById('emoteBubble').hidden && document.getElementById('emoteBubble').textContent === '😄'`), 'a bubble pops up over you with the emoji');
+    await page.waitForTimeout(1700);
+    expect(await G(`document.getElementById('emoteBubble').hidden`), 'and goes again after a moment');
 
     current = 'waters';
     await G(`SLOTPOP.close?.(); SCREEN.close(); POND.showWaters(); 1`); await page.waitForTimeout(600);

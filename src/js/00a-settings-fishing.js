@@ -823,6 +823,9 @@ Object.assign(CFG, {
             // ---- The fishing journal (the fish log): a kind's page is finished with "catches" of it and a gold
             // medal; each finished page adds pageBonus (bonusKinds) for good. Achievements pay fish tickets once.
             journal: {catches: 10, pageBonus: {fish: 1}},
+            // Emotes (the button by Orders on the fishing screen): a bubble with the emoji over you for seconds.
+            emotes: {seconds: 1.6, list: [{id: 'happy', name: 'Happy', emoji: '😄'}, {id: 'sad', name: 'Sad', emoji: '😢'},
+                                          {id: 'angry', name: 'Angry', emoji: '😠'}, {id: 'sus', name: 'Suspicious', emoji: '🤨'}]},
             // ---- Rare looks of every fish (your own catches only; not trophies or bosses): chance (one catch in
             // so many), tickets (fish tickets for one). shiny: recoloured (hue: its colours turned this many degrees
             // round the colour wheel, sat: × how colourful); sparkle: sparkling (the game's sparkles on it).

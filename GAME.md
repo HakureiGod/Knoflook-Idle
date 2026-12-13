@@ -377,11 +377,15 @@ Resets the run for ascension points, which are spent in a perk tree.
   `POND.shinyCanvas`) or **sparkling** (about 1 in 2,500: the game's sparkles twinkle on it). They pay fish tickets,
   get a letter in the Inbox, are shown off with SHINY / SPARKLING over them, and show on the fish's page in the log
   (a gold dot on its square). Saved: `S.fishVariants`. Check: `node tests/fishing-round.js`.
-- **The shop** (0.12.3, `SHOP3D`, `12r3-lowpoly-shop.js`): a low-poly hut built from the shop's picture
-  (`POND.shopPic`'s colours: red shingled roof, plank walls, the fish sign over the door, two windows, the door with
-  its knob, a window on each end), drawn like the boats (flat-shaded, outlined) and turned as the camera sees it;
-  its door faces the porch. After dark its windows light up (`pic(angle).glow`, drawn over the darkness, cut like
-  the hut where ground in front hides it) with a soft warm glow round it.
+- **The shop** (0.12.3; real 3D since 0.13.0, `SHOP3D`, `12r3-lowpoly-shop.js`): a low-poly hut built from the
+  shop's picture (`POND.shopPic`'s colours: red shingled roof, plank walls, the fish sign over the door, two windows,
+  the door with its knob, a window on each end). Drawn as real 3D every frame (`POND.hut3d`: each face's picture laid
+  onto it with the lake's own camera, faces turned away hidden, flat-shaded by the sun, outlined), so it turns
+  smoothly; its door faces the porch. After dark its windows light up (`draw(..., {glow})`, drawn over the darkness,
+  cut like the hut where ground in front hides it) with a soft warm glow round it.
+- **Emotes** (0.13.0, `CFG.fishing.emotes`, `POND.emote`): the smiley button left of Orders opens Happy, Sad,
+  Angry and Suspicious; a speech bubble with the emoji pops up over you for `seconds` (`#emoteBubble`, kept over
+  your head each frame by `placeEmote`). Only you see it for now.
 - **Waves** (0.12.2, `CFG.fishing.lake.waves`: strength, speed): two gentle swells cross the water and roll along;
   each bit of water is a little lighter on a crest, darker in a trough, and its pattern bends with them (in both the
   flat and the hilly drawing). None on the ice; half as strong in the cave.
@@ -415,8 +419,10 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Back to mine** closes the lake.
 - **Moving** (twin-stick, 0.12.1): the see-through stick at the bottom left, above the fishing buttons (`#pondStick`,
   `POND.stick` -1..1): up walks or rows forward (as fast as it's pushed), down goes back (`backSpeed` × slower).
-  Dragging anywhere else on the lake turns the camera, and you with it (`lookTurn`: how much of a full turn a drag
-  across the whole screen is); a second finger can drag while one holds the stick. Hold a spot to go there by yourself (a path round
+  Dragging anywhere else on the lake turns the camera round you (0.13.0: not you or your boat, so you can see
+  yourself from every side; `lookTurn`: how much of a full turn a drag across the whole screen is); the stick turns
+  you to the way the camera looks as you go. The camera only swings round after you while you go to a held spot by
+  yourself. A second finger can drag while one holds the stick. Hold a spot to go there by yourself (a path round
   the water or the land, a buoy marks it). The lake canvas has `touch-action:none` (class `fcanvas`) and captures the finger,
   so a phone never takes a drag as a page pan (that sent `pointercancel` and stopped you); a held spot works on
   grass as well as water (`spotAt`).
@@ -654,7 +660,7 @@ For the developer: look at any part of the game without playing up to it. `14b-d
 | Bosses & health | `03-boss.js`, `12d-health-layers-goals-collection.js` |
 | Windows, full screen | `07-windows.js` (`SCREEN`, `FULL`, `SLOTPOP`) |
 | Items, smithing, equipment | `09-pond-tools-equipment.js`, `10-items-pictures.js` |
-| Low-poly shop | `12r3-lowpoly-shop.js` (`SHOP3D`) |
+| Low-poly shop | `12r3-lowpoly-shop.js` (`SHOP3D`: real 3D, drawn by `POND.hut3d`) |
 | Fishing extras | `08c2-pond-extras.js` (market, moods, aquarium, quests, bait bench, events, journal), `08c3-pond-variants.js` (shiny and sparkling fish) |
 | Workers / crew | `12a-crew.js`, `12a2-traits.js`, `12g-crew-window.js`, `12-workers.js` (`WORKERINFO`: the Workers button and helpers) |
 | Combat, bounties | `12f-combat.js` |

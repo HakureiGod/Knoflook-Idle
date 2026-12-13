@@ -30,7 +30,8 @@ import {SHEET} from './14-ui-loop.js';
 // You fish from the shore or your own boat, seen from behind (you're the low-poly blob). The lake lies sunk into the ground (your water tiles, with your pit wall
 // down its sides), trees all round. How far out a fish swims is what its "depth" used to be.
 // The boat glides: push the stick (bottom left) up to row (it eases up to speed and keeps a steady pace), down to
-// go back, let go to drift to a stop; drag on the lake to turn the camera (and you with it). Tap to cast (as far as your rod reaches toward where you tapped). Hold a spot
+// go back (the way the camera looks: you turn to face it), let go to drift to a stop; drag on the lake to turn the
+// camera round you. Tap to cast (as far as your rod reaches toward where you tapped). Hold a spot
 // on the water to row there by yourself (a buoy marks it). A wake spreads from the bow, the oars splash. Fish shadows show near the boat; further out, rings and leaps give them away (Polarised glasses see
 // further, a Fish finder shows them on a sonar screen). In winter you walk out on the ice instead.
 // A fish swims over, nibbles, then bites: tap then to hook it (right away: a perfect hook). Then hold to reel it
@@ -707,7 +708,8 @@ export const POND = {
     const m = this.me, A = this.P().lake, top = this.speed(), boat = m.mode === 'boat', ice = !boat && this.at(m.x, m.d) === 2;
     const drag = boat ? A.waterDrag : ice ? A.iceDrag : this.P().landDrag;
     let turn = 0, row = 0;
-    if(this.stick){ row = this.stick; this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }   // (the stick: forward or back; the camera's turned by dragging)
+    if(this.stick){   // (the stick: forward or back the way the camera looks; you turn to face that way first)
+      row = this.stick; turn = Math.max(-1, Math.min(1, this.angleDiff(this.yaw) * 2.5)); this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
     else if(this.steer){ turn = this.steer.turn; row = this.steer.row; this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
     else if(this.rowTo){
       const dist = Math.hypot(this.rowTo.x - m.x, this.rowTo.d - m.d), diff = this.angleDiff(this.angleTo(this.rowTo));
@@ -1135,7 +1137,9 @@ export const POND = {
     // The camera: behind you, swinging round after you (so you see yourself turn).
     const sc = this.showcase;
     if(sc) this.yaw = sc.yaw;
-    else this.yaw = this.yaw + Math.atan2(Math.sin(m.heading - this.yaw), Math.cos(m.heading - this.yaw)) * Math.min(1, dt * this.L.camTurn);
+    // (otherwise the camera is yours: dragging turns it round you, so you can see yourself from every side; it only
+    // swings round after you while you row or walk to a held spot by yourself)
+    else if(this.rowTo) this.yaw = this.yaw + Math.atan2(Math.sin(m.heading - this.yaw), Math.cos(m.heading - this.yaw)) * Math.min(1, dt * this.L.camTurn);
     // (showing off a catch: the camera eases from where it was to close up, and back at the end)
     if(sc){ const z = this.zoom(), base = this.behind, Sc = this.P().showcase, close = {f: this.behind.f, back: Sc.back, eye: Sc.eye, pitch: Math.atan2(Sc.eye - 12, Sc.back)};
       for(const [k2, v] of [['camF', 'f'], ['camBack', 'back'], ['camEye', 'eye'], ['camPitch', 'pitch']]) this[k2] = base[v] + (close[v] - base[v]) * z; }
@@ -1329,10 +1333,10 @@ export const POND = {
           if(wi >= 0 && (grid[wi] === 2 || deck[wi] === 1)){
             // The water (or the ice), darker further from the shore, with a slow shimmer.
             const wv = wvA ? (Math.sin(wx * 0.055 + wy * 0.035 + wvT * 1.25) + Math.sin(wx * -0.03 + wy * 0.07 + wvT * 0.85) * 0.7) * wvA : 0;
-            const sx = Math.floor(wx + Math.sin(wy * 0.15 + wob) * 1.5 + wv * 1.4), syy = Math.floor(wy + wob * 0.6 + wv), deep = Math.min(1, dist[wi] / maxD);
+            const sx = Math.floor(wx + Math.sin(wy * 0.15 + wob) * 1.5 + wv * 2.2), syy = Math.floor(wy + wob * 0.6 + wv * 1.6), deep = Math.min(1, dist[wi] / maxD);
             p = water ? water[(((syy % 16) + 16) % 16) * 16 + (((sx % 16) + 16) % 16)] : 0xff8a5a2a;
             p = winter ? shade(p, 0.62 + 0.1 * deep, 222, 238, 246) : shade(p, deep * 0.45, 14, 38, 66);
-            if(wv > 0.7) p = shade(p, Math.min(0.16, (wv - 0.7) * 0.14), 214, 238, 252); else if(wv < -0.7) p = shade(p, Math.min(0.14, (-wv - 0.7) * 0.12), 10, 34, 64);   // (a crest, a trough)
+            if(wv > 0.45) p = shade(p, Math.min(0.3, (wv - 0.45) * 0.24), 214, 238, 252); else if(wv < -0.45) p = shade(p, Math.min(0.26, (-wv - 0.45) * 0.2), 10, 34, 64);   // (a crest, a trough)
             if(!winter && t1 > 45 && ((Math.floor(wx * 0.7) * 73 + Math.floor(wy * 0.9) * 37 + Math.floor(t * 2)) % 97) === 0) p = 0xfff4f0e0;   // (a glint; not right by you)
             if(winter && t1 > 35 && ((Math.floor(wx) * 13 + Math.floor(wy) * 7) % 53) === 0) p = 0xffc8b8a8;   // (cracks in the ice; not right by you)
             if(deck[wi] === 1 || shadowAt(wx, -wy)) p = shade(p, deck[wi] === 1 ? 0.62 : 0.45, 4, 10, 20);   // (under a bridge, or in its shadow)
@@ -1407,9 +1411,8 @@ export const POND = {
       if(zc > 1 && Math.abs(rx) * f > W * zc * 1.01 + 2 * f) continue;
       if(s.kind === 'shop'){   // (the shop: the low-poly hut (SHOP3D), its door toward the porch, turned as the camera sees it)
         live.push(s);
-        if(s.face == null){ const q = this.spot('porch', 'land'), a = Math.atan2(q.x - s.x, q.d + s.y); s.face = Math.round(a / (Math.PI / 2)) * (Math.PI / 2); }
-        const M3 = SHOP3D.pic(Math.PI - (s.face - this.yaw));
-        add(s.x, s.y, 0, M3.pic, {shop: true, scale: 2.4 / SHOP3D.RES, lift, below: M3.below, glow: M3.glow}); continue; }
+        if(s.face == null){ const q = this.spot('porch', 'land'), a = Math.atan2(q.x - s.x, q.d + s.y); s.face = Math.round(a / (Math.PI / 2)) * (Math.PI / 2); }   // (snapped to the map's grid)
+        const hut = this.hut3d(s, lift); if(hut) add(s.x, s.y, 0, hut.dummy, {shop: true, lift, hut}); continue; }
       if(s.kind === 'shore'){ live.push(s); add(s.x, s.y, 0, SHORE.pic(s.id), {shore: s.id, scale: 2.2, lift}); continue; }
       if(s.kind === 'thing'){ const pic = this.thingPic(s.ch); if(pic) add(s.x, s.y, 0, pic, {near: !this.THING_INFO[s.ch].block, lift}); else ready = false; continue; }
       const pic = s.kind === 'tree' ? tree : bits[s.kind] ||= (s.kind === 'rock' || s.kind.startsWith('bit') ? FOREST.bit(s.kind) : FWORLD.seasonPic(FOREST.bit(s.kind), true));
@@ -1454,7 +1457,8 @@ export const POND = {
     let you = null, shopLit = null; const lamps = [];   // (lanterns: each Worker's boat, and you with one bought; the shop's windows)
     for(const o of list){
       const {p, pic} = o, w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = o.keep ? 1 : p.k * (o.scale || 1);
-      const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2), y0 = Math.round(p.y - sh + (o.below || 0) * k);   // (below: a picture reaching under its ground point)
+      // (the hut: real 3D, its box on screen worked out from its corners)
+      const B = o.hut?.box, sw = B ? B.x1 - B.x0 : Math.max(1, Math.round(w * k)), sh = B ? B.y1 - B.y0 : Math.max(1, Math.round(h * k)), x0 = B ? B.x0 : Math.round(p.x - sw / 2), y0 = B ? B.y0 : Math.round(p.y - sh);
       g.globalAlpha = Math.min(1, Math.max(0, (fog * 1.15 - p.d) / (fog * 0.3)));
       // (on a map with hills: only the part above the ground in front of it; wholly behind a hill: not at all)
       let clipped = false;
@@ -1462,14 +1466,15 @@ export const POND = {
         if(kk >= 0){ let lo = 1e9, hi = -1e9; for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; lo = Math.min(lo, l); hi = Math.max(hi, l); }
           if(hi <= y0){ g.globalAlpha = 1; continue; }
           if(lo < y0 + sh){ const rects = []; g.save(); g.beginPath(); for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; if(l > y0){ g.rect(cx, y0, 1, l - y0); rects.push([cx, l - y0]); } } g.clip(); clipped = rects; } } }
-      if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
+      if(o.hut) o.hut.draw(g);
+      else if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
       if(clipped) g.restore();
       g.globalAlpha = 1;
       if(o.me) you = {x0, y0, w: sw, h: sh};
       if((o.boat && !winter) || (o.me && S.fishLantern)) lamps.push({x: x0 + Math.round(sw * (o.me ? 0.22 : 0.78)), y: y0 + Math.round(sh * (o.me ? 0.3 : 0.35)), k: p.k, a: g.globalAlpha});
       if(o.show) this.drawShowcase(g, {x0, y0, w: sw, h: sh}, o.show.size);
       if(o.mate) LAKE.label(g, o.mate, x0, y0, sw);
-      if(o.shop){ this.hits.push({shop: true, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40}); if(o.glow) shopLit = {glow: o.glow, x0, y0, sw, sh, k: p.k, a: g.globalAlpha || 1, clip: clipped || null}; }   // (clip: the part of it above the ground in front)
+      if(o.shop){ this.hits.push({shop: true, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40}); shopLit = {hut: o.hut, x0, y0, sw, sh, a: g.globalAlpha || 1, clip: clipped || null}; }   // (clip: the part of it above the ground in front)
       if(o.shore) this.hits.push({shore: o.shore, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40});
       if(o.boat){ this.hits.push({boat: o.boat, x0: x0 - 3, y0: y0 - 3, x1: x0 + sw + 3, y1: y0 + sh + 3, d: p.d - 30});
         if(o.boat.hook){ const hp = this.proj(o.boat.hook.x, -o.boat.hook.d, -D); if(hp){ const hand = {x: x0 + sw / 2 + (hp.x > x0 + sw / 2 ? 4 : -4), y: y0 + 6}; this.pixLine(g, hand, {x: hp.x, y: hp.y}, 'rgba(30,25,20,.7)', 2); wpx(hp.x, hp.y, '#e83a3a'); } } }
@@ -1484,8 +1489,9 @@ export const POND = {
         gr.addColorStop(0, `rgba(255,190,90,${0.22 * a})`); gr.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2);
         g.globalCompositeOperation = 'source-over'; g.globalAlpha = a;
         if(L.clip){ g.save(); g.beginPath(); for(const [cx, hh] of L.clip) g.rect(cx, L.y0, 1, hh); g.clip(); }
-        g.drawImage(L.glow, L.x0, L.y0, L.sw, L.sh); if(L.clip) g.restore(); g.globalAlpha = 1; } }
+        L.hut.draw(g, {glow: true, alpha: a}); if(L.clip) g.restore(); g.globalAlpha = 1; } }
     this.drawLamps(g, lamps);
+    this.placeEmote(you);
     // Your rod and line, on your boat.
     let tip = null, hand = null;
     if(you && !showing){ const rod = ROD.current(); const z = this.L.meSize || 1; hand = {x: Math.round(you.x0 + you.w / 2 + 11 * z), y: you.y0 + Math.round(8 * z)}; tip = {x: hand.x + Math.round(6 * z), y: hand.y - Math.round(12 * z)};   /* (at your right side: your picture may be wider than you, in a boat) */ this.pixLine(g, hand, tip, rod ? '#c8ccd4' : '#7a4b26');
@@ -1539,10 +1545,10 @@ export const POND = {
     // A bit of water: its colour now (the ripples and sparkles move with the time).
     const waterPx = (X, Yw, ci, k) => {
       const wv = wvA ? (Math.sin(X * 0.055 + Yw * 0.035 + wvT * 1.25) + Math.sin(X * -0.03 + Yw * 0.07 + wvT * 0.85) * 0.7) * wvA : 0;   // (slight waves, see draw)
-      const sx = Math.floor(X + Math.sin(Yw * 0.15 + wob) * 1.5 + wv * 1.4), syy = Math.floor(Yw + wob * 0.6 + wv), deep = Math.min(1, dist[ci] / maxD), rz = zs[k];
+      const sx = Math.floor(X + Math.sin(Yw * 0.15 + wob) * 1.5 + wv * 2.2), syy = Math.floor(Yw + wob * 0.6 + wv * 1.6), deep = Math.min(1, dist[ci] / maxD), rz = zs[k];
       let p = water ? water[(syy & 15) * 16 + (sx & 15)] : 0xff8a5a2a;
       p = winter ? shade(p, 0.62 + 0.1 * deep, 222, 238, 246) : shade(p, deep * 0.45, 14, 38, 66);
-      if(wv > 0.7) p = shade(p, Math.min(0.16, (wv - 0.7) * 0.14), 214, 238, 252); else if(wv < -0.7) p = shade(p, Math.min(0.14, (-wv - 0.7) * 0.12), 10, 34, 64);
+      if(wv > 0.45) p = shade(p, Math.min(0.3, (wv - 0.45) * 0.24), 214, 238, 252); else if(wv < -0.45) p = shade(p, Math.min(0.26, (-wv - 0.45) * 0.2), 10, 34, 64);
       if(!winter && rz > 45 && ((Math.floor(X * 0.7) * 73 + Math.floor(Yw * 0.9) * 37 + Math.floor(t * 2)) % 97) === 0) p = 0xfff4f0e0;
       if(winter && rz > 35 && ((Math.floor(X) * 13 + Math.floor(Yw) * 7) % 53) === 0) p = 0xffc8b8a8;
       { const sc = Math.floor((X + SHX) * inv), sr = ROWS - 1 - Math.floor((-Yw + SHD) * inv); if(sc >= 0 && sr >= 0 && sc < COLS && sr < ROWS && deck[sr * COLS + sc] === 1) p = shade(p, 0.45, 4, 10, 20); }   // (in a bridge's shadow)
@@ -1720,6 +1726,43 @@ export const POND = {
         if(p && u < 0.9){ dot(p, `rgba(215,230,245,${fade})`, z); dot({x: p.x + z, y: p.y}, `rgba(150,172,195,${fade})`, z); } } }
   },
   // Lantern light: a warm glow round each lantern at dusk and night (over the dark), then the lantern itself.
+  // The shop's hut in real 3D (SHOP3D) for this frame: s is the shop's place (its door toward the porch, s.face),
+  // lift its ground height. Gives {box (on screen), draw(g, opt)}, or null when it's off the screen.
+  hut3d(s, lift){
+    const C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
+    const U = SHOP3D.UNIT, ca = Math.cos(s.face), sa = Math.sin(s.face), eye = this.camEye + (this.camZ || 0), f = this.camF, W2 = this.w / 2, H2 = this.h / 2;
+    const toCam = (mx, my, mz) => { const x = s.x + (mx * ca + mz * sa) * U, y = s.y - (-mx * sa + mz * ca) * U, dx = x - C.x, dy = y - C.y;
+      const rx = dx * cY + dy * sY, rz = dx * sY - dy * cY, ry = lift + my * U - eye; return [rx, ry * cp + rz * sp, -ry * sp + rz * cp]; };
+    const toScreen = q => q[2] <= 1 ? null : {x: W2 + q[0] * f / q[2], y: H2 - q[1] * f / q[2]};
+    const world = v => [v[0] * ca + v[2] * sa, v[1], -v[0] * sa + v[2] * ca];
+    // (its box: the corners of the walls and the roof's ridge)
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for(const [mx, my, mz] of [[-16, 0, -11], [16, 0, -11], [16, 0, 11], [-16, 0, 11], [-16, 24, 0], [16, 24, 0], [-16, 17, -11], [16, 17, 11], [-16, 17, 11], [16, 17, -11]]){
+      const q = toScreen(toCam(mx, my, mz)); if(!q) return null; x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+    if(x1 < 0 || x0 > this.w) return null;
+    return {box: {x0: Math.floor(x0) - 1, y0: Math.floor(y0) - 1, x1: Math.ceil(x1) + 1, y1: Math.ceil(y1) + 1}, dummy: this._hutDummy ||= {width: 1, height: 1},
+            draw: (g, opt = {}) => SHOP3D.draw(g, toCam, toScreen, {...opt, world})};
+  },
+  // ---- Emotes (CFG.fishing.emotes; the button by Orders): a speech bubble with the emote's emoji over you for a
+  // moment (emote.seconds). ----
+  emote(id){
+    const E = this.P().emotes, e = E.list.find(x => x.id === id); $('emotePick').hidden = true; if(!e) return;
+    const b = $('emoteBubble'); b.textContent = e.emoji; b.setAttribute('aria-label', e.name); b.hidden = false;
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    this.emoteUntil = performance.now() + E.seconds * 1000; buzz?.(10, 'tap');
+  },
+  togglePick(){
+    const el = $('emotePick');
+    if(!el.childElementCount) el.innerHTML = this.P().emotes.list.map(e => `<button class="emoteopt" data-emote="${e.id}" aria-label="${esc(e.name)}"><span>${e.emoji}</span><small>${esc(e.name)}</small></button>`).join('');
+    el.hidden = !el.hidden;
+  },
+  // (each frame: the bubble kept over your head, where you are on the screen; gone when its time is up)
+  placeEmote(you){
+    const b = $('emoteBubble'); if(b.hidden) return;
+    if(!you || performance.now() > (this.emoteUntil || 0)){ b.hidden = true; return; }
+    const box = this.canvas.getBoundingClientRect(), host = $('pond').getBoundingClientRect(), k = box.width / this.w;
+    b.style.left = `${box.left - host.left + (you.x0 + you.w / 2) * k}px`; b.style.top = `${box.top - host.top + you.y0 * k}px`;
+  },
   drawLamps(g, lamps){
     if(!lamps.length) return;
     const Lt = CFG.fishing.lake.lantern, dark = this.water_().dark ? 1 : this.night();
@@ -1838,6 +1881,7 @@ export const POND = {
   },
   // ---- The buttons (bottom left) and their windows ----
   drawButtons(){
+    if(!$('emoteIcon').getAttribute('src')) $('emoteIcon').src = fwArt(['..OOOOOOO..', '.OYYYYYYYO.', 'OYYYYYYYYYO', 'OYYOYYYOYYO', 'OYYOYYYOYYO', 'OYYYYYYYYYO', 'OYOYYYYYOYO', 'OYYOOOOOYYO', '.OYYYYYYYO.', '..OOOOOOO..'], {O: '#2a1a08', Y: '#ffd84a'}).toDataURL();   // (the Emotes button's smiley)
     const b = this.bait(), l = this.lure(), img = $('baitIcon'), it = b ? itemOf(b.item) : l || null;
     const src = it ? it.icon : this.wormIcon, w = it?.iconW || 11, h = it?.iconH || 12;
     if(img.getAttribute('src') !== src) img.src = src;
@@ -2036,8 +2080,8 @@ export const POND = {
 };
 new ResizeObserver(onNextFrame(() => { if(POND.open()) POND.resize(); })).observe($('pond'));
 // Pressing the lake. While a fish is on (or biting) a press acts at once. Otherwise: a mark shows at once where
-// you pressed; dragging turns the camera round (you turn with it); holding still rows you there; a quick tap
-// casts. Moving forward and back is the stick's (below).
+// you pressed; dragging turns the camera round you (you don't turn: you can look at yourself from every side);
+// holding still rows you there; a quick tap casts. Moving is the stick's (below): you turn to the camera's way.
 $('pondCanvas').addEventListener('pointerdown', e => {
   e.preventDefault();
   const P = POND, st = P.line?.state;
@@ -2057,7 +2101,7 @@ $('pondCanvas').addEventListener('pointermove', e => {
   // (turning: a drag across the whole screen is lookTurn of a full turn; the camera keeps right up with you)
   const box = P.canvas.getBoundingClientRect(), m = P.me, turn = (e.clientX - (p.lx ?? p.x)) / box.width * Math.PI * 2 * (P.L.lookTurn || 0.6);
   p.lx = e.clientX;
-  if(m && !P.showcase){ m.heading += turn; m.w = 0; P.yaw += turn; P.turnTo = null; }
+  if(m && !P.showcase) P.yaw += turn;   // (only the camera: you stay as you are until you move)
 });
 // The stick: up to go forward (as far up as you push it: how fast), down to go back. Works alongside a drag
 // with another finger.
@@ -2081,6 +2125,11 @@ $('fishLogBtn').addEventListener('click', () => POND.showLog());
 $('fishWaterBtn').addEventListener('click', () => POND.showWaters());
 $('fishInfoBtn').addEventListener('click', () => POND.showInfo());
 $('pondBack').addEventListener('click', () => POND.hide());
+$('emoteBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;
+Object.assign($('emoteIcon').style, {width: 'calc(11*var(--sp))', height: 'calc(10*var(--sp))', left: 'calc(7.5*var(--sp))', top: 'calc(7.5*var(--sp))', imageRendering: 'pixelated'});
+$('emoteBtn').addEventListener('click', e => { e.stopPropagation(); POND.togglePick(); });
+$('emotePick').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-emote]'); if(b) POND.emote(b.dataset.emote); });
+document.addEventListener('pointerdown', e => { const el = $('emotePick'); if(!el.hidden && !e.target.closest('#emotePick, #emoteBtn')) el.hidden = true; });
 $('pondBoard').addEventListener('click', () => POND.board());
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-bait]'), l = e.target.closest('[data-lure]');

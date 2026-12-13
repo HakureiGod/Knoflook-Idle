@@ -69,6 +69,10 @@
     <!-- The stick (bottom left, above the fishing buttons): up to go forward, down to go back. Dragging anywhere else on the
          lake turns the camera (twin-stick controls). -->
     <div class="pondstick" id="pondStick" aria-label="Move forward or back"><i></i></div>
+    <!-- Emotes (next to Orders): pick one and a speech bubble with it pops up over you for a moment. -->
+    <button class="equipbtn pondemote" id="emoteBtn" aria-label="Emotes"><img alt="" id="emoteIcon"></button>
+    <div class="emotepick" id="emotePick" hidden></div>
+    <div class="emotebubble" id="emoteBubble" hidden></div>
     <button class="forestback pondboard" id="pondBoard" hidden>Board</button>   <!-- on the bridge: board your boat; by it: get off -->
     <div class="pondsky" id="pondSky"></div>   <!-- the time of day, weather and season -->
     <div class="pondboss" id="pondBoss"></div>   <!-- this water's boss bar (top) -->

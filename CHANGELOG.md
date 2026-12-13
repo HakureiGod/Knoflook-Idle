@@ -15,6 +15,17 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.13.0 (alpha)
+
+- Emotes in the fishing game: a button next to Orders with Happy, Sad, Angry and Suspicious; pick one and a speech
+  bubble with its emoji pops up over you for a moment.
+- The fishing camera is yours now: dragging turns it round you without turning you or your boat, so you can see
+  yourself from every side. Moving with the stick turns you to the way the camera looks.
+- The shop hut is real 3D now: it turns smoothly as you walk round it (no more jumpy turning), with the right
+  perspective, and its windows still light up after dark.
+- The waves on the fishing water are a bit more noticeable.
+- The website is published by one setup only now (two extra ones that got in each other's way are gone).
+
 ## 0.12.3 (alpha)
 
 - The fishing shop at the lake is a low-poly 3D hut now, made from its picture (red roof, plank walls, the fish
