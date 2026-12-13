@@ -68,6 +68,10 @@ function hooked(){
     expect(await G(`document.querySelectorAll('.fpvar img:not(.unseen)').length`) >= 1, 'its page shows the rare look');
     await shot('2-log');
 
+    current = 'shop';
+    expect(await G(`(() => { const a = SHOP3D.pic(0), b = SHOP3D.pic(Math.PI / 2); return a.pic.width > 40 && a.glow && a !== b && SHOP3D.pic(0) === a; })()`), 'the shop is a low-poly model, turned as the camera sees it, with lit windows');
+    expect(await G(`(() => { const d = document.createElement('canvas'); d.width = 92; d.height = 84; const g = d.getContext('2d'); g.drawImage(SHOP3D.pic(0).glow, 0, 0); const px = g.getImageData(0, 0, 92, 84).data; let n = 0; for(let i = 3; i < px.length; i += 4) if(px[i]) n++; return n > 20; })()`), 'its windows have light to show after dark');
+
     current = 'waters';
     await G(`SLOTPOP.close?.(); SCREEN.close(); POND.showWaters(); 1`); await page.waitForTimeout(600);
     expect(await G(`document.querySelectorAll('.wtabs button').length`) === await G('POND.waters().length'), 'a tab for each water');

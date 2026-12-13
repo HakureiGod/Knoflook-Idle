@@ -20,6 +20,7 @@ import {DGROOM} from './12l-dungeon-room.js';
 import {RAID} from './12q-raid.js';
 import {BLOB3D} from './12r-lowpoly-blob.js';
 import {BOAT3D} from './12r2-lowpoly-boat.js';
+import {SHOP3D} from './12r3-lowpoly-shop.js';
 import {SHORE} from './12s2-shore.js';
 import {FISHBOSS} from './12s3-fish-bosses.js';
 import {LAKE} from './12x-lake.js';
@@ -1257,7 +1258,8 @@ export const POND = {
     out.push(...SHORE.scenery());   // (the Shore's buildings)
     return this.scenery = out;
   },
-  // The fishing shop (a placeholder drawing until you draw it): a wooden hut with a fish on its sign.
+  // The fishing shop (a placeholder drawing until you draw it): a wooden hut with a fish on its sign. At the lake
+  // it's drawn in 3D (SHOP3D, built from this picture's look); this picture is for anywhere flat.
   get shopPic(){ return this._shop ||= fwArt([
     '........OOOOOOOOOOOOOOOO........', '......OORRRRRRRRRRRRRRRROO......', '....OORRRRRRRRRRRRRRRRRRRROO....', '..OORRRRRRRRRRRRRRRRRRRRRRRROO..',
     'OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO', '.OWWWWWWWWWWWWWWWWWWWWWWWWWWWWO.', '.OWwwwwwwwwwOOOOOOOOwwwwwwwwwwWO.', '.OWWWWWWWWWOYYYYYYYYOWWWWWWWWWO.',
@@ -1403,7 +1405,11 @@ export const POND = {
       const lift = s.lift ??= hilly ? this.liftAt(s.x, -s.y) : 0;   // (its ground height: worked out once)
       const rx = ex * cY + ey * sY, zc = -(lift - camLift) * sp + (ex * sY - ey * cY) * cp;
       if(zc > 1 && Math.abs(rx) * f > W * zc * 1.01 + 2 * f) continue;
-      if(s.kind === 'shop'){ live.push(s); add(s.x, s.y, 0, this.shopPic, {shop: true, scale: 2.4, lift}); continue; }
+      if(s.kind === 'shop'){   // (the shop: the low-poly hut (SHOP3D), its door toward the porch, turned as the camera sees it)
+        live.push(s);
+        if(s.face == null){ const q = this.spot('porch', 'land'), a = Math.atan2(q.x - s.x, q.d + s.y); s.face = Math.round(a / (Math.PI / 2)) * (Math.PI / 2); }
+        const M3 = SHOP3D.pic(Math.PI - (s.face - this.yaw));
+        add(s.x, s.y, 0, M3.pic, {shop: true, scale: 2.4 / SHOP3D.RES, lift, below: M3.below, glow: M3.glow}); continue; }
       if(s.kind === 'shore'){ live.push(s); add(s.x, s.y, 0, SHORE.pic(s.id), {shore: s.id, scale: 2.2, lift}); continue; }
       if(s.kind === 'thing'){ const pic = this.thingPic(s.ch); if(pic) add(s.x, s.y, 0, pic, {near: !this.THING_INFO[s.ch].block, lift}); else ready = false; continue; }
       const pic = s.kind === 'tree' ? tree : bits[s.kind] ||= (s.kind === 'rock' || s.kind.startsWith('bit') ? FOREST.bit(s.kind) : FWORLD.seasonPic(FOREST.bit(s.kind), true));
@@ -1445,17 +1451,17 @@ export const POND = {
     for(const s of this.splashes) add(s.x, -s.d, -D + s.h, this.dot ||= fwArt(['W'], {W: '#e8f4ff'}), {keep: true});
     LAKE.draw(add);                                          // (other players fishing here: see LAKE)
     list.sort((a, b) => b.p.d - a.p.d);
-    let you = null; const lamps = [];   // (lanterns: each Worker's boat, and you with one bought)
+    let you = null, shopLit = null; const lamps = [];   // (lanterns: each Worker's boat, and you with one bought; the shop's windows)
     for(const o of list){
       const {p, pic} = o, w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = o.keep ? 1 : p.k * (o.scale || 1);
-      const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2), y0 = Math.round(p.y - sh);
+      const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), x0 = Math.round(p.x - sw / 2), y0 = Math.round(p.y - sh + (o.below || 0) * k);   // (below: a picture reaching under its ground point)
       g.globalAlpha = Math.min(1, Math.max(0, (fog * 1.15 - p.d) / (fog * 0.3)));
       // (on a map with hills: only the part above the ground in front of it; wholly behind a hill: not at all)
       let clipped = false;
       if(Mp.hilly && this.horizon && !o.me){ const kk = this.zIndex(o.rz - 3), N = this._zs.z.length;
         if(kk >= 0){ let lo = 1e9, hi = -1e9; for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; lo = Math.min(lo, l); hi = Math.max(hi, l); }
           if(hi <= y0){ g.globalAlpha = 1; continue; }
-          if(lo < y0 + sh){ g.save(); g.beginPath(); for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; if(l > y0) g.rect(cx, y0, 1, l - y0); } g.clip(); clipped = true; } } }
+          if(lo < y0 + sh){ const rects = []; g.save(); g.beginPath(); for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; if(l > y0){ g.rect(cx, y0, 1, l - y0); rects.push([cx, l - y0]); } } g.clip(); clipped = rects; } } }
       if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
       if(clipped) g.restore();
       g.globalAlpha = 1;
@@ -1463,7 +1469,7 @@ export const POND = {
       if((o.boat && !winter) || (o.me && S.fishLantern)) lamps.push({x: x0 + Math.round(sw * (o.me ? 0.22 : 0.78)), y: y0 + Math.round(sh * (o.me ? 0.3 : 0.35)), k: p.k, a: g.globalAlpha});
       if(o.show) this.drawShowcase(g, {x0, y0, w: sw, h: sh}, o.show.size);
       if(o.mate) LAKE.label(g, o.mate, x0, y0, sw);
-      if(o.shop) this.hits.push({shop: true, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40});
+      if(o.shop){ this.hits.push({shop: true, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40}); if(o.glow) shopLit = {glow: o.glow, x0, y0, sw, sh, k: p.k, a: g.globalAlpha || 1, clip: clipped || null}; }   // (clip: the part of it above the ground in front)
       if(o.shore) this.hits.push({shore: o.shore, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d + 40});
       if(o.boat){ this.hits.push({boat: o.boat, x0: x0 - 3, y0: y0 - 3, x1: x0 + sw + 3, y1: y0 + sh + 3, d: p.d - 30});
         if(o.boat.hook){ const hp = this.proj(o.boat.hook.x, -o.boat.hook.d, -D); if(hp){ const hand = {x: x0 + sw / 2 + (hp.x > x0 + sw / 2 ? 4 : -4), y: y0 + 6}; this.pixLine(g, hand, {x: hp.x, y: hp.y}, 'rgba(30,25,20,.7)', 2); wpx(hp.x, hp.y, '#e83a3a'); } } }
@@ -1471,6 +1477,14 @@ export const POND = {
     // The light (night, dusk), then rain or snow.
     const [lr, lg, lb] = this.light();
     if(lr < 254 || lg < 254 || lb < 254){ g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lr},${lg},${lb})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+    // After dark the shop's windows light up: drawn over the darkness (not darkened), with a soft warm glow round it.
+    if(shopLit){ const dark = this.water_().dark ? 1 : this.night();
+      if(dark > 0.08){ const L = shopLit, a = Math.min(1, dark * 1.4) * Math.min(1, L.a), cx = L.x0 + L.sw / 2, cy = L.y0 + L.sh * 0.62, r = Math.max(10, L.sw * 0.75);
+        g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+        gr.addColorStop(0, `rgba(255,190,90,${0.22 * a})`); gr.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2);
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = a;
+        if(L.clip){ g.save(); g.beginPath(); for(const [cx, hh] of L.clip) g.rect(cx, L.y0, 1, hh); g.clip(); }
+        g.drawImage(L.glow, L.x0, L.y0, L.sw, L.sh); if(L.clip) g.restore(); g.globalAlpha = 1; } }
     this.drawLamps(g, lamps);
     // Your rod and line, on your boat.
     let tip = null, hand = null;
