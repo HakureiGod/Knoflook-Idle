@@ -22,7 +22,7 @@
   <!-- Inbox: chests and rewards waiting, and what happened lately (a treasure chest in it; glows when something waits).
        Lower right of the mine (moves left of the shield button during a fight). -->
   <button class="equipbtn mineinbox" id="inboxBtn" aria-label="Inbox"><img alt="" id="inboxIcon"></button>
-  <!-- Orders & bounties: with a clipboard; right of the crew button (one window, two tabs: see ORDERS) -->
+  <!-- Orders & bounties: with a clipboard; left of the Inbox (one window, two tabs: see ORDERS) -->
   <button class="equipbtn mineorders" id="orderBtn" aria-label="Orders and bounties" hidden><img alt="" id="orderIcon"></button>
   <div class="hurtedge" id="hurtEdge"></div>
   <!-- The level of the activity on screen (Mining, Woodcutting or Fishing): top middle of the play area (top left in the mine). -->
@@ -58,20 +58,18 @@
   <!-- The fishing screen: a pond over the mine (which keeps going underneath). -->
   <div class="forest" id="pond" hidden>
     <canvas id="pondCanvas" class="fcanvas"></canvas>
-    <button class="buy forestback" id="pondBack">Back to mine</button>
-    <div class="pondhint" id="pondHint" hidden></div>   <!-- what to do now: cast, wait, tap, hold to reel -->
-    <!-- Bait (what's on your hook) and the Fish log, bottom left. -->
+    <button class="buy pondback" id="pondBack">Back to mine</button>   <!-- top left, above the gold counter -->
+    <div class="pondhint" id="pondHint" hidden></div>   <!-- what to do now (cast, wait, tap, hold to reel): at the top, under the boss bar -->
+    <!-- Bait (what's on your hook), the Fish log, Waters (where to fish) and Info (today's weather, market,
+         events): a row at the bottom left, like the Inbox and Orders on the right. -->
     <div class="pondbtns"><button class="equipbtn" id="baitBtn" aria-label="Bait"><img alt="" id="baitIcon"><b id="baitCount"></b></button>
-      <button class="equipbtn" id="chumBtn" aria-label="Chum"><img alt="" id="chumIcon"><b id="chumCount"></b></button>
       <button class="equipbtn" id="fishLogBtn" aria-label="Fish log"><img alt="" id="fishLogIcon"></button>
-      <button class="equipbtn" id="viewBtn" aria-label="Camera"><img alt="" id="viewIcon"></button></div>
+      <button class="equipbtn" id="fishWaterBtn" aria-label="Waters"><img alt="" id="fishWaterIcon"></button>
+      <button class="equipbtn" id="fishInfoBtn" aria-label="Info"><img alt="" id="fishInfoIcon"></button></div>
     <button class="forestback pondboard" id="pondBoard" hidden>Board</button>   <!-- on the bridge: board your boat; by it: get off -->
     <div class="pondsky" id="pondSky"></div>   <!-- the time of day, weather and season -->
     <div class="pondboss" id="pondBoss"></div>   <!-- this water's boss bar, or the BOSS button when it's full -->
     <div class="pondcard" id="pondCard" hidden></div>   <!-- the catch card: what you just landed -->
-    <!-- The rod in use: tap to pick one (like the forest's Axe button). -->
-    <button class="forestaxe" id="rodBtn" aria-label="Rod"><div class="ico card blank"><img class="cardicon" alt="" hidden
-      style="left:calc(12*var(--sp));top:calc(6*var(--sp));width:calc(11*var(--sp));height:calc(12*var(--sp))"><span class="tablabel">Rod</span></div></button>
   </div>
 
   <!-- "+1 Copper bar" windows when a station finishes something (bottom left, see MADE). -->

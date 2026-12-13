@@ -797,7 +797,8 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   /* The menu's rounded top sticks up 14 pixels over the play area, so anything pinned to the bottom of the
      play area is lifted above it (food counter, Back and axe buttons, the "+1 item" windows) */
   .foodc{bottom:calc(8px + 14*var(--sp))}
-  .forestback,#pond .pondbtns{bottom:calc(12px + 14*var(--sp))}
+  .forestback{bottom:calc(12px + 14*var(--sp))}
+  #pond .pondbtns{bottom:calc(8px + 14*var(--sp))}
   .farmnav{bottom:calc(12px + 40*var(--sp))}
   /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
      cut it off). Open, it sits over the bottom menu; closed, it drops back under the windows, but only once it
@@ -805,7 +806,6 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   .sidemenu{position:fixed;top:var(--st);bottom:0;transition:transform .22s ease-out,z-index 0s .22s}
   .sidemenu.open{z-index:25;transition:transform .22s ease-out,z-index 0s}
   .sidemenu.dragging{z-index:25;transition:none}   /* (being dragged out: over the bottom menu already) */
-  #pond .pondhint{bottom:calc(12px + 44*var(--sp))}
   .madebox{bottom:calc(var(--peek,96px) + 8px + 14*var(--sp) + var(--goallift,0px))}
   .screen{padding-bottom:calc(16px + 14*var(--sp))}   /* (big windows too: never under the menu's rounded top) */
   /* The menu as a sheet sliding up from the bottom (your sheet sprites): a rounded blue top bar with the handle
@@ -860,9 +860,26 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 @media (max-width:759px){.boosthud{bottom:calc(8px + 44*var(--sp))}}
 .explabel.lost{color:#ff5a5a}
 /* The pond: the Bait and Fish log buttons (bottom left), the hint over the Back button, unseen fish in the log as shadows */
-.pondbtns{position:absolute;left:8px;bottom:12px;z-index:3;display:flex;flex-direction:column;gap:calc(2*var(--sp))}
+.pondbtns{position:absolute;left:8px;bottom:8px;z-index:3;display:flex;flex-direction:row;gap:calc(4*var(--sp))}   /* (a row, the same size and height as the Inbox and Orders) */
+.pondbtns .equipbtn{align-self:auto}
+/* The fish log's squares (tap: the fish's page), and the page */
+.fishgrid{display:grid;grid-template-columns:repeat(auto-fill,calc(26*var(--sp)));gap:calc(2*var(--sp));justify-content:center;margin:calc(2*var(--sp)) 0}
+.fishsq{position:relative;width:calc(26*var(--sp));height:calc(25*var(--sp));padding:0;margin:0;min-height:0;border:0;border-radius:0;background:none no-repeat 0 0/100% 100%;image-rendering:pixelated}
+.fishsq:active{transform:translateY(var(--sp))}
+.fishsq img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none}
+.fishsq.unseen img{filter:brightness(0) opacity(.55)}
+.fishpage img.unseen{filter:brightness(0) invert(1) opacity(.3)}
+.fishsq .fsqmedal{position:absolute;right:calc(1*var(--sp));top:calc(1*var(--sp));pointer-events:none;line-height:0}
+.fishpage{display:flex;flex-direction:column;gap:calc(2*var(--sp));max-width:calc(150*var(--sp))}
+.fishpage p{margin:0;white-space:normal}
+.fishpage .fphead{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp))}
+.fishpage .fphead img:first-child{transform:scale(2);margin:calc(4*var(--sp)) calc(6*var(--sp))}
+.fishinfo{display:flex;flex-direction:column;gap:calc(3*var(--sp));max-width:calc(170*var(--sp))}.fishinfo p{margin:0;white-space:normal}
+/* Back to mine: top left, the gold counter under it */
+.buy.pondback{position:absolute;left:8px;top:8px;z-index:6;font-family:BigFont,SmallFont,sans-serif;font-size:calc(5*var(--fp));min-height:0;padding:calc(1*var(--sp)) calc(3*var(--sp))}
+.stage:has(> #pond:not([hidden])) .goldc{top:calc(8px + 22*var(--sp))}
 .pondbtns b{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));font-size:calc(7*var(--sp));line-height:1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;pointer-events:none}
-.pondhint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + 30*var(--sp));z-index:3;background:#000b;color:#fff;
+.pondhint{position:absolute;left:50%;transform:translateX(-50%);top:calc(49*var(--sp));z-index:3;background:#000b;color:#fff;
   padding:var(--sp) calc(3*var(--sp));font-size:calc(8*var(--sp));line-height:1.2;pointer-events:none;width:max-content;max-width:90%;text-align:center}
 .pondhint[hidden]{display:none}
 .pondboard{bottom:calc(80*var(--sp))!important;z-index:5}
@@ -873,7 +890,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .pondboss .cbar{display:block;width:calc(30*var(--sp));height:calc(3*var(--sp))}
 .pondboss .buy{font-size:calc(7*var(--sp));min-width:0;padding:calc(1*var(--sp)) calc(5*var(--sp));animation:qpulse 1s ease-in-out infinite}
 .pondboss .buy small{display:block;font-size:calc(4*var(--sp))}
-.pondcard{position:absolute;top:calc(44*var(--sp));left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:calc(3*var(--sp));background:#000c;color:#fff;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(5*var(--sp));line-height:1.35;pointer-events:none;max-width:90%;animation:pondcard .25s ease-out}
+.pondcard{position:absolute;top:calc(60*var(--sp));left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:calc(3*var(--sp));background:#000c;color:#fff;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(5*var(--sp));line-height:1.35;pointer-events:none;max-width:90%;animation:pondcard .25s ease-out}
 .pondcard[hidden]{display:none}
 .pondcard.ask{pointer-events:auto}
 .pcbtns{display:flex;gap:calc(3*var(--sp));margin-top:calc(2*var(--sp))}
@@ -904,13 +921,14 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .blk.lava{filter:sepia(1) saturate(5) hue-rotate(-18deg) brightness(1.25)}
 /* The goal window: an inventory window at the bottom middle of the mine, just above the bottom menu. The first goal
    and how far along it is; tap for all of them. A goal that's done turns the window gold and makes it pulse. */
-.goalchip{position:absolute;left:calc(8px + 60*var(--sp));right:calc(8px + 30*var(--sp));margin:0 auto;width:fit-content;bottom:8px;z-index:6;justify-content:center;gap:var(--sp);
-  min-width:0;max-width:none;min-height:0;border-radius:0;background:none;color:#fff;
+.goalchip{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;z-index:6;justify-content:center;gap:var(--sp);
+  min-width:0;max-width:calc(100% - 16px - 120*var(--sp));min-height:0;border-radius:0;background:none;color:#fff;
   padding:calc(1*var(--sp)) calc(1*var(--sp));font:calc(7*var(--fp))/1.2 SmallFont,sans-serif}
 .goalchip[hidden]{display:none}
 .goalchip b{font-weight:normal;white-space:normal}.goalchip small{font-size:inherit;color:var(--mute)}
 .goalchip.ready{animation:goalpulse 1.2s ease-in-out infinite}.goalchip.ready small{color:#ffd84a;font-palette:--yellow}
 @keyframes goalpulse{50%{filter:brightness(1.35)}}
+.goalchip:active{transform:translateX(-50%) translateY(var(--sp))}
 
 @media (max-width:759px){.goalchip{bottom:calc(8px + 14*var(--sp))}}
 .goals{display:flex;flex-direction:column;gap:calc(4*var(--sp))}
@@ -1414,9 +1432,8 @@ span.rmember{cursor:default;color:#ffd84a}
 .recentlist .rhead{display:flex;justify-content:space-between;align-items:baseline;gap:calc(4*var(--sp))}.recentlist .rhead .iago{flex:none;margin:0}
 /* The Inbox button: lower right of the mine */
 .equipbtn.mineinbox{position:absolute;right:8px;bottom:8px;z-index:6;align-self:auto}
-/* Orders & bounties: right of the crew button (lower left) */
-.equipbtn.mineorders{position:absolute;left:calc(8px + 30*var(--sp));bottom:8px;z-index:6;align-self:auto}
-/* (the goal window: between those two and the Inbox) */
+/* Orders & bounties: left of the Inbox (lower right) */
+.equipbtn.mineorders{position:absolute;right:calc(8px + 30*var(--sp));bottom:8px;z-index:6;align-self:auto}
 .boosthud{bottom:calc(8px + 30*var(--sp))}
 /* The login rewards window (DAILY.show) */
 .dailywin .ddays{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(2*var(--sp));padding:calc(2*var(--sp)) 0;width:100%}

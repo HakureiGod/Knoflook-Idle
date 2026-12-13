@@ -30,9 +30,7 @@ Object.assign(CFG, {
                    camBack: 32, camEye: 50, nearHalf: 25, fog: 1000,   // (from behind: close to you)
                    meSize: 1.375,   // (you and your own boat, from behind: drawn this much bigger, with more pixels)
                    boatSink: 5,   // (how far down into a boat you and the rowers sit, in art pixels: less sticks out more)
-                   // You're in a boat (in winter: on the ice, on foot). First person (the camera button switches to
-                   // the view from behind): fpEye: eye height over the water, fpFov: how wide you see (radians),
-                   // fpPitch: how far you look down. row: rowing speed (walk: on the ice), turn: how fast the boat
+                   // You're in a boat (in winter: on the ice, on foot). row: rowing speed (walk: on the ice), turn: how fast the boat
                    // turns. You see fish shadows within "see" (seePer more per pair of Polarised glasses; from
                    // behind × 1.5); further out a fish shows itself by rings (signs a second) and leaps. A pulling
                    // fish turns your boat (pullTurn) and drags it (pullDrift).
@@ -41,7 +39,7 @@ Object.assign(CFG, {
                    // sweep round once every strokeEvery seconds, leaving ripples (just for show). row:
                    // its top speed. Drag on the lake to steer: sideways to turn (up to "turn" a second), up to row.
                    // Hold still on the water for longPress seconds to row there by yourself.
-                   fpEye: 22, fpFov: 1.25, fpPitch: 0.42, start: {x: 0, d: 22}, row: 40, turn: 1.6,
+                   start: {x: 0, d: 22}, row: 40, turn: 1.6,
                    // camera: how quickly the camera swings round after you (camTurn) and keeps up (camKeep), per second;
                    // on foot: how quickly you get going (footStart) and stop (footStop); dragTurn / dragWalk: the part of the
                    // screen's width / height a drag needs for a full turn / full speed.
@@ -78,7 +76,7 @@ Object.assign(CFG, {
             // You start on foot: walk the shore (landWalk: speed, landDrag: how fast you stop) and cast from the
             // edge, as far as shoreReach (+ shorePerRod for each better rod). Fish marked "boat" swim too far out
             // for that: buy a boat at the fishing shop (shop.boat fish tickets) to reach them. Everything there costs fish tickets: rods (their
-            // value ÷ ticketGold), bait (packs of baitPack), chum (packs of chumPack) and lures.
+            // value ÷ ticketGold), bait (packs of baitPack) and lures.
             // Showing off a catch: the camera comes in close (to "back" behind you, eye high), you turn round to
             // face it (in "turn" seconds) and hold up the fish, its name over you (NEW! the first time); the
             // camera eases in (zoomIn seconds) and back out (zoomOut) over "seconds" in all. size: how big you're
@@ -86,9 +84,8 @@ Object.assign(CFG, {
             showcase: {seconds: 2.8, zoomIn: 0.5, zoomOut: 0.45, back: 40, eye: 30, turn: 0.4, size: 2.25},
             landWalk: 56, landDrag: 10, shoreReach: 60, shorePerRod: 8,
             // The fishing shop takes fish tickets (an item, see CFG.drops), not gold: boat (your own boat),
-            // and everything else at its gold value ÷ ticketGold (at least 1 ticket). Bait comes in packs of baitPack,
-            // chum in packs of chumPack.
-            shop: {boat: 25, ticketGold: 250, baitPack: 10, chumPack: 5},
+            // and everything else at its gold value ÷ ticketGold (at least 1 ticket). Bait comes in packs of baitPack.
+            shop: {boat: 25, ticketGold: 250, baitPack: 10},
             // ---- Building up the shore (SHORE, 12s2-shore.js; opened from the fishing shop or by tapping a building) ----
             // Four buildings at the lake, each built up a level at a time with forest logs and quarry stone (needs:
             // {item: n}) once Fishing is at "level". They're built at once when paid for (lake only).
@@ -862,9 +859,6 @@ Object.assign(CFG, {
                       daily: {tasks: 3, pay: [2, 5]},
                       milestone: {every: 5, n: 5, group: 5},
                       boatJob: 0.03, trade: 150},
-            // Chum (made at Crafting): thrown where you fish, for "seconds" fish crowd in (pull × as many swim in
-            // nearby) and bite bite × as soon within "radius".
-            chum: {seconds: 60, bite: 0.5, radius: 40},
             // Boat jobs (tap a boat to give it one): line (as before), net (n small fish at a time: Fishing level
             // up to "level", no rare ones), deep (only fish from far out, rare × as often, bigger), diver (odd
             // catches, and now and then a treasure chest). every: × how long a catch takes.

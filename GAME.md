@@ -1,6 +1,6 @@
 # Knoflook Idle: game description (for AI assistants)
 
-Version 0.8.1, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
+Version 0.8.2, alpha build (`CFG.stage`; numbering and history: `CHANGELOG.md`; raise `CFG.version` and add a line there with every change that goes live). A pixel-art idle mining game for phones. It is delivered as one self-contained HTML file
 (`index.html` in the project folder, built from `src/`) that runs in a mobile browser. The game is not built as an Android APK for now, although an
 APK builder exists in `android/`.
 
@@ -98,10 +98,10 @@ APK builder exists in `android/`.
 - **Bosses** appear every 100 m. The miner and Workers fight them using equipment (attack, defence, HP, crit), food
   for healing, and blocking: hold a finger on the mine (`BLOCK.holdMs`) to raise the shield (block or parry).
 - **The mine's screen:** the Mining level at the top left ("Lvl 30", its bar under it), depth and gold under it; a
-  boss's bar at the top in the middle; at the lower left the crew button and Orders & bounties (`ORDERS.openBoard`:
-  one window, two tabs; a red blip for a new order or bounty, `ORDERS.entries`), the Inbox at the lower right (a red
-  blip while treasure waits unopened, `INBOX.treasure`; Recent Loot opens a window of what happened lately), the
-  goal window between them; the side menu's tab top right.
+  boss's bar at the top in the middle; the crew button at the lower left; at the lower right Orders & bounties
+  (`ORDERS.openBoard`: one window, two tabs; a red blip for a new order or bounty, `ORDERS.entries`) and the Inbox (a
+  red blip while treasure waits unopened, `INBOX.treasure`; Recent Loot opens a window of what happened lately); the
+  goal window exactly in the middle at the bottom; the side menu's tab top right.
 - **Things you run into while digging:**
   - Slimes and encounters (enemy fights).
   - Finds and relics.
@@ -209,14 +209,18 @@ Resets the run for ascension points, which are spent in a perk tree.
   with the `pitWall` sides; the bridge is planks at ground level.
 - **On foot first:** you arrive by the shop and walk the shore, casting from the edge (`shoreReach`, `shorePerRod`).
   You're the low-poly blob (`BLOB3D`, drawn in one flat blue with outlines: `flat: true`), always seen from behind
-  (third person) when you arrive; the camera button switches to first person for that visit. If you push into the
+  (third person). If you push into the
   water at an angle you slide along the edge (a few nearby directions are tried), and you're put back on land if stuck.
 - **Your boat:** bought at the fishing shop for fish tickets (`shop.boat`). It waits moored by the bridge: walk onto the bridge and
   tap Board; row back to the bridge and tap Get off. Fish marked `boat` (Bream, Glowfin, Eel, Carp, Burbot) swim too
   far out to reach from the shore. In winter the lake freezes and you walk out on the ice instead.
-- **The fishing shop:** tap it (you walk there): your boat, rods, bait, chum and lures (`CFG.fishing.shop`).
+- **The fishing screen:** Back to mine at the top left (gold under it), what to do now (`POND.hint`) at the top under
+  the boss bar, and a row of buttons at the bottom left, the same size and height as Orders and the Inbox: Bait, Fish
+  log, Waters (`POND.showWaters`) and Info (`POND.showInfo`: forecast, event, market). No rod to pick: the best rod you
+  have is used (`ROD.current`, `auto`).
+- **The fishing shop:** tap it (you walk there): your boat, rods, bait and lures (`CFG.fishing.shop`).
   Everything costs **fish tickets** (item `fishTicket`), never gold: the boat is `shop.boat` tickets, other things
-  are their gold value (rods and lures 1×, bait and chum packs the value of the pack) ÷ `shop.ticketGold`, at least 1.
+  are their gold value (rods and lures 1×, bait packs the value of the pack) ÷ `shop.ticketGold`, at least 1.
 - **Fish tickets** (where they drop: `CFG.drops`): found in chests, slimes, Dungeon floors, nests, hunting traps and orders,
   like bombs. The placeholder picture is drawn in `10-items-pictures.js`.
 - **Map maker** (`src/mapmaker.html`; the build writes `mapmaker.html` next to the game and `app/mapmaker.html`, with
@@ -306,7 +310,7 @@ Resets the run for ascension points, which are spent in a perk tree.
   Grandfather, 55), Storm bay (The Leviathan, 70); the last three waters have 4 fish each up to level 86. Saves from before
   keep the river, cave and mountain lake if they could reach them (save upgrade 8). Saved: `S.fishBoss` = {bar, beaten,
   open}. Check: `node tests/fish-bosses.js`.
-- **Other waters** (`CFG.fishing.waters`, `S.fishWater`; the Waters list at the top of the fish log): Willow river
+- **Other waters** (`CFG.fishing.waters`, `S.fishWater`; the Waters button on the fishing screen): Willow river
   (a current carries your line, boat and fish), Cave pool (unlocked by digging to 300 m once, `S.fishDeepest`; always
   night, dark, no weather) and Mountain lake (frozen except in summer). Each has its own map (made with the map
   maker's letters) and fish (a kind's `waters`; none means the lake only). The map maker's test maps only apply to
@@ -323,9 +327,9 @@ Resets the run for ascension points, which are spent in a perk tree.
   trophy turning up.
 - **Rowing** is a steady glide: the boat eases up to speed while you row (`lake.boatStart`) and drifts to a stop.
 - **More fishing** (`08c2-pond-extras.js`, numbers in `CFG.fishing`):
-  - **Fish market** (`market`): each day two kinds sell and trade for 2×, one for 0.5× (shop and fish log).
+  - **Fish market** (`market`): each day two kinds sell and trade for 2×, one for 0.5× (shop and Info).
   - **Fish moods** (`moods`): kinds bite more often at dawn, at night, in rain, fog, wind, storms or on calm days.
-    The fish log opens with a forecast: the weather now and who's biting well here.
+    Info (on the fishing screen) has a forecast: the weather now and who's biting well here.
   - **Aquarium** (`tank`, once the Base part is built): 4 slots for live fish; each kind adds a lasting bonus.
   - **Legendary fish quests** (`quest`): a trophy only turns up after its 3 clues are found (bottles, old crates,
     boats' catches, finishing the day's tasks). Clues go to the inbox and the fish log.
@@ -354,10 +358,9 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Time and weather:** the game's clock (`WORLD`) keeps running here. Night and dawn fish, rain makes bites
   sooner, fog brings rare fish, and in winter the lake freezes (ice fishing, 3 winter-only fish).
 - **Fish log:** only your own catches count (the Workers' boats bring fish to the Inventory, not to the log or the
-  collection book). Bronze, silver and gold sizes per fish (each adds to the `fish` bonus), a weekly contest against
+  collection book). Every kind is a small square (tap: its page, `POND.fishPage`). Bronze, silver and gold sizes per fish (each adds to the `fish` bonus), a weekly contest against
   rivals (prizes in the Inbox), trophies, and the Aquarium (a Base part) showing your record fish.
-- **Bait, lures and chum:** a Bluegill is live bait. Lures (made at Crafting) are kept and suit certain fish. Chum
-  draws fish to where you fish.
+- **Bait and lures:** a Bluegill is live bait. Lures (made at Crafting) are kept and suit certain fish.
 - **Boats** have jobs (tap one): line, net, deep line or treasure diver. They keep catching while you're away.
 - **Building up the shore** (`SHORE`, `12s2-shore.js`; numbers in `CFG.fishing.shore`; lake only): four buildings, each
   three levels paid for with forest logs and quarry stone (plus a Fishing level), built at once. The Shore window opens

@@ -19,8 +19,8 @@ import {LEVELUP, SKILLS} from './13-skills-offline.js';
 import {SHEET, render} from './14-ui-loop.js';
 
 // ===== TOOLS: FISHING RODS AND DRILL BITS (and the list of axes) =====
-// Rods are made at Crafting, bits and axes at the Anvil. The Rod button at the pond opens a window to pick which
-// one to use (you need to have one in your inventory): a rod makes each tap fill the catch bar more ("fish").
+// Rods are bought at the fishing shop (or made at Crafting), bits and axes at the Anvil. The best rod you have is
+// used: a rod makes each tap fill the catch bar more ("fish").
 // Axes are for forest Workers only (see the Axes window below).
 // o: name ('Rod'), key (where the pick is saved, S.rod), list (the tools), stat (which number it boosts),
 //    verb ('chops'), button (its button's id), where (the hint when you have none); optional: info(tool) (its
@@ -30,6 +30,7 @@ function makeTool(o){
     list: o.list,                                            // every kind of this tool
     // The tool in use, if you still have it (sold them all: back to none).
     current(){
+      if(o.auto) return o.list().filter(t => S.inv[t.id] > 0 && this.ok(t)).at(-1) || null;   // (the best one you have)
       if(S[o.key] && !(S.inv[S[o.key]] > 0)) S[o.key] = null;
       const t = S[o.key] ? o.list().find(t => t.id === S[o.key]) : null;
       return t && this.ok(t) ? t : null;                     // (not yet allowed: as if none)
@@ -78,8 +79,9 @@ function makeTool(o){
 }
 // The axes (forest Workers chop with them): every kind, and whether your Woodcutting level allows it yet.
 export const AXE = {list: () => CFG.smithing.filter(t => t.shape === 'axe'), ok: t => (t.wcLevel || 1) <= SKILLS.level('woodcutting')};
+// Rods: no picking any more: the best one you have is used (buy them at the fishing shop, or make them at Crafting).
 export const ROD = makeTool({name: 'Rod', key: 'rod', list: () => CFG.crafting.filter(t => t.shape === 'rod'), stat: 'fish',
-                      verb: 'catches', button: 'rodBtn', where: 'Make rods at Crafting in the Workshop.'});
+                      verb: 'catches', auto: true, where: 'Buy rods at the fishing shop.'});
 // Drill bits: the kind picked goes on as many Drills as you have of it, one bit per Drill (the rest have none).
 // Those Drills look like it (the Drill's card too, while any have one).
 export const BIT = makeTool({name: 'Bit', key: 'bit', list: () => CFG.smithing.filter(t => t.shape === 'bit'), stat: 'drill',
@@ -460,7 +462,7 @@ export function upgradeList(){
 
 // ===== THE EQUIPMENT BUTTON, PER PLAY AREA =====
 // In the mine (and the Base and Bench) it's the sword: the Equipment window. In the forest an axe: the Axes
-// window (each forest Worker's axe). At the pond a rod: the rod window. On the Farm there's
+// window (each forest Worker's axe). At the pond it's Equipment, as in the mine. On the Farm there's
 // nothing to equip, so it's hidden.
 export const AREATOOL = {
   area: () => FOREST.open() ? 'forest' : POND.open() ? 'pond' : FARM.open() ? 'farm' : 'mine',
@@ -469,7 +471,7 @@ export const AREATOOL = {
     return id ? itemOf(id) : ROD.list()[0];
   },
   update(){
-    const btn = $('equipBtn'), area = this.area();
+    const btn = $('equipBtn'), area = this.area() === 'pond' ? 'mine' : this.area();   // (at the pond: Equipment, as in the mine: the best rod is used by itself)
     btn.hidden = !S.shop.furnace || area === 'farm';
     if(btn.hidden || btn.dataset.area === area) return;
     btn.dataset.area = area;
@@ -480,7 +482,7 @@ export const AREATOOL = {
       left: `calc(${Math.floor((26 - w) / 2)}*var(--sp))`, top: `calc(${Math.floor((25 - h) / 2)}*var(--sp))`});
     btn.setAttribute('aria-label', {mine: 'Equipment', forest: 'Axes', pond: 'Fishing rod'}[area]);
   },
-  open(){ const area = this.area(); if(area === 'forest') AXES.open(); else if(area === 'pond') ROD.open(); else EQUIP.open(); },
+  open(){ if(this.area() === 'forest') AXES.open(); else EQUIP.open(); },
 };
 
 // The Axes window (the Equipment button in the forest): every forest Worker's axe, with Change buttons; Equip

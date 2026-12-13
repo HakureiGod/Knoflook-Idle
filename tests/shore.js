@@ -65,6 +65,25 @@ async function open(browser, html, storage){
     await page.screenshot({path: path.join(OUT, 'shore-window.png')});
     await G('SCREEN.close(); SCREEN.open("fishing")'); await page.waitForTimeout(1500);
     await page.screenshot({path: path.join(OUT, 'shore-lake.png')});
+    // The fishing screen's buttons (0.8.2): a bottom row, no rod, chum or camera button; Back to mine top left.
+    expect(await G("['chumBtn', 'viewBtn', 'rodBtn'].every(id => !document.getElementById(id))"), 'no Chum, Camera or Rod button');
+    const row = await page.evaluate(() => ['baitBtn', 'fishLogBtn', 'fishWaterBtn', 'fishInfoBtn', 'inboxBtn'].map(id => document.getElementById(id).getBoundingClientRect()).map(b => Math.round(b.bottom)));
+    expect(row.every(y => Math.abs(y - row[4]) <= 1), 'the fishing buttons sit in one row with the Inbox ' + JSON.stringify(row));
+    const bk = await page.evaluate(() => [document.getElementById('pondBack').getBoundingClientRect(), document.querySelector('.goldc').getBoundingClientRect()].map(b => [Math.round(b.left), Math.round(b.top), Math.round(b.bottom)]));
+    expect(bk[0][0] < 20 && bk[0][1] < 20 && bk[0][2] <= bk[1][1] + 2, 'Back to mine at the top left, above the gold ' + JSON.stringify(bk));
+    await G("POND.hint('test')"); const hy = await page.evaluate(() => [document.getElementById('pondHint').getBoundingClientRect().top, document.getElementById('pondBoss').getBoundingClientRect().bottom]);
+    expect(hy[0] >= hy[1] - 2 && hy[0] < 200, 'the hint is at the top, under the boss bar ' + JSON.stringify(hy));
+    expect(!(await G("'toggleView' in POND || 'throwChum' in POND")) && !(await G("!!itemOf('chum')")), 'first person and chum are gone');
+    await G("S.inv.rodBamboo = 0; for(const r of ROD.list()) S.inv[r.id] = 0; S.inv[ROD.list()[1].id] = 1; S.inv[ROD.list()[0].id] = 1");
+    expect(await G("ROD.current() === ROD.list()[1]"), 'the best rod you have is used by itself');
+    await page.click('#fishLogBtn'); await page.waitForTimeout(400);
+    expect(await page.locator('.fishsq').count() === await G('CFG.fishItems.length') && !(await page.textContent('#screenBody')).includes('Biting well'), 'the log: a square per fish, no info at the top');
+    await page.click('.fishsq'); await page.waitForTimeout(300); expect(await page.isVisible('.fishpage'), 'a square opens its fish page');
+    await G('SLOTPOP.close(); SCREEN.shut()'); await page.waitForTimeout(400);
+    await page.click('#fishWaterBtn'); await page.waitForTimeout(400); expect(await page.locator('[data-fwater]').count() === await G('POND.waters().length'), 'Waters: its own window');
+    await G('SCREEN.shut()'); await page.waitForTimeout(400);
+    await page.click('#fishInfoBtn'); await page.waitForTimeout(400); expect(/market/i.test(await page.textContent('#screenBody')), 'Info: the forecast and market');
+    await G('SCREEN.shut()'); await page.waitForTimeout(400);
     for(const e of errors) expect(false, e);
     const saved = await page.evaluate(() => { window.__G('save()'); return localStorage.getItem('knoflook-idle-v1'); });
     await page.close();

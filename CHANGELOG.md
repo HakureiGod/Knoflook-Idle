@@ -15,6 +15,20 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.8.2 (alpha)
+
+- The mine: the goal window is exactly in the middle at the bottom, and Orders & bounties is back next to the Inbox.
+- Fishing:
+  - No more Rod button: the best rod you have is used by itself (buy rods at the fishing shop).
+  - No more first person view.
+  - No more chum (any you had is sold, 40 gold each).
+  - Back to mine is at the top left, above the gold counter.
+  - What to do now (cast, reel...) shows at the top, under the boss bar.
+  - The buttons are one row at the bottom, the same size and height as Orders and the Inbox: Bait, Fish log, and
+    two new ones: Waters (where to fish, moved out of the log) and Info (forecast, events and market, moved out of
+    the top of the log).
+  - The fish log shows every fish as a small square; tap one for its page.
+
 ## 0.8.1 (alpha)
 
 - A bug report in Settings: write what went wrong and send it (with the game's version and your device).
