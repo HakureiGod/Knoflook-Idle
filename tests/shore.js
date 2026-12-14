@@ -77,7 +77,8 @@ async function open(browser, html, storage){
     await G("S.inv.rodBamboo = 0; for(const r of ROD.list()) S.inv[r.id] = 0; S.inv[ROD.list()[1].id] = 1; S.inv[ROD.list()[0].id] = 1");
     expect(await G("ROD.current() === ROD.list()[1]"), 'the best rod you have is used by itself');
     await page.click('#fishLogBtn'); await page.waitForTimeout(400);
-    expect(await page.locator('.fishsq').count() === await G('CFG.fishItems.length') && !(await page.textContent('#screenBody')).includes('Biting well'), 'the log: a square per fish, no info at the top');
+    expect(await G(`new Set([...document.querySelectorAll('.fishsq')].map(b => b.dataset.fishpage)).size`) === await G('CFG.fishItems.length') && !(await page.textContent('#screenBody')).includes('Biting well'), 'the log: a square for every fish, no info at the top');
+    expect(await G(`document.querySelectorAll('.fishgroup').length`) >= 2 && /^Lake/.test(await G(`document.querySelector('.fishgroup').textContent`)), 'the log: sorted by water, a heading for each');
     await page.click('.fishsq'); await page.waitForTimeout(300); expect(await page.isVisible('.fishpage'), 'a square opens its fish page');
     await G('SLOTPOP.close(); SCREEN.shut()'); await page.waitForTimeout(400);
     await page.click('#fishWaterBtn'); await page.waitForTimeout(400); expect(await page.locator('.wtabs [data-ptab]').count() === await G('POND.waters().length') && await page.locator('#waterView').count() === 1, 'Waters: its own window, a tab for each water');

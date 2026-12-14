@@ -372,6 +372,9 @@ Resets the run for ascension points, which are spent in a perk tree.
   it, its boss, and Go. It runs every frame (0.12.1): each pixel's ray is worked out once in the camera's turning
   frame (where it meets the ground's top and the water), and each frame only turns those points onto the map and
   checks a few squares on the way down for a wall; the lake behind the window is only redrawn twice a second.
+- **The fish log** (0.15.5): grouped by water, in the waters' order: a heading each (dimmed until that water's
+  open) with caught/total, then that water's fish (`k.waters`, the lake if none; a fish of two waters shows under
+  both, and the total at the top counts each fish once).
 - **Rare fish** (0.11.0, `08c3-pond-variants.js`, `CFG.fishing.variants`): any of your own catches (not trophies or
   bosses) may come up **shiny** (about 1 in 600: its colours turned a little round the colour wheel,
   `POND.shinyCanvas`) or **sparkling** (about 1 in 2,500: the game's sparkles twinkle on it). They pay fish tickets,

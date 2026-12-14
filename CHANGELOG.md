@@ -15,6 +15,11 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.15.5 (alpha)
+
+- The fish log is sorted by water: each water has a heading (with how many of its fish you've caught) and its fish
+  under it. A fish that lives in more than one water shows under each.
+
 ## 0.15.4 (alpha)
 
 - Fixed: in the cave (where the shop stands right by where you start) you could walk into the 3D hut, which is

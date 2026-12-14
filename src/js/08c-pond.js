@@ -2057,8 +2057,13 @@ export const POND = {
     if(!keep) this.tab.log = 'log';
     SCREEN.panel('Fish log', ''); SCREEN.current = 'fishlog'; $('screen').classList.add('compact');
     const log = this.log(), seen = CFG.fishItems.filter(k => log[k.id]?.n).length;
-    const squares = CFG.fishItems.map(k => { const e = log[k.id], medal = this.medalFor(k, e?.kg || 0);
-      return `<button class="fishsq${e?.n ? '' : ' unseen'}" data-fishpage="${k.id}" aria-label="${e?.n ? esc(k.name) : 'Not caught yet'}" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${k.icon}"${iconSize(k)}>${medal ? `<i class="fsqmedal">${this.medalImg(medal)}</i>` : ''}${this.anyVariant(k.id) ? '<i class="fsqvar"></i>' : ''}</button>`; }).join('');
+    const square = k => { const e = log[k.id], medal = this.medalFor(k, e?.kg || 0);
+      return `<button class="fishsq${e?.n ? '' : ' unseen'}" data-fishpage="${k.id}" aria-label="${e?.n ? esc(k.name) : 'Not caught yet'}" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${k.icon}"${iconSize(k)}>${medal ? `<i class="fsqmedal">${this.medalImg(medal)}</i>` : ''}${this.anyVariant(k.id) ? '<i class="fsqvar"></i>' : ''}</button>`; };
+    // (the fish under each water they live in, in the waters' order: a fish of two waters shows under both; a
+    // water you haven't opened yet is shown too, a little dimmed)
+    const placed = new Set(), groups = this.waters().map(w => { const ks = CFG.fishItems.filter(k => (k.waters || ['lake']).includes(w.id)); ks.forEach(k => placed.add(k)); return [w, ks]; }).filter(([, ks]) => ks.length);
+    const rest = CFG.fishItems.filter(k => !placed.has(k));
+    const squares = [...groups, ...(rest.length ? [[{name: 'Elsewhere'}, rest]] : [])].map(([w, ks]) => `<p class="fishgroup${w.id && !this.waterOpen(w) ? ' locked' : ''}">${esc(w.name.replace(/^The /, '').replace(/^./, c => c.toUpperCase()))} <small>${ks.filter(k => log[k.id]?.n).length}/${ks.length}</small></p><div class="fishgrid">${ks.map(square).join('')}</div>`).join('');
     const odd = log.odd || {}, odds = CFG.oddCatches.map(([id]) => itemOf(id)).filter(it => odd[it.id]);
     const C = this.contest(), ck = itemOf(C.kind), rivals = [...this.contestRivals(C), {name: 'You', kg: C.best, you: true}].sort((a, b) => b.kg - a.kg);
     const left = clock(((this.week() + 1) * 7 - 3) * 86400 - Date.now() / 1000);
@@ -2066,7 +2071,7 @@ export const POND = {
     const trophies = this.questHtml(), tank = this.tankHtml();
     const {cur, html: tabs} = this.tabsHtml('log', [['log', 'Log'], ['tasks', 'Tasks'], ['contest', 'Contest'], ['trophies', 'Trophies'], ['ach', 'Goals'], ['odd', 'Odd'], ...(tank ? [['tank', 'Tank']] : [])]);
     const body = {
-      log: () => `<p class="lhead">Fish ${seen}/${CFG.fishItems.length}</p><div class="fishgrid">${squares}</div><div class="stub">Medals: +${this.medalBonus('fish')}% chance of an extra fish</div>`,
+      log: () => `<p class="lhead">Fish ${seen}/${CFG.fishItems.length}</p>${squares}<div class="stub">Medals: +${this.medalBonus('fish')}% chance of an extra fish</div>`,
       tasks: () => `<p class="lhead">Today's tasks (fish tickets)</p><div class="stub">${this.daily().tasks.map(t2 => `${t2.done ? '✓' : '·'} ${esc(this.taskText(t2))}: ${t2.done ? 'done' : `${Math.min(t2.got, t2.n)}/${t2.n}`} (${t2.pay})`).join('<br>')}</div>`,
       contest: () => contest, trophies: () => trophies || '<div class="stub">No trophies yet.</div>', ach: () => this.achHtml() || '<div class="stub">Nothing yet.</div>',
       odd: () => `<div class="stub">Odd catches: ${odds.length ? odds.map(it => `<img alt="" src="${it.icon}"${iconSize(it)}> ${esc(it.name)} ×${fmt(odd[it.id])}`).join(', ') : 'none yet'}</div>`,

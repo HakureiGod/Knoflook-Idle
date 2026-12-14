@@ -1559,3 +1559,7 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 /* Settings → Bug report: the recent errors (ERRLOG), small, so they can be read out or sent */
 .errlist{white-space:pre-wrap;word-break:break-word;font-size:.62em;line-height:1.35;color:#ffb0a0;margin:6px 0 0;max-height:9em;overflow:auto}
 .errlist:empty{display:none}
+/* The fish log, grouped by water: a small heading over each water's fish */
+.fishlog .fishgroup{margin:calc(3*var(--sp)) 0 var(--sp);font-size:.75em;color:#cfe8ff;display:flex;justify-content:space-between;align-self:stretch;border-bottom:var(--sp) solid #3a5a8044}
+.fishlog .fishgroup small{color:#9ab}
+.fishlog .fishgroup.locked{opacity:.55}

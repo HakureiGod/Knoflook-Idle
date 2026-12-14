@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="157718841bc0">
+<meta name="build" content="c5e43d5f6501">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1617,6 +1617,10 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 /* Settings → Bug report: the recent errors (ERRLOG), small, so they can be read out or sent */
 .errlist{white-space:pre-wrap;word-break:break-word;font-size:.62em;line-height:1.35;color:#ffb0a0;margin:6px 0 0;max-height:9em;overflow:auto}
 .errlist:empty{display:none}
+/* The fish log, grouped by water: a small heading over each water's fish */
+.fishlog .fishgroup{margin:calc(3*var(--sp)) 0 var(--sp);font-size:.75em;color:#cfe8ff;display:flex;justify-content:space-between;align-self:stretch;border-bottom:var(--sp) solid #3a5a8044}
+.fishlog .fishgroup small{color:#9ab}
+.fishlog .fishgroup.locked{opacity:.55}
 </style>
 </head>
 
@@ -1874,7 +1878,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.15.4',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.15.5',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -12091,8 +12095,13 @@ const POND = {
     if(!keep) this.tab.log = 'log';
     SCREEN.panel('Fish log', ''); SCREEN.current = 'fishlog'; $('screen').classList.add('compact');
     const log = this.log(), seen = CFG.fishItems.filter(k => log[k.id]?.n).length;
-    const squares = CFG.fishItems.map(k => { const e = log[k.id], medal = this.medalFor(k, e?.kg || 0);
-      return `<button class="fishsq${e?.n ? '' : ' unseen'}" data-fishpage="${k.id}" aria-label="${e?.n ? esc(k.name) : 'Not caught yet'}" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${k.icon}"${iconSize(k)}>${medal ? `<i class="fsqmedal">${this.medalImg(medal)}</i>` : ''}${this.anyVariant(k.id) ? '<i class="fsqvar"></i>' : ''}</button>`; }).join('');
+    const square = k => { const e = log[k.id], medal = this.medalFor(k, e?.kg || 0);
+      return `<button class="fishsq${e?.n ? '' : ' unseen'}" data-fishpage="${k.id}" aria-label="${e?.n ? esc(k.name) : 'Not caught yet'}" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${k.icon}"${iconSize(k)}>${medal ? `<i class="fsqmedal">${this.medalImg(medal)}</i>` : ''}${this.anyVariant(k.id) ? '<i class="fsqvar"></i>' : ''}</button>`; };
+    // (the fish under each water they live in, in the waters' order: a fish of two waters shows under both; a
+    // water you haven't opened yet is shown too, a little dimmed)
+    const placed = new Set(), groups = this.waters().map(w => { const ks = CFG.fishItems.filter(k => (k.waters || ['lake']).includes(w.id)); ks.forEach(k => placed.add(k)); return [w, ks]; }).filter(([, ks]) => ks.length);
+    const rest = CFG.fishItems.filter(k => !placed.has(k));
+    const squares = [...groups, ...(rest.length ? [[{name: 'Elsewhere'}, rest]] : [])].map(([w, ks]) => `<p class="fishgroup${w.id && !this.waterOpen(w) ? ' locked' : ''}">${esc(w.name.replace(/^The /, '').replace(/^./, c => c.toUpperCase()))} <small>${ks.filter(k => log[k.id]?.n).length}/${ks.length}</small></p><div class="fishgrid">${ks.map(square).join('')}</div>`).join('');
     const odd = log.odd || {}, odds = CFG.oddCatches.map(([id]) => itemOf(id)).filter(it => odd[it.id]);
     const C = this.contest(), ck = itemOf(C.kind), rivals = [...this.contestRivals(C), {name: 'You', kg: C.best, you: true}].sort((a, b) => b.kg - a.kg);
     const left = clock(((this.week() + 1) * 7 - 3) * 86400 - Date.now() / 1000);
@@ -12100,7 +12109,7 @@ const POND = {
     const trophies = this.questHtml(), tank = this.tankHtml();
     const {cur, html: tabs} = this.tabsHtml('log', [['log', 'Log'], ['tasks', 'Tasks'], ['contest', 'Contest'], ['trophies', 'Trophies'], ['ach', 'Goals'], ['odd', 'Odd'], ...(tank ? [['tank', 'Tank']] : [])]);
     const body = {
-      log: () => `<p class="lhead">Fish ${seen}/${CFG.fishItems.length}</p><div class="fishgrid">${squares}</div><div class="stub">Medals: +${this.medalBonus('fish')}% chance of an extra fish</div>`,
+      log: () => `<p class="lhead">Fish ${seen}/${CFG.fishItems.length}</p>${squares}<div class="stub">Medals: +${this.medalBonus('fish')}% chance of an extra fish</div>`,
       tasks: () => `<p class="lhead">Today's tasks (fish tickets)</p><div class="stub">${this.daily().tasks.map(t2 => `${t2.done ? '✓' : '·'} ${esc(this.taskText(t2))}: ${t2.done ? 'done' : `${Math.min(t2.got, t2.n)}/${t2.n}`} (${t2.pay})`).join('<br>')}</div>`,
       contest: () => contest, trophies: () => trophies || '<div class="stub">No trophies yet.</div>', ach: () => this.achHtml() || '<div class="stub">Nothing yet.</div>',
       odd: () => `<div class="stub">Odd catches: ${odds.length ? odds.map(it => `<img alt="" src="${it.icon}"${iconSize(it)}> ${esc(it.name)} ×${fmt(odd[it.id])}`).join(', ') : 'none yet'}</div>`,
