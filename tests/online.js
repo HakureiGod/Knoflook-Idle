@@ -353,7 +353,7 @@ const FB = {
       for(let i = 0; i < d.length; i += 4) if(d[i] > 230 && d[i + 1] > 190 && d[i + 1] < 230 && d[i + 2] < 110) n++; return n; });   // (her name, in gold)
     expect(shown > 10, `her name in gold is drawn (${shown} px)`);
     // Others: a stranger in a full room isn't joined; Mira in her boat.
-    miraHere({m: 'b', x: me0.x, d: me0.d + 60}); await page.waitForTimeout(900);
+    miraHere({m: 'b', x: me0.x, d: me0.d + 60}); await page.waitForFunction(() => window.__G("LAKE.mates.mira?.o.m === 'b'"), null, {timeout: 6000}).catch(() => {});
     expect(await G("LAKE.mates.mira?.o.m === 'b'"), 'in her boat');
     // The toggle.
     await G('LAKE.toggle()'); await page.waitForTimeout(500);

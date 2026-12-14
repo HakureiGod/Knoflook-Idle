@@ -7,6 +7,7 @@ import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN, WIN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
 import {FOREST, groundTile} from './08-forest.js';
+import {PONDGL} from './08c5-pond-gl.js';
 import {FWORLD, fwArt} from './08d-forest-world.js';
 import {PLACES, ROD, upgradeList} from './09-pond-tools-equipment.js';
 import {clock, iconSize, itemOf, pixelIcon, popUp} from './10-items-pictures.js';
@@ -1156,11 +1157,14 @@ export const POND = {
     const gz = this.map().hilly ? Math.max(m.mode === 'boat' ? 0 : this.liftAt(m.x, m.d), this.liftAt(C.x, -C.y) + 6 - this.camEye) : 0;
     this.camZ = this.camZ == null || sc ? gz : this.camZ + (gz - this.camZ) * Math.min(1, dt * 8);
     this.shake = Math.max(0, this.shake - dt); const sh = this.shake > 0 ? Math.round(Math.sin(performance.now() / 18) * 2) : 0;
-    const tf = sh ? `translate(${sh * M.px}px, ${Math.round(Math.cos(performance.now() / 23)) * M.px}px)` : ''; if(this.canvas.style.transform !== tf) this.canvas.style.transform = tf;
+    const tf = sh ? `translate(${sh * M.px}px, ${Math.round(Math.cos(performance.now() / 23)) * M.px}px)` : ''; if(this.canvas.style.transform !== tf){ this.canvas.style.transform = tf; if(PONDGL.canvas) PONDGL.canvas.style.transform = tf; }
     this.sky();
     // (behind the Waters window the lake is covered: it isn't drawn again then, so the window's own 3D view
     // gets the time; only every half second, for what shows round the window's edges)
     if(SCREEN.current === 'fishwaters'){ const t = performance.now(); if(t - (this.coveredT || 0) < 500) return; this.coveredT = t; }
+    // (how quickly frames come, for Auto graphics; at the lowest level the lake's drawn every other frame: a steady 30)
+    const now = performance.now(); if(this.lastFrame) PONDGL.frame(now - this.lastFrame); this.lastFrame = now;
+    if(PONDGL.quality().cap && (this.oddFrame = !this.oddFrame)) return;
     this.draw();
   },
   // The little line at the top: time of day, weather, season.
@@ -1313,7 +1317,17 @@ export const POND = {
     // toward you where you can see it: a point is shaded when the bridge is that way from it)
     const SHX = (sY * 2.2 - cY * 0.4) * D, SHD = (cY * 2.2 + sY * 0.4) * D, shadowAt = (x, dd) => { const i = cellAt(x + SHX, dd + SHD); return i >= 0 && deck[i] === 1; };
     const FT = this.floorTex();   // (short grass and decorated squares)
-    if(Mp.hilly) this.drawHills(px, {shade, grass, water, wall, hills, angs, haze, night, stars, skyTop, winter, t, wob});   // (a map with hills)
+    // On the graphics chip (PONDGL, 08c5): the ground, water and sky drawn there, under this canvas; here only how
+    // high the ground reaches in each column (for hiding things behind hills), and this canvas cleared for the rest.
+    const gpu = !this.noGL && PONDGL.init(this.canvas);
+    if(gpu){
+      this.horizonOnly();
+      const tt = t % 7200;   // (kept small: the graphics chip's numbers are less exact for big ones)
+      PONDGL.render({q: PONDGL.quality().q, W, H, cssW: this.canvas.style.width, cssH: this.canvas.style.height, under: this.canvas, Mp, FT, grass, water, wall, C, Y, pitch: this.camPitch, f, eye, alt: eye + (this.camZ || 0), D, fog,
+        N: this.zSteps().length, haze, skyTop: this.water_().dark ? [0x12, 0x12, 0x1a] : [0x8c, 0xcf, 0xee], light: this.light(), stars, winter, t: tt, wob: (t * 3) % (Math.PI * 2 * 400), wvA, wvT: wvT % 7200, SHX, SHD, lip: this.wallLip});
+    }
+    if(gpu) this.g.clearRect(0, 0, W, H);
+    else if(Mp.hilly) this.drawHills(px, {shade, grass, water, wall, hills, angs, haze, night, stars, skyTop, winter, t, wob});   // (a map with hills)
     else for(let y = 0; y < H; y++){
       const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W, fy = dyc * sp + cp;
       if(vy >= -1e-4 || !grass){   // the sky: blue overhead, hazy at the horizon, distant hills, stars at night
@@ -1359,7 +1373,7 @@ export const POND = {
         px[row + x] = mix > 0 ? shade(p, mix, haze[0], haze[1], haze[2]) : p;
       }
     }
-    const g = this.g; g.putImageData(this.img, 0, 0); g.imageSmoothingEnabled = false;
+    const g = this.g; if(!gpu) g.putImageData(this.img, 0, 0); g.imageSmoothingEnabled = false;
     this.drawSkyBodies(g, W, H);   // (the sun or moon, and clouds in the rain: before anything stands in front of them)
     const wpx = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
     // On the water: holes in the ice, ripples, fish shadows (only near you).
@@ -1407,7 +1421,7 @@ export const POND = {
     // can change). Something to the side, out of the picture, is skipped before its place on screen is worked out
     // (the same test as add's).
     const hilly = !!this._map?.hilly, camLift = this.camEye + (this.camZ || 0);
-    const still = hilly && this.groundStill && this._sceneryAt === tree && this._scenery;
+    const still = (hilly || this._hzMap === this._map) && this.groundStill && this._sceneryAt === tree && this._scenery;
     const scenery = still ? this._sceneryLive : this.sceneryList(), live = [];
     if(still) list.push(...this._scenery);
     let ready = true;                                        // (every picture there: what's drawn can be kept)
@@ -1425,7 +1439,7 @@ export const POND = {
       const pic = s.kind === 'tree' ? tree : bits[s.kind] ||= (s.kind === 'rock' || s.kind.startsWith('bit') ? FOREST.bit(s.kind) : FWORLD.seasonPic(FOREST.bit(s.kind), true));
       if(pic && pic.complete !== false) add(s.x, s.y, 0, pic, {near: true, lift}); else ready = false;
     }
-    if(!still){ this._scenery = hilly && ready ? list.filter(o => !o.shop && !o.shore) : null; this._sceneryLive = live; this._sceneryAt = tree; }
+    if(!still){ this._scenery = (hilly || this._hzMap === this._map) && ready ? list.filter(o => !o.shop && !o.shore) : null; this._sceneryLive = live; this._sceneryAt = tree; }
     // Stones lying about, the bench, a skipping stone in the air (08c4).
     for(const st of this.stones || []) add(st.x, -st.d, 0, this.stonePic(), {scale: 1.3});
     { const Bn = this.bench(); if(Bn){   // (the bench: real 3D, like the hut)
@@ -1475,7 +1489,7 @@ export const POND = {
       g.globalAlpha = Math.min(1, Math.max(0, (fog * 1.15 - p.d) / (fog * 0.3)));
       // (on a map with hills: only the part above the ground in front of it; wholly behind a hill: not at all)
       let clipped = false;
-      if(Mp.hilly && this.horizon && !o.me){ const kk = this.zIndex(o.rz - 3), N = this._zs.z.length;
+      if((Mp.hilly || this._hzMap === Mp) && this.horizon && !o.me){ const kk = this.zIndex(o.rz - 3), N = this._zs.z.length;
         if(kk >= 0){ let lo = 1e9, hi = -1e9; for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; lo = Math.min(lo, l); hi = Math.max(hi, l); }
           if(hi <= y0){ g.globalAlpha = 1; continue; }
           if(lo < y0 + sh){ const rects = []; g.save(); g.beginPath(); for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; if(l > y0){ g.rect(cx, y0, 1, l - y0); rects.push([cx, l - y0]); } } g.clip(); clipped = rects; } } }
@@ -1493,9 +1507,15 @@ export const POND = {
         if(o.boat.hook){ const hp = this.proj(o.boat.hook.x, -o.boat.hook.d, -D); if(hp){ const hand = {x: x0 + sw / 2 + (hp.x > x0 + sw / 2 ? 4 : -4), y: y0 + 6}; this.pixLine(g, hand, {x: hp.x, y: hp.y}, 'rgba(30,25,20,.7)', 2); wpx(hp.x, hp.y, '#e83a3a'); } } }
     }
     this.drawMsg(g);   // (a message's treasure spot shimmering, once you're close)
-    // The light (night, dusk), then rain or snow.
+    // The light (night, dusk), then rain or snow. (With the graphics chip the ground's already lit there: here only
+    // what's drawn on this canvas is darkened, keeping the see-through parts see-through.)
     const [lr, lg, lb] = this.light();
-    if(lr < 254 || lg < 254 || lb < 254){ g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lr},${lg},${lb})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+    if(lr < 254 || lg < 254 || lb < 254){
+      if(gpu){ const tc = this._tint ||= document.createElement('canvas'); if(tc.width !== W || tc.height !== H){ tc.width = W; tc.height = H; } const tg = tc.getContext('2d');
+        tg.globalCompositeOperation = 'copy'; tg.drawImage(this.canvas, 0, 0); tg.globalCompositeOperation = 'multiply'; tg.fillStyle = `rgb(${lr},${lg},${lb})`; tg.fillRect(0, 0, W, H);
+        tg.globalCompositeOperation = 'destination-in'; tg.drawImage(this.canvas, 0, 0); tg.globalCompositeOperation = 'source-over';
+        g.globalCompositeOperation = 'copy'; g.drawImage(tc, 0, 0); g.globalCompositeOperation = 'source-over'; }
+      else { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lr},${lg},${lb})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; } }
     // After dark the shop's windows light up: drawn over the darkness (not darkened), with a soft warm glow round it.
     if(shopLit){ const dark = this.water_().dark ? 1 : this.night();
       if(dark > 0.08){ const L = shopLit, a = Math.min(1, dark * 1.4) * Math.min(1, L.a), cx = L.x0 + L.sw / 2, cy = L.y0 + L.sh * 0.62, r = Math.max(10, L.sw * 0.75);
@@ -1532,6 +1552,37 @@ export const POND = {
     return (this._zs = {fog, z: Float32Array.from(a)}).z;
   },
   zIndex(z){ const zs = this.zSteps(); let lo = 0, hi = zs.length - 1; if(zs[0] >= z) return -1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(zs[m] < z) lo = m; else hi = m - 1; } return lo; },
+  // With the graphics chip drawing the ground: the same column walk as drawHills, without any colours, only to note
+  // how high the ground reaches in each column at each step (this.horizon: things behind hills are cut off by it).
+  // Skipped when nothing's moved (groundStill: the scenery can be kept too).
+  horizonOnly(){
+    const W = this.w, H = this.h, L = this.L, C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF;
+    const eye = this.camEye, alt = eye + (this.camZ || 0), D = L.pitDepth, Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
+    const Mp = this.map(), grid = Mp.grid, COLS = Mp.cols, ROWS = Mp.rows, inv = 1 / Mp.cell, zs = this.zSteps(), N = zs.length, LF = Mp.lift, VC = Mp.VC, hill = Mp.hilly && LF;
+    const key = [C.x, C.y, Y, this.camPitch, alt, f, W, H, D, N].join();
+    if(this._hzKey === key && this._hzMap === Mp && this.horizon?.length === W * N){ this.groundStill = true; return; }
+    this._hzKey = key; this._hzMap = Mp; this.groundStill = false;
+    if(this.horizon?.length !== W * N) this.horizon = new Int16Array(W * N);
+    const hz = this.horizon;
+    for(let x = 0; x < W; x++){
+      const ax = (x - W / 2) / f; let ybuf = H, lastH = NaN, k = 0;
+      for(; k < N; k++){
+        const rz = zs[k], zcpk = rz * cp, ryG = (Number.isNaN(lastH) ? -eye : lastH) - alt, rx = ax * (zcpk - ryG * sp);
+        const X = C.x + sY * rz + cY * rx, d = -(C.y - cY * rz + sY * rx);
+        const c = Math.floor(X * inv), r = ROWS - 1 - Math.floor(d * inv), code = c < 0 || r < 0 || c >= COLS || r >= ROWS ? 0 : grid[r * COLS + c];
+        let h = 0;
+        if(code === 2) h = -D;
+        else if(hill){ let u = X * inv, v = ROWS - d * inv; u = u < 0 ? 0 : u > COLS ? COLS : u; v = v < 0 ? 0 : v > ROWS ? ROWS : v;
+          let cc = u | 0, rr = v | 0; if(cc >= COLS) cc = COLS - 1; if(rr >= ROWS) rr = ROWS - 1; const fu = u - cc, fv = v - rr, i = rr * VC + cc;
+          h = (LF[i] + (LF[i + 1] - LF[i]) * fu) * (1 - fv) + (LF[i + VC] + (LF[i + VC + 1] - LF[i + VC]) * fu) * fv; }
+        const ry = h - alt, zc = -ry * sp + zcpk; lastH = h;
+        if(zc <= 0.5){ hz[x * N + k] = ybuf; continue; }
+        const top = Math.max(0, Math.ceil(H / 2 - (ry * cp + rz * sp) * f / zc)); if(top < ybuf) ybuf = top;
+        hz[x * N + k] = ybuf;
+        if(ybuf <= 0){ for(let j = k + 1; j < N; j++) hz[x * N + j] = 0; break; }
+      }
+    }
+  },
   drawHills(px, o){
     const {shade, grass, water, wall, hills, angs, haze, stars, skyTop, winter, t, wob} = o;
     const {a: wvA, t: wvT} = this.waveSet || {a: 0, t: 0};

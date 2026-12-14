@@ -1553,3 +1553,6 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .skippower b{position:absolute;left:0;right:0;background:#ffd84a66}
 .skippower i{position:absolute;left:0;right:0;bottom:0;background:#fff}
 .skipmeter{position:absolute;left:50%;transform:translateX(-50%);top:calc(64*var(--sp));z-index:5;background:#000b;color:#ffd84a;padding:4px 10px;font-size:1.1em;white-space:nowrap;border:2px solid #000;box-shadow:0 0 0 2px #ffd84a66}
+/* The lake drawn on the graphics chip (PONDGL): its canvas right under the 2D one, which draws everything else */
+#pondCanvas{position:relative;z-index:1}
+#pond .pondgl{position:absolute;z-index:0;pointer-events:none}

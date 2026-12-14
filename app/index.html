@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="3f1e8a363c68">
+<meta name="build" content="77ab7ff311f4">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1611,6 +1611,9 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .skippower b{position:absolute;left:0;right:0;background:#ffd84a66}
 .skippower i{position:absolute;left:0;right:0;bottom:0;background:#fff}
 .skipmeter{position:absolute;left:50%;transform:translateX(-50%);top:calc(64*var(--sp));z-index:5;background:#000b;color:#ffd84a;padding:4px 10px;font-size:1.1em;white-space:nowrap;border:2px solid #000;box-shadow:0 0 0 2px #ffd84a66}
+/* The lake drawn on the graphics chip (PONDGL): its canvas right under the 2D one, which draws everything else */
+#pondCanvas{position:relative;z-index:1}
+#pond .pondgl{position:absolute;z-index:0;pointer-events:none}
 </style>
 </head>
 
@@ -1756,6 +1759,8 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
         <div class="box"><h2>Online</h2><p>Leaderboards and friends. Needs a connection and signing in.</p>
           <div class="btns"><button class="ghost" id="lbBtn">Leaderboard &amp; friends</button></div>
           <p>Players at the lake: see up to 5 others fishing with you (friends first).</p><div class="btns"><button class="ghost" id="lakeBtn">On</button></div></div>
+        <div class="box"><h2>Graphics</h2>
+          <p>The fishing lake: Auto lowers the detail a little when your phone struggles; High always draws it in full; Low draws it smaller at 30 frames a second.</p><div class="btns"><button class="ghost" id="gfxBtn">Auto</button></div></div>
         <div class="box"><h2>Vibration</h2>
           <p>Taps: a tiny buzz with every tap.</p><div class="btns"><button class="ghost" id="vibBtn">On</button></div>
           <p>Drops: a buzz every time a dropped item lands or bounces.</p><div class="btns"><button class="ghost" id="vibDropBtn">On</button></div></div>
@@ -1865,7 +1870,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.14.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.15.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -11163,11 +11168,14 @@ const POND = {
     const gz = this.map().hilly ? Math.max(m.mode === 'boat' ? 0 : this.liftAt(m.x, m.d), this.liftAt(C.x, -C.y) + 6 - this.camEye) : 0;
     this.camZ = this.camZ == null || sc ? gz : this.camZ + (gz - this.camZ) * Math.min(1, dt * 8);
     this.shake = Math.max(0, this.shake - dt); const sh = this.shake > 0 ? Math.round(Math.sin(performance.now() / 18) * 2) : 0;
-    const tf = sh ? `translate(${sh * M.px}px, ${Math.round(Math.cos(performance.now() / 23)) * M.px}px)` : ''; if(this.canvas.style.transform !== tf) this.canvas.style.transform = tf;
+    const tf = sh ? `translate(${sh * M.px}px, ${Math.round(Math.cos(performance.now() / 23)) * M.px}px)` : ''; if(this.canvas.style.transform !== tf){ this.canvas.style.transform = tf; if(PONDGL.canvas) PONDGL.canvas.style.transform = tf; }
     this.sky();
     // (behind the Waters window the lake is covered: it isn't drawn again then, so the window's own 3D view
     // gets the time; only every half second, for what shows round the window's edges)
     if(SCREEN.current === 'fishwaters'){ const t = performance.now(); if(t - (this.coveredT || 0) < 500) return; this.coveredT = t; }
+    // (how quickly frames come, for Auto graphics; at the lowest level the lake's drawn every other frame: a steady 30)
+    const now = performance.now(); if(this.lastFrame) PONDGL.frame(now - this.lastFrame); this.lastFrame = now;
+    if(PONDGL.quality().cap && (this.oddFrame = !this.oddFrame)) return;
     this.draw();
   },
   // The little line at the top: time of day, weather, season.
@@ -11320,7 +11328,17 @@ const POND = {
     // toward you where you can see it: a point is shaded when the bridge is that way from it)
     const SHX = (sY * 2.2 - cY * 0.4) * D, SHD = (cY * 2.2 + sY * 0.4) * D, shadowAt = (x, dd) => { const i = cellAt(x + SHX, dd + SHD); return i >= 0 && deck[i] === 1; };
     const FT = this.floorTex();   // (short grass and decorated squares)
-    if(Mp.hilly) this.drawHills(px, {shade, grass, water, wall, hills, angs, haze, night, stars, skyTop, winter, t, wob});   // (a map with hills)
+    // On the graphics chip (PONDGL, 08c5): the ground, water and sky drawn there, under this canvas; here only how
+    // high the ground reaches in each column (for hiding things behind hills), and this canvas cleared for the rest.
+    const gpu = !this.noGL && PONDGL.init(this.canvas);
+    if(gpu){
+      this.horizonOnly();
+      const tt = t % 7200;   // (kept small: the graphics chip's numbers are less exact for big ones)
+      PONDGL.render({q: PONDGL.quality().q, W, H, cssW: this.canvas.style.width, cssH: this.canvas.style.height, under: this.canvas, Mp, FT, grass, water, wall, C, Y, pitch: this.camPitch, f, eye, alt: eye + (this.camZ || 0), D, fog,
+        N: this.zSteps().length, haze, skyTop: this.water_().dark ? [0x12, 0x12, 0x1a] : [0x8c, 0xcf, 0xee], light: this.light(), stars, winter, t: tt, wob: (t * 3) % (Math.PI * 2 * 400), wvA, wvT: wvT % 7200, SHX, SHD, lip: this.wallLip});
+    }
+    if(gpu) this.g.clearRect(0, 0, W, H);
+    else if(Mp.hilly) this.drawHills(px, {shade, grass, water, wall, hills, angs, haze, night, stars, skyTop, winter, t, wob});   // (a map with hills)
     else for(let y = 0; y < H; y++){
       const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W, fy = dyc * sp + cp;
       if(vy >= -1e-4 || !grass){   // the sky: blue overhead, hazy at the horizon, distant hills, stars at night
@@ -11366,7 +11384,7 @@ const POND = {
         px[row + x] = mix > 0 ? shade(p, mix, haze[0], haze[1], haze[2]) : p;
       }
     }
-    const g = this.g; g.putImageData(this.img, 0, 0); g.imageSmoothingEnabled = false;
+    const g = this.g; if(!gpu) g.putImageData(this.img, 0, 0); g.imageSmoothingEnabled = false;
     this.drawSkyBodies(g, W, H);   // (the sun or moon, and clouds in the rain: before anything stands in front of them)
     const wpx = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
     // On the water: holes in the ice, ripples, fish shadows (only near you).
@@ -11414,7 +11432,7 @@ const POND = {
     // can change). Something to the side, out of the picture, is skipped before its place on screen is worked out
     // (the same test as add's).
     const hilly = !!this._map?.hilly, camLift = this.camEye + (this.camZ || 0);
-    const still = hilly && this.groundStill && this._sceneryAt === tree && this._scenery;
+    const still = (hilly || this._hzMap === this._map) && this.groundStill && this._sceneryAt === tree && this._scenery;
     const scenery = still ? this._sceneryLive : this.sceneryList(), live = [];
     if(still) list.push(...this._scenery);
     let ready = true;                                        // (every picture there: what's drawn can be kept)
@@ -11432,7 +11450,7 @@ const POND = {
       const pic = s.kind === 'tree' ? tree : bits[s.kind] ||= (s.kind === 'rock' || s.kind.startsWith('bit') ? FOREST.bit(s.kind) : FWORLD.seasonPic(FOREST.bit(s.kind), true));
       if(pic && pic.complete !== false) add(s.x, s.y, 0, pic, {near: true, lift}); else ready = false;
     }
-    if(!still){ this._scenery = hilly && ready ? list.filter(o => !o.shop && !o.shore) : null; this._sceneryLive = live; this._sceneryAt = tree; }
+    if(!still){ this._scenery = (hilly || this._hzMap === this._map) && ready ? list.filter(o => !o.shop && !o.shore) : null; this._sceneryLive = live; this._sceneryAt = tree; }
     // Stones lying about, the bench, a skipping stone in the air (08c4).
     for(const st of this.stones || []) add(st.x, -st.d, 0, this.stonePic(), {scale: 1.3});
     { const Bn = this.bench(); if(Bn){   // (the bench: real 3D, like the hut)
@@ -11482,7 +11500,7 @@ const POND = {
       g.globalAlpha = Math.min(1, Math.max(0, (fog * 1.15 - p.d) / (fog * 0.3)));
       // (on a map with hills: only the part above the ground in front of it; wholly behind a hill: not at all)
       let clipped = false;
-      if(Mp.hilly && this.horizon && !o.me){ const kk = this.zIndex(o.rz - 3), N = this._zs.z.length;
+      if((Mp.hilly || this._hzMap === Mp) && this.horizon && !o.me){ const kk = this.zIndex(o.rz - 3), N = this._zs.z.length;
         if(kk >= 0){ let lo = 1e9, hi = -1e9; for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; lo = Math.min(lo, l); hi = Math.max(hi, l); }
           if(hi <= y0){ g.globalAlpha = 1; continue; }
           if(lo < y0 + sh){ const rects = []; g.save(); g.beginPath(); for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; if(l > y0){ g.rect(cx, y0, 1, l - y0); rects.push([cx, l - y0]); } } g.clip(); clipped = rects; } } }
@@ -11500,9 +11518,15 @@ const POND = {
         if(o.boat.hook){ const hp = this.proj(o.boat.hook.x, -o.boat.hook.d, -D); if(hp){ const hand = {x: x0 + sw / 2 + (hp.x > x0 + sw / 2 ? 4 : -4), y: y0 + 6}; this.pixLine(g, hand, {x: hp.x, y: hp.y}, 'rgba(30,25,20,.7)', 2); wpx(hp.x, hp.y, '#e83a3a'); } } }
     }
     this.drawMsg(g);   // (a message's treasure spot shimmering, once you're close)
-    // The light (night, dusk), then rain or snow.
+    // The light (night, dusk), then rain or snow. (With the graphics chip the ground's already lit there: here only
+    // what's drawn on this canvas is darkened, keeping the see-through parts see-through.)
     const [lr, lg, lb] = this.light();
-    if(lr < 254 || lg < 254 || lb < 254){ g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lr},${lg},${lb})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+    if(lr < 254 || lg < 254 || lb < 254){
+      if(gpu){ const tc = this._tint ||= document.createElement('canvas'); if(tc.width !== W || tc.height !== H){ tc.width = W; tc.height = H; } const tg = tc.getContext('2d');
+        tg.globalCompositeOperation = 'copy'; tg.drawImage(this.canvas, 0, 0); tg.globalCompositeOperation = 'multiply'; tg.fillStyle = `rgb(${lr},${lg},${lb})`; tg.fillRect(0, 0, W, H);
+        tg.globalCompositeOperation = 'destination-in'; tg.drawImage(this.canvas, 0, 0); tg.globalCompositeOperation = 'source-over';
+        g.globalCompositeOperation = 'copy'; g.drawImage(tc, 0, 0); g.globalCompositeOperation = 'source-over'; }
+      else { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${lr},${lg},${lb})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; } }
     // After dark the shop's windows light up: drawn over the darkness (not darkened), with a soft warm glow round it.
     if(shopLit){ const dark = this.water_().dark ? 1 : this.night();
       if(dark > 0.08){ const L = shopLit, a = Math.min(1, dark * 1.4) * Math.min(1, L.a), cx = L.x0 + L.sw / 2, cy = L.y0 + L.sh * 0.62, r = Math.max(10, L.sw * 0.75);
@@ -11539,6 +11563,37 @@ const POND = {
     return (this._zs = {fog, z: Float32Array.from(a)}).z;
   },
   zIndex(z){ const zs = this.zSteps(); let lo = 0, hi = zs.length - 1; if(zs[0] >= z) return -1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(zs[m] < z) lo = m; else hi = m - 1; } return lo; },
+  // With the graphics chip drawing the ground: the same column walk as drawHills, without any colours, only to note
+  // how high the ground reaches in each column at each step (this.horizon: things behind hills are cut off by it).
+  // Skipped when nothing's moved (groundStill: the scenery can be kept too).
+  horizonOnly(){
+    const W = this.w, H = this.h, L = this.L, C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), f = this.camF;
+    const eye = this.camEye, alt = eye + (this.camZ || 0), D = L.pitDepth, Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
+    const Mp = this.map(), grid = Mp.grid, COLS = Mp.cols, ROWS = Mp.rows, inv = 1 / Mp.cell, zs = this.zSteps(), N = zs.length, LF = Mp.lift, VC = Mp.VC, hill = Mp.hilly && LF;
+    const key = [C.x, C.y, Y, this.camPitch, alt, f, W, H, D, N].join();
+    if(this._hzKey === key && this._hzMap === Mp && this.horizon?.length === W * N){ this.groundStill = true; return; }
+    this._hzKey = key; this._hzMap = Mp; this.groundStill = false;
+    if(this.horizon?.length !== W * N) this.horizon = new Int16Array(W * N);
+    const hz = this.horizon;
+    for(let x = 0; x < W; x++){
+      const ax = (x - W / 2) / f; let ybuf = H, lastH = NaN, k = 0;
+      for(; k < N; k++){
+        const rz = zs[k], zcpk = rz * cp, ryG = (Number.isNaN(lastH) ? -eye : lastH) - alt, rx = ax * (zcpk - ryG * sp);
+        const X = C.x + sY * rz + cY * rx, d = -(C.y - cY * rz + sY * rx);
+        const c = Math.floor(X * inv), r = ROWS - 1 - Math.floor(d * inv), code = c < 0 || r < 0 || c >= COLS || r >= ROWS ? 0 : grid[r * COLS + c];
+        let h = 0;
+        if(code === 2) h = -D;
+        else if(hill){ let u = X * inv, v = ROWS - d * inv; u = u < 0 ? 0 : u > COLS ? COLS : u; v = v < 0 ? 0 : v > ROWS ? ROWS : v;
+          let cc = u | 0, rr = v | 0; if(cc >= COLS) cc = COLS - 1; if(rr >= ROWS) rr = ROWS - 1; const fu = u - cc, fv = v - rr, i = rr * VC + cc;
+          h = (LF[i] + (LF[i + 1] - LF[i]) * fu) * (1 - fv) + (LF[i + VC] + (LF[i + VC + 1] - LF[i + VC]) * fu) * fv; }
+        const ry = h - alt, zc = -ry * sp + zcpk; lastH = h;
+        if(zc <= 0.5){ hz[x * N + k] = ybuf; continue; }
+        const top = Math.max(0, Math.ceil(H / 2 - (ry * cp + rz * sp) * f / zc)); if(top < ybuf) ybuf = top;
+        hz[x * N + k] = ybuf;
+        if(ybuf <= 0){ for(let j = k + 1; j < N; j++) hz[x * N + j] = 0; break; }
+      }
+    }
+  },
   drawHills(px, o){
     const {shade, grass, water, wall, hills, angs, haze, stars, skyTop, winter, t, wob} = o;
     const {a: wvA, t: wvT} = this.waveSet || {a: 0, t: 0};
@@ -12575,6 +12630,235 @@ Object.assign(POND, {
 });
 
 $('pondAct').addEventListener('click', () => POND.act());
+// ===== THE LAKE ON THE GRAPHICS CHIP (WebGL2) =====
+// The lake's ground, water, bank walls, bridges, distant hills and sky used to be worked out pixel by pixel in
+// JavaScript every frame (POND.drawHills), which is too slow on phones. PONDGL does the very same thing on the
+// graphics chip: a WebGL2 canvas under the lake's 2D canvas, one small program run for every pixel, walking out
+// from the camera step by step (the same steps, POND.zSteps) until it meets the ground, then colouring it the same
+// way (the same pictures: grass, water, the pit wall, the path and decor squares; the same waves, glints, shore
+// shading, bridge shadows, haze, stars and night light). The 2D canvas on top keeps everything else (trees, boats,
+// you, the hut, ripples, rain...), and JavaScript still works out, without any colours, how high the ground reaches
+// in each column (POND.horizon) so hills can hide what's behind them.
+// No WebGL2 (an old phone): PONDGL.ok stays false and the old way is used.
+
+const PONDGL = {
+  ok: false, maxH: 0, gl: null, canvas: null, prog: null, u: {}, tex: {}, mapRef: null, ftRef: null, tileRef: {}, failed: false,
+  // Set up once (the canvas sits right under the 2D one, the same size). False if it can't be done here.
+  init(under){
+    if(this.ok || this.failed) return this.ok;
+    try {
+      const c = document.createElement('canvas'); c.id = 'pondGL'; c.className = 'fcanvas pondgl';
+      const gl = c.getContext('webgl2', {antialias: false, depth: false, stencil: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance'});
+      if(!gl) throw new Error('no webgl2');
+      const prog = this.program(gl, VERT, FRAG); if(!prog) throw new Error('shader');
+      under.parentNode.insertBefore(c, under);
+      Object.assign(this, {gl, canvas: c, prog, ok: true});
+      gl.useProgram(prog);
+      const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+      for(let i = 0; i < n; i++){ const a = gl.getActiveUniform(prog, i), name = a.name.replace(/\[0\]$/, ''); this.u[name] = gl.getUniformLocation(prog, a.name); }
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'pos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      c.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = false; this.failed = true; c.remove(); });
+      return true;
+    } catch(e){ this.failed = true; return false; }
+  },
+  program(gl, vs, fs){
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){ console.warn(gl.getShaderInfoLog(s)); return null; } return s; };
+    const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); if(!v || !f) return null;
+    const p = gl.createProgram(); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    if(!gl.getProgramParameter(p, gl.LINK_STATUS)){ console.warn(gl.getProgramInfoLog(p)); return null; }
+    return p;
+  },
+  // A texture from data: unit (which slot), w×h, float (one or four floats a pixel) or bytes (RGBA).
+  texture(name, unit, w, h, data, kind){
+    const gl = this.gl; let t = this.tex[name]; if(!t){ t = this.tex[name] = gl.createTexture(); }
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    if(kind === 'r32f') gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, w, h, 0, gl.RED, gl.FLOAT, data);
+    else if(kind === 'rgba32f') gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, data);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    for(const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+    gl.uniform1i(this.u[name], unit);
+  },
+  bytes(px){ return new Uint8Array(px.buffer, px.byteOffset, px.byteLength); },   // (the game's packed pixels are already R, G, B, A in order)
+  // The map's squares (what each is, how far from the shore, bridge decks, light), its heights, and its path and
+  // decor squares' pictures (each different one once, side by side): sent again only when they change.
+  sendMap(Mp, FT){
+    if(this.mapRef !== Mp || this.mapLight !== Mp.light){
+      const n = Mp.cols * Mp.rows, cell = new Float32Array(n * 4), maxD = Mp.max || 1;
+      for(let i = 0; i < n; i++){ cell[i * 4] = Mp.grid[i]; cell[i * 4 + 1] = Math.min(1, (Mp.dist?.[i] || 0) / maxD); cell[i * 4 + 2] = Mp.deck?.[i] || 0; cell[i * 4 + 3] = Mp.light ? Mp.light[i] : 1; }
+      this.texture('cellTex', 0, Mp.cols, Mp.rows, cell, 'rgba32f');
+      const VC = Mp.VC || Mp.cols + 1, lift = Mp.lift && Mp.hilly ? Float32Array.from(Mp.lift) : new Float32Array(VC * (Mp.rows + 1));
+      this.texture('liftTex', 1, VC, Math.max(1, Math.floor(lift.length / VC)), lift, 'r32f');
+      let mx = 0; for(let i = 0; i < lift.length; i++) if(lift[i] > mx) mx = lift[i]; this.maxH = mx;   // (the highest ground: for stopping early in the sky)
+      this.mapRef = Mp; this.mapLight = Mp.light; this.ftRef = null;
+    }
+    if(this.ftRef !== FT){
+      const n = Mp.cols * Mp.rows, idx = new Float32Array(n).fill(-1), uniq = new Map();
+      if(FT) for(let i = 0; i < n; i++){ const t = FT[i]; if(!t) continue; if(!uniq.has(t)) uniq.set(t, uniq.size); idx[i] = uniq.get(t); }
+      this.texture('ftIdx', 2, Mp.cols, Mp.rows, idx, 'r32f');
+      const per = 16, cnt = Math.max(1, uniq.size), aw = per * 16, ah = Math.ceil(cnt / per) * 16, atlas = new Uint8Array(aw * ah * 4);
+      for(const [t, k] of uniq){ const ox = (k % per) * 16, oy = Math.floor(k / per) * 16, b = this.bytes(t);
+        for(let y = 0; y < 16; y++) atlas.set(b.subarray(y * 64, y * 64 + 64), ((oy + y) * aw + ox) * 4); }
+      this.texture('ftAtlas', 3, aw, ah, atlas);
+      this.ftRef = FT;
+    }
+  },
+  sendTile(name, unit, px, w, h){
+    if(this.tileRef[name] === px) return; this.tileRef[name] = px;
+    this.texture(name, unit, w, h, px ? this.bytes(px) : new Uint8Array(w * h * 4));
+  },
+  // ---- How much the phone can manage (Settings → Graphics: Auto, High, Low) ----
+  // Auto steps down when frames come too slowly (the graphics chip's picture a little smaller each step, then 30
+  // frames a second) and back up when there's room again, waiting longer each time it had to come back down.
+  LEVELS: [{q: 1}, {q: 0.85}, {q: 0.7}, {q: 0.6}, {q: 0.6, cap: true}],
+  level: 0, sum: 0, n: 0, since: 0, goodFor: 0, upWait: 4, downs: 0,
+  mode(){ return S.gfx || 'auto'; },
+  quality(){ const m = this.mode(); return m === 'high' ? this.LEVELS[0] : m === 'low' ? this.LEVELS[4] : this.LEVELS[this.level]; },
+  frame(ms){
+    if(this.mode() !== 'auto' || !(ms > 0) || ms > 250) return;   // (a hiccup or a pause: not counted)
+    this.sum += ms; this.n++; this.since += ms;
+    if(this.since < 1500) return;
+    const avg = this.sum / this.n; this.sum = 0; this.n = 0; this.since = 0;
+    if(avg > 21 && this.level < this.LEVELS.length - 1){ this.level++; this.goodFor = 0; if(this.upTried){ this.upWait = Math.min(60, this.upWait * 2); this.upTried = false; } }
+    else if(avg < 17.6 && this.level > 0){ this.goodFor += 1.5; if(this.goodFor >= this.upWait){ this.level--; this.goodFor = 0; this.upTried = true; } }
+    else { this.goodFor = 0; this.upTried = false; }
+  },
+  // Draw this frame's ground and sky: o has everything the shader needs (see POND.draw).
+  render(o){
+    const gl = this.gl, c = this.canvas, u = this.u;
+    const q = o.q || 1, GW = Math.max(1, Math.round(o.W * q)), GH = Math.max(1, Math.round(o.H * q));
+    if(c.width !== GW || c.height !== GH){ c.width = GW; c.height = GH; }
+    if(c.style.width !== o.cssW){ c.style.width = o.cssW; c.style.height = o.cssH; }
+    const L = o.under.offsetLeft + 'px', T = o.under.offsetTop + 'px'; if(c.style.left !== L || c.style.top !== T){ c.style.left = L; c.style.top = T; }   // (right under the 2D canvas)
+    gl.viewport(0, 0, GW, GH); gl.useProgram(this.prog);
+    this.sendMap(o.Mp, o.FT);
+    this.sendTile('grassTex', 4, o.grass, 16, 16); this.sendTile('waterTex', 5, o.water, 16, 16); this.sendTile('wallTex', 6, o.wall, 16, 8);
+    const f1 = (n, v) => u[n] && gl.uniform1f(u[n], v), f2 = (n, a, b) => u[n] && gl.uniform2f(u[n], a, b), f3 = (n, a) => u[n] && gl.uniform3f(u[n], a[0] / 255, a[1] / 255, a[2] / 255), i1 = (n, v) => u[n] && gl.uniform1i(u[n], v);
+    f2('uSize', o.W, o.H); f2('uGL', GW, GH); f1('uQ', GW / o.W); f1('uMaxH', this.maxH); f2('uCam', o.C.x, o.C.y); f2('uYaw', Math.sin(o.Y), Math.cos(o.Y)); f2('uPitch', Math.sin(o.pitch), Math.cos(o.pitch));
+    f1('uYawA', o.Y); f1('uF', o.f); f1('uEye', o.eye); f1('uAlt', o.alt); f1('uD', o.D); f1('uFog', o.fog); f1('uInv', 1 / o.Mp.cell);
+    i1('uCols', o.Mp.cols); i1('uRows', o.Mp.rows); i1('uVC', o.Mp.VC || o.Mp.cols + 1); i1('uN', o.N);
+    f3('uHaze', o.haze); f3('uSkyTop', o.skyTop); f3('uLight', o.light); i1('uStars', o.stars ? 1 : 0); i1('uWinter', o.winter ? 1 : 0);
+    f1('uT', o.t); f1('uWob', o.wob); f1('uWvA', o.wvA); f1('uWvT', o.wvT); f2('uShadow', o.SHX, o.SHD); i1('uHasFT', o.FT ? 1 : 0); i1('uHasWall', o.wall ? 1 : 0); i1('uHasGrass', o.grass ? 1 : 0); i1('uHasWater', o.water ? 1 : 0);
+    if(u.uLip) gl.uniform1iv(u.uLip, o.lip);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  },
+};
+
+const VERT = `#version 300 es
+in vec2 pos; void main(){ gl_Position = vec4(pos, 0.0, 1.0); }`;
+
+// The shader: for its pixel (x across, y down), the same walk as POND.drawHills's column walk.
+const FRAG = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+uniform vec2 uSize, uCam, uYaw, uPitch, uShadow;
+uniform float uF, uEye, uAlt, uD, uFog, uInv, uT, uWob, uWvA, uWvT, uYawA, uQ, uMaxH;
+uniform vec2 uGL;
+uniform int uCols, uRows, uVC, uN, uStars, uWinter, uHasFT, uHasWall, uHasGrass, uHasWater;
+uniform vec3 uHaze, uSkyTop, uLight;
+uniform int uLip[16];
+uniform sampler2D cellTex, liftTex, ftIdx, ftAtlas, grassTex, waterTex, wallTex;
+out vec4 outC;
+
+vec3 tile(sampler2D t, int x, int y){ return texelFetch(t, ivec2(x, y), 0).rgb; }
+int wrap(float v, float n){ return int(mod(floor(v), n)); }
+vec3 shade(vec3 p, float m, vec3 c){ return p + (c - p) * m; }
+vec3 lit(vec3 p, float l){ return min(vec3(1.0), p * l); }
+int cellOf(float X, float d){ int c = int(floor(X * uInv)), r = uRows - 1 - int(floor(d * uInv)); return (c < 0 || r < 0 || c >= uCols || r >= uRows) ? -1 : r * uCols + c; }
+vec4 cellAt(int ci){ return texelFetch(cellTex, ivec2(ci % uCols, ci / uCols), 0); }
+float liftAt(float X, float d){
+  float u = clamp(X * uInv, 0.0, float(uCols)), v = clamp(float(uRows) - d * uInv, 0.0, float(uRows));
+  int c = min(int(u), uCols - 1), r = min(int(v), uRows - 1); float fu = u - float(c), fv = v - float(r);
+  float a = texelFetch(liftTex, ivec2(c, r), 0).r, b = texelFetch(liftTex, ivec2(c + 1, r), 0).r, e = texelFetch(liftTex, ivec2(c, r + 1), 0).r, g = texelFetch(liftTex, ivec2(c + 1, r + 1), 0).r;
+  return (a + (b - a) * fu) * (1.0 - fv) + (e + (g - e) * fu) * fv;
+}
+// A bit of water now: ripples, waves, shore shading, glints (or ice), a bridge's shadow.
+vec3 waterPx(float X, float Yw, int ci, float rz){
+  float wv = uWvA > 0.0 ? (sin(X * 0.055 + Yw * 0.035 + uWvT * 1.25) + sin(X * -0.03 + Yw * 0.07 + uWvT * 0.85) * 0.7) * uWvA : 0.0;
+  float sx = X + sin(Yw * 0.15 + uWob) * 1.5 + wv * 2.2, sy = Yw + uWob * 0.6 + wv * 1.6, deep = cellAt(ci).g;
+  vec3 p = uHasWater == 1 ? tile(waterTex, wrap(sx, 16.0), wrap(sy, 16.0)) : vec3(0.165, 0.353, 0.541);
+  p = uWinter == 1 ? shade(p, 0.62 + 0.1 * deep, vec3(222.0, 238.0, 246.0) / 255.0) : shade(p, deep * 0.45, vec3(14.0, 38.0, 66.0) / 255.0);
+  if(wv > 0.45) p = shade(p, min(0.3, (wv - 0.45) * 0.24), vec3(214.0, 238.0, 252.0) / 255.0); else if(wv < -0.45) p = shade(p, min(0.26, (-wv - 0.45) * 0.2), vec3(10.0, 34.0, 64.0) / 255.0);
+  if(uWinter == 0 && rz > 45.0 && mod(abs(floor(X * 0.7) * 73.0 + floor(Yw * 0.9) * 37.0 + floor(uT * 2.0)), 97.0) < 0.5) p = vec3(0.878, 0.941, 0.957);
+  if(uWinter == 1 && rz > 35.0 && mod(abs(floor(X) * 13.0 + floor(Yw) * 7.0), 53.0) < 0.5) p = vec3(0.659, 0.722, 0.784);
+  int s = cellOf(X + uShadow.x, -Yw + uShadow.y); if(s >= 0 && cellAt(s).b > 0.5) p = shade(p, 0.45, vec3(4.0, 10.0, 20.0) / 255.0);
+  return p;
+}
+// A pixel of a bank's wall (see POND.wallPx).
+vec3 wallPx(float f, int v, int u){
+  int r = int(floor(f * 16.0)), lip = uLip[u];
+  if(uHasGrass == 1 && r < lip) return tile(grassTex, u, r & 15);
+  if(r == lip) return (u % 3) != 0 ? vec3(0x24, 0x52, 0x3b) / 255.0 : vec3(0x23, 0x67, 0x4e) / 255.0;
+  return uHasWall == 1 ? tile(wallTex, u, v & 7) : vec3(0x4a, 0x3a, 0x2a) / 255.0;
+}
+void main(){
+  // (this pixel of the lake's picture: the graphics chip's canvas can be smaller, uQ of it, when the phone needs it)
+  float W = uSize.x, H = uSize.y, x = min(W - 1.0, floor((floor(gl_FragCoord.x) + 0.5) / uQ)), y = min(H - 1.0, floor((uGL.y - 1.0 - floor(gl_FragCoord.y) + 0.5) / uQ));
+  float sp = uPitch.x, cp = uPitch.y, sY = uYaw.x, cY = uYaw.y, ax = (x - W * 0.5) / uF;
+  // (a pixel looking up: once its ray is higher than the highest ground could be, nothing further can be in it)
+  float dyc = (H * 0.5 - y) / uF, rise = dyc * cp - sp, fwd = dyc * sp + cp, climb = (rise > 0.0 && fwd > 0.0) ? rise / fwd : -1.0;
+  float ybuf = H, lastH = 0.0, z = 1.0; bool hasLast = false;
+  vec3 col = vec3(-1.0);
+  for(int k = 0; k < 2048; k++){
+    if(k >= uN) break;
+    float rz = z, zcp = rz * cp, zsp = rz * sp;
+    if(climb > 0.0 && uAlt + rz * climb > uMaxH + 2.0) break;
+    float ryG = (hasLast ? lastH : -uEye) - uAlt, rx = ax * (zcp - ryG * sp);
+    float X = uCam.x + sY * rz + cY * rx, Yw = uCam.y - cY * rz + sY * rx, d = -Yw;
+    int ci = cellOf(X, d); vec4 cell = ci >= 0 ? cellAt(ci) : vec4(0.0); int code = int(cell.r + 0.5);
+    float h = code == 2 ? -uD : liftAt(X, d), ry = h - uAlt, zc = -ry * sp + zcp;
+    z += max(0.4, z * 0.018);
+    if(zc <= 0.5){ lastH = h; hasLast = true; continue; }
+    float sy = H * 0.5 - (ry * cp + zsp) * uF / zc, top = max(0.0, ceil(sy));
+    if(top < ybuf){
+      if(y >= top){
+        float faceEnd = top, syP = sy;
+        if(hasLast && h - lastH > 1.5){ float ryP = lastH - uAlt, zcP = -ryP * sp + zcp; if(zcP > 0.5){ syP = H * 0.5 - (ryP * cp + zsp) * uF / zcP; faceEnd = min(ybuf, ceil(syP)); } }
+        float mixH = clamp((rz - uFog * 0.55) / (uFog * 0.45), 0.0, 1.0);
+        vec3 p;
+        if(code == 3){ float lx = X * uInv - floor(X * uInv); int plank = int(mod(floor(-Yw * 0.5), 3.0));
+          p = (lx < 0.08 || lx > 0.92) ? vec3(0x4a, 0x2a, 0x10) / 255.0 : plank == 0 ? vec3(0x5a, 0x3a, 0x1a) / 255.0 : (mod(floor(-Yw * 0.5), 7.0) < 0.5 ? vec3(0x86, 0x5a, 0x2e) / 255.0 : vec3(0x9a, 0x6a, 0x38) / 255.0); p = lit(p, cell.a); }
+        else if(code == 2) p = waterPx(X, Yw, ci, rz);
+        else {
+          float fi = (uHasFT == 1 && code >= 5 && ci >= 0) ? texelFetch(ftIdx, ivec2(ci % uCols, ci / uCols), 0).r : -1.0;
+          if(fi >= 0.0){ int k2 = int(fi + 0.5); float u = X * uInv, v = d * uInv; int tx = int((u - floor(u)) * 16.0), ty = min(15, int((1.0 - (v - floor(v))) * 16.0));
+            p = texelFetch(ftAtlas, ivec2((k2 % 16) * 16 + tx, (k2 / 16) * 16 + ty), 0).rgb; }
+          else p = uHasGrass == 1 ? tile(grassTex, wrap(X, 16.0), wrap(Yw, 16.0)) : vec3(0.36, 0.69, 0.55);
+          if(ci >= 0) p = lit(p, cell.a);
+        }
+        if(mixH > 0.0) p = shade(p, mixH, uHaze);
+        float faceTo = min(faceEnd, ybuf);
+        col = p;
+        if(y < faceTo){
+          if(code == 3 && ci >= 0 && cell.b > 0.5){
+            vec3 under = shade(waterPx(X, Yw, ci, rz), 0.62, vec3(4.0, 10.0, 20.0) / 255.0); float edge = max(1.0, floor((faceTo - top) * 0.12 + 0.5));
+            col = y - top < edge ? vec3(0x4a, 0x30, 0x16) / 255.0 : under; if(mixH > 0.0) col = shade(col, mixH, uHaze);
+          } else if(!(hasLast && lastH <= -uD + 0.01)) col = lit(p, 0.86);
+          else {
+            int u = int(mod(floor(X - Yw), 16.0)); float span = max(1e-3, syP - sy), tall = h - lastH, below = (y - sy) / span * tall;
+            vec3 w0 = wallPx(below / uD, int(mod(floor(below), 8.0)), u); float dk = 1.0 - 0.3 * min(1.0, below / max(uD, tall));
+            col = w0 * dk; if(mixH > 0.0) col = shade(col, mixH, uHaze);
+          }
+        }
+        break;
+      }
+      ybuf = top;
+    }
+    lastH = h; hasLast = true;
+    if(ybuf <= 0.0) break;
+  }
+  if(col.r < 0.0){
+    // Above the ground: haze below the horizon; above it the distant hills, the sky and the stars.
+    float vy = (H * 0.5 - y) / uF * cp - sp;
+    if(vy >= -1e-4){
+      float a = uYawA + atan((x - W * 0.5) / uF), hx = a * 60.0, hill = (sin(hx * 0.11) * 0.5 + sin(hx * 0.31 + 1.7) * 0.25 + 0.9) * 0.022;
+      float up = clamp(vy * 6.0, 0.0, 1.0);
+      if(vy < hill) col = shade(vec3(0x5a, 0x8a, 0x6a) / 255.0, min(1.0, 0.35 + vy * 12.0), uHaze);
+      else { int ang = int(floor(a * 180.0)); bool star = uStars == 1 && (abs(ang * 73 + int(y) * 151) % 211) == 0; col = star ? vec3(1.0) : shade(uSkyTop, 1.0 - up, uHaze); }
+    } else col = uHaze;
+  }
+  outC = vec4(col * uLight, 1.0);
+}`;
 // ===== THE FOREST'S WORLD: DAY AND NIGHT, WEATHER, ANIMALS, LANDMARKS, THE CAMP, FISHING AND RARE FINDS =====
 // (See CFG.forestWorld.) Everything here lives on top of FOREST: it adds things to its picture (see things and
 // over), gives forest Workers a few more things to do (see pick and act), and keeps a little in the save
@@ -24256,6 +24540,10 @@ function showVibration(){
   $('vibBtn').textContent = S.noVibrate ? 'Off' : 'On';
   $('vibDropBtn').textContent = S.noDropVibrate ? 'Off' : 'On';
 }
+// Graphics (the fishing lake): Auto, High or Low (S.gfx; PONDGL.quality).
+const showGfx = () => { $('gfxBtn').textContent = {auto: 'Auto', high: 'High', low: 'Low'}[S.gfx || 'auto']; };
+showGfx();
+$('gfxBtn').addEventListener('click', () => { S.gfx = {auto: 'high', high: 'low', low: 'auto'}[S.gfx || 'auto']; if(S.gfx === 'auto') PONDGL.level = 0; showGfx(); save(); });
 $('vibBtn').addEventListener('click', () => { S.noVibrate = !S.noVibrate; showVibration(); save(); buzz(30, 'tap'); });          // (a little buzz to show it's on)
 $('vibDropBtn').addEventListener('click', () => { S.noDropVibrate = !S.noDropVibrate; showVibration(); save(); buzz(30, 'drop'); });
 if(S.noVibrate && S.noDropVibrate === undefined) S.noDropVibrate = true;   // (saves from when one button did both)
@@ -24268,7 +24556,7 @@ $('settingsBtn').addEventListener('click', () => {
   if(!$('settingsScreen').hidden) return closeSettings();
   WIN.openBig($('settingsScreen'));
   render();                                                  // fill in the stats straight away
-  showVibration();
+  showVibration(); showGfx();
 });
 $('settingsClose').addEventListener('click', () => closeSettings());
 

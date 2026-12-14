@@ -37,6 +37,12 @@ function hooked(){
     await G(`S.shop.fishing = true; S.shop.surface = true; S.xp.fishing = 1e7; FISHBOSS.gateOpen = () => true; S.miners.fishWorker = 2; S.miners.fishWorker_river = 1; render(); SCREEN.open('fishing'); 1`);
     await page.waitForTimeout(1500);
 
+    current = 'graphics chip';
+    expect(await G(`PONDGL.ok && !!document.getElementById('pondGL') && POND.horizon?.length > 0`), 'the lake is drawn on the graphics chip (WebGL), with the hills still hiding what is behind them');
+    const lv = JSON.parse(await G(`(() => { S.gfx = 'auto'; PONDGL.level = 0; for(let i = 0; i < 100; i++) PONDGL.frame(40); const down = PONDGL.level; for(let i = 0; i < 2000; i++) PONDGL.frame(16); const up = PONDGL.level;
+      S.gfx = 'low'; const low = PONDGL.quality(); S.gfx = 'high'; const high = PONDGL.quality(); S.gfx = 'auto'; return JSON.stringify({down, up, low, high}); })()`));
+    expect(lv.down > 0 && lv.up === 0 && lv.low.cap && lv.low.q < 1 && lv.high.q === 1 && !lv.high.cap, 'Auto graphics steps down when slow and back up; Low and High ' + JSON.stringify(lv));
+
     current = 'boats';
     const rows = () => G(`renderMiners(); [...document.querySelectorAll('#fishList .urow')].filter(r => !r.hidden && /fishWorker/.test(r.id)).map(r => r.id).join()`);
     expect(await G('POND.boats.length') === 2 && await rows() === 'm-fishWorker', "at the lake: the lake's 2 boats, and only its Boat to buy " + await rows());
