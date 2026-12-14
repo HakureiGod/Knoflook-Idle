@@ -37,6 +37,27 @@ const tri = (g, img, s, t) => {
     g.transform(m11, m21, m12, m22, a.x - m11 * ta[0] - m12 * ta[1], a.y - m21 * ta[0] - m22 * ta[1]);
     g.drawImage(img, 0, 0); g.restore();
   };
+// A face cut into n × n pieces (a quad; a triangle into n² smaller triangles), each corner put on the screen afresh,
+// so each piece's stretch is nearly right.
+const pieces = (g, img, pts, tp, toCam, toScreen, n) => {
+  const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  if(pts.length === 4){
+    const P = [], T = [];
+    for(let j = 0; j <= n; j++) for(let i = 0; i <= n; i++){ const u = i / n, v = j / n;
+      P.push(lerp(lerp(pts[0], pts[1], u), lerp(pts[3], pts[2], u), v)); T.push(lerp(lerp(tp[0], tp[1], u), lerp(tp[3], tp[2], u), v)); }
+    const S = P.map(q => toScreen(toCam(...q))), at = (i, j) => j * (n + 1) + i;
+    for(let j = 0; j < n; j++) for(let i = 0; i < n; i++){
+      const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1); if(!S[a] || !S[b] || !S[c] || !S[d]) continue;
+      tri(g, img, [S[a], S[b], S[c]], [T[a], T[b], T[c]]); tri(g, img, [S[a], S[c], S[d]], [T[a], T[c], T[d]]); }
+  } else {
+    // (a triangle: rows of small triangles between its sides)
+    const pt = (i, j) => { const u = i / n, v = j / n; return [pts[0].map((x, k) => x + (pts[1][k] - x) * u + (pts[2][k] - x) * v), tp[0].map((x, k) => x + (tp[1][k] - x) * u + (tp[2][k] - x) * v)]; };
+    const cache = new Map(), get = (i, j) => { const k = i * 64 + j; let r = cache.get(k); if(!r){ const [q, t] = pt(i, j); r = [toScreen(toCam(...q)), t]; cache.set(k, r); } return r; };
+    for(let j = 0; j < n; j++) for(let i = 0; i < n - j; i++){
+      const A = get(i, j), B = get(i + 1, j), C = get(i, j + 1); if(A[0] && B[0] && C[0]) tri(g, img, [A[0], B[0], C[0]], [A[1], B[1], C[1]]);
+      if(i + j < n - 1){ const D = get(i + 1, j + 1); if(B[0] && D[0] && C[0]) tri(g, img, [B[0], D[0], C[0]], [B[1], D[1], C[1]]); } }
+  }
+};
 // A model from its faces ({pts, uvs, tex, out}): draw(g, toCam, toScreen, opt) as described above; opt.sort: faces
 // back to front (for models of several parts; the hut's faces are drawn in their own order).
 function makeModel(faces, UNIT, sortFaces = false){
@@ -55,7 +76,12 @@ function makeModel(faces, UNIT, sortFaces = false){
         if(n[0] * mid[0] + n[1] * mid[1] + n[2] * mid[2] >= 0) continue;
         const T = f.tex, tp = f.uvs.map(([u, v]) => [(u - T.u0) * RES, (T.v1 - v) * RES]), img = opt.glow ? T.glow : T.c;
         if(opt.glow) g.globalAlpha = opt.alpha ?? 1;
-        tri(g, img, [scr[0], scr[1], scr[2]], [tp[0], tp[1], tp[2]]); if(scr[3]) tri(g, img, [scr[0], scr[2], scr[3]], [tp[0], tp[2], tp[3]]);
+        // (the 2D canvas can only stretch a picture evenly, which bends it wrongly when a face is close or seen at a
+        // slant: so such a face is cut into smaller pieces, each stretched on its own, more of them the more it'd bend)
+        const zs = cam.map(q => q[2]), ratio = Math.max(...zs) / Math.max(1e-3, Math.min(...zs)), span = Math.max(...scr.map(q => q.x)) - Math.min(...scr.map(q => q.x)) + Math.max(...scr.map(q => q.y)) - Math.min(...scr.map(q => q.y));
+        const cuts = span < 14 ? 1 : Math.min(6, Math.max(1, Math.ceil((ratio - 1) * 10 + span / 90)));
+        if(cuts === 1){ tri(g, img, [scr[0], scr[1], scr[2]], [tp[0], tp[1], tp[2]]); if(scr[3]) tri(g, img, [scr[0], scr[2], scr[3]], [tp[0], tp[2], tp[3]]); }
+        else pieces(g, img, f.pts, tp, toCam, toScreen, cuts);
         if(!opt.glow){
           // (flat shading by the sun (turning with the hut), then the edges outlined)
           const wn = opt.world ? opt.world(f.out) : f.out, lum = wn[0] * SUN[0] + wn[1] * SUN[1] + wn[2] * SUN[2];
