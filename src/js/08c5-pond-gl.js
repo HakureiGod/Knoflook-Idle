@@ -1,4 +1,5 @@
 import {S} from './01-basics.js';
+import {ERRLOG} from './01c-areas.js';
 // ===== THE LAKE ON THE GRAPHICS CHIP (WebGL2) =====
 // The lake's ground, water, bank walls, bridges, distant hills and sky used to be worked out pixel by pixel in
 // JavaScript every frame (POND.drawHills), which is too slow on phones. PONDGL does the very same thing on the
@@ -27,9 +28,10 @@ export const PONDGL = {
       for(let i = 0; i < n; i++){ const a = gl.getActiveUniform(prog, i), name = a.name.replace(/\[0\]$/, ''); this.u[name] = gl.getUniformLocation(prog, a.name); }
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(prog, 'pos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      c.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = false; this.failed = true; c.remove(); });
+      // (the phone took the graphics chip back, e.g. after switching apps: the old way from then on)
+      c.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = false; this.failed = true; c.remove(); ERRLOG.add('the graphics chip was taken back (switched to the old drawing)', 'lake'); });
       return true;
-    } catch(e){ this.failed = true; return false; }
+    } catch(e){ this.failed = true; ERRLOG.add(e, 'lake graphics chip'); return false; }
   },
   program(gl, vs, fs){
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){ console.warn(gl.getShaderInfoLog(s)); return null; } return s; };

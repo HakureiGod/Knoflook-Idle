@@ -43,6 +43,10 @@ function hooked(){
       S.gfx = 'low'; const low = PONDGL.quality(); S.gfx = 'high'; const high = PONDGL.quality(); S.gfx = 'auto'; return JSON.stringify({down, up, low, high}); })()`));
     expect(lv.down > 0 && lv.up === 0 && lv.low.cap && lv.low.q < 1 && lv.high.q === 1 && !lv.high.cap, 'Auto graphics steps down when slow and back up; Low and High ' + JSON.stringify(lv));
 
+    current = 'safety';
+    expect(await G(`(() => { POND.me.x = NaN; POND.yaw = NaN; POND.step(1 / 30); return Number.isFinite(POND.me.x) && Number.isFinite(POND.yaw) && /lost your place/.test(ERRLOG.text()); })()`), 'a lost place is put right (and noted in the error list)');
+    expect(await G(`(() => { const d = POND.draw; POND.draw = () => { throw new Error('test'); }; let ok = true; try { POND.step(1 / 30); } catch(e){ ok = false; } POND.draw = d; POND.noGL = false; if(PONDGL.canvas) PONDGL.canvas.style.display = ''; ERRLOG.list = []; ERRLOG.show(); return ok; })()`), 'drawing breaking does not stop the fishing game');
+
     current = 'boats';
     const rows = () => G(`renderMiners(); [...document.querySelectorAll('#fishList .urow')].filter(r => !r.hidden && /fishWorker/.test(r.id)).map(r => r.id).join()`);
     expect(await G('POND.boats.length') === 2 && await rows() === 'm-fishWorker', "at the lake: the lake's 2 boats, and only its Boat to buy " + await rows());

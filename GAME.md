@@ -411,6 +411,13 @@ Resets the run for ascension points, which are spent in a perk tree.
   without colours (`horizonOnly`) to fill `POND.horizon`, so hills hide what's behind them; skipped when the camera
   hasn't moved. Pixels looking up stop walking once their ray is higher than the highest ground. No WebGL2: the
   old pixel-by-pixel drawing (`drawHills` and the flat loop; `POND.noGL` forces it).
+- **Staying playable** (0.15.4): `ERRLOG` (01c-areas.js) keeps the last few errors (any on the page, and each play
+  area's step, which can no longer stop the others) for Settings → Bug report (`#errList`; sent with a report, in
+  its text). The lake: drawing that throws turns the graphics chip off (`noGL`) and carries on; activities that
+  throw are reset; a place or camera that isn't a proper number puts you back at the water's start. The camera
+  comes in closer when a hill would be between it and you. The shop's hut is solid across its whole size
+  (`hutPlace`, `inHut`: `walkable` refuses its walls plus a little), the camera stays this side of it (to half its
+  distance at least), and it's drawn see-through when it's between the camera and you.
 - **Graphics setting** (0.15.0, Settings → Graphics, `S.gfx`: auto, high, low; `PONDGL.quality()`): Auto steps down
   through `PONDGL.LEVELS` (the graphics chip's picture 85%, 70%, 60% of the size, then also drawn every other frame:
   a steady 30) when frames average over 21 ms, and back up after a while of quick frames (waiting longer each time
