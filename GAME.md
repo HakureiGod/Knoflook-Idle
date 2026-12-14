@@ -391,7 +391,9 @@ Resets the run for ascension points, which are spent in a perk tree.
   (`S.fishStones`, up to `carry`). On foot on the shore facing water (the camera's way), the button above Orders
   says Skip: tap to start the power swinging (`swing`), tap again (Throw!) to throw; the gold band (`sweet`) throws
   best. The stone flies and skips (each skip keeps `keep` of its speed, it sinks below `minSpeed`); the camera follows
-  it close (`skipFocus`, `camBack`) with the distance and skips counting up at the top (`#skipMeter`). Your best
+  it close (`skipFocus`, `camBack`) with the distance and skips counting up at the top (`#skipMeter`), circling
+  round it (0.15.3, `stones.orbit`: easing in, then `speed` radians a second, to either side, pulling back to `pull` ×
+  its distance), and holds the shot 2.2 s after it stops; then the camera's back behind you. Your best
   (`S.fishSkip` {best m, skips}) pays a fish ticket when beaten.
 - **Messages in bottles** (0.14.0, `CFG.fishing.messages`): a hooked bottle sometimes (`chance`) holds a message
   instead of tickets: a treasure spot on this water, told as a compass direction and near the shore or out in open

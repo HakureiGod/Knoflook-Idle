@@ -829,7 +829,10 @@ Object.assign(CFG, {
             // minSpeed: slower than this it sinks; gravity, drag; perMetre: units to a metre; camBack: × the camera's
             // distance while it follows the stone; xp: fishing XP for a throw (× skips + 1).
             stones: {lying: 6, every: 40, carry: 5, reach: 9, swing: 0.7, sweet: [0.74, 0.96], speed: [60, 190], keep: [0.62, 0.86], minSpeed: 30,
-                     gravity: 70, drag: 0.25, perMetre: 10, camBack: 0.55, xp: 2},
+                     gravity: 70, drag: 0.25, perMetre: 10, camBack: 0.55, xp: 2,
+                     // orbit: the camera circling the stone in the air: speed (turns a second, in radians), ease (seconds
+                     // to get up to speed), pull (× its distance once it's been circling a while)
+                     orbit: {speed: 0.55, ease: 1.2, pull: 1.35}},
             // Messages in bottles: chance (a hooked bottle holds a message instead of tickets), far (it's out in open
             // water: only with a boat), reach (how close a cast must land), see (how close you must be to see the
             // shimmer), days (it's gone after that), and the treasure: gold, tickets, chests, xp.

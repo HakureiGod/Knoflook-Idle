@@ -15,6 +15,11 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.15.3 (alpha)
+
+- Skipping stones: the camera now circles slowly round the stone while it flies and skips (and a moment after it
+  sinks), then goes back behind you.
+
 ## 0.15.2 (alpha)
 
 - The hut (and the bench) no longer sink into the ground: they stand on the highest ground under them, with a stone
