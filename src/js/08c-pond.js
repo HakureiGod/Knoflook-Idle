@@ -1444,7 +1444,7 @@ export const POND = {
     for(const st of this.stones || []) add(st.x, -st.d, 0, this.stonePic(), {scale: 1.3});
     { const Bn = this.bench(); if(Bn){   // (the bench: real 3D, like the hut)
       const bs = {x: Bn.x - Math.sin(Bn.face) * 2, y: -(Bn.d - Math.cos(Bn.face) * 2), face: Bn.face}, bl = hilly ? this.liftAt(bs.x, -bs.y) : 0;
-      const bm = this.model3d(BENCH3D, bs, bl, [[-9, 0, -3], [9, 0, -3], [9, 0, 3], [-9, 0, 3], [-9, 11, -3], [9, 11, -3]]); if(bm) add(bs.x, bs.y, 0, bm.dummy, {lift: bl, hut: bm}); } }
+      const bm = this.model3d(BENCH3D, bs, bl, [8.5, 2.6], [[-9, 0, -3], [9, 0, -3], [9, 0, 3], [-9, 0, 3], [-9, 11, -3], [9, 11, -3]]); if(bm) add(bs.x, bs.y, 0, bm.dummy, {lift: bl, hut: bm}); } }
     if(this.skip) add(this.skip.x, -this.skip.d, this.skip.h, this.stonePic(), {scale: 0.55, lift: 0});
     // Your boat, waiting at its mooring while you're on foot.
     // (it and the Workers' boats are as big as yours would be there: smaller further off, drawn with fewer pixels)
@@ -1489,7 +1489,7 @@ export const POND = {
       g.globalAlpha = Math.min(1, Math.max(0, (fog * 1.15 - p.d) / (fog * 0.3)));
       // (on a map with hills: only the part above the ground in front of it; wholly behind a hill: not at all)
       let clipped = false;
-      if((Mp.hilly || this._hzMap === Mp) && this.horizon && !o.me){ const kk = this.zIndex(o.rz - 3), N = this._zs.z.length;
+      if((Mp.hilly || this._hzMap === Mp) && this.horizon && !o.me){ const kk = this.zIndex((o.hut ? o.hut.near : o.rz) - 3), N = this._zs.z.length;   // (a 3D model: from its nearest corner)
         if(kk >= 0){ let lo = 1e9, hi = -1e9; for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; lo = Math.min(lo, l); hi = Math.max(hi, l); }
           if(hi <= y0){ g.globalAlpha = 1; continue; }
           if(lo < y0 + sh){ const rects = []; g.save(); g.beginPath(); for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; if(l > y0){ g.rect(cx, y0, 1, l - y0); rects.push([cx, l - y0]); } } g.clip(); clipped = rects; } } }
@@ -1793,10 +1793,18 @@ export const POND = {
   // Lantern light: a warm glow round each lantern at dusk and night (over the dark), then the lantern itself.
   // The shop's hut in real 3D (SHOP3D) for this frame: s is the shop's place (its door toward the porch, s.face),
   // lift its ground height. Gives {box (on screen), draw(g, opt)}, or null when it's off the screen.
-  hut3d(s, lift){ return this.model3d(SHOP3D, s, lift, [[-16, 0, -11], [16, 0, -11], [16, 0, 11], [-16, 0, 11], [-16, 24, 0], [16, 24, 0], [-16, 17, -11], [16, 17, 11], [-16, 17, 11], [16, 17, -11]]); },
+  hut3d(s, lift){ return this.model3d(SHOP3D, s, lift, [14, 9], [[-16, 0, -11], [16, 0, -11], [16, 0, 11], [-16, 0, 11], [-16, 24, 0], [16, 24, 0], [-16, 17, -11], [16, 17, 11], [-16, 17, 11], [16, 17, -11]]); },
   // A real-3D model (SHOP3D, BENCH3D) at s ({x, y: -d, face: which way its front looks}) on ground lift high, for this
   // frame: {box (on screen, from the corners given), draw(g, opt)}, or null when off the screen.
-  model3d(MODEL, s, lift, corners){
+  // foot: half its width and depth at the bottom (model units): it stands on the highest ground under it, with a
+  // stone foundation down to the ground where the ground falls away (so it never sinks in or floats).
+  model3d(MODEL, s, lift, foot, corners){
+    const U0 = MODEL.UNIT, fa = Math.cos(s.face), fb = Math.sin(s.face);
+    let lo = lift, hi = lift;
+    if(this.map().hilly) for(const [mx, mz] of [[-foot[0], -foot[1]], [foot[0], -foot[1]], [foot[0], foot[1]], [-foot[0], foot[1]], [0, 0]]){
+      const l = this.liftAt(s.x + (mx * fa + mz * fb) * U0, -(s.y - (-mx * fb + mz * fa) * U0)); if(l < lo) lo = l; if(l > hi) hi = l; }
+    lift = hi; const base = (hi - lo) / U0 + 0.4;   // (the foundation's depth, model units: a little into the ground too)
+    corners = [...corners, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [a * foot[0], -base, b * foot[1]])];
     const C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
     const U = MODEL.UNIT, ca = Math.cos(s.face), sa = Math.sin(s.face), eye = this.camEye + (this.camZ || 0), f = this.camF, W2 = this.w / 2, H2 = this.h / 2;
     const toCam = (mx, my, mz) => { const x = s.x + (mx * ca + mz * sa) * U, y = s.y - (-mx * sa + mz * ca) * U, dx = x - C.x, dy = y - C.y;
@@ -1808,8 +1816,19 @@ export const POND = {
     for(const [mx, my, mz] of corners){
       const q = toScreen(toCam(mx, my, mz)); if(!q) return null; x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
     if(x1 < 0 || x0 > this.w) return null;
-    return {box: {x0: Math.floor(x0) - 1, y0: Math.floor(y0) - 1, x1: Math.ceil(x1) + 1, y1: Math.ceil(y1) + 1}, dummy: this._hutDummy ||= {width: 1, height: 1},
-            draw: (g, opt = {}) => MODEL.draw(g, toCam, toScreen, {...opt, world})};
+    // (how near its nearest corner is: ground is only in front of it if it's nearer than that)
+    let near = 1e9; for(const [mx, , mz] of corners){ const x = s.x + (mx * ca + mz * sa) * U, y = s.y - (-mx * sa + mz * ca) * U; near = Math.min(near, (x - C.x) * sY - (y - C.y) * cY); }
+    // The foundation: stone sides from the bottom down into the ground (only the ones facing you), under the model.
+    const stone = g => { if(base < 0.6) return; const [hx, hz] = foot, o = toCam(0, 0, 0);
+      for(const [a, b, nx, nz] of [[[-hx, hz], [hx, hz], 0, 1], [[hx, -hz], [-hx, -hz], 0, -1], [[hx, hz], [hx, -hz], 1, 0], [[-hx, -hz], [-hx, hz], -1, 0]]){
+        const pts = [[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], -base, b[1]], [a[0], -base, a[1]]].map(q => toCam(...q)), scr = pts.map(toScreen); if(scr.some(q => !q)) continue;
+        const nn = toCam(nx, 0, nz), mid = pts.reduce((m, q) => [m[0] + q[0] / 4, m[1] + q[1] / 4, m[2] + q[2] / 4], [0, 0, 0]);
+        if((nn[0] - o[0]) * mid[0] + (nn[1] - o[1]) * mid[1] + (nn[2] - o[2]) * mid[2] >= 0) continue;
+        const wn = world([nx, 0, nz]), lum = -0.45 * wn[0] + 0.45 * wn[2];
+        g.beginPath(); g.moveTo(scr[0].x, scr[0].y); for(let i = 1; i < 4; i++) g.lineTo(scr[i].x, scr[i].y); g.closePath();
+        g.fillStyle = lum > 0.2 ? '#8a8478' : lum > -0.2 ? '#76706a' : '#625c56'; g.fill(); g.strokeStyle = '#2a1608'; g.lineWidth = 1; g.stroke(); } };
+    return {box: {x0: Math.floor(x0) - 1, y0: Math.floor(y0) - 1, x1: Math.ceil(x1) + 1, y1: Math.ceil(y1) + 1}, dummy: this._hutDummy ||= {width: 1, height: 1}, near,
+            draw: (g, opt = {}) => { if(!opt.glow) stone(g); return MODEL.draw(g, toCam, toScreen, {...opt, world}); }};
   },
   // ---- Emotes (CFG.fishing.emotes; the button by Orders): a speech bubble with the emote's emoji over you for a
   // moment (emote.seconds). ----

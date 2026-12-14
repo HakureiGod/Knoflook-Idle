@@ -382,7 +382,9 @@ Resets the run for ascension points, which are spent in a perk tree.
   the door with its knob, a window on each end). Drawn as real 3D every frame (`POND.hut3d`: each face's picture laid
   onto it with the lake's own camera, faces turned away hidden, flat-shaded by the sun, outlined), so it turns
   smoothly; its door faces the porch. A face that's close or seen at a slant is cut into up to 6 × 6 smaller pieces
-  (0.15.1, `pieces`), each stretched on its own, so its picture keeps the right perspective instead of bending. After dark its windows light up (`draw(..., {glow})`, drawn over the darkness,
+  (0.15.1, `pieces`), each stretched on its own, so its picture keeps the right perspective instead of bending.
+  It stands on the highest ground under its walls, with a stone foundation down to the ground where it slopes away,
+  and hills only hide it from its nearest corner (0.15.2, `model3d`'s foot and near; the bench too). After dark its windows light up (`draw(..., {glow})`, drawn over the darkness,
   cut like the hut where ground in front hides it) with a soft warm glow round it.
 - **Skipping stones** (0.14.0, `08c4-pond-activities.js`, `CFG.fishing.stones`): stones lie on the grass within
   3 squares of the water (`POND.stones`, `lying` at once, another every `every` s); walk over one to pick it up

@@ -15,6 +15,11 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.15.2 (alpha)
+
+- The hut (and the bench) no longer sink into the ground: they stand on the highest ground under them, with a stone
+  foundation where the ground slopes away, and the ground just in front of them doesn't cut off their bottom.
+
 ## 0.15.1 (alpha)
 
 - The 3D hut and bench don't warp any more when you're close to them or see them at a slant: their faces' pictures
