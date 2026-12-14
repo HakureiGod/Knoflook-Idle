@@ -15,6 +15,13 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.15.0 (alpha)
+
+- The fishing lake is drawn on your phone's graphics chip now (WebGL) instead of pixel by pixel in JavaScript: it
+  looks the same but runs far smoother. (Phones without WebGL2 keep the old way.)
+- Settings → Graphics: Auto (the default: lowers the lake's detail a little, and then to a steady 30 frames a
+  second, when your phone struggles, and back up when it can), High, or Low.
+
 ## 0.14.0 (alpha)
 
 - Skipping stones: flat stones lie about on the grass near the water; walk over them to pick them up (up to 5). On

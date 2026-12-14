@@ -13,6 +13,7 @@ import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {REGION, forestHud} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
+import {PONDGL} from './08c5-pond-gl.js';
 import {FWORLD} from './08d-forest-world.js';
 import {AREATOOL, AXES, BASE, BIT, EQUIP, PLACES, ROD, TOOLS} from './09-pond-tools-equipment.js';
 import {FARMING} from './09b-farm.js';
@@ -442,6 +443,10 @@ function showVibration(){
   $('vibBtn').textContent = S.noVibrate ? 'Off' : 'On';
   $('vibDropBtn').textContent = S.noDropVibrate ? 'Off' : 'On';
 }
+// Graphics (the fishing lake): Auto, High or Low (S.gfx; PONDGL.quality).
+const showGfx = () => { $('gfxBtn').textContent = {auto: 'Auto', high: 'High', low: 'Low'}[S.gfx || 'auto']; };
+showGfx();
+$('gfxBtn').addEventListener('click', () => { S.gfx = {auto: 'high', high: 'low', low: 'auto'}[S.gfx || 'auto']; if(S.gfx === 'auto') PONDGL.level = 0; showGfx(); save(); });
 $('vibBtn').addEventListener('click', () => { S.noVibrate = !S.noVibrate; showVibration(); save(); buzz(30, 'tap'); });          // (a little buzz to show it's on)
 $('vibDropBtn').addEventListener('click', () => { S.noDropVibrate = !S.noDropVibrate; showVibration(); save(); buzz(30, 'drop'); });
 if(S.noVibrate && S.noDropVibrate === undefined) S.noDropVibrate = true;   // (saves from when one button did both)
@@ -454,7 +459,7 @@ $('settingsBtn').addEventListener('click', () => {
   if(!$('settingsScreen').hidden) return closeSettings();
   WIN.openBig($('settingsScreen'));
   render();                                                  // fill in the stats straight away
-  showVibration();
+  showVibration(); showGfx();
 });
 $('settingsClose').addEventListener('click', () => closeSettings());
 

@@ -398,6 +398,18 @@ Resets the run for ascension points, which are spent in a perk tree.
   `POND.model3d` like the hut, its parts sorted back to front): on grass by the water nearest the shop's door, facing
   the water. Sit (the same button) to sit on it: `xp` fishing XP every `every` s; after `restAfter` s you're rested
   for `rested` s (bites take × `bite`, `restBite`). You can cast from it; the stick or a held spot gets you up.
+- **Drawing the lake** (0.15.0, `08c5-pond-gl.js`, `PONDGL`): the ground, water, bank walls, bridges, distant
+  hills and sky are drawn on the graphics chip: a WebGL2 canvas (`#pondGL`) right under the 2D one, one shader that
+  does for every pixel the same column walk as `drawHills` (the same `zSteps`, heights, map squares, pictures,
+  waves, glints, shore shading, bridge shadows, haze, stars, and the night light). The 2D canvas on top draws
+  everything else and is darkened at night only where something's drawn. JavaScript still walks each column
+  without colours (`horizonOnly`) to fill `POND.horizon`, so hills hide what's behind them; skipped when the camera
+  hasn't moved. Pixels looking up stop walking once their ray is higher than the highest ground. No WebGL2: the
+  old pixel-by-pixel drawing (`drawHills` and the flat loop; `POND.noGL` forces it).
+- **Graphics setting** (0.15.0, Settings → Graphics, `S.gfx`: auto, high, low; `PONDGL.quality()`): Auto steps down
+  through `PONDGL.LEVELS` (the graphics chip's picture 85%, 70%, 60% of the size, then also drawn every other frame:
+  a steady 30) when frames average over 21 ms, and back up after a while of quick frames (waiting longer each time
+  it had to come back down). High: always full; Low: 60% and 30 frames a second.
 - **The bottom row** (0.14.0): Bait, Fish log, Waters, Info, Emotes, Orders and the Inbox evenly spaced across the
   play area (`--step7`).
 - **Emotes** (0.13.0, `CFG.fishing.emotes`, `POND.emote`): the smiley button left of Orders opens Happy, Sad,
@@ -677,6 +689,7 @@ For the developer: look at any part of the game without playing up to it. `14b-d
 | Bosses & health | `03-boss.js`, `12d-health-layers-goals-collection.js` |
 | Windows, full screen | `07-windows.js` (`SCREEN`, `FULL`, `SLOTPOP`) |
 | Items, smithing, equipment | `09-pond-tools-equipment.js`, `10-items-pictures.js` |
+| Lake on the graphics chip | `08c5-pond-gl.js` (`PONDGL`: WebGL2 ground, water and sky; Auto/High/Low) |
 | Fishing activities | `08c4-pond-activities.js` (skipping stones, messages in bottles, the bench) |
 | Low-poly shop | `12r3-lowpoly-shop.js` (`SHOP3D`: real 3D, drawn by `POND.hut3d`) |
 | Fishing extras | `08c2-pond-extras.js` (market, moods, aquarium, quests, bait bench, events, journal), `08c3-pond-variants.js` (shiny and sparkling fish) |
