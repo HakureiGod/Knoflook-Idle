@@ -59,24 +59,27 @@ Object.assign(POND, {
     S.fishStones--; m.heading = this.yaw;
     const sp = C.speed[0] + (C.speed[1] - C.speed[0]) * p * (0.55 + 0.45 * q), Y = m.heading;
     this.skip = {x: m.x + Math.sin(Y) * 4, d: m.d + Math.cos(Y) * 4, h: 7, dx: Math.sin(Y), dd: Math.cos(Y), speed: sp, vh: 9, keep: C.keep[0] + (C.keep[1] - C.keep[0]) * q,
-                 skips: 0, dist: 0, x0: m.x, d0: m.d, phase: 'fly', end: 0, good, yaw: Y};
+                 skips: 0, dist: 0, x0: m.x, d0: m.d, phase: 'fly', end: 0, good, yaw: Y, t: 0, side: Math.random() < 0.5 ? -1 : 1};
     this.hint(''); this.pop(good ? 'Perfect throw!' : p < lo ? 'A bit soft' : 'Too hard', good ? '#ffd84a' : '#cfe8ff'); buzz?.(good ? 30 : 15, 'tap'); save();
   },
   stepSkip(dt){
     const s = this.skip; if(!s) return;
     const C = this.stoneCfg(), D = this.L.pitDepth;
+    // (the camera circles round the stone: starting behind it, slowly swinging round to one side and on, easing in)
+    s.t += dt; const O = C.orbit, e = O.ease;
+    this.yaw = s.yaw + s.side * O.speed * (s.t < e ? s.t * s.t / (2 * e) : s.t - e / 2);
     if(s.phase !== 'fly'){ if((s.end -= dt) <= 0) this.endSkip(); this.showMeter(); return; }
     // (a few small steps a frame, so a quick stone doesn't miss the water)
     for(let k = 0; k < 4 && s.phase === 'fly'; k++){
       const st = dt / 4; s.x += s.dx * s.speed * st; s.d += s.dd * s.speed * st; s.vh -= C.gravity * st; s.h += s.vh * st;
       s.speed *= Math.exp(-C.drag * st);
       const t = this.at(s.x, s.d);
-      if(t === 0){ s.phase = 'gone'; s.end = 1.6; break; }   // (off the map: into the trees)
-      if(t !== 2){ const ground = this.map().hilly ? this.liftAt(s.x, s.d) : 0; if(s.h <= ground){ s.h = ground; s.phase = 'landed'; s.end = 1.6; break; } continue; }
+      if(t === 0){ s.phase = 'gone'; s.end = 2.2; break; }   // (off the map: into the trees)
+      if(t !== 2){ const ground = this.map().hilly ? this.liftAt(s.x, s.d) : 0; if(s.h <= ground){ s.h = ground; s.phase = 'landed'; s.end = 2.2; break; } continue; }
       if(s.h <= -D){
         s.h = -D;
         if(s.speed > C.minSpeed && s.vh < 0){ s.skips++; s.speed *= s.keep; s.vh = Math.min(16, s.speed * 0.2); this.splash(s.x, s.d, 3); this.ripple(s.x, s.d); buzz?.(6, 'tap'); }
-        else { s.phase = 'sunk'; s.end = 1.6; this.splash(s.x, s.d, 6); this.ripple(s.x, s.d); }
+        else { s.phase = 'sunk'; s.end = 2.2; this.splash(s.x, s.d, 6); this.ripple(s.x, s.d); }
       }
     }
     s.dist = Math.hypot(s.x - s.x0, s.d - s.d0);
@@ -85,6 +88,7 @@ Object.assign(POND, {
   meters(s = this.skip){ return s ? s.dist / this.stoneCfg().perMetre : 0; },
   endSkip(){
     const s = this.skip; this.skip = null; this.showMeter(); if(!s) return; this.hint();
+    this.yaw = s.yaw;   // (the camera's back behind you, looking where you threw)
     const m = Math.round(this.meters(s) * 10) / 10, R = S.fishSkip ||= {best: 0, skips: 0};
     SKILLS.add('fishing', Math.round(this.stoneCfg().xp * (1 + s.skips)));
     const best = m > R.best, most = s.skips > R.skips;
@@ -99,7 +103,9 @@ Object.assign(POND, {
     el.hidden = false; const t = `${this.meters(s).toFixed(1)} m · ${s.skips} skip${s.skips === 1 ? '' : 's'}`; if(el.textContent !== t) el.textContent = t;
   },
   // Where the camera looks while a stone flies: close behind it (null: at you, as usual).
-  skipFocus(){ const s = this.skip; return s ? {x: s.x, d: s.d, yaw: s.yaw, back: this.camBack * this.stoneCfg().camBack} : null; },
+  skipFocus(){ const s = this.skip; if(!s) return null; const O = this.stoneCfg().orbit;
+    // (close in to begin with, then pulling back a little as it circles)
+    return {x: s.x, d: s.d, yaw: s.yaw, back: this.camBack * this.stoneCfg().camBack * (1 + Math.min(1, s.t / 3) * (O.pull - 1))}; },
   // The power bar by the Skip button while you aim.
   showPower(){
     const el = $('skipPower'); if(!el) return;

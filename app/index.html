@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="54dc2428cf60">
+<meta name="build" content="f9be2e0217c7">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1870,7 +1870,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.15.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.15.3',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -3789,7 +3789,10 @@ Object.assign(CFG, {
             // minSpeed: slower than this it sinks; gravity, drag; perMetre: units to a metre; camBack: × the camera's
             // distance while it follows the stone; xp: fishing XP for a throw (× skips + 1).
             stones: {lying: 6, every: 40, carry: 5, reach: 9, swing: 0.7, sweet: [0.74, 0.96], speed: [60, 190], keep: [0.62, 0.86], minSpeed: 30,
-                     gravity: 70, drag: 0.25, perMetre: 10, camBack: 0.55, xp: 2},
+                     gravity: 70, drag: 0.25, perMetre: 10, camBack: 0.55, xp: 2,
+                     // orbit: the camera circling the stone in the air: speed (turns a second, in radians), ease (seconds
+                     // to get up to speed), pull (× its distance once it's been circling a while)
+                     orbit: {speed: 0.55, ease: 1.2, pull: 1.35}},
             // Messages in bottles: chance (a hooked bottle holds a message instead of tickets), far (it's out in open
             // water: only with a boat), reach (how close a cast must land), see (how close you must be to see the
             // shimmer), days (it's gone after that), and the treasure: gold, tickets, chests, xp.
@@ -11455,7 +11458,7 @@ const POND = {
     for(const st of this.stones || []) add(st.x, -st.d, 0, this.stonePic(), {scale: 1.3});
     { const Bn = this.bench(); if(Bn){   // (the bench: real 3D, like the hut)
       const bs = {x: Bn.x - Math.sin(Bn.face) * 2, y: -(Bn.d - Math.cos(Bn.face) * 2), face: Bn.face}, bl = hilly ? this.liftAt(bs.x, -bs.y) : 0;
-      const bm = this.model3d(BENCH3D, bs, bl, [[-9, 0, -3], [9, 0, -3], [9, 0, 3], [-9, 0, 3], [-9, 11, -3], [9, 11, -3]]); if(bm) add(bs.x, bs.y, 0, bm.dummy, {lift: bl, hut: bm}); } }
+      const bm = this.model3d(BENCH3D, bs, bl, [8.5, 2.6], [[-9, 0, -3], [9, 0, -3], [9, 0, 3], [-9, 0, 3], [-9, 11, -3], [9, 11, -3]]); if(bm) add(bs.x, bs.y, 0, bm.dummy, {lift: bl, hut: bm}); } }
     if(this.skip) add(this.skip.x, -this.skip.d, this.skip.h, this.stonePic(), {scale: 0.55, lift: 0});
     // Your boat, waiting at its mooring while you're on foot.
     // (it and the Workers' boats are as big as yours would be there: smaller further off, drawn with fewer pixels)
@@ -11500,7 +11503,7 @@ const POND = {
       g.globalAlpha = Math.min(1, Math.max(0, (fog * 1.15 - p.d) / (fog * 0.3)));
       // (on a map with hills: only the part above the ground in front of it; wholly behind a hill: not at all)
       let clipped = false;
-      if((Mp.hilly || this._hzMap === Mp) && this.horizon && !o.me){ const kk = this.zIndex(o.rz - 3), N = this._zs.z.length;
+      if((Mp.hilly || this._hzMap === Mp) && this.horizon && !o.me){ const kk = this.zIndex((o.hut ? o.hut.near : o.rz) - 3), N = this._zs.z.length;   // (a 3D model: from its nearest corner)
         if(kk >= 0){ let lo = 1e9, hi = -1e9; for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; lo = Math.min(lo, l); hi = Math.max(hi, l); }
           if(hi <= y0){ g.globalAlpha = 1; continue; }
           if(lo < y0 + sh){ const rects = []; g.save(); g.beginPath(); for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; if(l > y0){ g.rect(cx, y0, 1, l - y0); rects.push([cx, l - y0]); } } g.clip(); clipped = rects; } } }
@@ -11804,10 +11807,18 @@ const POND = {
   // Lantern light: a warm glow round each lantern at dusk and night (over the dark), then the lantern itself.
   // The shop's hut in real 3D (SHOP3D) for this frame: s is the shop's place (its door toward the porch, s.face),
   // lift its ground height. Gives {box (on screen), draw(g, opt)}, or null when it's off the screen.
-  hut3d(s, lift){ return this.model3d(SHOP3D, s, lift, [[-16, 0, -11], [16, 0, -11], [16, 0, 11], [-16, 0, 11], [-16, 24, 0], [16, 24, 0], [-16, 17, -11], [16, 17, 11], [-16, 17, 11], [16, 17, -11]]); },
+  hut3d(s, lift){ return this.model3d(SHOP3D, s, lift, [14, 9], [[-16, 0, -11], [16, 0, -11], [16, 0, 11], [-16, 0, 11], [-16, 24, 0], [16, 24, 0], [-16, 17, -11], [16, 17, 11], [-16, 17, 11], [16, 17, -11]]); },
   // A real-3D model (SHOP3D, BENCH3D) at s ({x, y: -d, face: which way its front looks}) on ground lift high, for this
   // frame: {box (on screen, from the corners given), draw(g, opt)}, or null when off the screen.
-  model3d(MODEL, s, lift, corners){
+  // foot: half its width and depth at the bottom (model units): it stands on the highest ground under it, with a
+  // stone foundation down to the ground where the ground falls away (so it never sinks in or floats).
+  model3d(MODEL, s, lift, foot, corners){
+    const U0 = MODEL.UNIT, fa = Math.cos(s.face), fb = Math.sin(s.face);
+    let lo = lift, hi = lift;
+    if(this.map().hilly) for(const [mx, mz] of [[-foot[0], -foot[1]], [foot[0], -foot[1]], [foot[0], foot[1]], [-foot[0], foot[1]], [0, 0]]){
+      const l = this.liftAt(s.x + (mx * fa + mz * fb) * U0, -(s.y - (-mx * fb + mz * fa) * U0)); if(l < lo) lo = l; if(l > hi) hi = l; }
+    lift = hi; const base = (hi - lo) / U0 + 0.4;   // (the foundation's depth, model units: a little into the ground too)
+    corners = [...corners, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [a * foot[0], -base, b * foot[1]])];
     const C = this.cam, sp = Math.sin(this.camPitch), cp = Math.cos(this.camPitch), Y = this.yaw, sY = Math.sin(Y), cY = Math.cos(Y);
     const U = MODEL.UNIT, ca = Math.cos(s.face), sa = Math.sin(s.face), eye = this.camEye + (this.camZ || 0), f = this.camF, W2 = this.w / 2, H2 = this.h / 2;
     const toCam = (mx, my, mz) => { const x = s.x + (mx * ca + mz * sa) * U, y = s.y - (-mx * sa + mz * ca) * U, dx = x - C.x, dy = y - C.y;
@@ -11819,8 +11830,19 @@ const POND = {
     for(const [mx, my, mz] of corners){
       const q = toScreen(toCam(mx, my, mz)); if(!q) return null; x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
     if(x1 < 0 || x0 > this.w) return null;
-    return {box: {x0: Math.floor(x0) - 1, y0: Math.floor(y0) - 1, x1: Math.ceil(x1) + 1, y1: Math.ceil(y1) + 1}, dummy: this._hutDummy ||= {width: 1, height: 1},
-            draw: (g, opt = {}) => MODEL.draw(g, toCam, toScreen, {...opt, world})};
+    // (how near its nearest corner is: ground is only in front of it if it's nearer than that)
+    let near = 1e9; for(const [mx, , mz] of corners){ const x = s.x + (mx * ca + mz * sa) * U, y = s.y - (-mx * sa + mz * ca) * U; near = Math.min(near, (x - C.x) * sY - (y - C.y) * cY); }
+    // The foundation: stone sides from the bottom down into the ground (only the ones facing you), under the model.
+    const stone = g => { if(base < 0.6) return; const [hx, hz] = foot, o = toCam(0, 0, 0);
+      for(const [a, b, nx, nz] of [[[-hx, hz], [hx, hz], 0, 1], [[hx, -hz], [-hx, -hz], 0, -1], [[hx, hz], [hx, -hz], 1, 0], [[-hx, -hz], [-hx, hz], -1, 0]]){
+        const pts = [[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], -base, b[1]], [a[0], -base, a[1]]].map(q => toCam(...q)), scr = pts.map(toScreen); if(scr.some(q => !q)) continue;
+        const nn = toCam(nx, 0, nz), mid = pts.reduce((m, q) => [m[0] + q[0] / 4, m[1] + q[1] / 4, m[2] + q[2] / 4], [0, 0, 0]);
+        if((nn[0] - o[0]) * mid[0] + (nn[1] - o[1]) * mid[1] + (nn[2] - o[2]) * mid[2] >= 0) continue;
+        const wn = world([nx, 0, nz]), lum = -0.45 * wn[0] + 0.45 * wn[2];
+        g.beginPath(); g.moveTo(scr[0].x, scr[0].y); for(let i = 1; i < 4; i++) g.lineTo(scr[i].x, scr[i].y); g.closePath();
+        g.fillStyle = lum > 0.2 ? '#8a8478' : lum > -0.2 ? '#76706a' : '#625c56'; g.fill(); g.strokeStyle = '#2a1608'; g.lineWidth = 1; g.stroke(); } };
+    return {box: {x0: Math.floor(x0) - 1, y0: Math.floor(y0) - 1, x1: Math.ceil(x1) + 1, y1: Math.ceil(y1) + 1}, dummy: this._hutDummy ||= {width: 1, height: 1}, near,
+            draw: (g, opt = {}) => { if(!opt.glow) stone(g); return MODEL.draw(g, toCam, toScreen, {...opt, world}); }};
   },
   // ---- Emotes (CFG.fishing.emotes; the button by Orders): a speech bubble with the emote's emoji over you for a
   // moment (emote.seconds). ----
@@ -12494,24 +12516,27 @@ Object.assign(POND, {
     S.fishStones--; m.heading = this.yaw;
     const sp = C.speed[0] + (C.speed[1] - C.speed[0]) * p * (0.55 + 0.45 * q), Y = m.heading;
     this.skip = {x: m.x + Math.sin(Y) * 4, d: m.d + Math.cos(Y) * 4, h: 7, dx: Math.sin(Y), dd: Math.cos(Y), speed: sp, vh: 9, keep: C.keep[0] + (C.keep[1] - C.keep[0]) * q,
-                 skips: 0, dist: 0, x0: m.x, d0: m.d, phase: 'fly', end: 0, good, yaw: Y};
+                 skips: 0, dist: 0, x0: m.x, d0: m.d, phase: 'fly', end: 0, good, yaw: Y, t: 0, side: Math.random() < 0.5 ? -1 : 1};
     this.hint(''); this.pop(good ? 'Perfect throw!' : p < lo ? 'A bit soft' : 'Too hard', good ? '#ffd84a' : '#cfe8ff'); buzz?.(good ? 30 : 15, 'tap'); save();
   },
   stepSkip(dt){
     const s = this.skip; if(!s) return;
     const C = this.stoneCfg(), D = this.L.pitDepth;
+    // (the camera circles round the stone: starting behind it, slowly swinging round to one side and on, easing in)
+    s.t += dt; const O = C.orbit, e = O.ease;
+    this.yaw = s.yaw + s.side * O.speed * (s.t < e ? s.t * s.t / (2 * e) : s.t - e / 2);
     if(s.phase !== 'fly'){ if((s.end -= dt) <= 0) this.endSkip(); this.showMeter(); return; }
     // (a few small steps a frame, so a quick stone doesn't miss the water)
     for(let k = 0; k < 4 && s.phase === 'fly'; k++){
       const st = dt / 4; s.x += s.dx * s.speed * st; s.d += s.dd * s.speed * st; s.vh -= C.gravity * st; s.h += s.vh * st;
       s.speed *= Math.exp(-C.drag * st);
       const t = this.at(s.x, s.d);
-      if(t === 0){ s.phase = 'gone'; s.end = 1.6; break; }   // (off the map: into the trees)
-      if(t !== 2){ const ground = this.map().hilly ? this.liftAt(s.x, s.d) : 0; if(s.h <= ground){ s.h = ground; s.phase = 'landed'; s.end = 1.6; break; } continue; }
+      if(t === 0){ s.phase = 'gone'; s.end = 2.2; break; }   // (off the map: into the trees)
+      if(t !== 2){ const ground = this.map().hilly ? this.liftAt(s.x, s.d) : 0; if(s.h <= ground){ s.h = ground; s.phase = 'landed'; s.end = 2.2; break; } continue; }
       if(s.h <= -D){
         s.h = -D;
         if(s.speed > C.minSpeed && s.vh < 0){ s.skips++; s.speed *= s.keep; s.vh = Math.min(16, s.speed * 0.2); this.splash(s.x, s.d, 3); this.ripple(s.x, s.d); buzz?.(6, 'tap'); }
-        else { s.phase = 'sunk'; s.end = 1.6; this.splash(s.x, s.d, 6); this.ripple(s.x, s.d); }
+        else { s.phase = 'sunk'; s.end = 2.2; this.splash(s.x, s.d, 6); this.ripple(s.x, s.d); }
       }
     }
     s.dist = Math.hypot(s.x - s.x0, s.d - s.d0);
@@ -12520,6 +12545,7 @@ Object.assign(POND, {
   meters(s = this.skip){ return s ? s.dist / this.stoneCfg().perMetre : 0; },
   endSkip(){
     const s = this.skip; this.skip = null; this.showMeter(); if(!s) return; this.hint();
+    this.yaw = s.yaw;   // (the camera's back behind you, looking where you threw)
     const m = Math.round(this.meters(s) * 10) / 10, R = S.fishSkip ||= {best: 0, skips: 0};
     SKILLS.add('fishing', Math.round(this.stoneCfg().xp * (1 + s.skips)));
     const best = m > R.best, most = s.skips > R.skips;
@@ -12534,7 +12560,9 @@ Object.assign(POND, {
     el.hidden = false; const t = `${this.meters(s).toFixed(1)} m · ${s.skips} skip${s.skips === 1 ? '' : 's'}`; if(el.textContent !== t) el.textContent = t;
   },
   // Where the camera looks while a stone flies: close behind it (null: at you, as usual).
-  skipFocus(){ const s = this.skip; return s ? {x: s.x, d: s.d, yaw: s.yaw, back: this.camBack * this.stoneCfg().camBack} : null; },
+  skipFocus(){ const s = this.skip; if(!s) return null; const O = this.stoneCfg().orbit;
+    // (close in to begin with, then pulling back a little as it circles)
+    return {x: s.x, d: s.d, yaw: s.yaw, back: this.camBack * this.stoneCfg().camBack * (1 + Math.min(1, s.t / 3) * (O.pull - 1))}; },
   // The power bar by the Skip button while you aim.
   showPower(){
     const el = $('skipPower'); if(!el) return;
