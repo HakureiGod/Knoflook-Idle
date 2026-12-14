@@ -1,5 +1,6 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, S, dayNumber, esc, fmt, gain, onNextFrame, owned, randomInt, save, seededRng, tally} from './01-basics.js';
+import {ERRLOG} from './01c-areas.js';
 import {WORLD} from './01d-world.js';
 import {M, buzz} from './02-mine.js';
 import {drawCounters} from './04-movement.js';
@@ -255,7 +256,21 @@ export const POND = {
   center(c, r){ const M = this.map(); return {x: (c + 0.5) * M.cell, d: (M.rows - 1 - r + 0.5) * M.cell}; },
   // Where you can be: on foot, grass and the bridge (in winter the ice too); in a boat, open water.
   walkable(x, d, mode = this.me?.mode){ const t = this.at(x, d); if(mode === 'boat') return t === 2 || (t === 3 && !!this.map().under[this.cellOf(x, d)]);   // (under a bridge across water too)
-    if(t === 2) return this.winter(); return this.isLand(t) && !this.map().block[this.cellOf(x, d)]; },
+    if(t === 2) return this.winter(); return this.isLand(t) && !this.map().block[this.cellOf(x, d)] && !this.inHut(x, d, 1.5); },
+  // Where the shop's hut stands on this map ({x, d, face: its door's way, toward the porch, snapped to the grid}),
+  // worked out once per map; null if there's no shop here.
+  hutPlace(){
+    const M = this.map(); if(this._hutPlace?.map === M) return this._hutPlace.at;
+    const s = this.sceneryList().find(o => o.kind === 'shop'); let at = null;
+    if(s){ const q = this.spot('porch', 'land'), a = Math.atan2(q.x - s.x, q.d + s.y); at = {x: s.x, d: -s.y, face: Math.round(a / (Math.PI / 2)) * (Math.PI / 2)}; }
+    this._hutPlace = {map: M, at}; return at;
+  },
+  // Inside the shop's hut (its walls, pad model units more round it)? The 3D hut is bigger than its map square.
+  inHut(x, d, pad = 0){
+    const H = this.hutPlace(); if(!H) return false;
+    const U = SHOP3D.UNIT, dx = x - H.x, dd = d - H.d, ca = Math.cos(H.face), sa = Math.sin(H.face);
+    return Math.abs((dx * ca - dd * sa) / U) < 14 + pad && Math.abs((dx * sa + dd * ca) / U) < 9 + pad;
+  },
   // A spot in the water between "band" distances from the shore (any water, if none fits).
   // kind: a kind of fish (it turns up likeWeight × as often in the habitats it likes).
   spotIn(band, kind){
@@ -1073,13 +1088,20 @@ export const POND = {
     if(!S.shop.surface){ this.hide(); return; }
     if(!this.L || !this.g) return this.resize();
     if((this.contestT = (this.contestT || 0) - dt) <= 0){ this.contestT = 5; this.contest(); }
+    // (lost: if your place or the camera ever stops being a proper number, you'd vanish and couldn't move: put back
+    // at this water's start instead, and noted in Settings → Bug report)
+    if(this.me && !Number.isFinite(this.me.x + this.me.d + this.me.heading + this.yaw + (this.cam ? this.cam.x + this.cam.y : 0) + (this.camZ ?? 0))){
+      ERRLOG.add(`lost your place (${[this.me.x, this.me.d, this.me.heading, this.yaw].map(v => typeof v === 'number' ? v.toFixed?.(1) : v).join(', ')})`, 'lake');
+      const st = this.spot('start', 'land'); Object.assign(this.me, {x: st.x, d: st.d, heading: Number.isFinite(this.me.heading) ? this.me.heading : 0, v: 0, w: 0, mode: 'land', sitting: false});
+      this.yaw = this.me.heading; this.cam = null; this.camZ = null; this.skip = null; this.aim = null; this.rowTo = null; this.route = null; this.stick = 0;
+    }
     const P = this.P(), m = this.me, A = P.lake;
     this.syncBoats();
     this.stepCurrent(dt);
     this.trophyTick(dt);
     this.stepEvents(dt);
     this.stepTreasure(dt);
-    this.stepActivities(dt);   // (skipping stones, messages in bottles, the bench: 08c4)
+    try { this.stepActivities(dt); } catch(e){ ERRLOG.add(e, 'lake activities'); this.skip = null; this.aim = null; if(this.me) this.me.sitting = false; }   // (skipping stones, messages in bottles, the bench: 08c4; if they break, they're reset)
     // Fish swim about at their distance, turning now and then; one coming to a hook swims straight to it.
     for(const f of [...this.fish]){
       f.shake = (f.shake || 0) - dt; if(f.wary > 0) f.wary -= dt;
@@ -1150,8 +1172,15 @@ export const POND = {
     if(sc){ const z = this.zoom(), base = this.behind, Sc = this.P().showcase, close = {f: this.behind.f, back: Sc.back, eye: Sc.eye, pitch: Math.atan2(Sc.eye - 12, Sc.back)};
       for(const [k2, v] of [['camF', 'f'], ['camBack', 'back'], ['camEye', 'eye'], ['camPitch', 'pitch']]) this[k2] = base[v] + (close[v] - base[v]) * z; }
     // (a skipping stone in the air: the camera follows it close behind)
-    const SF = this.skipFocus(), fo = SF || m, back = SF ? SF.back : this.camBack;
-    const Y = this.yaw, cx = fo.x - Math.sin(Y) * back, cy = -fo.d + Math.cos(Y) * back;
+    const SF = this.skipFocus(), fo = SF || m, Y = this.yaw; let back = SF ? SF.back : this.camBack;
+    // (a hill between the camera and you would hide you: the camera comes in closer, to just this side of it)
+    if(!SF && this.map().hilly){ const pz = (m.mode === 'boat' ? 0 : this.liftAt(m.x, m.d)) + 6, top = (this.camZ ?? pz - 6) + this.camEye;
+      for(let i = 1; i <= 10; i++){ const t = i / 10, x = m.x - Math.sin(Y) * back * t, d = m.d - Math.cos(Y) * back * t;
+        if(!this.isWater(x, d) && this.liftAt(x, d) > pz + (top - pz) * t - 2){ back = Math.max(back * 0.3, back * (t - 0.12)); break; } } }
+    // (nor inside the shop's hut: the camera stays this side of its walls)
+    if(!SF) for(let i = 1; i <= 10; i++){ const t = i / 10; if(this.inHut(m.x - Math.sin(Y) * back * t, m.d - Math.cos(Y) * back * t, 3)){ back = Math.max(this.camBack * 0.55, back * (t - 0.12)); break; } }   // (never so close you'd vanish: the hut fades instead)
+    this.camBackNow = back;
+    const cx = fo.x - Math.sin(Y) * back, cy = -fo.d + Math.cos(Y) * back;
     const C = this.cam ||= {x: cx, y: cy}, k = sc ? 1 : Math.min(1, dt * this.L.camKeep);
     C.x += (cx - C.x) * k; C.y += (cy - C.y) * k;
     const gz = this.map().hilly ? Math.max(m.mode === 'boat' ? 0 : this.liftAt(m.x, m.d), this.liftAt(C.x, -C.y) + 6 - this.camEye) : 0;
@@ -1165,7 +1194,8 @@ export const POND = {
     // (how quickly frames come, for Auto graphics; at the lowest level the lake's drawn every other frame: a steady 30)
     const now = performance.now(); if(this.lastFrame) PONDGL.frame(now - this.lastFrame); this.lastFrame = now;
     if(PONDGL.quality().cap && (this.oddFrame = !this.oddFrame)) return;
-    this.draw();
+    // (if drawing on the graphics chip goes wrong on this phone: the old way from then on, so the lake keeps going)
+    try { this.draw(); } catch(e){ ERRLOG.add(e, this.noGL ? 'lake draw' : 'lake draw (graphics chip)'); if(!this.noGL){ this.noGL = true; if(PONDGL.canvas) PONDGL.canvas.style.display = 'none'; } }
   },
   // The little line at the top: time of day, weather, season.
   sky(){
@@ -1432,7 +1462,7 @@ export const POND = {
       if(zc > 1 && Math.abs(rx) * f > W * zc * 1.01 + 2 * f) continue;
       if(s.kind === 'shop'){   // (the shop: the low-poly hut (SHOP3D), its door toward the porch, turned as the camera sees it)
         live.push(s);
-        if(s.face == null){ const q = this.spot('porch', 'land'), a = Math.atan2(q.x - s.x, q.d + s.y); s.face = Math.round(a / (Math.PI / 2)) * (Math.PI / 2); }   // (snapped to the map's grid)
+        if(s.face == null) s.face = this.hutPlace()?.face ?? 0;   // (its door toward the porch: see hutPlace)
         const hut = this.hut3d(s, lift); if(hut) add(s.x, s.y, 0, hut.dummy, {shop: true, lift, hut}); continue; }
       if(s.kind === 'shore'){ live.push(s); add(s.x, s.y, 0, SHORE.pic(s.id), {shore: s.id, scale: 2.2, lift}); continue; }
       if(s.kind === 'thing'){ const pic = this.thingPic(s.ch); if(pic) add(s.x, s.y, 0, pic, {near: !this.THING_INFO[s.ch].block, lift}); else ready = false; continue; }
@@ -1493,6 +1523,8 @@ export const POND = {
         if(kk >= 0){ let lo = 1e9, hi = -1e9; for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; lo = Math.min(lo, l); hi = Math.max(hi, l); }
           if(hi <= y0){ g.globalAlpha = 1; continue; }
           if(lo < y0 + sh){ const rects = []; g.save(); g.beginPath(); for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; if(l > y0){ g.rect(cx, y0, 1, l - y0); rects.push([cx, l - y0]); } } g.clip(); clipped = rects; } } }
+      // (the hut between the camera and you: see-through, so it never hides you)
+      if(o.hut && you && !(you.x0 > x0 + sw || you.x0 + you.w < x0 || you.y0 > y0 + sh || you.y0 + you.h < y0)) g.globalAlpha *= 0.35;
       if(o.hut) o.hut.draw(g);
       else if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
       if(clipped) g.restore();

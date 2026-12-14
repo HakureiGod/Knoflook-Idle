@@ -1556,3 +1556,6 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 /* The lake drawn on the graphics chip (PONDGL): its canvas right under the 2D one, which draws everything else */
 #pondCanvas{position:relative;z-index:1}
 #pond .pondgl{position:absolute;z-index:0;pointer-events:none}
+/* Settings → Bug report: the recent errors (ERRLOG), small, so they can be read out or sent */
+.errlist{white-space:pre-wrap;word-break:break-word;font-size:.62em;line-height:1.35;color:#ffb0a0;margin:6px 0 0;max-height:9em;overflow:auto}
+.errlist:empty{display:none}

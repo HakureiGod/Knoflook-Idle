@@ -1,6 +1,7 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {DEVMODE} from './00c-dev-mode.js';
 import {$, S, esc, fmt, save} from './01-basics.js';
+import {ERRLOG} from './01c-areas.js';
 import {screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
@@ -215,8 +216,8 @@ for(const id of ['lbSideBtn', 'friendsBtn']) $(id).style.backgroundImage = `url(
 const BUGREPORT = {
   gap: 60000, max: 1000,
   async send(){
-    const txt = $('bugTxt'), note = $('bugNote'), text = txt.value.trim().slice(0, this.max);
-    if(text.length < 5){ note.textContent = 'Write a little more about what went wrong.'; return; }
+    const txt = $('bugTxt'), note = $('bugNote'), errs = ERRLOG.text(), said = txt.value.trim(), text = (said + (errs ? '\n[errors]\n' + errs : '')).slice(0, this.max);   // (with the recent errors, if any)
+    if(said.length < 5){ note.textContent = 'Write a little more about what went wrong.'; return; }
     if(Date.now() - (this.at || 0) < this.gap){ note.textContent = 'Thanks! Wait a minute before sending another.'; return; }
     note.textContent = 'Sending...'; $('bugSend').disabled = true;
     try{

@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="f9be2e0217c7">
+<meta name="build" content="157718841bc0">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1614,6 +1614,9 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 /* The lake drawn on the graphics chip (PONDGL): its canvas right under the 2D one, which draws everything else */
 #pondCanvas{position:relative;z-index:1}
 #pond .pondgl{position:absolute;z-index:0;pointer-events:none}
+/* Settings → Bug report: the recent errors (ERRLOG), small, so they can be read out or sent */
+.errlist{white-space:pre-wrap;word-break:break-word;font-size:.62em;line-height:1.35;color:#ffb0a0;margin:6px 0 0;max-height:9em;overflow:auto}
+.errlist:empty{display:none}
 </style>
 </head>
 
@@ -1766,7 +1769,8 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
           <p>Drops: a buzz every time a dropped item lands or bounces.</p><div class="btns"><button class="ghost" id="vibDropBtn">On</button></div></div>
         <div class="box"><h2>Bug report</h2><p>Found something wrong? Say what happened and what you were doing. The game's version and your device are sent with it.</p>
           <textarea id="bugTxt" maxlength="1000" placeholder="What went wrong?"></textarea>
-          <div class="btns"><button class="ghost" id="bugSend">Send report</button></div><div class="note" id="bugNote"></div></div>
+          <div class="btns"><button class="ghost" id="bugSend">Send report</button></div><div class="note" id="bugNote"></div>
+          <pre class="errlist" id="errList"></pre></div>
         <div class="box"><h2>Wipe everything</h2><p>Deletes your save.</p><button class="ghost danger" id="wipe">Wipe save</button></div>
         <p class="version" id="version"></p>   <!-- the game's version (CFG.version) -->
       </div>
@@ -1870,7 +1874,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.15.3',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.15.4',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -5381,12 +5385,29 @@ function hslToRgb(h, s, l){
 //   awayWork() true when it has work to catch up on after the game was closed (shows the Welcome back summary)
 //   away(s)   catch up on s seconds the game was closed, quietly (OFFLINE.catchUp: nothing is drawn)
 // All parts but id are optional. A new area: AREAS.add({...}) at the end of its file.
+// ===== ERRORS: the last few things that went wrong =====
+// Kept so a part of the game that breaks can't take the rest with it unnoticed: shown in Settings → Bug report
+// (#errList) and sent along with a bug report. Errors anywhere on the page land here too.
+const ERRLOG = {
+  list: [], max: 6,
+  add(e, where = ''){
+    const msg = String(e?.message || e || 'error').slice(0, 160), at = String(e?.stack || '').split('\n').find(l => /\d+:\d+/.test(l))?.trim().slice(0, 80) || '';
+    const last = this.list[this.list.length - 1], text = `${where ? where + ': ' : ''}${msg}${at ? ' (' + at.replace(/^at /, '') + ')' : ''}`;
+    if(last?.text === text){ last.n++; last.t = Date.now(); } else { this.list.push({text, n: 1, t: Date.now()}); if(this.list.length > this.max) this.list.shift(); }
+    this.show();
+  },
+  text(){ return this.list.map(x => `${x.text}${x.n > 1 ? ' ×' + x.n : ''}`).join('\n'); },
+  show(){ const el = document.getElementById('errList'); if(el) el.textContent = this.list.length ? 'Recent errors:\n' + this.text() : ''; },
+};
+addEventListener('error', e => ERRLOG.add(e.error || e.message, 'page'));
+addEventListener('unhandledrejection', e => { const r = e.reason; if(r && !/offline|network|fetch/i.test(String(r.message || r))) ERRLOG.add(r, 'promise'); });
+
 const AREAS = {
   list: [],
   add(area){ this.list.push(area); return area; },
   get(id){ return this.list.find(a => a.id === id) || null; },
   byStation(station){ return this.list.find(a => a.station === station) || null; },
-  step(dt){ for(const a of this.list) a.step?.(dt); },
+  step(dt){ for(const a of this.list){ try { a.step?.(dt); } catch(e){ ERRLOG.add(e, a.id); } } },   // (one area breaking can't stop the others)
   update(){ for(const a of this.list) a.update?.(); },
   awayWork(){ return this.list.some(a => a.awayWork?.()); },
   away(seconds){ for(const a of this.list) a.away?.(seconds); },
@@ -10269,7 +10290,21 @@ const POND = {
   center(c, r){ const M = this.map(); return {x: (c + 0.5) * M.cell, d: (M.rows - 1 - r + 0.5) * M.cell}; },
   // Where you can be: on foot, grass and the bridge (in winter the ice too); in a boat, open water.
   walkable(x, d, mode = this.me?.mode){ const t = this.at(x, d); if(mode === 'boat') return t === 2 || (t === 3 && !!this.map().under[this.cellOf(x, d)]);   // (under a bridge across water too)
-    if(t === 2) return this.winter(); return this.isLand(t) && !this.map().block[this.cellOf(x, d)]; },
+    if(t === 2) return this.winter(); return this.isLand(t) && !this.map().block[this.cellOf(x, d)] && !this.inHut(x, d, 1.5); },
+  // Where the shop's hut stands on this map ({x, d, face: its door's way, toward the porch, snapped to the grid}),
+  // worked out once per map; null if there's no shop here.
+  hutPlace(){
+    const M = this.map(); if(this._hutPlace?.map === M) return this._hutPlace.at;
+    const s = this.sceneryList().find(o => o.kind === 'shop'); let at = null;
+    if(s){ const q = this.spot('porch', 'land'), a = Math.atan2(q.x - s.x, q.d + s.y); at = {x: s.x, d: -s.y, face: Math.round(a / (Math.PI / 2)) * (Math.PI / 2)}; }
+    this._hutPlace = {map: M, at}; return at;
+  },
+  // Inside the shop's hut (its walls, pad model units more round it)? The 3D hut is bigger than its map square.
+  inHut(x, d, pad = 0){
+    const H = this.hutPlace(); if(!H) return false;
+    const U = SHOP3D.UNIT, dx = x - H.x, dd = d - H.d, ca = Math.cos(H.face), sa = Math.sin(H.face);
+    return Math.abs((dx * ca - dd * sa) / U) < 14 + pad && Math.abs((dx * sa + dd * ca) / U) < 9 + pad;
+  },
   // A spot in the water between "band" distances from the shore (any water, if none fits).
   // kind: a kind of fish (it turns up likeWeight × as often in the habitats it likes).
   spotIn(band, kind){
@@ -11087,13 +11122,20 @@ const POND = {
     if(!S.shop.surface){ this.hide(); return; }
     if(!this.L || !this.g) return this.resize();
     if((this.contestT = (this.contestT || 0) - dt) <= 0){ this.contestT = 5; this.contest(); }
+    // (lost: if your place or the camera ever stops being a proper number, you'd vanish and couldn't move: put back
+    // at this water's start instead, and noted in Settings → Bug report)
+    if(this.me && !Number.isFinite(this.me.x + this.me.d + this.me.heading + this.yaw + (this.cam ? this.cam.x + this.cam.y : 0) + (this.camZ ?? 0))){
+      ERRLOG.add(`lost your place (${[this.me.x, this.me.d, this.me.heading, this.yaw].map(v => typeof v === 'number' ? v.toFixed?.(1) : v).join(', ')})`, 'lake');
+      const st = this.spot('start', 'land'); Object.assign(this.me, {x: st.x, d: st.d, heading: Number.isFinite(this.me.heading) ? this.me.heading : 0, v: 0, w: 0, mode: 'land', sitting: false});
+      this.yaw = this.me.heading; this.cam = null; this.camZ = null; this.skip = null; this.aim = null; this.rowTo = null; this.route = null; this.stick = 0;
+    }
     const P = this.P(), m = this.me, A = P.lake;
     this.syncBoats();
     this.stepCurrent(dt);
     this.trophyTick(dt);
     this.stepEvents(dt);
     this.stepTreasure(dt);
-    this.stepActivities(dt);   // (skipping stones, messages in bottles, the bench: 08c4)
+    try { this.stepActivities(dt); } catch(e){ ERRLOG.add(e, 'lake activities'); this.skip = null; this.aim = null; if(this.me) this.me.sitting = false; }   // (skipping stones, messages in bottles, the bench: 08c4; if they break, they're reset)
     // Fish swim about at their distance, turning now and then; one coming to a hook swims straight to it.
     for(const f of [...this.fish]){
       f.shake = (f.shake || 0) - dt; if(f.wary > 0) f.wary -= dt;
@@ -11164,8 +11206,15 @@ const POND = {
     if(sc){ const z = this.zoom(), base = this.behind, Sc = this.P().showcase, close = {f: this.behind.f, back: Sc.back, eye: Sc.eye, pitch: Math.atan2(Sc.eye - 12, Sc.back)};
       for(const [k2, v] of [['camF', 'f'], ['camBack', 'back'], ['camEye', 'eye'], ['camPitch', 'pitch']]) this[k2] = base[v] + (close[v] - base[v]) * z; }
     // (a skipping stone in the air: the camera follows it close behind)
-    const SF = this.skipFocus(), fo = SF || m, back = SF ? SF.back : this.camBack;
-    const Y = this.yaw, cx = fo.x - Math.sin(Y) * back, cy = -fo.d + Math.cos(Y) * back;
+    const SF = this.skipFocus(), fo = SF || m, Y = this.yaw; let back = SF ? SF.back : this.camBack;
+    // (a hill between the camera and you would hide you: the camera comes in closer, to just this side of it)
+    if(!SF && this.map().hilly){ const pz = (m.mode === 'boat' ? 0 : this.liftAt(m.x, m.d)) + 6, top = (this.camZ ?? pz - 6) + this.camEye;
+      for(let i = 1; i <= 10; i++){ const t = i / 10, x = m.x - Math.sin(Y) * back * t, d = m.d - Math.cos(Y) * back * t;
+        if(!this.isWater(x, d) && this.liftAt(x, d) > pz + (top - pz) * t - 2){ back = Math.max(back * 0.3, back * (t - 0.12)); break; } } }
+    // (nor inside the shop's hut: the camera stays this side of its walls)
+    if(!SF) for(let i = 1; i <= 10; i++){ const t = i / 10; if(this.inHut(m.x - Math.sin(Y) * back * t, m.d - Math.cos(Y) * back * t, 3)){ back = Math.max(this.camBack * 0.55, back * (t - 0.12)); break; } }   // (never so close you'd vanish: the hut fades instead)
+    this.camBackNow = back;
+    const cx = fo.x - Math.sin(Y) * back, cy = -fo.d + Math.cos(Y) * back;
     const C = this.cam ||= {x: cx, y: cy}, k = sc ? 1 : Math.min(1, dt * this.L.camKeep);
     C.x += (cx - C.x) * k; C.y += (cy - C.y) * k;
     const gz = this.map().hilly ? Math.max(m.mode === 'boat' ? 0 : this.liftAt(m.x, m.d), this.liftAt(C.x, -C.y) + 6 - this.camEye) : 0;
@@ -11179,7 +11228,8 @@ const POND = {
     // (how quickly frames come, for Auto graphics; at the lowest level the lake's drawn every other frame: a steady 30)
     const now = performance.now(); if(this.lastFrame) PONDGL.frame(now - this.lastFrame); this.lastFrame = now;
     if(PONDGL.quality().cap && (this.oddFrame = !this.oddFrame)) return;
-    this.draw();
+    // (if drawing on the graphics chip goes wrong on this phone: the old way from then on, so the lake keeps going)
+    try { this.draw(); } catch(e){ ERRLOG.add(e, this.noGL ? 'lake draw' : 'lake draw (graphics chip)'); if(!this.noGL){ this.noGL = true; if(PONDGL.canvas) PONDGL.canvas.style.display = 'none'; } }
   },
   // The little line at the top: time of day, weather, season.
   sky(){
@@ -11446,7 +11496,7 @@ const POND = {
       if(zc > 1 && Math.abs(rx) * f > W * zc * 1.01 + 2 * f) continue;
       if(s.kind === 'shop'){   // (the shop: the low-poly hut (SHOP3D), its door toward the porch, turned as the camera sees it)
         live.push(s);
-        if(s.face == null){ const q = this.spot('porch', 'land'), a = Math.atan2(q.x - s.x, q.d + s.y); s.face = Math.round(a / (Math.PI / 2)) * (Math.PI / 2); }   // (snapped to the map's grid)
+        if(s.face == null) s.face = this.hutPlace()?.face ?? 0;   // (its door toward the porch: see hutPlace)
         const hut = this.hut3d(s, lift); if(hut) add(s.x, s.y, 0, hut.dummy, {shop: true, lift, hut}); continue; }
       if(s.kind === 'shore'){ live.push(s); add(s.x, s.y, 0, SHORE.pic(s.id), {shore: s.id, scale: 2.2, lift}); continue; }
       if(s.kind === 'thing'){ const pic = this.thingPic(s.ch); if(pic) add(s.x, s.y, 0, pic, {near: !this.THING_INFO[s.ch].block, lift}); else ready = false; continue; }
@@ -11507,6 +11557,8 @@ const POND = {
         if(kk >= 0){ let lo = 1e9, hi = -1e9; for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; lo = Math.min(lo, l); hi = Math.max(hi, l); }
           if(hi <= y0){ g.globalAlpha = 1; continue; }
           if(lo < y0 + sh){ const rects = []; g.save(); g.beginPath(); for(let cx = Math.max(0, x0); cx < Math.min(W, x0 + sw); cx++){ const l = this.horizon[cx * N + kk]; if(l > y0){ g.rect(cx, y0, 1, l - y0); rects.push([cx, l - y0]); } } g.clip(); clipped = rects; } } }
+      // (the hut between the camera and you: see-through, so it never hides you)
+      if(o.hut && you && !(you.x0 > x0 + sw || you.x0 + you.w < x0 || you.y0 > y0 + sh || you.y0 + you.h < y0)) g.globalAlpha *= 0.35;
       if(o.hut) o.hut.draw(g);
       else if(o.flip){ g.save(); g.translate(x0 + sw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, sw, sh); g.restore(); } else g.drawImage(pic, x0, y0, sw, sh);
       if(clipped) g.restore();
@@ -12686,9 +12738,10 @@ const PONDGL = {
       for(let i = 0; i < n; i++){ const a = gl.getActiveUniform(prog, i), name = a.name.replace(/\[0\]$/, ''); this.u[name] = gl.getUniformLocation(prog, a.name); }
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(prog, 'pos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      c.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = false; this.failed = true; c.remove(); });
+      // (the phone took the graphics chip back, e.g. after switching apps: the old way from then on)
+      c.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = false; this.failed = true; c.remove(); ERRLOG.add('the graphics chip was taken back (switched to the old drawing)', 'lake'); });
       return true;
-    } catch(e){ this.failed = true; return false; }
+    } catch(e){ this.failed = true; ERRLOG.add(e, 'lake graphics chip'); return false; }
   },
   program(gl, vs, fs){
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){ console.warn(gl.getShaderInfoLog(s)); return null; } return s; };
@@ -22992,8 +23045,8 @@ for(const id of ['lbSideBtn', 'friendsBtn']) $(id).style.backgroundImage = `url(
 const BUGREPORT = {
   gap: 60000, max: 1000,
   async send(){
-    const txt = $('bugTxt'), note = $('bugNote'), text = txt.value.trim().slice(0, this.max);
-    if(text.length < 5){ note.textContent = 'Write a little more about what went wrong.'; return; }
+    const txt = $('bugTxt'), note = $('bugNote'), errs = ERRLOG.text(), said = txt.value.trim(), text = (said + (errs ? '\n[errors]\n' + errs : '')).slice(0, this.max);   // (with the recent errors, if any)
+    if(said.length < 5){ note.textContent = 'Write a little more about what went wrong.'; return; }
     if(Date.now() - (this.at || 0) < this.gap){ note.textContent = 'Thanks! Wait a minute before sending another.'; return; }
     note.textContent = 'Sending...'; $('bugSend').disabled = true;
     try{

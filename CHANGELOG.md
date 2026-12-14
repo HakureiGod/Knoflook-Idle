@@ -15,6 +15,17 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.15.4 (alpha)
+
+- Fixed: in the cave (where the shop stands right by where you start) you could walk into the 3D hut, which is
+  bigger than the square the game blocked for it, and end up hidden inside it. The whole hut is solid now, the
+  camera stays out of it, and it turns see-through whenever it's between the camera and you.
+- The fishing game is harder to break: if drawing on the graphics chip goes wrong on a phone it switches to the old
+  drawing by itself, and if your place at the lake ever gets lost you're put back at the start instead of being
+  invisible and stuck.
+- The camera comes in closer when a hill would hide you.
+- Settings → Bug report shows the last few errors (and sends them with a report), so problems can be tracked down.
+
 ## 0.15.3 (alpha)
 
 - Skipping stones: the camera now circles slowly round the stone while it flies and skips (and a moment after it
