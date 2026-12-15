@@ -5,19 +5,17 @@ import {SCREEN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
 import {iconSize, itemOf} from './10-items-pictures.js';
 import {WTRAITS} from './12a2-traits.js';
-import {GOALS} from './12d-health-layers-goals-collection.js';
 import {DAILY} from './12j-away-daily-ascension.js';
 import {MILESTONE} from './12y-mine-extras.js';
 // ===== THE INBOX (the chest button in the side menu) =====
 // One place for rewards. On top: everything waiting for a tap (the daily reward; treasure chests, night haul crates,
-// geodes and bird's nests to open, treasure maps to use,
-// goals done), each with its button. Under it: what happened lately (newest
-// first): trophies, relics, collection sets, Base parts, bounties, and what came in while you were away. The
+// geodes and bird's nests to open), each with its button. Under it: what happened lately (newest
+// first): trophies, relics, Base parts, bounties, and what came in while you were away. The
 // button glows while something waits or there's news you haven't seen, and has a red blip while treasure waits
 // unopened. (Notes still pop up at the top as before.)
 export const INBOX = {
   max: 30,                                                   // (how many news lines are kept)
-  treasure: ['chest', 'nightCrate', 'geode', 'birdNest', 'treasureMap'],   // (unopened treasure: the button's red blip)
+  treasure: ['chest', 'nightCrate', 'geode', 'birdNest'],   // (treasure maps: used from the inventory; goals: the Goals window; collections: the Collection)   // (unopened treasure: the button's red blip)
   news(){ return S.inbox ||= []; },
   // Something worth keeping: a news line (title, text, and the picture of "it" if there is one: an item).
   add(title, text = '', it = null){
@@ -40,12 +38,9 @@ export const INBOX = {
     if(DAILY.ready()) out.push([{icon: SPRITES.coin, iconW: 9, iconH: 9}, `Daily reward: day ${DAILY.stepNow() + 1}`, 0, 'data-daily', 'Claim', DAILY.text(DAILY.reward(DAILY.stepNow()))]);
     item('chest', 'Treasure chests', 'data-openchest="chest"');
     item('nightCrate', 'Night haul crates', 'data-openchest="nightCrate"');
-    item('treasureMap', 'Treasure maps', 'data-usemap', 'Use');
     item('geode', 'Geodes', 'data-opengeode="all"', 'Open all');
     item('birdNest', "Bird's nests", 'data-opennest="all"', 'Open all');
     for(const w of WTRAITS.offers()){ const t = WTRAITS.get(w.traits.offer); out.push([{icon: WTRAITS.pics[t.id], iconW: 7, iconH: 7}, `${w.name}: ${t.name}`, 0, `data-wtoffer="${w.id}"`, 'Choose', 'A new trait: keep it or let it go']); }
-    const goals = (S.goals || []).filter(g => GOALS.done(g)).length;
-    if(goals) out.push([{icon: SPRITES.coin, iconW: 9, iconH: 9}, 'Goals done', goals, 'data-inboxgo="goals"', 'Claim']);
     return out;
   },
   open(){ SCREEN.panel('Inbox', ''); SCREEN.current = 'inbox'; $('screen').classList.add('compact'); S.inboxNew = 0; this.fill(); this.render(); save(); },

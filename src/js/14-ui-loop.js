@@ -25,6 +25,7 @@ import {SOCKET} from './12-sockets.js';
 import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
+import {JOBCREW} from './12a3-job-workers.js';
 import {ORDERS} from './12b-orders.js';
 import {BOOSTS} from './12c-boosts.js';
 import {COLLECTION, GOALS, HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
@@ -47,13 +48,14 @@ import {ACCOUNT} from './12v-account.js';
 import {FRIENDS} from './12w-friends.js';
 import {MILESTONE, MINEX, MYSTERY} from './12y-mine-extras.js';
 import {RACE} from './12z-dig-race.js';
-import {CRAFTERS, LEVELUP, OFFLINE, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
+import {CRAFTERS, LEVELUP, OFFLINE, OFFLOOT, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
 export function render(){
   // A note from another play area (the mine's, with the pond on screen, say) waits hidden until you're back there.
   const here = areaKey(); for(const n of document.querySelectorAll('.stage > .levelup')) n.hidden = !!n.dataset.area && n.dataset.area !== here;
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
   WORKERINFO.render();
-  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
+  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); OFFLOOT.update(); CREWCHIP.update(); document.querySelector('.tabs [data-t="out"]')?.classList.toggle('blip', JOBCREW.cropReady());   // (a crop ready: the Surface tab's red blip)
+  ASC.render(); SIDEMENU.update();
   if($('gold').dataset.shown !== fmt(Math.max(0, S.gold - COINS.pending))) drawCounters();
   renderMiners();
   renderShop();
@@ -294,6 +296,7 @@ const TAPS = [
   ['#levelsBtn', () => showLevels()],
   ['#lvupBtn', () => LEVELUP.open()],
   ['#colBtn', () => COLLECTION.open()],
+  ['#lootBtn', () => OFFLOOT.open()],
   ['#inboxBtn', () => INBOX.open()],
   ['recentloot', () => INBOX.openRecent()],
   ['msclaim', v => MILESTONE.claim(+v)],                                         // the Inbox: claim a mining milestone                                    // the Inbox: the Recent Loot window
@@ -371,6 +374,11 @@ const TAPS = [
   ['cwretire', v => CREWWIN.retire(+v)],
   ['cwrole', v => { const [id, r] = v.split(':'); CREWWIN.role(+id, r); }],
   ['cwheal', v => CREWWIN.heal(+v)],
+  ['cwfeed', v => CREWWIN.feed(+v)],
+  ['offcollect', () => OFFLOOT.collect()],
+  ['coltab', v => COLLECTION.showTab(v)],
+  ['jcfeedall', v => JOBCREW.feedAll(v)],
+  ['jcseed', v => JOBCREW.setSeed(v)],
   ['faxelist', v => WORKERINFO.axePicker(+v, SLOTPOP.anchor)],                    // a forest Worker: choose their axe
   ['faxe', v => { const [i, id] = v.split(':'); WORKERINFO.setForestAxe(+i, id, SLOTPOP.anchor); }],
   ['bounty', v => BOUNTIES.claim(+v)],                                      // the bounty board: claim a reward
@@ -605,7 +613,7 @@ function loop(now){
   MOVE.step(dt);
   WORLD.step(dt);                                            // (the time of day and the weather: see WORLD)
   AREAS.step(dt);                                            // (every play area: see AREAS)
-  BENCH.step(dt); AWAY.tick(dt); WTRAITS.tick(dt);
+  BENCH.step(dt); JOBCREW.tick(dt); AWAY.tick(dt); WTRAITS.tick(dt);
   COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
   MINEX.step(dt);                                            // (mystery doors, milestones, friends' flags)
   renderTimer += dt; saveTimer += dt;

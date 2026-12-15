@@ -375,6 +375,10 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **The fish log** (0.15.5): grouped by water, in the waters' order: a heading each (dimmed until that water's
   open) with caught/total, then that water's fish (`k.waters`, the lake if none; a fish of two waters shows under
   both, and the total at the top counts each fish once).
+- **Twin-stick and fight-back** (0.16.0): on the lake screen the left half is a stick (`P.joy`, `joyRadius`; a tap
+  without a drag casts), the right half turns the camera. While a hooked fish fights (`c.fighting`: a pull, or a
+  jump), the line tightens by `fightBack.fightRise` unless you tap (each tap: `ease` off, `give` progress).
+  Stuck fish: `POND.unblock` tries directions that keep them in water at their depth band.
 - **Rare fish** (0.11.0, `08c3-pond-variants.js`, `CFG.fishing.variants`): any of your own catches (not trophies or
   bosses) may come up **shiny** (about 1 in 600: its colours turned a little round the colour wheel,
   `POND.shinyCanvas`) or **sparkling** (about 1 in 2,500: the game's sparkles twinkle on it). They pay fish tickets,
@@ -662,6 +666,19 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Uses:** stone sells, makes quarry picks, and builds the **Stone keep** (the last Base part).
 - **Saved:** `S.quarry` = {ledge, beaten, bar, crew, cart, cartClock, cartPart, hp (null: full), hpAt, blast, blastPart, yard}. Ascension keeps `ledge`, `beaten` and `yard`.
 - Rocks, cart, golems, pick and the Surface card are placeholder art in `QUARRY_PICS`.
+
+## Farm and boat Workers, and the offline stash (0.16.0)
+
+- `JOBCREW` (`12a3-job-workers.js`, `CFG.jobCrew`): the jobs `farm` and `fish` (in `CREW.areas` and
+  `CREWWIN.jobs()`). Each Worker there has `w.food` (0 to `food.max`), drained `perMinute`; Feed uses the cooked
+  foods of `CFG.boss.heal` (× `perHeal`). Farm Workers do one job every `farm.every` seconds (`JOBCREW.farmJob`:
+  harvest from `harvestLevel`, clear, plant `S.farm.seed`, water). `POND.crew()` = boats bought at that water,
+  at most the fed Fishing Workers. `JOBCREW.cropReady()` drives the Surface tab's blip.
+- The Farm's camera is isometric (`FARMING.ISO`: yaw π/4, a long lens); `VIEW3D` takes an optional `camYaw`.
+  Fences are drawn in short slanted pieces (`FARMING.panel`).
+- `OFFLOOT` (`13-skills-offline.js`): `S.offLoot = {secs, gold, items, shown}`. Catching up runs at
+  `CFG.offline.speed` % (+ the `offline` perk value), for at most the stash's room (`AWAY.maxHours()` hours).
+  What was dug moves from you into the stash; the Welcome back window shows it once it's full.
 
 ## Dev tools (Settings → Developer)
 

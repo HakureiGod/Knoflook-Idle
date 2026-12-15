@@ -6,7 +6,8 @@ import {WORLD} from './01d-world.js';
 // share; each area keeps what it puts in the view. The forest uses the weather part (rain, snow, leaves, fog).
 //
 // A view (v) is the area's own object, with: cam {x, y} (the camera's spot on the ground), camPitch (how far it looks
-// down, radians), camEye (its height), camF (its focal length, in pixels), W and H (the canvas, in art pixels).
+// down, radians), camEye (its height), camF (its focal length, in pixels), W and H (the canvas, in art pixels);
+// camYaw (optional, radians: turned round, the Farm's isometric view; 0 or none: looking straight up the map, -y).
 // The world's light (day, dusk, night) and weather come from WORLD; how strongly the light tints a view:
 // CFG.view3d.light (0: never, 1: as dark as the forest gets).
 export const VIEW3D = {
@@ -14,8 +15,10 @@ export const VIEW3D = {
 
   // A point on the ground (h: height above it) on the screen: {x, y, d (distance), k (scale)}; null behind the camera.
   proj(v, x, y, h = 0){
-    const C = v.cam, sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch);
-    const rx = x - C.x, ry = h - v.camEye, rz = C.y - y, yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
+    const C = v.cam, sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch), yaw = v.camYaw || 0;
+    let rx = x - C.x, rz = C.y - y;
+    if(yaw){ const c = Math.cos(yaw), s = Math.sin(yaw), a = rx * c - rz * s; rz = rx * s + rz * c; rx = a; }
+    const ry = h - v.camEye, yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
     if(zc <= 1) return null;
     const k = v.camF / zc; return {x: v.W / 2 + rx * k, y: v.H / 2 - yc * k, d: zc, k};
   },
@@ -23,7 +26,8 @@ export const VIEW3D = {
   unproject(v, sx, sy){
     const sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch), C = v.cam; if(!C) return null;
     const dyc = (v.H / 2 - sy) / v.camF, vy = dyc * cp - sp; if(vy >= -1e-4) return null;
-    const t = v.camEye / -vy, fwd = (dyc * sp + cp) * t, dx = (sx - v.W / 2) / v.camF * t;
+    const t = v.camEye / -vy, fwd = (dyc * sp + cp) * t, dx = (sx - v.W / 2) / v.camF * t, yaw = v.camYaw || 0;
+    if(yaw){ const c = Math.cos(yaw), s = Math.sin(yaw); return {x: C.x + c * dx + s * fwd, y: C.y + s * dx - c * fwd}; }
     return {x: C.x + dx, y: C.y - fwd};
   },
 
@@ -34,13 +38,24 @@ export const VIEW3D = {
   // While nothing it depends on has changed (the camera standing still), last time's ground is copied instead.
   ground(v, px, tile, {haze, fog, fadeFrom = 0.5, from = 0, map = null}){
     const W = v.W, H = v.H, C = v.cam, sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch), f = v.camF, eye = v.camEye;
-    const key = [C.x, C.y, v.camPitch, f, eye, W, H, from, fog, fadeFrom, haze[0], haze[1], haze[2]].join(), K = v._groundKept;
+    const yaw = v.camYaw || 0, yc = Math.cos(yaw), ys = Math.sin(yaw);
+    const key = [C.x, C.y, v.camPitch, yaw, f, eye, W, H, from, fog, fadeFrom, haze[0], haze[1], haze[2]].join(), K = v._groundKept;
     if(K && K.key === key && K.tile === tile && K.map === map && K.mapPx === map?.px){ px.set(K.px, from * W); return; }
     const hz = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0, fade = fog * (1 - fadeFrom);
     for(let y = from; y < H; y++){
       const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
       if(vy >= -1e-4 || (!tile && !map)){ for(let x = 0; x < W; x++) px[row + x] = hz; continue; }
       const t = eye / -vy, fwd = (dyc * sp + cp) * t, gy = C.y - fwd, mix = Math.min(1, Math.max(0, (t - fog * fadeFrom) / fade));
+      if(yaw){   // (turned round: each pixel's spot on the ground worked out on its own)
+        for(let x = 0; x < W; x++){
+          const dx = (x - W / 2) / f * t, gx = Math.floor(C.x + yc * dx + ys * fwd), gyy = Math.floor(C.y + ys * dx - yc * fwd);
+          const p = map && gyy >= 0 && gyy < map.h && gx >= 0 && gx < map.w ? map.px[gyy * map.w + gx] : tile ? tile[(((gyy % 16) + 16) % 16) * 16 + (((gx % 16) + 16) % 16)] : hz;
+          if(mix <= 0){ px[row + x] = p; continue; }
+          const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255;
+          px[row + x] = (0xff000000 | (b + (haze[2] - b) * mix) << 16 | (g + (haze[1] - g) * mix) << 8 | (r + (haze[0] - r) * mix)) >>> 0;
+        }
+        continue;
+      }
       const gyi = Math.floor(gy), ty = ((gyi % 16) + 16) % 16, mrow = map && gyi >= 0 && gyi < map.h ? gyi * map.w : -1;
       for(let x = 0; x < W; x++){
         const gx = Math.floor(C.x + (x - W / 2) / f * t);

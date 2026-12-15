@@ -47,7 +47,7 @@ Object.assign(CFG, {
                    // camera: how quickly the camera swings round after you (camTurn) and keeps up (camKeep), per second;
                    // on foot: how quickly you get going (footStart) and stop (footStop); lookTurn: how much of a full turn
                    // a drag across the whole screen turns the camera; backSpeed: going back with the stick, × the speed.
-                   camTurn: 12, camKeep: 16, footStart: 14, footStop: 14, lookTurn: 0.6, backSpeed: 0.5,
+                   camTurn: 12, camKeep: 16, footStart: 14, footStop: 14, lookTurn: 0.6, backSpeed: 0.5, joyRadius: 46,
                    // waves: slight swells on the water (strength: how strong, 0 = none; speed: how fast they roll)
                    waves: {strength: 1, speed: 1},
                    strokeEvery: 0.8, boatStart: 1.6, waterDrag: 0.7, iceDrag: 0.6, longPress: 0.45,
@@ -146,6 +146,10 @@ Object.assign(CFG, {
             // Line tension (0.10.0): kept in the sweet band (green on the bar) while reeling you reel sweetBonus × faster.
             // Slack (tension under slackBelow while the fish runs or leaps, slackSeconds in a row): it throws the hook.
             tensionPlay: {sweet: [0.35, 0.75], sweetBonus: 1.5, slackBelow: 0.12, slackSeconds: 1.8},
+            // When the fish fights back (a pull, or a leap coming down) the line tightens on its own (fightRise × the
+            // pull's own tension, held or not): tap to give it line: each tap takes ease off the tension and give off
+            // how far it's reeled in. Run out of taps and the line snaps.
+            fightBack: {fightRise: 1.15, ease: 0.17, give: 0.012},
             // Activity on the water (0.10.0): now and then (every [a, b] seconds, up to "max" at once, not on the ice)
             // bubbles, diving birds or jumping baitfish turn up within reach and drift (speed) for "life" seconds.
             // A cast within "radius": bites come bite × as soon and a fish swims right in; within "tooClose" they
@@ -832,7 +836,8 @@ Object.assign(CFG, {
                      gravity: 70, drag: 0.25, perMetre: 10, camBack: 0.55, xp: 2,
                      // orbit: the camera circling the stone in the air: speed (turns a second, in radians), ease (seconds
                      // to get up to speed), pull (× its distance once it's been circling a while)
-                     orbit: {speed: 0.55, ease: 1.2, pull: 1.35}},
+                     // height: how high over the water the camera skims (units), pitch: how far it looks down (radians)
+                     orbit: {speed: 0.55, ease: 1.2, pull: 1.35, height: 9, pitch: 0.08}},
             // Messages in bottles: chance (a hooked bottle holds a message instead of tickets), far (it's out in open
             // water: only with a boat), reach (how close a cast must land), see (how close you must be to see the
             // shimmer), days (it's gone after that), and the treasure: gold, tickets, chests, xp.

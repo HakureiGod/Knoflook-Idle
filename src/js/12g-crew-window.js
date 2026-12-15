@@ -14,6 +14,7 @@ import {SLOTPOP} from './11-bombs-crafting.js';
 import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
+import {JOBCREW} from './12a3-job-workers.js';
 import {HEALTH, bandagePic} from './12d-health-layers-goals-collection.js';
 import {COMBAT, ROLES, STATS} from './12f-combat.js';
 import {BONUS} from './12h-bonus.js';
@@ -30,10 +31,10 @@ export const CREWWIN = {
   armed: null,         // the Worker (id) whose Retire was tapped once (tap again: gone)
 
   // ---- Rules ----
-  jobs(){ return ['mine', ...(woodcuttingUnlocked() ? ['forest'] : []), 'bench']; },
-  jobName: job => ({mine: 'Mine', forest: 'Forest', bench: 'Bench'})[job] || job,
-  cap(job){ return job === 'bench' ? BENCH.max() : capOf(minerOf(CREW.miner(job))); },
-  room(job){ return job === 'bench' ? BENCH.room() : roomFor(minerOf(CREW.miner(job))); },
+  jobs(){ return ['mine', ...(woodcuttingUnlocked() ? ['forest'] : []), ...(S.shop.farm ? ['farm'] : []), ...(S.shop.fishing ? ['fish'] : []), 'bench']; },
+  jobName: job => ({mine: 'Mine', forest: 'Forest', bench: 'Bench', farm: 'Farm', fish: 'Fishing'})[job] || job,
+  cap(job){ return job === 'bench' ? BENCH.max() : JOBCREW.jobs.includes(job) ? JOBCREW.cap(job) : capOf(minerOf(CREW.miner(job))); },
+  room(job){ return job === 'bench' ? BENCH.room() : JOBCREW.jobs.includes(job) ? JOBCREW.cap(job) - CREW.count(job) : roomFor(minerOf(CREW.miner(job))); },
   upCost(w){ const U = CFG.crew.upgrade; return Math.round(U.cost * U.growth ** (w.up || 0) * (1 - BONUS.of('upgradeCost') / 100)); },
   // One of a Worker's five stats where they are (in the mine with their gear and role; elsewhere without).
   stat(w, k){ const i = CREW.index(w); return w.job === 'mine' ? EQUIP.total(i, k) : STATS.of(w.job, i, k); },
@@ -47,9 +48,10 @@ export const CREWWIN = {
       const n = CREW.count(job), busy = CREW.busy(job), step = job === 'mine' && nextCap(minerOf('worker'));
       const cards = WORKERINFO.byBuffs(job, n).map(i => this.card(job, i, busy.has(i))).join('');
       return `<p class="sockinfo wcap"><b>${this.jobName(job)}</b> ${WORKER()} ${n}/${this.cap(job)}${step ? ` <small>(Mining Lv ${step[0]}: ${step[1]})</small>` : ''}</p>
-        ${n ? `<div class="wscroll wgrid">${cards}</div>` : '<div class="stub">Nobody here yet.</div>'}`;
+        ${JOBCREW.jobs.includes(job) && this.filter === job ? JOBCREW.tabHtml(job) : ''}
+        ${n ? `<div class="wscroll wgrid">${cards}</div>` : `<div class="stub">${JOBCREW.jobs.includes(job) ? 'Nobody here yet. Move Workers here from the mine (tap one, then Manage).' : 'Nobody here yet.'}</div>`}`;
     }).join('');
-    const tools = CREW.count('mine') ? `<div class="wbtns crewtools">${UI.buy('healall', 'Heal all')}${UI.buy('bestgear', 'Best gear')}</div>` : '';
+    const tools = (this.filter === 'all' || this.filter === 'mine') && CREW.count('mine') ? `<div class="wbtns crewtools">${UI.buy('healall', 'Heal all')}${UI.buy('bestgear', 'Best gear')}</div>` : '';
     screenBody().innerHTML = `<div class="furnace">${tabs}${tools}${sections}
       <button class="buy wbenchbtn" data-benchopen><span>Bench screen</span><small>${CREW.count('bench')}/${BENCH.max()}</small></button>
       <div class="skillline wcombat">${SKILLS.html('workerCombat')}</div></div>`;   // (Worker combat: bottom right)
@@ -97,6 +99,10 @@ export const CREWWIN = {
         gear = `<p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}><small>${AXEWEAR.left(i)} trees</small>` : '<small>No axe</small>'}</p>`;
         bar = STAMINA.html(i);
         button = UI.buy('faxelist', 'Change axe', {value: `${i}`});
+      } else if(JOBCREW.jobs.includes(job)){   // (the Farm and the boats: their food meter, and Feed)
+        gear = `<p class="faxe"><small>${esc(JOBCREW.doing(w))}</small></p>`;
+        bar = JOBCREW.foodHtml(w);
+        button = `<button class="buy healbtn" data-cwfeed="${id}"${JOBCREW.canFeed(w) ? '' : ' disabled'}><span>Feed</span><small>cooked food</small></button>`;
       }
       body = `<div class="wmain"><div class="wleft"><div class="wmid">${WORKERINFO.bigPic(w.look || 0, faceOf(w))}${w.perks ? rarityPic(w.perks.rarity) : ''}</div>${gear}</div>
         <div class="wtext"><p>Level ${lv}/${U.max}</p>${bar}<span class="stats wbuffs">${st || '<small>No buffs yet</small>'}</span>${button}</div></div>`;
@@ -152,6 +158,7 @@ export const CREWWIN = {
     w.role = role; EQUIP.memo.clear(); save(); this.reopen(id);
   },
   heal(id){ const w = ROSTER.byId(id); if(!w || w.job !== 'mine') return; HEALTH.feed(CREW.index(w)); this.reopen(id); },
+  feed(id){ const w = ROSTER.byId(id); if(!w || !JOBCREW.jobs.includes(w.job)) return; JOBCREW.feed(w); this.reopen(id); },
 };
 
 // ===== THE CREW BUTTON (lower left, in the mine and the forest) =====

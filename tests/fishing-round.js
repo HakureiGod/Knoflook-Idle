@@ -48,6 +48,8 @@ function hooked(){
     expect(await G(`(() => { const d = POND.draw; POND.draw = () => { throw new Error('test'); }; let ok = true; try { POND.step(1 / 30); } catch(e){ ok = false; } POND.draw = d; POND.noGL = false; if(PONDGL.canvas) PONDGL.canvas.style.display = ''; ERRLOG.list = []; ERRLOG.show(); return ok; })()`), 'drawing breaking does not stop the fishing game');
 
     current = 'boats';
+    await G(`for(let k = 0; k < 3; k++) ROSTER.make('fish', {food: 100}); POND.syncBoats(); 1`);   // (each boat needs a fed Fishing Worker: see JOBCREW)
+    await page.waitForTimeout(200);
     const rows = () => G(`renderMiners(); [...document.querySelectorAll('#fishList .urow')].filter(r => !r.hidden && /fishWorker/.test(r.id)).map(r => r.id).join()`);
     expect(await G('POND.boats.length') === 2 && await rows() === 'm-fishWorker', "at the lake: the lake's 2 boats, and only its Boat to buy " + await rows());
     await G(`POND.setJob('0:net'); POND.travel('river'); 1`); await page.waitForTimeout(600);

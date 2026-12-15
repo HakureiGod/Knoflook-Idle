@@ -59,7 +59,7 @@
   <div class="forest" id="pond" hidden>
     <canvas id="pondCanvas" class="fcanvas"></canvas>
     <button class="buy pondback" id="pondBack">Back to mine</button>   <!-- top left, above the gold counter -->
-    <div class="pondhint" id="pondHint" hidden></div>   <!-- what to do now (cast, wait, tap, hold to reel): at the top, under the boss bar -->
+    <div class="pondhint" id="pondHint" hidden></div>   <!-- what to do now (cast, wait, tap, hold to reel): at the bottom, right above the buttons -->
     <!-- Bait (what's on your hook), the Fish log, Waters (where to fish) and Info (today's weather, market,
          events): a row at the bottom left, like the Inbox and Orders on the right. -->
     <div class="pondbtns"><button class="equipbtn" id="baitBtn" aria-label="Bait"><img alt="" id="baitIcon"><b id="baitCount"></b></button>
@@ -67,9 +67,8 @@
       <button class="equipbtn" id="fishWaterBtn" aria-label="Waters"><img alt="" id="fishWaterIcon"></button>
       <button class="equipbtn" id="fishInfoBtn" aria-label="Info"><img alt="" id="fishInfoIcon"></button>
       <button class="equipbtn pondemote" id="emoteBtn" aria-label="Emotes"><img alt="" id="emoteIcon"></button></div>
-    <!-- The stick (bottom left, above the fishing buttons): up to go forward, down to go back. Dragging anywhere else on the
-         lake turns the camera (twin-stick controls). -->
-    <div class="pondstick" id="pondStick" aria-label="Move forward or back"><i></i></div>
+    <!-- The joystick's ring, shown where your finger is on the left half of the lake (twin-stick controls) -->
+    <div class="pondjoy" id="pondJoy" hidden><i></i></div>
     <!-- Emotes (the last of the fishing buttons, next to Orders): pick one and a speech bubble pops up over you. -->
     <div class="emotepick" id="emotePick" hidden></div>
     <div class="emotebubble" id="emoteBubble" hidden></div>
@@ -110,6 +109,8 @@
         <button class="equipbtn" id="colBtn" aria-label="Collection"></button>
         <!-- Ascension: start over from depth 1500 for lasting perks (shown once you can; an arrow in it) -->
         <button class="equipbtn" id="ascBtn" aria-label="Ascension" hidden><img alt="" id="ascIcon"></button>
+        <!-- Offline loot: what was dug while you were away, waiting to be collected (a red blip while there's any) -->
+        <button class="equipbtn" id="lootBtn" aria-label="Offline loot"><img alt="" id="lootIcon"><i class="iblip"></i></button>
       </div></div>
       <div class="sidegroup"><p class="sidehead">Online</p><div class="sidegrid">
         <!-- The leaderboards (a podium) and your friends (two Workers): the Online window, on that tab -->
@@ -193,7 +194,7 @@
     <button role="tab" data-t="gen"  aria-selected="true"  class="tabimg" aria-label="Upgrades"><span class="tablabel">Upgrades</span></button>
     <button role="tab" data-t="inv"  aria-selected="false" class="tabimg" aria-label="Inventory"><span class="tablabel">Inventory</span></button>
     <button role="tab" data-t="work" aria-selected="false" class="tabimg tabblank" aria-label="Workshop" hidden><span class="tablabel">Workshop</span></button>
-    <button role="tab" data-t="out"  aria-selected="false" class="tabimg tabblank" aria-label="Surface" hidden><span class="tablabel">Surface</span></button>
+    <button role="tab" data-t="out"  aria-selected="false" class="tabimg tabblank" aria-label="Surface" hidden><span class="tablabel">Surface</span><i class="iblip"></i></button>
     <!-- The Shop window: its button last, at the right of the tabs (always one row) -->
     <button class="shopbtn" id="shopBtn" aria-label="Shop"></button>
   </nav>

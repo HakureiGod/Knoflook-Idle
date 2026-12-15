@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.15.5',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.16.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -722,7 +722,9 @@ export const CFG = {
   // ---- Offline progress ----
   // While the game is closed (or hidden), Workers, Drills and Auto mine keep digging, worked out when
   // you come back, up to maxHours. Shorter absences than minSeconds are ignored.
-  offline: {maxHours: 4, minSeconds: 10, forestSample: 600},
+  // speed: how fast things go while you're away, in % of playing (more with the Night shift perk). maxHours: the
+  // most time away the offline loot stash holds the loot of (more with Long nights).
+  offline: {maxHours: 4, minSeconds: 10, forestSample: 600, speed: 0.4},
 
   // ---- Coming back (see AWAY) ----
   // Time away (counted up to the time-away limit) gives, on top of what was mined:
@@ -789,6 +791,7 @@ export const CFG = {
       {id: 'maps',    branch: 'mine',  name: 'Treasure hunter', unlock: 'Start every run with 3 treasure maps', max: 1, cost: 5, growth: 1, needs: ['gold', 1]},
       {id: 'xp',      branch: 'wilds', name: 'Quick learner', bonus: {xp: 10},     max: 20, cost: 1, growth: 1.25},
       {id: 'away',    branch: 'wilds', name: 'Long nights',   away: 2,             max: 10, cost: 2, growth: 1.35, needs: ['xp', 1]},
+      {id: 'nightShift', branch: 'wilds', name: 'Night shift', offline: 0.2,     max: 10, cost: 2, growth: 1.4,  needs: ['away', 1]},
       {id: 'rested',  branch: 'wilds', name: 'Deep sleep',    rested: 15,          max: 8,  cost: 2, growth: 1.4,  needs: ['away', 2]},
       {id: 'regionPass', branch: 'wilds', name: 'Forest pass', unlock: 'Willow marsh is open from the start (its boss counts as beaten)', max: 1, cost: 6, growth: 1, needs: ['away', 1]},
       {id: 'workers', branch: 'crew',  name: 'Old hands',     bonus: {workers: 10},max: 15, cost: 2, growth: 1.3},

@@ -27,7 +27,7 @@ import {render} from './14-ui-loop.js';
 // building the Base (BASE) and running a station (S.operators = {station: id}).
 export const CREW = {
   // Where Workers can be: the two play areas they work in, and the bench (resting, not working: see BENCH).
-  areas: ['mine', 'forest', 'bench'],
+  areas: ['mine', 'forest', 'bench', 'farm', 'fish'],   // (the Farm and the boats: see JOBCREW)
   miner: area => ({mine: 'worker', forest: 'woodWorker', bench: 'bench'})[area],
   count(area){ return ROSTER.list(area).length; },
   at(area, i){ return ROSTER.list(area)[i] || null; },        // (their record)

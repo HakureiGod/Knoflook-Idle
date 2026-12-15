@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+// Workers on the Farm and the boats (JOBCREW: food, Feed, planting the picked seed, watering, harvesting later on,
+// boats needing fed Workers, their own Workers tabs, the Surface tab's blip), the isometric Farm view, the offline
+// loot stash (OFFLOOT: slow offline pace, the cap, Welcome back only when full, its side button and blip, Collect),
+// the Inbox without treasure maps and goals, and the Collection's tabs. Screenshots: tests/out/jobs-*.png.
+//   node tests/jobs-offline.js [--no-build]
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const { chromium } = require('playwright');
+const ROOT = path.join(__dirname, '..'), GAME = path.join(ROOT, 'index.html'), URL = 'http://knoflook.test/', OUT = path.join(__dirname, 'out');
+let failures = 0;
+const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); if(!ok) failures++; };
+
+(async () => {
+  if(!process.argv.includes('--no-build')) execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['build.py'], {cwd: ROOT, stdio: 'inherit'});
+  fs.mkdirSync(OUT, {recursive: true});
+  const raw = fs.readFileSync(GAME, 'utf8'), at = raw.indexOf('// ===== START =====');
+  const html = raw.slice(0, at) + 'window.__G = code => eval(code);\n' + raw.slice(at);
+  const save = fs.readFileSync(path.join(__dirname, 'saves', 'v0.5.json'), 'utf8');
+  const browser = await chromium.launch(), errors = [];
+  try{
+    const page = await browser.newPage({viewport: {width: 420, height: 860}});
+    page.on('pageerror', e => errors.push(e.stack || e.message));
+    await page.route(URL + '**', r => r.fulfill({contentType: 'text/html', body: html}));
+    await page.addInitScript(s => { if(!sessionStorage.seeded){ sessionStorage.seeded = 1; localStorage.setItem('knoflook-idle-v1', s); } }, save);
+    await page.goto(URL);
+    await page.waitForFunction(() => window.__G, null, {timeout: 15000});
+    await page.waitForTimeout(800);
+    const G = code => page.evaluate(c => window.__G(c), code);
+    await G(`SCREEN.message && SCREEN.close(); S.gold = 1e9; S.depth = Math.max(S.depth, 700); S.shop.surface = S.shop.farm = S.shop.fishing = true;
+      Object.assign(S.inv, {wheatSeed: 6, cookedFish: 30}); WORLD.season = () => CFG.forestWorld.seasons.find(s => s.id === 'summer'); S.offLoot = null; save(); render();`);
+
+    // ---- Farm Workers ----
+    expect(await G(`CREWWIN.jobs().includes('farm') && CREWWIN.jobs().includes('fish')`), 'the Workers screen has Farm and Fishing tabs');
+    expect(await G(`CREWWIN.cap('farm') >= 1`), 'the Farm has room for a Worker');
+    const moved = await G(`(() => { const w = ROSTER.list('mine')[0]; CREWWIN.move(w.id, 'farm'); return ROSTER.list('farm').length; })()`);
+    expect(moved === 1, 'a Worker moves from the mine to the Farm');
+    expect(await G(`JOBCREW.food(ROSTER.list('farm')[0]) === 0 && JOBCREW.farmJob() !== undefined && (JOBCREW.tick(30), Object.keys(FARMING.plots()).length === 0)`), 'hungry, they do nothing');
+    await G(`JOBCREW.feed(ROSTER.list('farm')[0]); JOBCREW.setSeed('wheatSeed')`);
+    expect(await G(`JOBCREW.food(ROSTER.list('farm')[0]) > 0 && S.inv.cookedFish < 30`), 'Feed: cooked food fills their food meter');
+    await G(`for(let k = 0; k < 60; k++) JOBCREW.tick(1)`);
+    const plots = await G(`JSON.stringify(Object.values(FARMING.plots()))`);
+    expect(plots.includes('wheatSeed'), 'fed, they plant the picked seed');
+    expect(plots.includes('"water":1'), 'and water what grows');
+    expect(await G(`(() => { const w = ROSTER.list('farm')[0], f = w.food; JOBCREW.tick(60); return w.food < f; })()`), 'their food runs down while they work');
+    // ripe: the Surface tab's blip; no harvesting before the level, then harvesting
+    await G(`for(const k in FARMING.plots()) if(FARMING.plots()[k].seed) FARMING.plots()[k].end = 0; render()`);
+    expect(await G(`JOBCREW.cropReady() && document.querySelector('.tabs [data-t="out"]').classList.contains('blip')`), 'a ripe crop: the Surface tab has a red blip');
+    expect(await G(`(() => { S.xp.farming = 0; for(let k = 0; k < 20; k++) JOBCREW.tick(1); return Object.keys(FARMING.plots()).some(k => FARMING.state(k) === 'ready'); })()`), 'below the harvest level they leave ripe crops');
+    const wheat = await G(`S.inv.wheat || 0`);
+    await G(`S.xp.farming = 1e7; for(let k = 0; k < 30; k++) JOBCREW.tick(1)`);
+    expect(await G(`S.inv.wheat || 0`) > wheat, 'from the harvest level on they harvest too (crops straight to you)');
+
+    // ---- Fishing Workers: a boat needs one, fed ----
+    await G(`S.miners.fishWorker = 2; S.fishWater = 'lake'; render()`);
+    expect(await G(`POND.crew()`) === 0, 'boats with nobody fed in them stay moored');
+    await G(`(() => { const w = ROSTER.list('mine')[0]; CREWWIN.move(w.id, 'fish'); JOBCREW.feed(ROSTER.list('fish')[0]); })()`);
+    expect(await G(`POND.crew()`) === 1, 'one fed Fishing Worker: one boat goes out');
+    expect(await G(`CREWWIN.cap('fish') === 2`), 'Fishing has room for one Worker a boat');
+
+    // ---- Workers screen tabs ----
+    await G(`CREWWIN.filter = 'farm'; WORKERINFO.open()`); await page.waitForTimeout(300);
+    expect(await G(`!!document.querySelector('[data-cwfilter="farm"]') && !!document.querySelector('[data-jcseed="wheatSeed"]')`), 'the Farm tab: its Workers and the seed to plant');
+    await page.screenshot({path: path.join(OUT, 'jobs-workers.png')});
+    await G(`document.querySelector('[data-cwdetail]').click()`); await page.waitForTimeout(200);
+    expect(await G(`!!document.querySelector('[data-cwfeed]') && /Food/.test(document.querySelector('.wwin').textContent)`), 'a Farm Worker\'s window: food meter and Feed');
+    await G(`SLOTPOP.close(); SCREEN.close()`);
+
+    // ---- The Farm is isometric ----
+    await G(`SCREEN.open('farm')`); await page.waitForTimeout(600);
+    expect(await G(`Math.abs(FARMING.camYaw - Math.PI / 4) < 1e-6`), 'the Farm view is turned isometric');
+    expect(await G(`(() => { const p = FARMING.proj(100, 100), q = VIEW3D.unproject(FARMING, p.x, p.y); return Math.abs(q.x - 100) < 0.5 && Math.abs(q.y - 100) < 0.5; })()`), 'a tap finds the right spot on the turned ground');
+    await page.screenshot({path: path.join(OUT, 'jobs-farm-iso.png')});
+    await G(`FARM.hide()`);
+
+    // ---- Offline loot stash ----
+    await G(`for(let k = 0; k < 6; k++) ROSTER.make('mine')`);
+    const before = await G(`JSON.stringify({gold: S.gold, coal: S.inv.coal || 0})`);
+    await G(`SCREEN.close(); OFFLINE.remember(); OFFLINE.catchUp(3 * 3600)`);
+    const after = await G(`JSON.stringify({gold: S.gold, coal: S.inv.coal || 0})`);
+    expect(before === after, 'loot dug while away goes into the stash, not straight to you');
+    expect(await G(`S.offLoot.secs === 3 * 3600 && OFFLOOT.any()`), 'the stash fills up');
+    expect(await G(`$('screen').hidden || !/Welcome back/.test($('screen').textContent)`), 'not full: no Welcome back window');
+    expect(await G(`$('lootBtn').classList.contains('blip')`), 'the Offline loot button has a red blip');
+    expect(await G(`Math.abs(OFFLOOT.speed() - CFG.offline.speed / 100) < 1e-9 && CFG.offline.speed === 0.4`), 'offline goes at 0.4% of playing');
+    expect(await G(`(() => { const s = ASC.level; ASC.level = id => id === 'nightShift' ? 2 : id === 'away' ? 1 : 0; const r = OFFLOOT.speed() > 0.004 && OFFLOOT.cap() > CFG.offline.maxHours * 3600; ASC.level = s; return r; })()`), 'ascension perks make it faster and the stash bigger');
+    await G(`OFFLINE.remember(); OFFLINE.catchUp(10 * 3600)`); await page.waitForTimeout(300);
+    expect(await G(`OFFLOOT.full() && /Welcome back/.test(document.body.textContent) && !!document.querySelector('[data-offcollect]')`), 'full: Welcome back shows the stash');
+    await page.screenshot({path: path.join(OUT, 'jobs-offline-full.png')});
+    const g0 = await G(`S.gold`);
+    await G(`document.querySelector('[data-offcollect]').click()`);
+    expect(await G(`S.gold`) >= g0 && await G(`!OFFLOOT.any() && S.offLoot.secs === 0 && !$('lootBtn').classList.contains('blip')`), 'Collect: the loot is yours and the stash is empty');
+
+    // ---- Inbox and Collection ----
+    await G(`S.inv.treasureMap = 2; S.inv.chest = 0; S.inv.nightCrate = 0; S.inv.geode = 0; S.inv.birdNest = 0; S.msPending = []; INBOX.open()`); await page.waitForTimeout(200);
+    expect(await G(`!document.querySelector('#screen [data-usemap]') && !document.querySelector('#screen [data-inboxgo="goals"]')`), 'the Inbox has no treasure maps or goals');
+    expect(await G(`(INBOX.render(), !$('inboxBtn').classList.contains('blip'))`), 'treasure maps don\'t blip the Inbox');
+    await G(`SCREEN.close(); COLLECTION.open()`); await page.waitForTimeout(200);
+    expect(await G(`document.querySelectorAll('[data-coltab]').length === CFG.collection.sets.length && document.querySelectorAll('.colset').length === 1`), 'the Collection: a tab for every set, one set at a time');
+    await G(`document.querySelector('[data-coltab="fish"]').click()`);
+    expect(await G(`/Fish/.test(document.querySelector('.colset .colhead').textContent)`), 'a tab shows its set');
+    await page.screenshot({path: path.join(OUT, 'jobs-collection.png')});
+    for(const e of errors) expect(false, e);
+  }finally{ await browser.close(); }
+  console.log(failures ? `\n${failures} problem(s).` : '\nFarm and boat Workers, the offline stash, the Inbox and the Collection work.');
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

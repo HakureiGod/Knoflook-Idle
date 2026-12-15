@@ -3,6 +3,14 @@ import {CFG} from './00-settings.js';
 // Part of CFG (see 00-settings.js): these entries are added to it here, so each area's numbers sit in a file of
 // their own. Change them to tune the game.
 Object.assign(CFG, {
+  // ---- Workers on the Farm and on the boats (moved there from the mine, in the Workers window) ----
+  // food: each has a food meter (max) that runs down by perMinute while they're there; empty, they stop working;
+  // fed with cooked food (boss.heal's foods), each giving perHeal × its heal value. farm: cap (how many fit, +1 at
+  // each of capLevels' Farming levels); every (seconds between one Worker's jobs: plant the chosen seed in an empty
+  // plot, clear a harvested one, water one); harvestLevel (the Farming level from which they harvest too).
+  // fish: they crew the boats you've bought (one each); a boat with nobody fed in it stays moored.
+  jobCrew: {food: {max: 100, perMinute: 1, perHeal: 6},
+            farm: {cap: 1, capLevels: [10, 25, 40], every: 4, harvestLevel: 20}},
   // ---- Workers: upgrades and names ----
   crew: {
     // A Worker's own upgrades (in their window from the Workers button): each level makes them this much
