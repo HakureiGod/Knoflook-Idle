@@ -81,8 +81,8 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     expect(await G(`S.offLoot.secs === 3 * 3600 && OFFLOOT.any()`), 'the stash fills up');
     expect(await G(`$('screen').hidden || !/Welcome back/.test($('screen').textContent)`), 'not full: no Welcome back window');
     expect(await G(`$('lootBtn').classList.contains('blip')`), 'the Offline loot button has a red blip');
-    expect(await G(`Math.abs(OFFLOOT.speed() - CFG.offline.speed / 100) < 1e-9 && CFG.offline.speed === 0.4`), 'offline goes at 0.4% of playing');
-    expect(await G(`(() => { const s = ASC.level; ASC.level = id => id === 'nightShift' ? 2 : id === 'away' ? 1 : 0; const r = OFFLOOT.speed() > 0.004 && OFFLOOT.cap() > CFG.offline.maxHours * 3600; ASC.level = s; return r; })()`), 'ascension perks make it faster and the stash bigger');
+    expect(await G(`Math.abs(OFFLOOT.speed() - CFG.offline.speed / 100) < 1e-9 && CFG.offline.speed === 0.6`), 'offline goes at 0.6% of playing');
+    expect(await G(`(() => { const s = ASC.level; ASC.level = id => id === 'nightShift' ? 2 : id === 'away' ? 1 : 0; const r = OFFLOOT.speed() > 0.006 && OFFLOOT.cap() > CFG.offline.maxHours * 3600; ASC.level = s; return r; })()`), 'ascension perks make it faster and the stash bigger');
     await G(`OFFLINE.remember(); OFFLINE.catchUp(10 * 3600)`); await page.waitForTimeout(300);
     expect(await G(`OFFLOOT.full() && /Welcome back/.test(document.body.textContent) && !!document.querySelector('[data-offcollect]')`), 'full: Welcome back shows the stash');
     await page.screenshot({path: path.join(OUT, 'jobs-offline-full.png')});

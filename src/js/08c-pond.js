@@ -793,13 +793,9 @@ export const POND = {
     const ahead = this.bowAhead() - 4, side = 9;
     for(const s of [-1, 1]){ const x = m.x + fd * s * side + fx * ahead, d = m.d - fx * s * side + fd * ahead; this.splash(x, d, 2); this.ripple(x, d); }
   },
-  // A new press while reeling: while the fish fights back, a tap gives it line (the tension eases, it gets a little
-  // further off); a jumper at the top of its leap gives a burst.
+  // A new press while reeling: a jumper at the top of its leap gives a burst.
   press(){
-    const c = this.line, F = c?.fs; if(!F) return;
-    const fighting = c.phase === 'pull' || (c.phase === 'jump' && c.pt / F.jump > 0.6);
-    if(fighting){ const B = this.P().fightBack; c.tension = Math.max(0, c.tension - B.ease); c.progress = Math.max(0.01, c.progress - B.give); c.gave = (c.gave || 0) + 1; this.ripple(this.reelAt(c).x, this.reelAt(c).d); buzz?.(8, 'tap'); }
-    if(c.phase !== 'jump' || c.burst) return;
+    const c = this.line, F = c?.fs; if(!F || c.phase !== 'jump' || c.burst) return;
     const u = c.pt / F.jump;
     if(u >= F.apex[0] && u <= F.apex[1]){ c.burst = true; c.progress += F.burst; c.tension = Math.max(0, c.tension - 0.3); this.pop('Nice!', '#7fe07f'); buzz?.(20, 'tap'); }
   },
@@ -940,30 +936,34 @@ export const POND = {
   fight(c, dt){
     const P = this.P(), F = c.fs, held = this.held, rod = ROD.speed();
     const hk = F ? (this.hook_().fights[c.fish?.kind.fight] || 1) : 1, ln = this.line_();   // (your tackle: the hook against this fight, the line's strength)
-    let reel = P.reel * rod / Math.max(0.5, c.power) * hk, tUp = P.tensionUp * ln.tension, slip = P.slip * c.power * 0.5 / hk;
+    const pw = c.fish?.trophy?.boss ? c.power ** P.drag.bossEase : c.power;   // (a boss fish's might counts a bit less for reeling and slipping: see drag)
+    let reel = P.reel * rod / Math.max(0.5, pw) * hk, tUp = P.tensionUp * ln.tension, slip = P.slip * pw * 0.5 / hk;
     if(F){
       if(c.phase === 'calm'){ if((c.next -= dt) <= 0){ c.phase = 'tell'; c.pt = F.tell; this.ripple(this.reelAt(c).x, this.reelAt(c).d); buzz?.(P.buzz.tell, 'tap'); } }
       else if(c.phase === 'tell'){ if((c.pt -= dt) <= 0){ if(c.fs === P.fights.jumper){ c.phase = 'jump'; c.pt = 0; c.burst = false; this.splash(this.reelAt(c).x, this.reelAt(c).d, 8); buzz?.(P.buzz.jump, 'tap'); } else { c.phase = 'pull'; c.pt = this.rnd(F.pull); c.swayTo = (Math.random() < 0.5 ? -1 : 1) * (F.sway || 4); } } }
-      else if(c.phase === 'pull'){   // (it fights back: the line tightens even if you let go: tap to give it line, see press)
-        reel *= 0.4; const fb = P.pullTension * c.power * F.tension * ln.tension; tUp += fb; slip *= 2 * F.slip; if(!held) c.tension += fb * P.fightBack.fightRise * dt;
-        if(!c.fbHint){ c.fbHint = true; this.hint('It fights back! Tap to give it line'); }
-        if((c.pt -= dt) <= 0){ c.swayTo = 0; c.fbHint = false; this.hint('Hold to reel in'); if(F.tired){ c.phase = 'tired'; c.pt = F.tired; } else { c.phase = 'calm'; c.next = this.rnd(F.every); } }
+      else if(c.phase === 'pull'){
+        reel *= 0.4; tUp += P.pullTension * c.power * F.tension * ln.tension; slip *= 2 * F.slip;
+        if((c.pt -= dt) <= 0){ c.swayTo = 0; if(F.tired){ c.phase = 'tired'; c.pt = F.tired; } else { c.phase = 'calm'; c.next = this.rnd(F.every); } }
       } else if(c.phase === 'tired'){ reel *= F.tiredReel; if((c.pt -= dt) <= 0){ c.phase = 'calm'; c.next = this.rnd(F.every); } }
       else if(c.phase === 'jump'){
-        c.pt += dt; const u = c.pt / F.jump; reel *= 0.5; if(u > 0.6){ const fb = P.pullTension * c.power * F.tension * ln.tension; tUp += fb; if(!held) c.tension += fb * P.fightBack.fightRise * dt; }
+        c.pt += dt; const u = c.pt / F.jump; reel *= 0.5; if(u > 0.6) tUp += P.pullTension * c.power * F.tension * ln.tension;
         if(u >= 1){ c.phase = 'calm'; c.next = this.rnd(F.every); this.splash(this.reelAt(c).x, this.reelAt(c).d, 10); this.ripple(this.reelAt(c).x, this.reelAt(c).d); }
       }
       if(F.drag) c.progress -= F.drag * dt;
       c.sway += (c.swayTo - c.sway) * Math.min(1, dt * 6);
     }
     const TP = P.tensionPlay, sweet = c.tension >= TP.sweet[0] && c.tension <= TP.sweet[1];
-    c.fighting = !!F && (c.phase === 'pull' || (c.phase === 'jump' && c.pt / F.jump > 0.6));
     if(c.calm > 0){ c.calm -= dt; tUp *= P.strike.calmTension; }   // (a perfect hook: a calm start)
-    if(held){ c.progress += reel * (sweet ? TP.sweetBonus : 1) * dt; c.tension += tUp * dt; }
-    // (let go: the line eases off and it slips back a little; but while it fights back the line stays tight, and it
-    // takes less line by itself: your taps give it line, see press)
-    else if(c.fighting) c.progress -= slip * 0.3 * dt;
-    else { c.tension = Math.max(0, c.tension - P.tensionDown * dt); c.progress -= slip * dt; }
+    // Held: reel in. Near the top the reel's drag lets out line: the tension climbs much slower but the fish takes a
+    // little back, so a moment too long doesn't snap it at once (only holding on and on does).
+    if(held){
+      const D = P.drag, dragging = c.tension > D.at;
+      c.progress += reel * (sweet ? TP.sweetBonus : 1) * (dragging ? D.reel : 1) * dt;
+      c.tension += tUp * (dragging ? D.rise : 1) * dt;
+      if(dragging) c.progress -= slip * D.slip * dt;
+      c.dragging = dragging;
+    }
+    else { c.tension = Math.max(0, c.tension - P.tensionDown * dt); c.progress -= slip * dt; c.dragging = false; }
     // Slack while it runs or leaps: long enough and it throws the hook.
     const running = c.phase === 'pull' || c.phase === 'jump';
     c.slack = running && c.tension < TP.slackBelow ? c.slack + dt : Math.max(0, c.slack - dt * 2);
@@ -2008,6 +2008,7 @@ export const POND = {
     g.fillStyle = tense > 0.8 ? '#ff3a2a' : inSweet ? '#6ad04a' : tense > 0.5 ? '#ffd84a' : '#7ab8ff'; g.fillRect(bx2 + 1, by2 + bh - 1 - fill, 3, fill);
     // (the sweet band: two green marks beside the bar; reel inside it to bring the fish in faster)
     g.fillStyle = '#6ad04a'; for(const v of TP.sweet){ const y = Math.round(by2 + bh - 1 - v * (bh - 2)); g.fillRect(bx2 - 2, y, 2, 1); g.fillRect(bx2 + 5, y, 2, 1); }
+    if(c.dragging && c.tension > 0.9 && Math.floor(performance.now() / 140) % 2){ const pic = DGROOM.popPic('EASE OFF!', '#ff5a3a'); if(pic) g.drawImage(pic, bx2 - Math.round(pic.width / 2), by2 - pic.height - 3); }   // (the drag's slipping: about to snap)
     if(c.slack > 0.5 && Math.floor(performance.now() / 140) % 2){ const pic = DGROOM.popPic('SLACK!', '#7ab8ff'); if(pic) g.drawImage(pic, bx2 - Math.round(pic.width / 2), by2 - pic.height - 3); }
   },
   // The Fish finder (an upgrade): a sonar screen, top right. You at the bottom middle, facing up; fish as blips.
