@@ -125,7 +125,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 .depth,.goldc{position:absolute;left:8px;z-index:1;pointer-events:none;height:calc(20*var(--sp));
   background:0 0/100% 100% no-repeat;image-rendering:pixelated}
 .depth{top:calc(8px + 34*var(--sp));width:calc(53*var(--sp));background-image:var(--img-depth-counter);pointer-events:auto;cursor:pointer}   /* tap it: what depth unlocks */
-.goldc{top:calc(8px + 56*var(--sp));width:calc(45*var(--sp));background-image:var(--img-gold-counter)}
+.goldc{top:calc(8px + 63*var(--sp));width:calc(45*var(--sp));background-image:var(--img-gold-counter)}
 .depth b,.goldc b{position:absolute;left:calc(5*var(--sp));top:calc(6*var(--sp));
   font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));white-space:nowrap;color:#fff}
 /* The depth and gold numbers' slot machine reels (heights set by the code), and the coins flying to the counter. */
@@ -134,6 +134,14 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 /* The numbers only show inside the black part of their bar (rows 8-16 of the sprite), so rolling digits never
    cover its white edge. */
 .depth b,.goldc b{clip-path:inset(calc(2*var(--sp)) -50px calc(1*var(--sp)) -50px)}
+/* The counters' frames (the sliced sprite, nine pieces): the label and the corners keep their size, the middles
+   stretch, so each counter is only as wide as its number needs (and can be made taller): the number sits in the
+   frame's black part and the frame grows round it. */
+.depth,.goldc{width:auto!important;height:calc(26*var(--sp))!important;min-width:calc(37*var(--sp));box-sizing:border-box;padding:0 calc(5*var(--sp)) 0 calc(5*var(--sp))}
+/* (the numbers in the bigger number font, BiggerNumbers: the frame's middle band stretches taller to hold them) */
+.depth b,.goldc b{position:relative!important;left:0!important;top:calc(13*var(--sp))!important;display:block;font-family:BiggerNumbers,SmallFont,sans-serif;font-size:calc(11*var(--fp))!important;line-height:calc(8*var(--sp))!important;clip-path:inset(0 -50px 0 -50px)!important}
+.depth{background:none;background-image:var(--img-depth-frame-00),var(--img-depth-frame-01),var(--img-depth-frame-02),var(--img-depth-frame-10),var(--img-depth-frame-11),var(--img-depth-frame-12),var(--img-depth-frame-20),var(--img-depth-frame-21),var(--img-depth-frame-22);background-position:0 0,calc(28*var(--sp)) 0,100% 0,0 calc(12*var(--sp)),calc(7*var(--sp)) calc(12*var(--sp)),100% calc(12*var(--sp)),0 100%,calc(24*var(--sp)) 100%,100% 100%;background-size:calc(28*var(--sp)) calc(12*var(--sp)),calc(100% - 37*var(--sp)) calc(12*var(--sp)),calc(9*var(--sp)) calc(12*var(--sp)),calc(7*var(--sp)) calc(100% - 19*var(--sp)),calc(100% - 15*var(--sp)) calc(100% - 19*var(--sp)),calc(8*var(--sp)) calc(100% - 19*var(--sp)),calc(24*var(--sp)) calc(7*var(--sp)),calc(100% - 33*var(--sp)) calc(7*var(--sp)),calc(9*var(--sp)) calc(7*var(--sp));background-repeat:no-repeat}
+.goldc{background:none;background-image:var(--img-gold-frame-00),var(--img-gold-frame-01),var(--img-gold-frame-02),var(--img-gold-frame-10),var(--img-gold-frame-11),var(--img-gold-frame-12),var(--img-gold-frame-20),var(--img-gold-frame-21),var(--img-gold-frame-22);background-position:0 0,calc(24*var(--sp)) 0,100% 0,0 calc(12*var(--sp)),calc(7*var(--sp)) calc(12*var(--sp)),100% calc(12*var(--sp)),0 100%,calc(24*var(--sp)) 100%,100% 100%;background-size:calc(24*var(--sp)) calc(12*var(--sp)),calc(100% - 33*var(--sp)) calc(12*var(--sp)),calc(9*var(--sp)) calc(12*var(--sp)),calc(7*var(--sp)) calc(100% - 19*var(--sp)),calc(100% - 15*var(--sp)) calc(100% - 19*var(--sp)),calc(8*var(--sp)) calc(100% - 19*var(--sp)),calc(24*var(--sp)) calc(7*var(--sp)),calc(100% - 33*var(--sp)) calc(7*var(--sp)),calc(9*var(--sp)) calc(7*var(--sp));background-repeat:no-repeat}
 .goldc.shake{animation:goldshake .18s steps(1, end)}     /* a coin arrived: a little shake */
 @keyframes goldshake{0%{transform:translateX(var(--sp))}33%{transform:translateX(calc(-1*var(--sp)))}66%{transform:translateY(calc(-1*var(--sp)))}100%{transform:none}}
 .coinfly,.orefly{position:fixed;left:0;top:0;z-index:5;pointer-events:none;image-rendering:pixelated;will-change:transform}
@@ -793,7 +801,8 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   .foodc{bottom:calc(8px + 14*var(--sp))}
   .forestback{bottom:calc(12px + 14*var(--sp))}
   #pond .pondbtns{bottom:calc(8px + 14*var(--sp))}
-  #pond .pondbossbtn{bottom:calc(8px + 44*var(--sp))}
+  #pond .pondbossbtn{bottom:calc(8px + 68*var(--sp))}
+  #pond .pondhint{bottom:calc(8px + 44*var(--sp))}
   .farmnav{bottom:calc(12px + 40*var(--sp))}
   /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
      cut it off). Open, it sits over the bottom menu; closed, it drops back under the windows, but only once it
@@ -836,7 +845,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   img.arrow{animation:none}
 }
 /* The Base screen: its parts, one under another (built, the one being worked on, later ones) */
-.baseplan{position:absolute;left:8px;right:calc(12px + 27*var(--sp));top:calc(8px + 72*var(--sp));bottom:calc(30*var(--sp) + 14*var(--sp));overflow-y:auto;display:flex;flex-direction:column;gap:calc(3*var(--sp));font-size:calc(9*var(--sp))}
+.baseplan{position:absolute;left:8px;right:calc(12px + 27*var(--sp));top:calc(8px + 92*var(--sp));bottom:calc(30*var(--sp) + 14*var(--sp));overflow-y:auto;display:flex;flex-direction:column;gap:calc(3*var(--sp));font-size:calc(9*var(--sp))}
 .bpart{display:flex;flex-direction:column;gap:calc(2*var(--sp));padding:calc(4*var(--sp));background:var(--card);border:var(--sp) solid var(--line)}
 .bpart.built{border-color:#3fae4a}.bpart.later{opacity:.55}.bpart.now{border-color:#ffd84a}
 .bpart .ok{color:#7fe07f}.bpart .no{color:#ff7a7a}
@@ -887,17 +896,17 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .buy.pondback{position:absolute;left:8px;top:8px;z-index:6;font-family:BigFont,SmallFont,sans-serif;font-size:calc(5*var(--fp));min-height:0;padding:calc(1*var(--sp)) calc(3*var(--sp))}
 .stage:has(> #pond:not([hidden])) .goldc{top:calc(8px + 22*var(--sp))}
 .pondbtns b{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));font-size:calc(7*var(--sp));line-height:1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;pointer-events:none}
-.pondhint{position:absolute;left:50%;transform:translateX(-50%);top:calc(49*var(--sp));z-index:3;background:#000b;color:#fff;
+.pondhint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + 30*var(--sp));z-index:3;background:#000b;color:#fff;
   padding:var(--sp) calc(3*var(--sp));font-size:calc(8*var(--sp));line-height:1.2;pointer-events:none;width:max-content;max-width:90%;text-align:center}
 .pondhint[hidden]{display:none}
-.pondboard{bottom:calc(80*var(--sp))!important;z-index:5}
+.pondboard{bottom:calc(8px + 96*var(--sp))!important;z-index:5}
 .pondbtns .equipbtn.on{filter:brightness(1.35) drop-shadow(0 0 calc(1*var(--sp)) #ffd84a)}   /* (the oar, while rowing is on) */
 /* The lake: the time and weather line (top middle), and the catch card */
 .pondsky{position:absolute;top:calc(34*var(--sp));left:50%;transform:translateX(-50%);z-index:3;color:#fff;font-size:calc(5*var(--sp));text-shadow:0 1px 0 #000,0 0 2px #000;pointer-events:none;white-space:nowrap}
 .pondboss{position:absolute;top:calc(41*var(--sp));left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:calc(2*var(--sp));align-items:center;font-size:calc(5*var(--sp));color:#fff;text-shadow:0 1px 0 #000,0 0 2px #000;white-space:nowrap}
 .pondboss .cbar{display:block;width:calc(30*var(--sp));height:calc(3*var(--sp))}
 /* The BOSS button: bottom middle, just above the row of buttons (and above the bottom menu on phones) */
-.pondbossbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + 30*var(--sp));z-index:4}
+.pondbossbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + 54*var(--sp));z-index:4}   /* (above the fishing text, which is right above the buttons) */
 .pondbossbtn[hidden]{display:none}
 .pondbossbtn .buy{font-size:calc(9*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(7*var(--sp));animation:qpulse 1s ease-in-out infinite}
 .pondbossbtn .buy small{display:block;font-size:calc(5*var(--sp))}
@@ -915,7 +924,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .fishlog img.unseen{filter:brightness(0);opacity:.6}
 .forestfood{position:absolute;left:calc(12px + 26*var(--sp));bottom:calc(12px + 6*var(--sp));z-index:3;display:flex;align-items:center;gap:var(--sp);font-size:calc(9*var(--sp));background:#000a;padding:var(--sp) calc(2*var(--sp))}
 .forestfood img{width:calc(9*var(--sp));height:calc(9*var(--sp));image-rendering:pixelated}.forestfood.none{color:#ff7a7a}
-.regionbtn{position:absolute;left:8px;top:calc(8px + 72*var(--sp));z-index:3;font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp))}
+.regionbtn{position:absolute;left:8px;top:calc(8px + 92*var(--sp));z-index:3;font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp))}
 @media (max-width:759px){.stage .forestfood{bottom:calc(12px + 20*var(--sp))}}
 .stambar{display:block;width:calc(60*var(--sp))}
 .axeswin,.fishlog,.baitwin{align-items:stretch;width:100%}.axeswin .brow,.fishlog .brow,.baitwin .brow{align-self:stretch}
@@ -1079,7 +1088,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   background:var(--shield-small) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 
 /* The threat meter: under the gold counter. It glows red when nearly full. */
-.threatc{position:absolute;left:8px;top:calc(8px + 78*var(--sp));z-index:6;display:flex;align-items:center;gap:calc(2*var(--sp));pointer-events:none;
+.threatc{position:absolute;left:8px;top:calc(8px + 92*var(--sp));z-index:6;display:flex;align-items:center;gap:calc(2*var(--sp));pointer-events:none;
   font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;white-space:nowrap}
 .threatc[hidden]{display:none}
 .threatc .xpbar i{background:#d42335}
@@ -1160,10 +1169,13 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .equipbtn.crewchip{position:absolute;left:8px;bottom:8px;z-index:6;align-self:auto;color:#fff}
 .crewchip img{left:calc(6*var(--sp));top:calc(3*var(--sp));width:calc(14*var(--sp));height:calc(14*var(--sp))}
 .crewchip b{position:absolute;left:0;right:0;bottom:calc(2*var(--sp));text-align:center;font-weight:normal;font-size:calc(5*var(--fp));line-height:1;text-shadow:0 0 2px #000}
+.coltabs{display:flex;flex-wrap:wrap;gap:calc(2*var(--sp));justify-content:center;margin-bottom:calc(4*var(--sp))}.coltabs button{flex:none;min-height:0;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(6*var(--fp));background:#1d2433;border:var(--sp) solid #3a4560;color:#cfd6e6}.coltabs button.on{background:#6fd3c7;color:#10141c;border-color:#fff}.coltabs button.full small{color:#ffd75a}.coltabs button.on.full small{color:#7a4d00}
+.cbar.offbar{display:block;margin:0 auto calc(4*var(--sp))}.cbar.offbar i{background:#7ab8ff}.cbar.wfood i{background:#e0a03a}.jcseeds{flex-wrap:wrap;justify-content:center;gap:calc(2*var(--sp))}.jcseeds .buy{flex:none;width:auto;display:inline-flex;align-items:center;gap:calc(2*var(--sp));padding:calc(2*var(--sp)) calc(4*var(--sp));min-height:0}.jcseeds .buy.on{outline:var(--sp) solid #ffd75a}
 .crewchip.warn{filter:drop-shadow(0 0 var(--sp) #d42335)}.crewchip.warn b{color:#ff7a7a}
 /* The red blip: unopened treasure (Inbox), a new order or bounty (Orders & bounties) */
 .iblip{position:absolute;right:calc(-1*var(--sp));top:calc(-1*var(--sp));width:calc(5*var(--sp));height:calc(5*var(--sp));background:#e8322a;border:var(--sp) solid #fff;box-sizing:border-box;pointer-events:none;display:none}
-#inboxBtn.blip .iblip,#orderBtn.blip .iblip{display:block;animation:goalpulse 1.2s ease-in-out infinite}
+.tabs button .iblip{right:calc(2*var(--sp));top:calc(2*var(--sp))}.tabs button.blip .iblip{display:block;opacity:1;animation:goalpulse 1.2s ease-in-out infinite}
+#lootBtn.blip .iblip,#inboxBtn.blip .iblip,#orderBtn.blip .iblip{display:block;animation:goalpulse 1.2s ease-in-out infinite}
 /* ===== Inventory: tabs, small windows, new dots ===== */
 /* The tabs on top stay put while the items scroll under them. */
 .invtabs{position:sticky;top:0;z-index:2;margin-bottom:calc(3*var(--sp))}
@@ -1523,12 +1535,6 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .dpfood small{font-size:.55em;white-space:nowrap}
 .dpfbtns{display:flex;gap:var(--sp)}.dpfbtns .buy{min-width:24px;min-height:22px;padding:0}
 .dprepwin .lhead{align-self:flex-start;margin:calc(2*var(--sp)) 0 var(--sp)}
-/* The fishing stick (bottom left, above the fishing buttons): see-through, a knob that slides up (forward) and down (back) */
-.pondstick{position:absolute;left:10px;bottom:calc(8px + 14*var(--sp) + 32*var(--sp));z-index:3;width:calc(26*var(--sp));height:calc(46*var(--sp));border-radius:calc(13*var(--sp));background:#ffffff1f;border:var(--sp) solid #ffffff40;touch-action:none;display:flex;align-items:center;justify-content:center}
-.pondstick::before,.pondstick::after{content:'';position:absolute;left:50%;transform:translateX(-50%);border:calc(3*var(--sp)) solid transparent;opacity:.45}
-.pondstick::before{top:calc(3*var(--sp));border-bottom-color:#fff;border-top:0}
-.pondstick::after{bottom:calc(3*var(--sp));border-top-color:#fff;border-bottom:0}
-.pondstick i{display:block;width:calc(18*var(--sp));height:calc(18*var(--sp));border-radius:50%;background:#ffffff59;border:var(--sp) solid #ffffff8c;pointer-events:none}
 /* Emotes at the lake: the button left of Orders, the picker above it, and the speech bubble over you */
 #pond .emotepick{position:absolute;right:calc(8px + 2*var(--step7));bottom:calc(8px + 28*var(--sp));z-index:7;display:flex;gap:calc(2*var(--sp));padding:calc(2*var(--sp));background:#101820e6;border:var(--sp) solid #000;box-shadow:0 0 0 var(--sp) #3a5a80}
 #pond .emotepick[hidden],#pond .emotebubble[hidden]{display:none}
@@ -1559,3 +1565,11 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 /* Settings → Bug report: the recent errors (ERRLOG), small, so they can be read out or sent */
 .errlist{white-space:pre-wrap;word-break:break-word;font-size:.62em;line-height:1.35;color:#ffb0a0;margin:6px 0 0;max-height:9em;overflow:auto}
 .errlist:empty{display:none}
+/* The fish log, grouped by water: a small heading over each water's fish */
+.fishlog .fishgroup{margin:calc(3*var(--sp)) 0 var(--sp);font-size:.75em;color:#cfe8ff;display:flex;justify-content:space-between;align-self:stretch;border-bottom:var(--sp) solid #3a5a8044}
+.fishlog .fishgroup small{color:#9ab}
+.fishlog .fishgroup.locked{opacity:.55}
+/* The fishing joystick: a see-through ring where your left finger is, its knob following your thumb */
+#pond .pondjoy{position:absolute;z-index:4;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff4d;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#pond .pondjoy[hidden]{display:none}
+#pond .pondjoy i{display:block;width:38px;height:38px;border-radius:50%;background:#ffffff59;border:2px solid #ffffff8c}

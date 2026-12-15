@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="157718841bc0">
+<meta name="build" content="db729e172c1d">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -183,7 +183,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 .depth,.goldc{position:absolute;left:8px;z-index:1;pointer-events:none;height:calc(20*var(--sp));
   background:0 0/100% 100% no-repeat;image-rendering:pixelated}
 .depth{top:calc(8px + 34*var(--sp));width:calc(53*var(--sp));background-image:var(--img-depth-counter);pointer-events:auto;cursor:pointer}   /* tap it: what depth unlocks */
-.goldc{top:calc(8px + 56*var(--sp));width:calc(45*var(--sp));background-image:var(--img-gold-counter)}
+.goldc{top:calc(8px + 63*var(--sp));width:calc(45*var(--sp));background-image:var(--img-gold-counter)}
 .depth b,.goldc b{position:absolute;left:calc(5*var(--sp));top:calc(6*var(--sp));
   font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));white-space:nowrap;color:#fff}
 /* The depth and gold numbers' slot machine reels (heights set by the code), and the coins flying to the counter. */
@@ -192,6 +192,14 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 /* The numbers only show inside the black part of their bar (rows 8-16 of the sprite), so rolling digits never
    cover its white edge. */
 .depth b,.goldc b{clip-path:inset(calc(2*var(--sp)) -50px calc(1*var(--sp)) -50px)}
+/* The counters' frames (the sliced sprite, nine pieces): the label and the corners keep their size, the middles
+   stretch, so each counter is only as wide as its number needs (and can be made taller): the number sits in the
+   frame's black part and the frame grows round it. */
+.depth,.goldc{width:auto!important;height:calc(26*var(--sp))!important;min-width:calc(37*var(--sp));box-sizing:border-box;padding:0 calc(5*var(--sp)) 0 calc(5*var(--sp))}
+/* (the numbers in the bigger number font, BiggerNumbers: the frame's middle band stretches taller to hold them) */
+.depth b,.goldc b{position:relative!important;left:0!important;top:calc(13*var(--sp))!important;display:block;font-family:BiggerNumbers,SmallFont,sans-serif;font-size:calc(11*var(--fp))!important;line-height:calc(8*var(--sp))!important;clip-path:inset(0 -50px 0 -50px)!important}
+.depth{background:none;background-image:var(--img-depth-frame-00),var(--img-depth-frame-01),var(--img-depth-frame-02),var(--img-depth-frame-10),var(--img-depth-frame-11),var(--img-depth-frame-12),var(--img-depth-frame-20),var(--img-depth-frame-21),var(--img-depth-frame-22);background-position:0 0,calc(28*var(--sp)) 0,100% 0,0 calc(12*var(--sp)),calc(7*var(--sp)) calc(12*var(--sp)),100% calc(12*var(--sp)),0 100%,calc(24*var(--sp)) 100%,100% 100%;background-size:calc(28*var(--sp)) calc(12*var(--sp)),calc(100% - 37*var(--sp)) calc(12*var(--sp)),calc(9*var(--sp)) calc(12*var(--sp)),calc(7*var(--sp)) calc(100% - 19*var(--sp)),calc(100% - 15*var(--sp)) calc(100% - 19*var(--sp)),calc(8*var(--sp)) calc(100% - 19*var(--sp)),calc(24*var(--sp)) calc(7*var(--sp)),calc(100% - 33*var(--sp)) calc(7*var(--sp)),calc(9*var(--sp)) calc(7*var(--sp));background-repeat:no-repeat}
+.goldc{background:none;background-image:var(--img-gold-frame-00),var(--img-gold-frame-01),var(--img-gold-frame-02),var(--img-gold-frame-10),var(--img-gold-frame-11),var(--img-gold-frame-12),var(--img-gold-frame-20),var(--img-gold-frame-21),var(--img-gold-frame-22);background-position:0 0,calc(24*var(--sp)) 0,100% 0,0 calc(12*var(--sp)),calc(7*var(--sp)) calc(12*var(--sp)),100% calc(12*var(--sp)),0 100%,calc(24*var(--sp)) 100%,100% 100%;background-size:calc(24*var(--sp)) calc(12*var(--sp)),calc(100% - 33*var(--sp)) calc(12*var(--sp)),calc(9*var(--sp)) calc(12*var(--sp)),calc(7*var(--sp)) calc(100% - 19*var(--sp)),calc(100% - 15*var(--sp)) calc(100% - 19*var(--sp)),calc(8*var(--sp)) calc(100% - 19*var(--sp)),calc(24*var(--sp)) calc(7*var(--sp)),calc(100% - 33*var(--sp)) calc(7*var(--sp)),calc(9*var(--sp)) calc(7*var(--sp));background-repeat:no-repeat}
 .goldc.shake{animation:goldshake .18s steps(1, end)}     /* a coin arrived: a little shake */
 @keyframes goldshake{0%{transform:translateX(var(--sp))}33%{transform:translateX(calc(-1*var(--sp)))}66%{transform:translateY(calc(-1*var(--sp)))}100%{transform:none}}
 .coinfly,.orefly{position:fixed;left:0;top:0;z-index:5;pointer-events:none;image-rendering:pixelated;will-change:transform}
@@ -851,7 +859,8 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   .foodc{bottom:calc(8px + 14*var(--sp))}
   .forestback{bottom:calc(12px + 14*var(--sp))}
   #pond .pondbtns{bottom:calc(8px + 14*var(--sp))}
-  #pond .pondbossbtn{bottom:calc(8px + 44*var(--sp))}
+  #pond .pondbossbtn{bottom:calc(8px + 68*var(--sp))}
+  #pond .pondhint{bottom:calc(8px + 44*var(--sp))}
   .farmnav{bottom:calc(12px + 40*var(--sp))}
   /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
      cut it off). Open, it sits over the bottom menu; closed, it drops back under the windows, but only once it
@@ -894,7 +903,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   img.arrow{animation:none}
 }
 /* The Base screen: its parts, one under another (built, the one being worked on, later ones) */
-.baseplan{position:absolute;left:8px;right:calc(12px + 27*var(--sp));top:calc(8px + 72*var(--sp));bottom:calc(30*var(--sp) + 14*var(--sp));overflow-y:auto;display:flex;flex-direction:column;gap:calc(3*var(--sp));font-size:calc(9*var(--sp))}
+.baseplan{position:absolute;left:8px;right:calc(12px + 27*var(--sp));top:calc(8px + 92*var(--sp));bottom:calc(30*var(--sp) + 14*var(--sp));overflow-y:auto;display:flex;flex-direction:column;gap:calc(3*var(--sp));font-size:calc(9*var(--sp))}
 .bpart{display:flex;flex-direction:column;gap:calc(2*var(--sp));padding:calc(4*var(--sp));background:var(--card);border:var(--sp) solid var(--line)}
 .bpart.built{border-color:#3fae4a}.bpart.later{opacity:.55}.bpart.now{border-color:#ffd84a}
 .bpart .ok{color:#7fe07f}.bpart .no{color:#ff7a7a}
@@ -945,17 +954,17 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .buy.pondback{position:absolute;left:8px;top:8px;z-index:6;font-family:BigFont,SmallFont,sans-serif;font-size:calc(5*var(--fp));min-height:0;padding:calc(1*var(--sp)) calc(3*var(--sp))}
 .stage:has(> #pond:not([hidden])) .goldc{top:calc(8px + 22*var(--sp))}
 .pondbtns b{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));font-size:calc(7*var(--sp));line-height:1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;pointer-events:none}
-.pondhint{position:absolute;left:50%;transform:translateX(-50%);top:calc(49*var(--sp));z-index:3;background:#000b;color:#fff;
+.pondhint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + 30*var(--sp));z-index:3;background:#000b;color:#fff;
   padding:var(--sp) calc(3*var(--sp));font-size:calc(8*var(--sp));line-height:1.2;pointer-events:none;width:max-content;max-width:90%;text-align:center}
 .pondhint[hidden]{display:none}
-.pondboard{bottom:calc(80*var(--sp))!important;z-index:5}
+.pondboard{bottom:calc(8px + 96*var(--sp))!important;z-index:5}
 .pondbtns .equipbtn.on{filter:brightness(1.35) drop-shadow(0 0 calc(1*var(--sp)) #ffd84a)}   /* (the oar, while rowing is on) */
 /* The lake: the time and weather line (top middle), and the catch card */
 .pondsky{position:absolute;top:calc(34*var(--sp));left:50%;transform:translateX(-50%);z-index:3;color:#fff;font-size:calc(5*var(--sp));text-shadow:0 1px 0 #000,0 0 2px #000;pointer-events:none;white-space:nowrap}
 .pondboss{position:absolute;top:calc(41*var(--sp));left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:calc(2*var(--sp));align-items:center;font-size:calc(5*var(--sp));color:#fff;text-shadow:0 1px 0 #000,0 0 2px #000;white-space:nowrap}
 .pondboss .cbar{display:block;width:calc(30*var(--sp));height:calc(3*var(--sp))}
 /* The BOSS button: bottom middle, just above the row of buttons (and above the bottom menu on phones) */
-.pondbossbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + 30*var(--sp));z-index:4}
+.pondbossbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + 54*var(--sp));z-index:4}   /* (above the fishing text, which is right above the buttons) */
 .pondbossbtn[hidden]{display:none}
 .pondbossbtn .buy{font-size:calc(9*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(7*var(--sp));animation:qpulse 1s ease-in-out infinite}
 .pondbossbtn .buy small{display:block;font-size:calc(5*var(--sp))}
@@ -973,7 +982,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .fishlog img.unseen{filter:brightness(0);opacity:.6}
 .forestfood{position:absolute;left:calc(12px + 26*var(--sp));bottom:calc(12px + 6*var(--sp));z-index:3;display:flex;align-items:center;gap:var(--sp);font-size:calc(9*var(--sp));background:#000a;padding:var(--sp) calc(2*var(--sp))}
 .forestfood img{width:calc(9*var(--sp));height:calc(9*var(--sp));image-rendering:pixelated}.forestfood.none{color:#ff7a7a}
-.regionbtn{position:absolute;left:8px;top:calc(8px + 72*var(--sp));z-index:3;font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp))}
+.regionbtn{position:absolute;left:8px;top:calc(8px + 92*var(--sp));z-index:3;font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp))}
 @media (max-width:759px){.stage .forestfood{bottom:calc(12px + 20*var(--sp))}}
 .stambar{display:block;width:calc(60*var(--sp))}
 .axeswin,.fishlog,.baitwin{align-items:stretch;width:100%}.axeswin .brow,.fishlog .brow,.baitwin .brow{align-self:stretch}
@@ -1137,7 +1146,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   background:var(--shield-small) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 
 /* The threat meter: under the gold counter. It glows red when nearly full. */
-.threatc{position:absolute;left:8px;top:calc(8px + 78*var(--sp));z-index:6;display:flex;align-items:center;gap:calc(2*var(--sp));pointer-events:none;
+.threatc{position:absolute;left:8px;top:calc(8px + 92*var(--sp));z-index:6;display:flex;align-items:center;gap:calc(2*var(--sp));pointer-events:none;
   font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;white-space:nowrap}
 .threatc[hidden]{display:none}
 .threatc .xpbar i{background:#d42335}
@@ -1218,10 +1227,13 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .equipbtn.crewchip{position:absolute;left:8px;bottom:8px;z-index:6;align-self:auto;color:#fff}
 .crewchip img{left:calc(6*var(--sp));top:calc(3*var(--sp));width:calc(14*var(--sp));height:calc(14*var(--sp))}
 .crewchip b{position:absolute;left:0;right:0;bottom:calc(2*var(--sp));text-align:center;font-weight:normal;font-size:calc(5*var(--fp));line-height:1;text-shadow:0 0 2px #000}
+.coltabs{display:flex;flex-wrap:wrap;gap:calc(2*var(--sp));justify-content:center;margin-bottom:calc(4*var(--sp))}.coltabs button{flex:none;min-height:0;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(6*var(--fp));background:#1d2433;border:var(--sp) solid #3a4560;color:#cfd6e6}.coltabs button.on{background:#6fd3c7;color:#10141c;border-color:#fff}.coltabs button.full small{color:#ffd75a}.coltabs button.on.full small{color:#7a4d00}
+.cbar.offbar{display:block;margin:0 auto calc(4*var(--sp))}.cbar.offbar i{background:#7ab8ff}.cbar.wfood i{background:#e0a03a}.jcseeds{flex-wrap:wrap;justify-content:center;gap:calc(2*var(--sp))}.jcseeds .buy{flex:none;width:auto;display:inline-flex;align-items:center;gap:calc(2*var(--sp));padding:calc(2*var(--sp)) calc(4*var(--sp));min-height:0}.jcseeds .buy.on{outline:var(--sp) solid #ffd75a}
 .crewchip.warn{filter:drop-shadow(0 0 var(--sp) #d42335)}.crewchip.warn b{color:#ff7a7a}
 /* The red blip: unopened treasure (Inbox), a new order or bounty (Orders & bounties) */
 .iblip{position:absolute;right:calc(-1*var(--sp));top:calc(-1*var(--sp));width:calc(5*var(--sp));height:calc(5*var(--sp));background:#e8322a;border:var(--sp) solid #fff;box-sizing:border-box;pointer-events:none;display:none}
-#inboxBtn.blip .iblip,#orderBtn.blip .iblip{display:block;animation:goalpulse 1.2s ease-in-out infinite}
+.tabs button .iblip{right:calc(2*var(--sp));top:calc(2*var(--sp))}.tabs button.blip .iblip{display:block;opacity:1;animation:goalpulse 1.2s ease-in-out infinite}
+#lootBtn.blip .iblip,#inboxBtn.blip .iblip,#orderBtn.blip .iblip{display:block;animation:goalpulse 1.2s ease-in-out infinite}
 /* ===== Inventory: tabs, small windows, new dots ===== */
 /* The tabs on top stay put while the items scroll under them. */
 .invtabs{position:sticky;top:0;z-index:2;margin-bottom:calc(3*var(--sp))}
@@ -1581,12 +1593,6 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .dpfood small{font-size:.55em;white-space:nowrap}
 .dpfbtns{display:flex;gap:var(--sp)}.dpfbtns .buy{min-width:24px;min-height:22px;padding:0}
 .dprepwin .lhead{align-self:flex-start;margin:calc(2*var(--sp)) 0 var(--sp)}
-/* The fishing stick (bottom left, above the fishing buttons): see-through, a knob that slides up (forward) and down (back) */
-.pondstick{position:absolute;left:10px;bottom:calc(8px + 14*var(--sp) + 32*var(--sp));z-index:3;width:calc(26*var(--sp));height:calc(46*var(--sp));border-radius:calc(13*var(--sp));background:#ffffff1f;border:var(--sp) solid #ffffff40;touch-action:none;display:flex;align-items:center;justify-content:center}
-.pondstick::before,.pondstick::after{content:'';position:absolute;left:50%;transform:translateX(-50%);border:calc(3*var(--sp)) solid transparent;opacity:.45}
-.pondstick::before{top:calc(3*var(--sp));border-bottom-color:#fff;border-top:0}
-.pondstick::after{bottom:calc(3*var(--sp));border-top-color:#fff;border-bottom:0}
-.pondstick i{display:block;width:calc(18*var(--sp));height:calc(18*var(--sp));border-radius:50%;background:#ffffff59;border:var(--sp) solid #ffffff8c;pointer-events:none}
 /* Emotes at the lake: the button left of Orders, the picker above it, and the speech bubble over you */
 #pond .emotepick{position:absolute;right:calc(8px + 2*var(--step7));bottom:calc(8px + 28*var(--sp));z-index:7;display:flex;gap:calc(2*var(--sp));padding:calc(2*var(--sp));background:#101820e6;border:var(--sp) solid #000;box-shadow:0 0 0 var(--sp) #3a5a80}
 #pond .emotepick[hidden],#pond .emotebubble[hidden]{display:none}
@@ -1617,6 +1623,14 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 /* Settings → Bug report: the recent errors (ERRLOG), small, so they can be read out or sent */
 .errlist{white-space:pre-wrap;word-break:break-word;font-size:.62em;line-height:1.35;color:#ffb0a0;margin:6px 0 0;max-height:9em;overflow:auto}
 .errlist:empty{display:none}
+/* The fish log, grouped by water: a small heading over each water's fish */
+.fishlog .fishgroup{margin:calc(3*var(--sp)) 0 var(--sp);font-size:.75em;color:#cfe8ff;display:flex;justify-content:space-between;align-self:stretch;border-bottom:var(--sp) solid #3a5a8044}
+.fishlog .fishgroup small{color:#9ab}
+.fishlog .fishgroup.locked{opacity:.55}
+/* The fishing joystick: a see-through ring where your left finger is, its knob following your thumb */
+#pond .pondjoy{position:absolute;z-index:4;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff4d;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#pond .pondjoy[hidden]{display:none}
+#pond .pondjoy i{display:block;width:38px;height:38px;border-radius:50%;background:#ffffff59;border:2px solid #ffffff8c}
 </style>
 </head>
 
@@ -1679,7 +1693,7 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
   <div class="forest" id="pond" hidden>
     <canvas id="pondCanvas" class="fcanvas"></canvas>
     <button class="buy pondback" id="pondBack">Back to mine</button>   <!-- top left, above the gold counter -->
-    <div class="pondhint" id="pondHint" hidden></div>   <!-- what to do now (cast, wait, tap, hold to reel): at the top, under the boss bar -->
+    <div class="pondhint" id="pondHint" hidden></div>   <!-- what to do now (cast, wait, tap, hold to reel): at the bottom, right above the buttons -->
     <!-- Bait (what's on your hook), the Fish log, Waters (where to fish) and Info (today's weather, market,
          events): a row at the bottom left, like the Inbox and Orders on the right. -->
     <div class="pondbtns"><button class="equipbtn" id="baitBtn" aria-label="Bait"><img alt="" id="baitIcon"><b id="baitCount"></b></button>
@@ -1687,9 +1701,8 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
       <button class="equipbtn" id="fishWaterBtn" aria-label="Waters"><img alt="" id="fishWaterIcon"></button>
       <button class="equipbtn" id="fishInfoBtn" aria-label="Info"><img alt="" id="fishInfoIcon"></button>
       <button class="equipbtn pondemote" id="emoteBtn" aria-label="Emotes"><img alt="" id="emoteIcon"></button></div>
-    <!-- The stick (bottom left, above the fishing buttons): up to go forward, down to go back. Dragging anywhere else on the
-         lake turns the camera (twin-stick controls). -->
-    <div class="pondstick" id="pondStick" aria-label="Move forward or back"><i></i></div>
+    <!-- The joystick's ring, shown where your finger is on the left half of the lake (twin-stick controls) -->
+    <div class="pondjoy" id="pondJoy" hidden><i></i></div>
     <!-- Emotes (the last of the fishing buttons, next to Orders): pick one and a speech bubble pops up over you. -->
     <div class="emotepick" id="emotePick" hidden></div>
     <div class="emotebubble" id="emoteBubble" hidden></div>
@@ -1730,6 +1743,8 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
         <button class="equipbtn" id="colBtn" aria-label="Collection"></button>
         <!-- Ascension: start over from depth 1500 for lasting perks (shown once you can; an arrow in it) -->
         <button class="equipbtn" id="ascBtn" aria-label="Ascension" hidden><img alt="" id="ascIcon"></button>
+        <!-- Offline loot: what was dug while you were away, waiting to be collected (a red blip while there's any) -->
+        <button class="equipbtn" id="lootBtn" aria-label="Offline loot"><img alt="" id="lootIcon"><i class="iblip"></i></button>
       </div></div>
       <div class="sidegroup"><p class="sidehead">Online</p><div class="sidegrid">
         <!-- The leaderboards (a podium) and your friends (two Workers): the Online window, on that tab -->
@@ -1813,7 +1828,7 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
     <button role="tab" data-t="gen"  aria-selected="true"  class="tabimg" aria-label="Upgrades"><span class="tablabel">Upgrades</span></button>
     <button role="tab" data-t="inv"  aria-selected="false" class="tabimg" aria-label="Inventory"><span class="tablabel">Inventory</span></button>
     <button role="tab" data-t="work" aria-selected="false" class="tabimg tabblank" aria-label="Workshop" hidden><span class="tablabel">Workshop</span></button>
-    <button role="tab" data-t="out"  aria-selected="false" class="tabimg tabblank" aria-label="Surface" hidden><span class="tablabel">Surface</span></button>
+    <button role="tab" data-t="out"  aria-selected="false" class="tabimg tabblank" aria-label="Surface" hidden><span class="tablabel">Surface</span><i class="iblip"></i></button>
     <!-- The Shop window: its button last, at the right of the tabs (always one row) -->
     <button class="shopbtn" id="shopBtn" aria-label="Shop"></button>
   </nav>
@@ -1874,7 +1889,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.15.4',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.16.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2576,7 +2591,9 @@ const CFG = {
   // ---- Offline progress ----
   // While the game is closed (or hidden), Workers, Drills and Auto mine keep digging, worked out when
   // you come back, up to maxHours. Shorter absences than minSeconds are ignored.
-  offline: {maxHours: 4, minSeconds: 10, forestSample: 600},
+  // speed: how fast things go while you're away, in % of playing (more with the Night shift perk). maxHours: the
+  // most time away the offline loot stash holds the loot of (more with Long nights).
+  offline: {maxHours: 4, minSeconds: 10, forestSample: 600, speed: 0.4},
 
   // ---- Coming back (see AWAY) ----
   // Time away (counted up to the time-away limit) gives, on top of what was mined:
@@ -2643,6 +2660,7 @@ const CFG = {
       {id: 'maps',    branch: 'mine',  name: 'Treasure hunter', unlock: 'Start every run with 3 treasure maps', max: 1, cost: 5, growth: 1, needs: ['gold', 1]},
       {id: 'xp',      branch: 'wilds', name: 'Quick learner', bonus: {xp: 10},     max: 20, cost: 1, growth: 1.25},
       {id: 'away',    branch: 'wilds', name: 'Long nights',   away: 2,             max: 10, cost: 2, growth: 1.35, needs: ['xp', 1]},
+      {id: 'nightShift', branch: 'wilds', name: 'Night shift', offline: 0.2,     max: 10, cost: 2, growth: 1.4,  needs: ['away', 1]},
       {id: 'rested',  branch: 'wilds', name: 'Deep sleep',    rested: 15,          max: 8,  cost: 2, growth: 1.4,  needs: ['away', 2]},
       {id: 'regionPass', branch: 'wilds', name: 'Forest pass', unlock: 'Willow marsh is open from the start (its boss counts as beaten)', max: 1, cost: 6, growth: 1, needs: ['away', 1]},
       {id: 'workers', branch: 'crew',  name: 'Old hands',     bonus: {workers: 10},max: 15, cost: 2, growth: 1.3},
@@ -3011,7 +3029,7 @@ Object.assign(CFG, {
                    // camera: how quickly the camera swings round after you (camTurn) and keeps up (camKeep), per second;
                    // on foot: how quickly you get going (footStart) and stop (footStop); lookTurn: how much of a full turn
                    // a drag across the whole screen turns the camera; backSpeed: going back with the stick, × the speed.
-                   camTurn: 12, camKeep: 16, footStart: 14, footStop: 14, lookTurn: 0.6, backSpeed: 0.5,
+                   camTurn: 12, camKeep: 16, footStart: 14, footStop: 14, lookTurn: 0.6, backSpeed: 0.5, joyRadius: 46,
                    // waves: slight swells on the water (strength: how strong, 0 = none; speed: how fast they roll)
                    waves: {strength: 1, speed: 1},
                    strokeEvery: 0.8, boatStart: 1.6, waterDrag: 0.7, iceDrag: 0.6, longPress: 0.45,
@@ -3110,6 +3128,10 @@ Object.assign(CFG, {
             // Line tension (0.10.0): kept in the sweet band (green on the bar) while reeling you reel sweetBonus × faster.
             // Slack (tension under slackBelow while the fish runs or leaps, slackSeconds in a row): it throws the hook.
             tensionPlay: {sweet: [0.35, 0.75], sweetBonus: 1.5, slackBelow: 0.12, slackSeconds: 1.8},
+            // When the fish fights back (a pull, or a leap coming down) the line tightens on its own (fightRise × the
+            // pull's own tension, held or not): tap to give it line: each tap takes ease off the tension and give off
+            // how far it's reeled in. Run out of taps and the line snaps.
+            fightBack: {fightRise: 1.15, ease: 0.17, give: 0.012},
             // Activity on the water (0.10.0): now and then (every [a, b] seconds, up to "max" at once, not on the ice)
             // bubbles, diving birds or jumping baitfish turn up within reach and drift (speed) for "life" seconds.
             // A cast within "radius": bites come bite × as soon and a fish swims right in; within "tooClose" they
@@ -3796,7 +3818,8 @@ Object.assign(CFG, {
                      gravity: 70, drag: 0.25, perMetre: 10, camBack: 0.55, xp: 2,
                      // orbit: the camera circling the stone in the air: speed (turns a second, in radians), ease (seconds
                      // to get up to speed), pull (× its distance once it's been circling a while)
-                     orbit: {speed: 0.55, ease: 1.2, pull: 1.35}},
+                     // height: how high over the water the camera skims (units), pitch: how far it looks down (radians)
+                     orbit: {speed: 0.55, ease: 1.2, pull: 1.35, height: 9, pitch: 0.08}},
             // Messages in bottles: chance (a hooked bottle holds a message instead of tickets), far (it's out in open
             // water: only with a boat), reach (how close a cast must land), see (how close you must be to see the
             // shimmer), days (it's gone after that), and the treasure: gold, tickets, chests, xp.
@@ -4629,6 +4652,14 @@ Object.assign(CFG, {
 // Part of CFG (see 00-settings.js): these entries are added to it here, so each area's numbers sit in a file of
 // their own. Change them to tune the game.
 Object.assign(CFG, {
+  // ---- Workers on the Farm and on the boats (moved there from the mine, in the Workers window) ----
+  // food: each has a food meter (max) that runs down by perMinute while they're there; empty, they stop working;
+  // fed with cooked food (boss.heal's foods), each giving perHeal × its heal value. farm: cap (how many fit, +1 at
+  // each of capLevels' Farming levels); every (seconds between one Worker's jobs: plant the chosen seed in an empty
+  // plot, clear a harvested one, water one); harvestLevel (the Farming level from which they harvest too).
+  // fish: they crew the boats you've bought (one each); a boat with nobody fed in it stays moored.
+  jobCrew: {food: {max: 100, perMinute: 1, perHeal: 6},
+            farm: {cap: 1, capLevels: [10, 25, 40], every: 4, harvestLevel: 20}},
   // ---- Workers: upgrades and names ----
   crew: {
     // A Worker's own upgrades (in their window from the Workers button): each level makes them this much
@@ -5105,6 +5136,8 @@ const CSS_PICTURES = {
   'sheet-tl': SPRITES.sheetTL, 'sheet-tm': SPRITES.sheetTM, 'sheet-handle': SPRITES.sheetHandle, 'sheet-tr': SPRITES.sheetTR, 'sheet-body': SPRITES.sheetBody,
   'boss-bar': SPRITES.bossBarEmpty, 'boss-bar-fill': SPRITES.bossBarFill, 'side-tab': SPRITES.sideTab, 'side-panel': SPRITES.sidePanel, 'roll-window': SPRITES.rollWindow, 'grass-thick': SPRITES.grassThick,
 };
+// (the depth and gold counters' frames, in nine pieces each: see .depth and .goldc in the CSS)
+for(const f of ['depth', 'gold']) for(let b = 0; b < 3; b++) for(let p = 0; p < 3; p++) CSS_PICTURES[`${f}-frame-${b}${p}`] = SPRITES[`${f}Frame${b}${p}`];
 for(const [name, picture] of Object.entries(CSS_PICTURES))
   document.documentElement.style.setProperty('--img-' + name, `url(${picture})`);
 
@@ -10173,6 +10206,17 @@ const POND = {
   waterId(){ const w = this.waters().find(x => x.id === S.fishWater); return w && this.waterOpen(w) ? w.id : 'lake'; },
   water_(){ return this.waters().find(x => x.id === this.waterId()) || this.waters()[0]; },
   inWater(k){ return (k.waters || ['lake']).includes(this.waterId()); },
+  // A fish that can't go on its way: try a few other ways (ones that keep it in the water and no further out of its
+  // band); none? Then whichever way gets it into water best, for a moment ignoring its band (calm), so it swims
+  // clear instead of flipping back and forth where it is.
+  unblock(f, step){
+    const sp = Math.max(this.P().speed * 0.5, Math.hypot(f.vx, f.vd)), off = this.bandOff(f);
+    for(let t = 0; t < 8; t++){ const a = Math.random() * Math.PI * 2, vx = Math.cos(a) * sp, vd = Math.sin(a) * sp * 0.6, look = Math.max(4, step * 6);
+      if(this.isWater(f.x + vx / sp * look, f.d + vd / sp * look) && this.bandOff(f, f.x + vx * step, f.d + vd * step) <= off + 0.01){ f.vx = vx; f.vd = vd; return; } }
+    let best = null, e = Infinity;
+    for(let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2, x = f.x + Math.cos(a) * 12, d = f.d + Math.sin(a) * 12; if(!this.isWater(x, d)) continue; const o = this.bandOff(f, x, d); if(o < e){ e = o; best = a; } }
+    if(best != null){ f.vx = Math.cos(best) * sp; f.vd = Math.sin(best) * sp; f.calm = 0.8; } else { f.vx = Math.sign(f.vx || 1) * 0.001; f.vd = 0; f.calm = 0.5; }   // (boxed in: it waits, facing the same way)
+  },
   // Off to another water: a fresh start there (its map, its fish, its own boats; the last water's boats stop).
   travel(id){
     this.ev = null;   // (a water event stays where it was)
@@ -10590,7 +10634,7 @@ const POND = {
 
   // ---- You: walking, casting, biting, reeling ----
   hint(text){
-    const boat = this.me?.mode === 'boat', t = text ?? (this.line ? '' : `Tap the water to cast · drag to look round · the stick to ${boat ? 'row' : 'walk'}`);
+    const boat = this.me?.mode === 'boat', t = text ?? (this.line ? '' : `Tap the water to cast · left side: ${boat ? 'row' : 'walk'} · right side: look round`);
     const el = $('pondHint');
     if(el.textContent !== t){ el.textContent = t; el.hidden = !t; }
   },
@@ -10760,8 +10804,11 @@ const POND = {
     const m = this.me, A = this.P().lake, top = this.speed(), boat = m.mode === 'boat', ice = !boat && this.at(m.x, m.d) === 2;
     const drag = boat ? A.waterDrag : ice ? A.iceDrag : this.P().landDrag;
     let turn = 0, row = 0;
-    if(m.sitting){ if(this.stick || this.rowTo) this.stand(); else { m.v = 0; m.moving = false; return; } }   // (on the bench: moving gets you up)
-    if(this.stick){   // (the stick: forward or back the way the camera looks; you turn to face that way first)
+    if(m.sitting){ if(this.stick || this.joyVec || this.rowTo) this.stand(); else { m.v = 0; m.moving = false; return; } }   // (on the bench: moving gets you up)
+    if(this.joyVec){   // (the joystick: turn to the way pushed, from the camera's view, and go once facing roughly that way)
+      const J = this.joyVec, want = this.yaw + Math.atan2(J.x, J.y), diff = this.angleDiff(want);
+      turn = Math.max(-1, Math.min(1, diff * 3)); row = J.m * Math.max(0, Math.cos(diff)); this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
+    else if(this.stick){   // (the stick: forward or back the way the camera looks; you turn to face that way first)
       row = this.stick; turn = Math.max(-1, Math.min(1, this.angleDiff(this.yaw) * 2.5)); this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
     else if(this.steer){ turn = this.steer.turn; row = this.steer.row; this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
     else if(this.rowTo){
@@ -10812,9 +10859,13 @@ const POND = {
     const ahead = this.bowAhead() - 4, side = 9;
     for(const s of [-1, 1]){ const x = m.x + fd * s * side + fx * ahead, d = m.d - fx * s * side + fd * ahead; this.splash(x, d, 2); this.ripple(x, d); }
   },
-  // A new press while reeling: a jumper at the top of its leap gives a burst.
+  // A new press while reeling: while the fish fights back, a tap gives it line (the tension eases, it gets a little
+  // further off); a jumper at the top of its leap gives a burst.
   press(){
-    const c = this.line, F = c?.fs; if(!F || c.phase !== 'jump' || c.burst) return;
+    const c = this.line, F = c?.fs; if(!F) return;
+    const fighting = c.phase === 'pull' || (c.phase === 'jump' && c.pt / F.jump > 0.6);
+    if(fighting){ const B = this.P().fightBack; c.tension = Math.max(0, c.tension - B.ease); c.progress = Math.max(0.01, c.progress - B.give); c.gave = (c.gave || 0) + 1; this.ripple(this.reelAt(c).x, this.reelAt(c).d); buzz?.(8, 'tap'); }
+    if(c.phase !== 'jump' || c.burst) return;
     const u = c.pt / F.jump;
     if(u >= F.apex[0] && u <= F.apex[1]){ c.burst = true; c.progress += F.burst; c.tension = Math.max(0, c.tension - 0.3); this.pop('Nice!', '#7fe07f'); buzz?.(20, 'tap'); }
   },
@@ -10959,20 +11010,25 @@ const POND = {
     if(F){
       if(c.phase === 'calm'){ if((c.next -= dt) <= 0){ c.phase = 'tell'; c.pt = F.tell; this.ripple(this.reelAt(c).x, this.reelAt(c).d); buzz?.(P.buzz.tell, 'tap'); } }
       else if(c.phase === 'tell'){ if((c.pt -= dt) <= 0){ if(c.fs === P.fights.jumper){ c.phase = 'jump'; c.pt = 0; c.burst = false; this.splash(this.reelAt(c).x, this.reelAt(c).d, 8); buzz?.(P.buzz.jump, 'tap'); } else { c.phase = 'pull'; c.pt = this.rnd(F.pull); c.swayTo = (Math.random() < 0.5 ? -1 : 1) * (F.sway || 4); } } }
-      else if(c.phase === 'pull'){
-        reel *= 0.4; tUp += P.pullTension * c.power * F.tension * ln.tension; slip *= 2 * F.slip;
-        if((c.pt -= dt) <= 0){ c.swayTo = 0; if(F.tired){ c.phase = 'tired'; c.pt = F.tired; } else { c.phase = 'calm'; c.next = this.rnd(F.every); } }
+      else if(c.phase === 'pull'){   // (it fights back: the line tightens even if you let go: tap to give it line, see press)
+        reel *= 0.4; const fb = P.pullTension * c.power * F.tension * ln.tension; tUp += fb; slip *= 2 * F.slip; if(!held) c.tension += fb * P.fightBack.fightRise * dt;
+        if(!c.fbHint){ c.fbHint = true; this.hint('It fights back! Tap to give it line'); }
+        if((c.pt -= dt) <= 0){ c.swayTo = 0; c.fbHint = false; this.hint('Hold to reel in'); if(F.tired){ c.phase = 'tired'; c.pt = F.tired; } else { c.phase = 'calm'; c.next = this.rnd(F.every); } }
       } else if(c.phase === 'tired'){ reel *= F.tiredReel; if((c.pt -= dt) <= 0){ c.phase = 'calm'; c.next = this.rnd(F.every); } }
       else if(c.phase === 'jump'){
-        c.pt += dt; const u = c.pt / F.jump; reel *= 0.5; if(u > 0.6) tUp += P.pullTension * c.power * F.tension * ln.tension;
+        c.pt += dt; const u = c.pt / F.jump; reel *= 0.5; if(u > 0.6){ const fb = P.pullTension * c.power * F.tension * ln.tension; tUp += fb; if(!held) c.tension += fb * P.fightBack.fightRise * dt; }
         if(u >= 1){ c.phase = 'calm'; c.next = this.rnd(F.every); this.splash(this.reelAt(c).x, this.reelAt(c).d, 10); this.ripple(this.reelAt(c).x, this.reelAt(c).d); }
       }
       if(F.drag) c.progress -= F.drag * dt;
       c.sway += (c.swayTo - c.sway) * Math.min(1, dt * 6);
     }
     const TP = P.tensionPlay, sweet = c.tension >= TP.sweet[0] && c.tension <= TP.sweet[1];
+    c.fighting = !!F && (c.phase === 'pull' || (c.phase === 'jump' && c.pt / F.jump > 0.6));
     if(c.calm > 0){ c.calm -= dt; tUp *= P.strike.calmTension; }   // (a perfect hook: a calm start)
     if(held){ c.progress += reel * (sweet ? TP.sweetBonus : 1) * dt; c.tension += tUp * dt; }
+    // (let go: the line eases off and it slips back a little; but while it fights back the line stays tight, and it
+    // takes less line by itself: your taps give it line, see press)
+    else if(c.fighting) c.progress -= slip * 0.3 * dt;
     else { c.tension = Math.max(0, c.tension - P.tensionDown * dt); c.progress -= slip * dt; }
     // Slack while it runs or leaps: long enough and it throws the hook.
     const running = c.phase === 'pull' || c.phase === 'jump';
@@ -10994,7 +11050,7 @@ const POND = {
   // for the others), and only the boats of the water you've picked fish: the others wait at their moorings.
   // Their jobs and traits are kept per water too (the lake's in S.boatJobs and S.boatTraits, as before).
   crewId(w = this.waterId()){ return w === 'lake' ? 'fishWorker' : 'fishWorker_' + w; },
-  crew(){ return owned(this.crewId()); },
+  crew(){ return Math.min(owned(this.crewId()), JOBCREW.fedCount('fish')); },   // (each boat needs a fed Fishing Worker: see JOBCREW)
   crewList(key){ const w = this.waterId(); if(w === 'lake') return S[key] ||= []; const o = S[key + 'At'] ||= {}; return o[w] ||= []; },
   boatTrait(k){ const L = this.P().boatTraits, T = this.crewList('boatTraits'); if(!L.some(t => t.id === T[k])) T[k] = L[randomInt(L.length)].id; return L.find(t => t.id === T[k]); },
   // × how long boat k takes for a catch now (its trait; away: while you're away from the lake).
@@ -11152,8 +11208,8 @@ const POND = {
       else if(Math.random() < dt * 0.4){ const sp = P.speed * (0.6 + Math.random() * 0.5); f.vx = (Math.random() < 0.7 ? Math.sign(f.vx) || 1 : -Math.sign(f.vx)) * sp; f.vd = (Math.random() - 0.5) * sp * 0.4; }
       // (it stays in the water, and in its band of distance from the shore: or heads back toward it)
       const ling = !f.calm && this.likes(f.kind, f.x, f.d) ? P.water.linger : 1, nx = f.x + f.vx * dt * ling, nd = f.d + f.vd * dt * ling;   // (in a habitat it likes: it lingers)
-      if(this.isWater(nx, nd) && (f.calm > 0 || this.bandOff(f, nx, nd) <= Math.max(0, this.bandOff(f) - 0.01))){ f.x = nx; f.d = nd; }
-      else { f.vx = -f.vx; f.vd = -f.vd + (Math.random() - 0.5) * 2; }
+      if(this.isWater(nx, nd) && (f.calm > 0 || this.bandOff(f, nx, nd) <= this.bandOff(f) + 1e-6)){ f.x = nx; f.d = nd; }   // (no further out of its band: a small step that isn't much closer is fine)
+      else this.unblock(f, dt * ling);   // (blocked: a new way to go, not just turning back and forth on the spot)
       this.keepIn(f);
     }
     // Every now and then, a fish that can't be here now (day came, the season turned) swims off for another.
@@ -11217,8 +11273,12 @@ const POND = {
     const cx = fo.x - Math.sin(Y) * back, cy = -fo.d + Math.cos(Y) * back;
     const C = this.cam ||= {x: cx, y: cy}, k = sc ? 1 : Math.min(1, dt * this.L.camKeep);
     C.x += (cx - C.x) * k; C.y += (cy - C.y) * k;
-    const gz = this.map().hilly ? Math.max(m.mode === 'boat' ? 0 : this.liftAt(m.x, m.d), this.liftAt(C.x, -C.y) + 6 - this.camEye) : 0;
-    this.camZ = this.camZ == null || sc ? gz : this.camZ + (gz - this.camZ) * Math.min(1, dt * 8);
+    // (following a skipping stone: the camera skims low over the water, looking along it, so the stone's in the
+    // middle of the picture instead of low down; back up behind you afterwards)
+    const O = this.stoneCfg().orbit, low = SF ? -this.L.pitDepth + O.height - this.camEye : null;
+    const gz = SF ? low : this.map().hilly ? Math.max(m.mode === 'boat' ? 0 : this.liftAt(m.x, m.d), this.liftAt(C.x, -C.y) + 6 - this.camEye) : 0;
+    this.camZ = this.camZ == null || sc ? gz : this.camZ + (gz - this.camZ) * Math.min(1, dt * (SF ? 5 : 8));
+    const pitchTo = SF ? O.pitch : this.behind?.pitch; if(pitchTo != null) this.camPitch += (pitchTo - this.camPitch) * Math.min(1, dt * 4);
     this.shake = Math.max(0, this.shake - dt); const sh = this.shake > 0 ? Math.round(Math.sin(performance.now() / 18) * 2) : 0;
     const tf = sh ? `translate(${sh * M.px}px, ${Math.round(Math.cos(performance.now() / 23)) * M.px}px)` : ''; if(this.canvas.style.transform !== tf){ this.canvas.style.transform = tf; if(PONDGL.canvas) PONDGL.canvas.style.transform = tf; }
     this.sky();
@@ -11770,8 +11830,9 @@ const POND = {
     const it0 = this.pic('fish_' + s.kind.id, s.kind.icon); if(!it0.complete) return;
     const it = s.look === 'shiny' && this.shinyCanvas(s.kind) || it0;   // (a shiny one: recoloured)
     const up = Math.min(1, Math.max(0, (s.t - Sc.turn * 0.6) / 0.3)), k = Math.max(1, Math.round(size * (s.trophy ? 1.6 : 1.15)));
-    const fw = it.width * k, fh = it.height * k, fx = Math.round(you.x0 + you.w * 0.62), fy = Math.round(you.y0 + you.h * 0.45 - up * you.h * 0.35 + Math.sin(performance.now() / 160) * 1);
-    g.globalAlpha = up; g.drawImage(it, fx, fy, fw, fh); if(s.look === 'sparkle' && up > 0.5) this.drawSparkles(g, s, it, fx, fy, k); g.globalAlpha = 1;
+    // (drawn at its icon's size: a big drawn sprite is shrunk to that, keeping its detail)
+    const iw = s.kind.iconW || it.width, ih = s.kind.iconH || it.height, fw = iw * k, fh = ih * k, fx = Math.round(you.x0 + you.w * 0.62), fy = Math.round(you.y0 + you.h * 0.45 - up * you.h * 0.35 + Math.sin(performance.now() / 160) * 1);
+    g.globalAlpha = up; g.drawImage(it, fx, fy, fw, fh); if(s.look === 'sparkle' && up > 0.5) this.drawSparkles(g, s, it, fx, fy, k * iw / it.width); g.globalAlpha = 1;
     if(up > 0.5 && Math.floor(performance.now() / 120) % 3 === 0){ g.fillStyle = '#fff8c0'; g.fillRect(fx + fw - 2, fy - 1, 1, 1); g.fillRect(fx - 1, fy + fh, 1, 1); }   // (a glint)
     const name = DGROOM.popPic(s.name.toUpperCase(), s.trophy ? '#ffd84a' : '#ffffff'); if(!name) return;   // (the font has capitals only)
     g.globalAlpha = Math.min(1, z * 1.5) * up;
@@ -11895,6 +11956,13 @@ const POND = {
         g.fillStyle = lum > 0.2 ? '#8a8478' : lum > -0.2 ? '#76706a' : '#625c56'; g.fill(); g.strokeStyle = '#2a1608'; g.lineWidth = 1; g.stroke(); } };
     return {box: {x0: Math.floor(x0) - 1, y0: Math.floor(y0) - 1, x1: Math.ceil(x1) + 1, y1: Math.ceil(y1) + 1}, dummy: this._hutDummy ||= {width: 1, height: 1}, near,
             draw: (g, opt = {}) => { if(!opt.glow) stone(g); return MODEL.draw(g, toCam, toScreen, {...opt, world}); }};
+  },
+  // The joystick's ring where your left finger is (dx, dy: how far the knob's pushed; no arguments: hidden).
+  showJoy(dx = 0, dy = 0){
+    const el = $('pondJoy'), J = this.joy; if(!el) return;
+    if(!J){ el.hidden = true; return; }
+    const host = $('pond').getBoundingClientRect();
+    el.hidden = false; el.style.left = `${J.x - host.left}px`; el.style.top = `${J.y - host.top}px`; el.firstElementChild.style.transform = `translate(${dx}px, ${dy}px)`;
   },
   // ---- Emotes (CFG.fishing.emotes; the button by Orders): a speech bubble with the emote's emoji over you for a
   // moment (emote.seconds). ----
@@ -12091,8 +12159,13 @@ const POND = {
     if(!keep) this.tab.log = 'log';
     SCREEN.panel('Fish log', ''); SCREEN.current = 'fishlog'; $('screen').classList.add('compact');
     const log = this.log(), seen = CFG.fishItems.filter(k => log[k.id]?.n).length;
-    const squares = CFG.fishItems.map(k => { const e = log[k.id], medal = this.medalFor(k, e?.kg || 0);
-      return `<button class="fishsq${e?.n ? '' : ' unseen'}" data-fishpage="${k.id}" aria-label="${e?.n ? esc(k.name) : 'Not caught yet'}" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${k.icon}"${iconSize(k)}>${medal ? `<i class="fsqmedal">${this.medalImg(medal)}</i>` : ''}${this.anyVariant(k.id) ? '<i class="fsqvar"></i>' : ''}</button>`; }).join('');
+    const square = k => { const e = log[k.id], medal = this.medalFor(k, e?.kg || 0);
+      return `<button class="fishsq${e?.n ? '' : ' unseen'}" data-fishpage="${k.id}" aria-label="${e?.n ? esc(k.name) : 'Not caught yet'}" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${k.icon}"${iconSize(k)}>${medal ? `<i class="fsqmedal">${this.medalImg(medal)}</i>` : ''}${this.anyVariant(k.id) ? '<i class="fsqvar"></i>' : ''}</button>`; };
+    // (the fish under each water they live in, in the waters' order: a fish of two waters shows under both; a
+    // water you haven't opened yet is shown too, a little dimmed)
+    const placed = new Set(), groups = this.waters().map(w => { const ks = CFG.fishItems.filter(k => (k.waters || ['lake']).includes(w.id)); ks.forEach(k => placed.add(k)); return [w, ks]; }).filter(([, ks]) => ks.length);
+    const rest = CFG.fishItems.filter(k => !placed.has(k));
+    const squares = [...groups, ...(rest.length ? [[{name: 'Elsewhere'}, rest]] : [])].map(([w, ks]) => `<p class="fishgroup${w.id && !this.waterOpen(w) ? ' locked' : ''}">${esc(w.name.replace(/^The /, '').replace(/^./, c => c.toUpperCase()))} <small>${ks.filter(k => log[k.id]?.n).length}/${ks.length}</small></p><div class="fishgrid">${ks.map(square).join('')}</div>`).join('');
     const odd = log.odd || {}, odds = CFG.oddCatches.map(([id]) => itemOf(id)).filter(it => odd[it.id]);
     const C = this.contest(), ck = itemOf(C.kind), rivals = [...this.contestRivals(C), {name: 'You', kg: C.best, you: true}].sort((a, b) => b.kg - a.kg);
     const left = clock(((this.week() + 1) * 7 - 3) * 86400 - Date.now() / 1000);
@@ -12100,7 +12173,7 @@ const POND = {
     const trophies = this.questHtml(), tank = this.tankHtml();
     const {cur, html: tabs} = this.tabsHtml('log', [['log', 'Log'], ['tasks', 'Tasks'], ['contest', 'Contest'], ['trophies', 'Trophies'], ['ach', 'Goals'], ['odd', 'Odd'], ...(tank ? [['tank', 'Tank']] : [])]);
     const body = {
-      log: () => `<p class="lhead">Fish ${seen}/${CFG.fishItems.length}</p><div class="fishgrid">${squares}</div><div class="stub">Medals: +${this.medalBonus('fish')}% chance of an extra fish</div>`,
+      log: () => `<p class="lhead">Fish ${seen}/${CFG.fishItems.length}</p>${squares}<div class="stub">Medals: +${this.medalBonus('fish')}% chance of an extra fish</div>`,
       tasks: () => `<p class="lhead">Today's tasks (fish tickets)</p><div class="stub">${this.daily().tasks.map(t2 => `${t2.done ? '✓' : '·'} ${esc(this.taskText(t2))}: ${t2.done ? 'done' : `${Math.min(t2.got, t2.n)}/${t2.n}`} (${t2.pay})`).join('<br>')}</div>`,
       contest: () => contest, trophies: () => trophies || '<div class="stub">No trophies yet.</div>', ach: () => this.achHtml() || '<div class="stub">Nothing yet.</div>',
       odd: () => `<div class="stub">Odd catches: ${odds.length ? odds.map(it => `<img alt="" src="${it.icon}"${iconSize(it)}> ${esc(it.name)} ×${fmt(odd[it.id])}`).join(', ') : 'none yet'}</div>`,
@@ -12117,7 +12190,7 @@ const POND = {
         `Medals: ${['bronze', 'silver', 'gold'].map(m => `${m} ${this.medalSize(k, m)} kg`).join(' · ')}`]
       : [k.level > lv ? `Fishing Lv ${k.level}` : k.bait ? `Needs ${itemOf(k.bait).name.toLowerCase()} bait` : k.rare ? 'Rare: bait helps' : 'Not caught yet'];
     const where = this.fishWhere(k);
-    SLOTPOP.custom(anchor, e?.n ? k.name : '???', `<div class="popin fishpage"><div class="fphead"><img alt="" class="${e?.n ? '' : 'unseen'}" src="${k.icon}"${iconSize(k)}>${medal ? this.medalImg(medal) : ''}</div>
+    SLOTPOP.custom(anchor, e?.n ? k.name : '???', `<div class="popin fishpage"><div class="fphead"><img alt="" class="${e?.n ? '' : 'unseen'}" src="${k.icon}"${k.artW ? iconSize({iconW: Math.round(k.artW * Math.min(1, 56 / k.artW)), iconH: Math.round(k.artH * Math.min(1, 56 / k.artW))}) : iconSize(k)}>${medal ? this.medalImg(medal) : ''}</div>
       ${lines.map(l => `<p>${esc(l)}</p>`).join('')}${where ? `<p><small>${esc(where[0].toUpperCase() + where.slice(1))}</small></p>` : ''}${e?.n ? `<div class="fpvars">${this.variantHtml(k)}</div>` : ''}</div>`);
     for(const img of document.querySelectorAll('.fpspark')) SPARKLE.on(img, img.parentNode);   // (a sparkling one caught: its sparkles)
   },
@@ -12232,43 +12305,50 @@ const POND = {
   },
 };
 new ResizeObserver(onNextFrame(() => { if(POND.open()) POND.resize(); })).observe($('pond'));
-// Pressing the lake. While a fish is on (or biting) a press acts at once. Otherwise: a mark shows at once where
-// you pressed; dragging turns the camera round you (you don't turn: you can look at yourself from every side);
-// holding still rows you there; a quick tap casts. Moving is the stick's (below): you turn to the camera's way.
+// Pressing the lake (twin-stick). While a fish is on (or biting) a press acts at once. Otherwise:
+// - the LEFT half is a joystick wherever you put your finger: drag to go that way (up: away from the camera, down:
+//   toward it, sideways: left and right), as fast as you push; you turn to face the way you go.
+// - the RIGHT half turns the camera round you as you drag (you don't turn: you can look at yourself from every
+//   side); holding still there takes you to that spot.
+// - a quick tap on either half casts. Both halves work at once (one finger each).
 $('pondCanvas').addEventListener('pointerdown', e => {
   e.preventDefault();
   const P = POND, st = P.line?.state;
   if(st === 'reel' || st === 'bite' || st === 'nibble') return P.tap(e.clientX, e.clientY);
+  const box = P.canvas.getBoundingClientRect(), left = e.clientX < box.left + box.width / 2;
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}   // (keep the finger even if it slides over a button)
+  if(left && !P.joy){ P.joy = {id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now()}; P.joyVec = null; P.showJoy(); return; }
   const {sx, sy} = P.toCanvas(e.clientX, e.clientY);
   P.press0 = {x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now(), at: P.spotAt(sx, sy)};
-  try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}   // (keep the finger even if it slides over a button)
   P.steer = null;
   clearTimeout(P.holdT);
   P.holdT = setTimeout(() => { const p = P.press0; if(p && !p.dragged && p.at){ p.done = true; P.rowThere(p.x, p.y); } }, P.P().lake.longPress * 1000);
 });
 $('pondCanvas').addEventListener('pointermove', e => {
-  const P = POND, p = P.press0; if(!p || p.id !== e.pointerId || p.done) return;
+  const P = POND, J = P.joy;
+  if(J && J.id === e.pointerId){   // (the joystick)
+    const dx = e.clientX - J.x, dy = e.clientY - J.y, R = P.L.joyRadius || 46, d = Math.hypot(dx, dy);
+    if(!J.dragged && d < 7) return; J.dragged = true;
+    const k = d > R ? R / d : 1, jx = dx * k / R, jy = -dy * k / R, mag = Math.hypot(jx, jy);
+    P.joyVec = mag < 0.15 ? null : {x: jx, y: jy, m: mag}; P.showJoy(dx * k, dy * k); return;
+  }
+  const p = P.press0; if(!p || p.id !== e.pointerId || p.done) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   if(!p.dragged && Math.abs(dx) + Math.abs(dy) < 7) return;
   p.dragged = true; clearTimeout(P.holdT);
-  // (turning: a drag across the whole screen is lookTurn of a full turn; the camera keeps right up with you)
+  // (turning: a drag across the whole screen is lookTurn of a full turn)
   const box = P.canvas.getBoundingClientRect(), m = P.me, turn = (e.clientX - (p.lx ?? p.x)) / box.width * Math.PI * 2 * (P.L.lookTurn || 0.6);
   p.lx = e.clientX;
   if(m && !P.showcase) P.yaw += turn;   // (only the camera: you stay as you are until you move)
 });
-// The stick: up to go forward (as far up as you push it: how fast), down to go back. Works alongside a drag
-// with another finger.
-{
-  const pad = $('pondStick'), knob = pad.firstElementChild; let id = null;
-  const set = e => { const r = pad.getBoundingClientRect(), R = r.height / 2, dy = Math.max(-R, Math.min(R, e.clientY - (r.top + R)));
-    knob.style.transform = `translateY(${dy}px)`; const v = -dy / R; POND.stick = Math.abs(v) < 0.18 ? 0 : v; };
-  const end = () => { id = null; knob.style.transform = ''; POND.stick = 0; };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); id = e.pointerId; try { pad.setPointerCapture(id); } catch {} set(e); });
-  pad.addEventListener('pointermove', e => { if(e.pointerId === id) set(e); });
-  for(const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, e => { if(e.pointerId === id) end(); });
-}
 for(const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, e => {
-  const P = POND; P.held = false; clearTimeout(P.holdT);
+  const P = POND, J = P.joy;
+  if(J && J.id === e.pointerId){   // (the joystick let go; a quick tap without dragging casts)
+    P.joy = null; P.joyVec = null; P.showJoy();
+    if(ev === 'pointerup' && !J.dragged && performance.now() - J.t < 450) P.tap(e.clientX, e.clientY);
+    return;
+  }
+  P.held = false; clearTimeout(P.holdT);
   const p = P.press0; P.press0 = null; P.steer = null;
   if(p && ev === 'pointerup' && !p.dragged && !p.done && p.id === e.pointerId) P.tap(e.clientX, e.clientY);
 });
@@ -14342,12 +14422,18 @@ const FARMING = {
   camF: 150,
   // Where the camera wants to be for area i (or the whole farm): looking at its middle, steeply for one area; the
   // whole farm from further off with a longer lens (f), so the near pens don't loom.
+  // Isometric: turned an eighth of a way round (yaw), looking down at the isometric angle (pitch), with a long lens
+  // (f) from far off, so it's nearly flat (no getting bigger up close): fields come out as diamonds.
+  ISO: {yaw: Math.PI / 4, pitch: 0.615, f: 2400},
   aim(i){
-    const W = this.W, H = this.H, a = this.areas?.[i], f = a ? 150 : 420;
-    let cx, cy, pitch, D;
-    if(!a){ cx = this.w / 2; cy = this.h / 2 + 8; pitch = 0.9; D = Math.max((this.w - 48) * f / W, (this.h - 48) * f * Math.sin(pitch) / (H - 40)); }
-    else { const b = this.penBox(a); cx = b.ix + b.iw / 2; cy = b.iy + b.ih / 2; pitch = 1.15; D = (b.iw + 26) * f / W; }   // (just its fence across the screen)
-    return {x: cx, y: cy + D * Math.cos(pitch), eye: D * Math.sin(pitch), pitch, f};
+    const W = this.W, H = this.H, a = this.areas?.[i], {yaw, pitch, f} = this.ISO, c = Math.cos(yaw), s = Math.sin(yaw);
+    let x0, y0, x1, y1;
+    if(!a){ x0 = 58; y0 = 58; x1 = this.w - 58; y1 = this.h - 58; }
+    else { const b = this.penBox(a), o = this.FENCE.out + 4; x0 = b.ix - o; y0 = b.iy - o; x1 = b.ix + b.iw + o; y1 = b.iy + b.ih + o; }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = (x1 - x0) / 2, hh = (y1 - y0) / 2;
+    const across = 2 * (hw * c + hh * s), deep = 2 * (hw * s + hh * c);   // (the box turned: how wide on screen, how deep on the ground)
+    const D = Math.max(across * f / (W - 12), (deep * Math.sin(pitch) + this.FENCE.h) * f / (H - 44));
+    return {x: cx - s * D * Math.cos(pitch), y: cy + c * D * Math.cos(pitch), eye: D * Math.sin(pitch), pitch, f};
   },
   select(i, now){
     const n = this.areas.length; this.sel = i < -1 ? n - 1 : i >= n ? -1 : i;
@@ -14358,7 +14444,7 @@ const FARMING = {
   moveCam(dt){
     const t = this.aim(this.sel), c = this.camS ||= {...t}, k = Math.min(1, dt * 6);
     for(const key of ['x', 'y', 'eye', 'pitch', 'f']) c[key] += (t[key] - c[key]) * k;
-    this.cam = {x: c.x, y: c.y}; this.camEye = c.eye; this.camPitch = c.pitch; this.camF = c.f;
+    this.cam = {x: c.x, y: c.y}; this.camEye = c.eye; this.camPitch = c.pitch; this.camF = c.f; this.camYaw = this.ISO.yaw;
   },
   proj(x, y, h = 0){ return VIEW3D.proj(this, x, y, h); },
   // Which area a spot on the ground is in (its index), or -1.
@@ -14410,15 +14496,19 @@ const FARMING = {
     SLOTPOP.custom(anchor, 'Plant', `<div class="poplist popin">${have.map(s => `<button class="poprow" data-plant="${key}|${s.id}"><img alt="" src="${s.icon}"${iconSize(s, true)}><span class="rtext"><b>${esc(s.name)} ×${fmt(S.inv[s.id])}</b><small>${s.golden ? `A crop in season, all Prime, in ${clock(this.growMs(s) / 1000)}` : `${esc(itemOf(s.crop).name)} in ${clock(this.growMs(s) / 1000)} · ${this.seasonNote(s.crop)}`}</small></span></button>`).join('')
       || '<div class="stub">No seeds yet. Bird\'s nests from trees have them.</div>'}</div>`);
   },
-  plant(key, id){
+  plant(key, id){ if(this.plantAt(key, id)) SLOTPOP.close(); },
+  // (also the Farm Workers': see JOBCREW)
+  plantAt(key, id){
     const seed = itemOf(id);
-    if(!seed || !(S.inv[id] > 0) || this.plots()[key]) return;
+    if(!seed || !(S.inv[id] > 0) || this.plots()[key]) return false;
     S.inv[id]--;
     const pool = CFG.crops.filter(c => this.inSeason(c.id)), crop = seed.golden ? (pool.length ? pool : CFG.crops)[randomInt((pool.length ? pool : CFG.crops).length)].id : seed.crop;
     const ms = this.growMs(seed, crop);
     this.plots()[key] = {seed: id, crop, end: Date.now() + ms, ms};
-    SLOTPOP.close(); renderInventory(); save();
+    this.mapT = 0; renderInventory(); save();
+    return true;
   },
+  water(key){ const p = this.plots()[key]; if(!p || p.water || this.state(key) !== 'growing') return; const now = Date.now(); p.end = now + (p.end - now) * CFG.farm.waterTime; p.water = 1; this.mapT = 0; save(); },
   cropOf(p){ return p.crop || itemOf(p.seed)?.crop; },
   // A growing plot's little window: its time left (counting down), and buttons to water it or give it manure.
   growingPop(key){
@@ -14431,7 +14521,7 @@ const FARMING = {
   care(v){
     const [key, what] = v.split('|'), p = this.plots()[key];
     if(!p || this.state(key) !== 'growing') return;
-    if(what === 'water' && !p.water){ const now = Date.now(); p.end = now + (p.end - now) * CFG.farm.waterTime; p.water = 1; buzz(10); }
+    if(what === 'water' && !p.water){ this.water(key); buzz(10); }
     if(what === 'manure' && !p.manure && S.inv.manure > 0){ S.inv.manure--; p.manure = 1; renderInventory(); buzz(10); }
     save(); this.growingPop(key);
   },
@@ -14441,20 +14531,34 @@ const FARMING = {
   },
   // Harvest: the crops pop out of the plot (picked up when they've landed), Farming xp, and the plot is left messy.
   // (Some may be Prime; manure: more of them; now and then a seed back.)
-  harvest(hit){
-    const p = this.plots()[hit.key], seed = itemOf(p.seed), F = CFG.farm, crop = this.cropOf(p);
+  crops(p){
+    const seed = itemOf(p.seed), F = CFG.farm, crop = this.cropOf(p);
     let n = seed.yield[0] + randomInt(seed.yield[1] - seed.yield[0] + 1);
     if(p.manure) n += Math.max(1, Math.round(n * F.manureYield));
     const prime = seed.golden ? 1 : this.primeChance(p), items = [];
     for(let k = 0; k < n; k++) items.push(Math.random() < prime ? crop + 'Prime' : crop);
     if(!seed.golden && Math.random() < (this.inSeason(crop) ? F.seedBackInSeason : F.seedBack)) items.push(seed.id);
+    return items;
+  },
+  // A Farm Worker's harvest: the same, but with the Farm shut the crops go straight to you.
+  autoHarvest(hit){
+    if(FARM.open()) return this.harvest(hit, true);
+    const p = this.plots()[hit.key]; if(!p || p.dirty) return;
+    for(const item of this.crops(p)) gain(item, 1);
+    SKILLS.add('farming', itemOf(p.seed).xp);
+    this.plots()[hit.key] = {dirty: true};
+    renderInventory(); save();
+  },
+  harvest(hit, quiet){
+    const p = this.plots()[hit.key], seed = itemOf(p.seed), items = this.crops(p);
     items.forEach((item, k) => {
       const angle = Math.random() * Math.PI * 2, d = 8 + Math.random() * 10;
       this.drops.push({item, sx: hit.x + 8, sy: hit.y + 6, x: hit.x + 8 + Math.cos(angle) * d, y: hit.y + 12 + Math.sin(angle) * d * 0.6, t: -k * 0.08});
     });
     SKILLS.add('farming', seed.xp);
-    this.plots()[hit.key] = {dirty: true};
-    buzz(20, 'drop'); save();
+    this.plots()[hit.key] = {dirty: true}; this.mapT = 0;
+    if(!quiet) buzz(20, 'drop');
+    save();
   },
 
   // Every frame while the Farm is open: crops flying out and being picked up, the camera; then the picture.
@@ -14729,33 +14833,22 @@ const FARMING = {
   fences(list, ix, iy, iw, ih, dark){
     const {out, piece} = this.FENCE, x0 = ix - out, x1 = ix + iw + out, y0 = iy - out, y1 = iy + ih + out;
     const across = this.fenceStrip(x1 - x0, dark), along = this.fenceStrip(y1 - y0, dark); if(!across || !along) return;
-    for(const y of [y0, y1]){ const p = this.proj((x0 + x1) / 2, y); if(p) list.push({p, draw: g => this.panelAcross(g, x0, x1, y, across)}); }
+    // (seen isometrically every side goes off at a slant: each drawn in short pieces, a column of the picture at a time)
+    for(const y of [y0, y1]) for(let x = x0; x < x1; x += piece){
+      const p = this.proj(x + piece / 2, y); if(p) list.push({p, draw: g => this.panel(g, (u, h) => this.proj(x + u, y, h), Math.min(piece, x1 - x), x - x0, across)});
+    }
     for(const x of [x0, x1]) for(let y = y0; y < y1; y += piece){
-      const p = this.proj(x, y + piece / 2); if(p) list.push({p, draw: g => this.panelAlong(g, x, y, Math.min(y1, y + piece), y - y0, along)});
+      const p = this.proj(x, y + piece / 2); if(p) list.push({p, draw: g => this.panel(g, (u, h) => this.proj(x, y + u, h), Math.min(piece, y1 - y), y - y0, along)});
     }
   },
-  // A panel across the view (y the same all along): drawn a row of the picture at a time, each row from the
-  // panel's left end to its right end at that height.
-  panelAcross(g, x0, x1, y, strip){
-    const H = this.FENCE.h, L = strip.width;
-    for(let v = 0; v < H; v++){
-      const top = this.proj(x0, y, H - v), bot = this.proj(x0, y, H - v - 1), l = this.proj(x0, y, H - v - 0.5), r = this.proj(x1, y, H - v - 0.5);
-      if(!top || !bot || !l || !r) return;
-      const yt = Math.round(top.y), yb = Math.max(yt + 1, Math.round(bot.y)), xl = Math.round(l.x), xr = Math.round(r.x);
-      if(xr < 0 || xl > this.W) return;
-      g.drawImage(strip, 0, v, L, 1, xl, yt, xr - xl, yb - yt);
-    }
-  },
-  // A piece of a panel going away from the view (x the same all along), from y0 to y1 (u: how far along the
-  // fence's picture it starts): a column of the picture at a time, far ones first, each from the ground up to
-  // the top at that spot.
-  panelAlong(g, x, y0, y1, u, strip){
+  // A piece of fence n long (at(u, h): where the spot u along it, h up, is on screen), from u0 along its picture.
+  panel(g, at, n, u0, strip){
     const H = this.FENCE.h;
-    for(let y = y0; y < y1; y++){
-      const bot = this.proj(x, y + 0.5), top = this.proj(x, y + 0.5, H), next = this.proj(x, y + 1.5); if(!bot || !top) continue;
-      const xs = Math.round(bot.x), w = Math.max(1, Math.round(Math.abs((next?.x ?? bot.x) - bot.x))), yt = Math.round(top.y), yb = Math.max(yt + 1, Math.round(bot.y));
-      if(xs < -2 || xs > this.W + 2) return;
-      g.drawImage(strip, u + y - y0, 0, 1, H, xs, yt, w, yb - yt);
+    for(let u = 0; u < n; u++){
+      const bot = at(u + 0.5, 0), top = at(u + 0.5, H), a = at(u, 0), b = at(u + 1, 0); if(!bot || !top || !a || !b) continue;
+      const xl = Math.round(Math.min(a.x, b.x)), w = Math.max(1, Math.round(Math.max(a.x, b.x)) - xl), yt = Math.round(top.y), yb = Math.max(yt + 1, Math.round(bot.y));
+      if(xl < -4 || xl > this.W + 4) continue;
+      g.drawImage(strip, u0 + u, 0, 1, H, xl, yt, w, yb - yt);
     }
   },
   // The fence's picture made L long (kept): the straight piece over and over, starting and ending in the middle
@@ -14816,10 +14909,10 @@ const BENCH = {
   // ---- Rules ----
   max: () => CFG.bench.max + BONUS.of('bench'),
   room(){ return this.max() - CREW.count('bench'); },
-  areaName: area => ({mine: 'Mine', forest: 'Forest', bench: 'Bench'})[area] || area,
+  areaName: area => CREWWIN.jobName(area),
   // Back to work from the bench (if that area has room). (Onto the bench: the Move buttons in a Worker's window.)
   takeOut(i, to){
-    if(roomFor(minerOf(CREW.miner(to))) <= 0) return BOSS.note(`${this.areaName(to)} is full`, 'More room at a higher level');
+    if(CREWWIN.room(to) <= 0) return BOSS.note(`${this.areaName(to)} is full`, 'More room at a higher level');
     const moved = CREW.remove('bench', i);
     if(to === 'mine') moved.rec.look ??= randomInt(CFG.workerSprite.colors.length);
     CREW.add(to, moved);
@@ -15312,7 +15405,6 @@ function slotSize(el){
 // counter (but at most two full turns plus the rest). They stop one after another, from left to right, and the
 // whole number then shakes and flashes red. done() runs once they've all stopped.
 const SLOT_MS = 1400, SLOT_WAIT = 1000;   // how long it spins; how long it first shows the old depth
-const LEVEL_SLOT_WAIT = 400;              // the level lines (under the depth) spin the same way, after a shorter pause
 function spinSlot(el, done){
   const from = String(el.dataset.from), to = String(el.dataset.to), width = Math.max(from.length, to.length);
   const a = from.padStart(width, ' '), b = to.padStart(width, ' ');   // (a missing digit starts blank)
@@ -15413,6 +15505,13 @@ function clock(seconds){
 for(const [id, [src, w, h]] of Object.entries(SPRITES.itemArt || {})){
   const it = [...CFG.specials, ...CFG.treasures, ...CFG.eliteLoot, ...CFG.gems, ...CFG.fishItems, ...CFG.forage, ...CFG.stone, ...CFG.fuels, ...CFG.boosts, ...CFG.seeds, ...CFG.crops, ...CFG.cooking].find(x => x.id === id);
   if(it) Object.assign(it, {icon: src, iconW: w, iconH: h});
+}
+// Your newer fish sprites (bigger, with more detail; after itemArt, which had smaller ones for these): shown in full when you hold one up or on its page in the fish log,
+// and scaled down to fit (iconW × iconH, no more than 20 wide and 14 tall) everywhere else.
+for(const [id, pic] of [['fish', 'fishArtFish'], ['bream', 'fishArtBream'], ['trout', 'fishArtTrout'], ['grayling', 'fishArtGrayling'], ['pike', 'fishArtPike'], ['salmon', 'fishArtSalmon'], ['barbel', 'fishArtBarbel']]){
+  const fish = CFG.fishItems.find(x => x.id === id); if(!fish || !SPRITES[pic]) continue;
+  const {iconW: w, iconH: h} = spriteSize(pic), k = Math.min(20 / w, 14 / h);
+  Object.assign(fish, {icon: SPRITES[pic], artW: w, artH: h, iconW: Math.round(w * k), iconH: Math.round(h * k)});
 }
 for(const r of [...CFG.potions, ...CFG.fishCooking]){ const it = [...CFG.boosts, ...CFG.fuels, ...CFG.cooking].find(x => x.id === r.gives); Object.assign(r, {name: it.name, icon: it.icon, iconW: it.iconW, iconH: it.iconH, value: it.value}); }
 const BOMBS = {
@@ -16295,7 +16394,7 @@ const WORKERINFO = {
 // building the Base (BASE) and running a station (S.operators = {station: id}).
 const CREW = {
   // Where Workers can be: the two play areas they work in, and the bench (resting, not working: see BENCH).
-  areas: ['mine', 'forest', 'bench'],
+  areas: ['mine', 'forest', 'bench', 'farm', 'fish'],   // (the Farm and the boats: see JOBCREW)
   miner: area => ({mine: 'worker', forest: 'woodWorker', bench: 'bench'})[area],
   count(area){ return ROSTER.list(area).length; },
   at(area, i){ return ROSTER.list(area)[i] || null; },        // (their record)
@@ -16615,6 +16714,94 @@ const WTRAITS = {
     const nx = full && this.next(w);
     return L.map(t => this.chip(t)).join('') + (nx ? `<p class="wtnext" data-info="wtrait:${nx[0].id}">Next: ${esc(nx[0].name)} · ${this.countText(nx[0], (w.done || {})[nx[0].count] || 0)}</p>` : '');
   },
+};
+// ===== JOBCREW: Workers on the Farm and on the boats =====
+// Workers are moved here from the mine (their window in the Workers screen, Manage). Each has a food meter (w.food)
+// that runs down while they're here; with it empty they stop. Fed with cooked food (Feed, in their window).
+// - Farm Workers: one job every few seconds: plant the seed you picked (the Farm tab of the Workers screen, or the
+//   Farm's seed button) in an empty plot, clear a harvested one, water a growing one; from a Farming level on they
+//   harvest ripe plots too.
+// - Fishing Workers: each one crews a boat you've bought; a boat with nobody fed in it stays moored (POND.crew).
+// (Settings: CFG.jobCrew.)
+const JOBCREW = {
+  jobs: ['farm', 'fish'],
+  C: () => CFG.jobCrew,
+  max(){ return this.C().food.max; },
+  food(w){ return Math.max(0, Math.min(this.max(), w?.food || 0)); },
+  fed(w){ return this.food(w) > 0; },
+  // How many fit: the Farm's (more at some Farming levels); on the boats, one a boat (the most bought at any water).
+  cap(job){
+    if(job === 'farm'){ const F = this.C().farm; return F.cap + F.capLevels.filter(l => SKILLS.level('farming') >= l).length; }
+    return Math.max(0, ...CFG.fishing.waters.map(x => owned(POND.crewId(x.id))));
+  },
+  fedCount(job){ return ROSTER.list(job).filter(w => this.fed(w)).length; },
+  canFeed(w){ return this.food(w) < this.max() && HEALTH.hasFood(); },
+  // Feed a Worker cooked food (smallest first) until their meter's full.
+  feed(w){
+    const per = this.C().food.perHeal, max = this.max();
+    let f = this.food(w), ate = 0;
+    for(const [id, n] of HEALTH.foods()) while(S.inv[id] > 0 && f < max){ S.inv[id]--; f += n * per; ate++; }
+    if(!ate) return BOSS.note(f >= max ? 'Not hungry' : 'No cooked food', f >= max ? '' : 'Cook fish or meat to feed them');
+    w.food = Math.min(max, f);
+    renderInventory(); save(); render();
+  },
+  feedAll(job){ const foodless = !HEALTH.hasFood(); for(const w of ROSTER.list(job)) if(this.food(w) < this.max() && HEALTH.hasFood()) this.feed(w); if(foodless) BOSS.note('No cooked food', 'Cook fish or meat to feed them'); CREWWIN.refresh(); },
+  foodHtml(w){
+    const f = this.food(w), m = this.max();
+    return `<p class="wbarline">Food ${Math.ceil(f)}/${m}${f > 0 ? '' : ' <span class="bad">hungry</span>'}</p><span class="cbar wfood"><i style="width:${f / m * 100}%"></i></span>`;
+  },
+  doing(w){
+    if(!this.fed(w)) return 'Hungry: not working';
+    return w.job === 'farm' ? (w.last || 'Looking after the crops') : 'Out on a boat';
+  },
+
+  // ---- The seed the Farm Workers plant ----
+  seed(){ return S.farm?.seed || null; },
+  setSeed(id){ (S.farm ||= {plots: {}}).seed = id || null; save(); CREWWIN.refresh(); FARMING.seedBtn?.(); },
+  seeds(){ return CFG.seeds.filter(s => S.inv[s.id] > 0 || s.id === this.seed()); },
+  canHarvest(){ return SKILLS.level('farming') >= this.C().farm.harvestLevel; },
+  // The top of the Workers screen's Farm or Fishing tab: what they need, the seed picker, Feed all.
+  tabHtml(job){
+    const all = `<div class="wbtns crewtools">${UI.buy('jcfeedall', 'Feed all', {value: job, off: !ROSTER.list(job).length || !HEALTH.hasFood()})}</div>`;
+    if(job === 'fish') return `${all}<p class="sockinfo"><small>Each fed Worker here crews one of the boats you've bought. Fed: ${this.fedCount('fish')}.</small></p>`;
+    const cur = this.seed(), list = this.seeds();
+    const btns = list.map(s => `<button class="buy${s.id === cur ? ' on' : ''}" data-jcseed="${s.id}"><img alt="" src="${s.icon}"${iconSize(s, true)}><small>${esc(s.name)} ×${fmt(S.inv[s.id] || 0)}</small></button>`).join('');
+    return `${all}<p class="sockinfo"><small>Fed Farm Workers plant ${cur ? esc(itemOf(cur)?.name || cur) : 'the seed you pick'}, clear and water${this.canHarvest() ? ', and harvest' : ` (harvesting too from Farming Lv ${this.C().farm.harvestLevel})`}.</small></p>
+      <div class="wbtns jcseeds">${btns || '<div class="stub">No seeds yet.</div>'}</div>`;
+  },
+
+  // ---- Every frame (wherever you are) ----
+  tick(dt){
+    const per = this.C().food.perMinute / 60 * dt;
+    for(const job of this.jobs) for(const w of ROSTER.list(job)) if(this.fed(w)) w.food = Math.max(0, this.food(w) - per);
+    if(!S.shop.farm) return;
+    const every = this.C().farm.every;
+    ROSTER.list('farm').forEach((w, k) => {
+      if(!this.fed(w)) return;
+      w.farmT = (w.farmT ?? k * 0.7) - dt;
+      if(w.farmT > 0) return;
+      w.farmT = every;
+      const did = this.farmJob();
+      if(did) w.last = did;
+    });
+  },
+  // One job on the Farm (the first plot that needs one): harvest, clear, plant, water. Returns what was done.
+  farmJob(){
+    FARMING.layout();
+    const plots = FARMING.plots(), keys = [];
+    for(const a of FARMING.areas) if(!a.pen && FARMING.areaOpen(a.k)) for(let j = 0; j < CFG.farm.rows; j++) for(let i = 0; i < CFG.farm.cols; i++) keys.push({a, i, j, key: `${a.k}:${i}:${j}`});
+    const find = st => keys.find(h => FARMING.state(h.key) === st);
+    let h;
+    if(this.canHarvest() && (h = find('ready'))){ FARMING.autoHarvest({...h, ...FARMING.plotAt(h.a, h.i, h.j)}); return 'Harvesting'; }
+    if((h = find('dirty'))){ delete plots[h.key]; FARMING.mapT = 0; save(); return 'Clearing a plot'; }
+    const seed = this.seed();
+    if(seed && S.inv[seed] > 0 && (h = find('empty'))){ FARMING.plantAt(h.key, seed); return 'Planting'; }
+    h = keys.find(x => FARMING.state(x.key) === 'growing' && !plots[x.key].water);
+    if(h){ FARMING.water(h.key); return 'Watering'; }
+    return '';
+  },
+  // A crop ready to pick (the Surface button's red blip).
+  cropReady(){ return !!S.shop.farm && Object.keys(S.farm?.plots || {}).some(k => FARMING.state(k) === 'ready'); },
 };
 // ===== ORDERS =====
 // See CFG.orders. One set of orders for the whole game, the same in every play area: S.orders.all = {slots:
@@ -16985,7 +17172,10 @@ const COLLECTION = {
   fill(){
     if(SCREEN.current !== 'collection') return;
     this.shown = this.key();
-    screenBody().innerHTML = `<div class="furnace collection">${CFG.collection.sets.map(st => {
+    const sets = CFG.collection.sets; if(!sets.some(st => st.id === this.tab)) this.tab = sets[0].id;
+    const count = st => { const l = this.items(st.id); return [l.filter(it => this.found(it.id)).length, l.length]; };
+    const tabs = `<div class="coltabs">${sets.map(st => { const [n, t] = count(st); return `<button data-coltab="${st.id}" class="${st.id === this.tab ? 'on' : ''}${n === t ? ' full' : ''}">${esc(st.name)} <small>${n}/${t}</small></button>`; }).join('')}</div>`;
+    screenBody().innerHTML = `<div class="furnace collection">${tabs}${sets.filter(st => st.id === this.tab).map(st => {
       const list = this.items(st.id), n = list.filter(it => this.found(it.id)).length, full = n === list.length;
       const pics = list.map(it => {
         const got = this.found(it.id), name = got ? it.name + (it.bonus || it.text ? ': ' + (it.text || BONUS.text(it.bonus)) : '') : '???';
@@ -16994,11 +17184,13 @@ const COLLECTION = {
       return `<div class="colset${full ? ' full' : ''}"><p class="colhead"><b>${esc(st.name)}</b> <small>${n}/${list.length}</small></p>
         <div class="colgrid">${pics}</div><p class="colbonus">${full ? 'Complete: ' : 'When complete: '}${esc(BONUS.text(st.bonus))}</p></div>`; }).join('')}</div>`;
   },
-  key(){ return Object.keys(S.found || {}).length; },
+  key(){ return Object.keys(S.found || {}).length + ':' + this.tab; },
+  tab: null,           // (the set showing: each set has its own tab)
+  showTab(id){ this.tab = id; this.fill(); },
   // (on every refresh) A set just finished: a note; the open window follows new finds.
   update(){
     const done = CFG.collection.sets.filter(st => this.complete(st.id));
-    if(this.done != null && done.length > this.done){ BOSS.note('Collection: ' + done.at(-1).name + ' complete!', BONUS.text(done.at(-1).bonus)); INBOX.add('Collection: ' + done.at(-1).name, BONUS.text(done.at(-1).bonus)); }
+    if(this.done != null && done.length > this.done){ BOSS.note('Collection: ' + done.at(-1).name + ' complete!', BONUS.text(done.at(-1).bonus)); }
     this.done = done.length;
     if(SCREEN.current === 'collection' && this.shown !== this.key()) this.fill();
   },
@@ -17698,10 +17890,10 @@ const CREWWIN = {
   armed: null,         // the Worker (id) whose Retire was tapped once (tap again: gone)
 
   // ---- Rules ----
-  jobs(){ return ['mine', ...(woodcuttingUnlocked() ? ['forest'] : []), 'bench']; },
-  jobName: job => ({mine: 'Mine', forest: 'Forest', bench: 'Bench'})[job] || job,
-  cap(job){ return job === 'bench' ? BENCH.max() : capOf(minerOf(CREW.miner(job))); },
-  room(job){ return job === 'bench' ? BENCH.room() : roomFor(minerOf(CREW.miner(job))); },
+  jobs(){ return ['mine', ...(woodcuttingUnlocked() ? ['forest'] : []), ...(S.shop.farm ? ['farm'] : []), ...(S.shop.fishing ? ['fish'] : []), 'bench']; },
+  jobName: job => ({mine: 'Mine', forest: 'Forest', bench: 'Bench', farm: 'Farm', fish: 'Fishing'})[job] || job,
+  cap(job){ return job === 'bench' ? BENCH.max() : JOBCREW.jobs.includes(job) ? JOBCREW.cap(job) : capOf(minerOf(CREW.miner(job))); },
+  room(job){ return job === 'bench' ? BENCH.room() : JOBCREW.jobs.includes(job) ? JOBCREW.cap(job) - CREW.count(job) : roomFor(minerOf(CREW.miner(job))); },
   upCost(w){ const U = CFG.crew.upgrade; return Math.round(U.cost * U.growth ** (w.up || 0) * (1 - BONUS.of('upgradeCost') / 100)); },
   // One of a Worker's five stats where they are (in the mine with their gear and role; elsewhere without).
   stat(w, k){ const i = CREW.index(w); return w.job === 'mine' ? EQUIP.total(i, k) : STATS.of(w.job, i, k); },
@@ -17715,9 +17907,10 @@ const CREWWIN = {
       const n = CREW.count(job), busy = CREW.busy(job), step = job === 'mine' && nextCap(minerOf('worker'));
       const cards = WORKERINFO.byBuffs(job, n).map(i => this.card(job, i, busy.has(i))).join('');
       return `<p class="sockinfo wcap"><b>${this.jobName(job)}</b> ${WORKER()} ${n}/${this.cap(job)}${step ? ` <small>(Mining Lv ${step[0]}: ${step[1]})</small>` : ''}</p>
-        ${n ? `<div class="wscroll wgrid">${cards}</div>` : '<div class="stub">Nobody here yet.</div>'}`;
+        ${JOBCREW.jobs.includes(job) && this.filter === job ? JOBCREW.tabHtml(job) : ''}
+        ${n ? `<div class="wscroll wgrid">${cards}</div>` : `<div class="stub">${JOBCREW.jobs.includes(job) ? 'Nobody here yet. Move Workers here from the mine (tap one, then Manage).' : 'Nobody here yet.'}</div>`}`;
     }).join('');
-    const tools = CREW.count('mine') ? `<div class="wbtns crewtools">${UI.buy('healall', 'Heal all')}${UI.buy('bestgear', 'Best gear')}</div>` : '';
+    const tools = (this.filter === 'all' || this.filter === 'mine') && CREW.count('mine') ? `<div class="wbtns crewtools">${UI.buy('healall', 'Heal all')}${UI.buy('bestgear', 'Best gear')}</div>` : '';
     screenBody().innerHTML = `<div class="furnace">${tabs}${tools}${sections}
       <button class="buy wbenchbtn" data-benchopen><span>Bench screen</span><small>${CREW.count('bench')}/${BENCH.max()}</small></button>
       <div class="skillline wcombat">${SKILLS.html('workerCombat')}</div></div>`;   // (Worker combat: bottom right)
@@ -17765,6 +17958,10 @@ const CREWWIN = {
         gear = `<p class="faxe">${axe ? `<img alt="" src="${axe.icon}"${iconSize(axe)}><small>${AXEWEAR.left(i)} trees</small>` : '<small>No axe</small>'}</p>`;
         bar = STAMINA.html(i);
         button = UI.buy('faxelist', 'Change axe', {value: `${i}`});
+      } else if(JOBCREW.jobs.includes(job)){   // (the Farm and the boats: their food meter, and Feed)
+        gear = `<p class="faxe"><small>${esc(JOBCREW.doing(w))}</small></p>`;
+        bar = JOBCREW.foodHtml(w);
+        button = `<button class="buy healbtn" data-cwfeed="${id}"${JOBCREW.canFeed(w) ? '' : ' disabled'}><span>Feed</span><small>cooked food</small></button>`;
       }
       body = `<div class="wmain"><div class="wleft"><div class="wmid">${WORKERINFO.bigPic(w.look || 0, faceOf(w))}${w.perks ? rarityPic(w.perks.rarity) : ''}</div>${gear}</div>
         <div class="wtext"><p>Level ${lv}/${U.max}</p>${bar}<span class="stats wbuffs">${st || '<small>No buffs yet</small>'}</span>${button}</div></div>`;
@@ -17820,6 +18017,7 @@ const CREWWIN = {
     w.role = role; EQUIP.memo.clear(); save(); this.reopen(id);
   },
   heal(id){ const w = ROSTER.byId(id); if(!w || w.job !== 'mine') return; HEALTH.feed(CREW.index(w)); this.reopen(id); },
+  feed(id){ const w = ROSTER.byId(id); if(!w || !JOBCREW.jobs.includes(w.job)) return; JOBCREW.feed(w); this.reopen(id); },
 };
 
 // ===== THE CREW BUTTON (lower left, in the mine and the forest) =====
@@ -17872,14 +18070,13 @@ const BONUS = {
 };
 // ===== THE INBOX (the chest button in the side menu) =====
 // One place for rewards. On top: everything waiting for a tap (the daily reward; treasure chests, night haul crates,
-// geodes and bird's nests to open, treasure maps to use,
-// goals done), each with its button. Under it: what happened lately (newest
-// first): trophies, relics, collection sets, Base parts, bounties, and what came in while you were away. The
+// geodes and bird's nests to open), each with its button. Under it: what happened lately (newest
+// first): trophies, relics, Base parts, bounties, and what came in while you were away. The
 // button glows while something waits or there's news you haven't seen, and has a red blip while treasure waits
 // unopened. (Notes still pop up at the top as before.)
 const INBOX = {
   max: 30,                                                   // (how many news lines are kept)
-  treasure: ['chest', 'nightCrate', 'geode', 'birdNest', 'treasureMap'],   // (unopened treasure: the button's red blip)
+  treasure: ['chest', 'nightCrate', 'geode', 'birdNest'],   // (treasure maps: used from the inventory; goals: the Goals window; collections: the Collection)   // (unopened treasure: the button's red blip)
   news(){ return S.inbox ||= []; },
   // Something worth keeping: a news line (title, text, and the picture of "it" if there is one: an item).
   add(title, text = '', it = null){
@@ -17902,12 +18099,9 @@ const INBOX = {
     if(DAILY.ready()) out.push([{icon: SPRITES.coin, iconW: 9, iconH: 9}, `Daily reward: day ${DAILY.stepNow() + 1}`, 0, 'data-daily', 'Claim', DAILY.text(DAILY.reward(DAILY.stepNow()))]);
     item('chest', 'Treasure chests', 'data-openchest="chest"');
     item('nightCrate', 'Night haul crates', 'data-openchest="nightCrate"');
-    item('treasureMap', 'Treasure maps', 'data-usemap', 'Use');
     item('geode', 'Geodes', 'data-opengeode="all"', 'Open all');
     item('birdNest', "Bird's nests", 'data-opennest="all"', 'Open all');
     for(const w of WTRAITS.offers()){ const t = WTRAITS.get(w.traits.offer); out.push([{icon: WTRAITS.pics[t.id], iconW: 7, iconH: 7}, `${w.name}: ${t.name}`, 0, `data-wtoffer="${w.id}"`, 'Choose', 'A new trait: keep it or let it go']); }
-    const goals = (S.goals || []).filter(g => GOALS.done(g)).length;
-    if(goals) out.push([{icon: SPRITES.coin, iconW: 9, iconH: 9}, 'Goals done', goals, 'data-inboxgo="goals"', 'Claim']);
     return out;
   },
   open(){ SCREEN.panel('Inbox', ''); SCREEN.current = 'inbox'; $('screen').classList.add('compact'); S.inboxNew = 0; this.fill(); this.render(); save(); },
@@ -18156,7 +18350,7 @@ const ASC = {
   earn(){ return this.can() ? this.parts().reduce((n, [, v]) => n + v, 0) : 0; },
   can(){ return S.depth >= this.C().from; },
   perkText(p){
-    return p.unlock ? p.unlock : p.dgAtk ? `+${p.dgAtk}% Dungeon attack` : p.bonus ? BONUS.text(p.bonus) : p.away ? `+${p.away}h time away` : p.rested ? `+${p.rested}m Rested` : p.gold ? `Start with ${fmt(p.gold)} gold`
+    return p.unlock ? p.unlock : p.dgAtk ? `+${p.dgAtk}% Dungeon attack` : p.bonus ? BONUS.text(p.bonus) : p.away ? `+${p.away}h offline loot stash` : p.offline ? `+${p.offline}% offline speed` : p.rested ? `+${p.rested}m Rested` : p.gold ? `Start with ${fmt(p.gold)} gold`
       : p.friends ? `Bring ${p.friends} Worker into the next run` : '';
   },
   open(){ SCREEN.panel('Ascension', ''); SCREEN.current = 'asc'; $('screen').classList.add('compact'); this.armed = false; this.fill(); },
@@ -21484,7 +21678,8 @@ const BLOB3D = (() => {
 // share; each area keeps what it puts in the view. The forest uses the weather part (rain, snow, leaves, fog).
 //
 // A view (v) is the area's own object, with: cam {x, y} (the camera's spot on the ground), camPitch (how far it looks
-// down, radians), camEye (its height), camF (its focal length, in pixels), W and H (the canvas, in art pixels).
+// down, radians), camEye (its height), camF (its focal length, in pixels), W and H (the canvas, in art pixels);
+// camYaw (optional, radians: turned round, the Farm's isometric view; 0 or none: looking straight up the map, -y).
 // The world's light (day, dusk, night) and weather come from WORLD; how strongly the light tints a view:
 // CFG.view3d.light (0: never, 1: as dark as the forest gets).
 const VIEW3D = {
@@ -21492,8 +21687,10 @@ const VIEW3D = {
 
   // A point on the ground (h: height above it) on the screen: {x, y, d (distance), k (scale)}; null behind the camera.
   proj(v, x, y, h = 0){
-    const C = v.cam, sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch);
-    const rx = x - C.x, ry = h - v.camEye, rz = C.y - y, yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
+    const C = v.cam, sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch), yaw = v.camYaw || 0;
+    let rx = x - C.x, rz = C.y - y;
+    if(yaw){ const c = Math.cos(yaw), s = Math.sin(yaw), a = rx * c - rz * s; rz = rx * s + rz * c; rx = a; }
+    const ry = h - v.camEye, yc = ry * cp + rz * sp, zc = -ry * sp + rz * cp;
     if(zc <= 1) return null;
     const k = v.camF / zc; return {x: v.W / 2 + rx * k, y: v.H / 2 - yc * k, d: zc, k};
   },
@@ -21501,7 +21698,8 @@ const VIEW3D = {
   unproject(v, sx, sy){
     const sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch), C = v.cam; if(!C) return null;
     const dyc = (v.H / 2 - sy) / v.camF, vy = dyc * cp - sp; if(vy >= -1e-4) return null;
-    const t = v.camEye / -vy, fwd = (dyc * sp + cp) * t, dx = (sx - v.W / 2) / v.camF * t;
+    const t = v.camEye / -vy, fwd = (dyc * sp + cp) * t, dx = (sx - v.W / 2) / v.camF * t, yaw = v.camYaw || 0;
+    if(yaw){ const c = Math.cos(yaw), s = Math.sin(yaw); return {x: C.x + c * dx + s * fwd, y: C.y + s * dx - c * fwd}; }
     return {x: C.x + dx, y: C.y - fwd};
   },
 
@@ -21512,13 +21710,24 @@ const VIEW3D = {
   // While nothing it depends on has changed (the camera standing still), last time's ground is copied instead.
   ground(v, px, tile, {haze, fog, fadeFrom = 0.5, from = 0, map = null}){
     const W = v.W, H = v.H, C = v.cam, sp = Math.sin(v.camPitch), cp = Math.cos(v.camPitch), f = v.camF, eye = v.camEye;
-    const key = [C.x, C.y, v.camPitch, f, eye, W, H, from, fog, fadeFrom, haze[0], haze[1], haze[2]].join(), K = v._groundKept;
+    const yaw = v.camYaw || 0, yc = Math.cos(yaw), ys = Math.sin(yaw);
+    const key = [C.x, C.y, v.camPitch, yaw, f, eye, W, H, from, fog, fadeFrom, haze[0], haze[1], haze[2]].join(), K = v._groundKept;
     if(K && K.key === key && K.tile === tile && K.map === map && K.mapPx === map?.px){ px.set(K.px, from * W); return; }
     const hz = (0xff000000 | haze[2] << 16 | haze[1] << 8 | haze[0]) >>> 0, fade = fog * (1 - fadeFrom);
     for(let y = from; y < H; y++){
       const dyc = (H / 2 - y) / f, vy = dyc * cp - sp, row = y * W;
       if(vy >= -1e-4 || (!tile && !map)){ for(let x = 0; x < W; x++) px[row + x] = hz; continue; }
       const t = eye / -vy, fwd = (dyc * sp + cp) * t, gy = C.y - fwd, mix = Math.min(1, Math.max(0, (t - fog * fadeFrom) / fade));
+      if(yaw){   // (turned round: each pixel's spot on the ground worked out on its own)
+        for(let x = 0; x < W; x++){
+          const dx = (x - W / 2) / f * t, gx = Math.floor(C.x + yc * dx + ys * fwd), gyy = Math.floor(C.y + ys * dx - yc * fwd);
+          const p = map && gyy >= 0 && gyy < map.h && gx >= 0 && gx < map.w ? map.px[gyy * map.w + gx] : tile ? tile[(((gyy % 16) + 16) % 16) * 16 + (((gx % 16) + 16) % 16)] : hz;
+          if(mix <= 0){ px[row + x] = p; continue; }
+          const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255;
+          px[row + x] = (0xff000000 | (b + (haze[2] - b) * mix) << 16 | (g + (haze[1] - g) * mix) << 8 | (r + (haze[0] - r) * mix)) >>> 0;
+        }
+        continue;
+      }
       const gyi = Math.floor(gy), ty = ((gyi % 16) + 16) % 16, mrow = map && gyi >= 0 && gyi < map.h ? gyi * map.w : -1;
       for(let x = 0; x < W; x++){
         const gx = Math.floor(C.x + (x - W / 2) / f * t);
@@ -24156,8 +24365,10 @@ function areaSkill(){
 
 // ===== OFFLINE PROGRESS =====
 // When you come back (opening the game, or returning to its tab), work out what Workers, Drills and
-// Auto mine would have dug while you were away (at most CFG.offline.maxHours), using the same hits
-// as normal but without drawing anything, then show a "Welcome back" summary.
+// Auto mine would have dug while you were away, using the same hits as normal but without drawing anything, at
+// CFG.offline.speed % of the pace of playing (more with the Night shift perk). The depth and xp count at once; the
+// loot (gold and items) goes into the offline loot stash (OFFLOOT), which holds the loot of up to the time-away
+// limit (AWAY.maxHours: more with the Long nights perk). Only once it's full does a "Welcome back" window show it.
 const OFFLINE = {
   quiet: false,        // true while catching up: hits skip all drawing and pop-ups
   hiddenAt: 0,         // when the page was hidden
@@ -24174,9 +24385,12 @@ const OFFLINE = {
     this.before = null;
     if(seconds > 0) HEALTH.catchUp(seconds);                 // (health came back meanwhile: see HEALTH)
     if(!(seconds >= O.minSeconds)) return;
-    const maxHours = AWAY.maxHours(), awayFor = seconds, capped = seconds > maxHours * 3600;
-    seconds = Math.min(seconds, maxHours * 3600);           // only this much counts (more with the Long nights perk)
-    AWAY.reward(awayFor, seconds);                          // (Rested, night haul crates, treasure maps, a rumor)
+    const maxHours = AWAY.maxHours();
+    AWAY.reward(seconds, Math.min(seconds, maxHours * 3600));   // (Rested, night haul crates, treasure maps, a rumor)
+    seconds = Math.min(seconds, OFFLOOT.room());            // only as much as the loot stash still has room for
+    if(!(seconds > 0)) return;
+    OFFLOOT.data().secs += seconds;
+    seconds = Math.round(seconds * OFFLOOT.speed());        // (the time that counts: a small part of it)
 
     const worker = minerOf('worker'), drill = minerOf('drill');
     const auto = minerOf('auto');
@@ -24186,11 +24400,10 @@ const OFFLINE = {
       auto: owned(auto.id) ? 1 / AUTO.interval(owned(auto.id)) : 0,
     };
     const invBefore = start?.inv || {...S.inv};
-    const levelsBefore = start?.levels || Object.fromEntries(Object.keys(CFG.skills).map(id => [id, SKILLS.level(id)]));
     const crafted = Object.keys(S.inv).some(id => (S.inv[id] || 0) > (invBefore[id] || 0));   // something finished in a station
     if(!perSecond.worker && !perSecond.drill && !perSecond.auto && !AREAS.awayWork() && !crafted) return;   // nothing happened by itself
 
-    const depthBefore = S.depth, goldBefore = S.gold, due = {worker: 0, drill: 0, auto: 0};
+    const due = {worker: 0, drill: 0, auto: 0}, invSim = {...S.inv}, goldSim = S.gold;
     this.quiet = true;
     try{
       for(let t = 0; t < seconds; t++){                      // one second at a time, so the three take turns
@@ -24223,29 +24436,60 @@ const OFFLINE = {
       AREAS.away(seconds);                                   // (each area catches up: the lake's boats, the forest's crew, …)
     } finally { this.quiet = false; }
 
-    // Redraw everything once, save, and show what happened.
+    OFFLOOT.take(invSim, goldSim);                           // (what was dug: into the loot stash)
     resetShaft(); renderInventory(); render(); save();
     for(const crafter of Object.values(CRAFTERS)) crafter.update(Date.now());   // smelts and cooking that finished while away
-    const levelsUp = Object.keys(CFG.skills).filter(id => SKILLS.level(id) > levelsBefore[id]);
-    const gained = ITEMS().map(o => [o, (S.inv[o.id] || 0) - (invBefore[o.id] || 0)]).filter(([, n]) => n > 0);
-    const hours = Math.floor(awayFor / 3600), minutes = Math.floor(awayFor % 3600 / 60);
-    const away = (hours ? hours + 'h ' : '') + minutes + 'm';
-    SCREEN.show('Welcome back', `
-      <div class="away">
-        <p>You were away for ${away}${capped ? ` (counted up to ${maxHours}h)` : ''}.</p>
-        ${BOSS.active() ? '<p class="awayline bossalert"><span class="both"><span class="red">BOSS FIGHT!</span><span class="white">BOSS FIGHT!</span></span></p>' : ''}
-        <p class="awayline"><span class="awayname">Depth:</span> <b class="slotnum" data-from="${depthBefore}" data-to="${S.depth}">${depthBefore}</b></p>
-        ${levelsUp.map(id => `<p class="awayline"><span class="awayname">${esc(CFG.skills[id].name)} level:</span>
-          <b class="slotnum" data-from="${levelsBefore[id]}" data-to="${SKILLS.level(id)}" data-wait="${LEVEL_SLOT_WAIT}">${levelsBefore[id]}</b></p>`).join('')}
-        ${S.gold > goldBefore ? `<p class="awayore awayline"><img class="coin" alt="" src="${SPRITES.coin}"> <span class="awayname">Gold</span>
-          <b class="count" data-to="${Math.floor(S.gold - goldBefore)}" data-pre="+">+0</b></p>` : ''}
-        ${gained.map(([o, n]) => `<p class="awayore awayline"><img alt="" src="${dropPic(o)[0]}" style="width:calc(${dropPic(o)[1]}*var(--sp));height:calc(${dropPic(o)[2]}*var(--sp))"> <span class="awayname">${esc(o.id === 'gold' ? o.name : o.name.replace(/ ore$/i, ''))}</span>
-          <b class="count" data-to="${n}" data-pre="+">+0</b></p>`).join('')
-          || '<p class="awayline">No ores this time.</p>'}
-      </div>`);
-    for(const slot of $('screenBody').querySelectorAll('.slotnum')) slotStill(slot, slot.dataset.from);   // (the old depth and levels, in reels)
+    OFFLOOT.full() ? OFFLOOT.welcome() : OFFLOOT.update();
+  },
+};
+
+// ===== THE OFFLINE LOOT STASH =====
+// S.offLoot = {secs (time away it holds the loot of), gold, items {id: n}, shown (its full window was shown)}.
+// Its button in the side menu (a red blip while there's anything in it): tap to see it and collect.
+const OFFLOOT = {
+  data(){ return S.offLoot ||= {secs: 0, gold: 0, items: {}}; },
+  cap(){ return AWAY.maxHours() * 3600; },
+  room(){ return Math.max(0, this.cap() - this.data().secs); },
+  full(){ return this.room() <= 0; },
+  speed(){ return (CFG.offline.speed + ASC.value('offline')) / 100; },
+  any(){ const D = this.data(); return D.gold > 0 || Object.values(D.items).some(n => n > 0); },
+  // What was dug since the snapshot (inv, gold) moves from you into the stash.
+  take(inv, gold){
+    const D = this.data();
+    for(const id of Object.keys(S.inv)){ const n = (S.inv[id] || 0) - (inv[id] || 0); if(n > 0){ S.inv[id] -= n; D.items[id] = (D.items[id] || 0) + n; } }
+    const g = Math.floor(S.gold - gold); if(g > 0){ S.gold -= g; D.gold += g; }
+  },
+  collect(){
+    const D = this.data();
+    for(const [id, n] of Object.entries(D.items)) if(n > 0) gain(id, n);
+    S.gold += D.gold;
+    S.offLoot = {secs: 0, gold: 0, items: {}};
+    renderInventory(); drawCounters(); render(); save(); SCREEN.close(); this.update();
+  },
+  html(){
+    const D = this.data(), list = ITEMS().filter(o => D.items[o.id] > 0), pct = Math.min(100, Math.round(D.secs / this.cap() * 100));
+    return `<div class="away">
+      <p class="awayline">Stash ${pct}% full <small>(holds ${AWAY.maxHours()}h away, at ${+(this.speed() * 100).toFixed(2)}% speed)</small></p>
+      <span class="cbar offbar"><i style="width:${pct}%"></i></span>
+      ${D.gold > 0 ? `<p class="awayore awayline"><img class="coin" alt="" src="${SPRITES.coin}"> <span class="awayname">Gold</span> <b>+${fmt(D.gold)}</b></p>` : ''}
+      ${list.map(o => `<p class="awayore awayline"><img alt="" src="${dropPic(o)[0]}" style="width:calc(${dropPic(o)[1]}*var(--sp));height:calc(${dropPic(o)[2]}*var(--sp))"> <span class="awayname">${esc(o.name)}</span> <b>+${fmt(D.items[o.id])}</b></p>`).join('')
+        || '<p class="awayline">Nothing yet. Loot dug while you\'re away gathers here.</p>'}
+      <div class="wbtns">${UI.buy('offcollect', 'Collect', {off: !this.any()})}</div></div>`;
+  },
+  open(){ SCREEN.show('Offline loot', this.html()); },
+  // Full: the Welcome back window, with the stash in it (once, until it's collected).
+  welcome(){
+    const D = this.data(); this.update();
+    if(D.shown) return;
+    D.shown = true; save();
+    SCREEN.show('Welcome back', `<p class="awayline"><b>Your offline loot stash is full!</b></p>${BOSS.active() ? '<p class="awayline bossalert"><span class="both"><span class="red">BOSS FIGHT!</span><span class="white">BOSS FIGHT!</span></span></p>' : ''}${this.html()}`);
     welcomeShow();
-    INBOX.away(away, depthBefore, Math.floor(S.gold - goldBefore), gained);   // (and kept in the Inbox)
+  },
+  update(){
+    const btn = $('lootBtn'); if(!btn) return;
+    if(!btn.dataset.ready){ btn.dataset.ready = 1; btn.style.backgroundImage = `url(${SPRITES.equipButton})`; const ic = $('lootIcon'); ic.src = itemOf('nightCrate')?.icon || SPRITES.chestClosed;
+      Object.assign(ic.style, {width: 'calc(17*var(--sp))', height: 'calc(17*var(--sp))', left: 'calc(4*var(--sp))', top: 'calc(4*var(--sp))'}); }
+    btn.classList.toggle('blip', this.any());
   },
 };
 
@@ -24257,7 +24501,8 @@ function render(){
   const here = areaKey(); for(const n of document.querySelectorAll('.stage > .levelup')) n.hidden = !!n.dataset.area && n.dataset.area !== here;
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
   WORKERINFO.render();
-  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); CREWCHIP.update(); ASC.render(); SIDEMENU.update();
+  ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); OFFLOOT.update(); CREWCHIP.update(); document.querySelector('.tabs [data-t="out"]')?.classList.toggle('blip', JOBCREW.cropReady());   // (a crop ready: the Surface tab's red blip)
+  ASC.render(); SIDEMENU.update();
   if($('gold').dataset.shown !== fmt(Math.max(0, S.gold - COINS.pending))) drawCounters();
   renderMiners();
   renderShop();
@@ -24498,6 +24743,7 @@ const TAPS = [
   ['#levelsBtn', () => showLevels()],
   ['#lvupBtn', () => LEVELUP.open()],
   ['#colBtn', () => COLLECTION.open()],
+  ['#lootBtn', () => OFFLOOT.open()],
   ['#inboxBtn', () => INBOX.open()],
   ['recentloot', () => INBOX.openRecent()],
   ['msclaim', v => MILESTONE.claim(+v)],                                         // the Inbox: claim a mining milestone                                    // the Inbox: the Recent Loot window
@@ -24575,6 +24821,11 @@ const TAPS = [
   ['cwretire', v => CREWWIN.retire(+v)],
   ['cwrole', v => { const [id, r] = v.split(':'); CREWWIN.role(+id, r); }],
   ['cwheal', v => CREWWIN.heal(+v)],
+  ['cwfeed', v => CREWWIN.feed(+v)],
+  ['offcollect', () => OFFLOOT.collect()],
+  ['coltab', v => COLLECTION.showTab(v)],
+  ['jcfeedall', v => JOBCREW.feedAll(v)],
+  ['jcseed', v => JOBCREW.setSeed(v)],
   ['faxelist', v => WORKERINFO.axePicker(+v, SLOTPOP.anchor)],                    // a forest Worker: choose their axe
   ['faxe', v => { const [i, id] = v.split(':'); WORKERINFO.setForestAxe(+i, id, SLOTPOP.anchor); }],
   ['bounty', v => BOUNTIES.claim(+v)],                                      // the bounty board: claim a reward
@@ -24809,7 +25060,7 @@ function loop(now){
   MOVE.step(dt);
   WORLD.step(dt);                                            // (the time of day and the weather: see WORLD)
   AREAS.step(dt);                                            // (every play area: see AREAS)
-  BENCH.step(dt); AWAY.tick(dt); WTRAITS.tick(dt);
+  BENCH.step(dt); JOBCREW.tick(dt); AWAY.tick(dt); WTRAITS.tick(dt);
   COINS.step(dt); ORE_FLY.step(dt); SLIMES.step(dt); HEALTH.step(dt); LAYERRULE.step(); COMBAT_LOOP.step(dt);   // (roles, enemy behaviours, the block button, the threat meter)
   MINEX.step(dt);                                            // (mystery doors, milestones, friends' flags)
   renderTimer += dt; saveTimer += dt;
@@ -25674,6 +25925,31 @@ window.SPRITES = {
   background2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACW0lEQVR42q1Xu27rMAxlDAHJIE9WASPI0CF/0al36u906N966GAYBipP8ZBMuUNxHJqmZDoogQBJLPF5eEjvPt/f7vEyEpdQeiIi+v4ZiIjo9aWilMTLSHX4fd60HfnDfvZ8vN5mOmALNhxXAOnjQOP1RufTcVL8+lKRdJQbIKLJONfXx2EWDHT2caBQenLwJCf+sKfvn4H8Ya86C4e15/iNM/z/Pg5USGNN201G8R2/pXIZbU7qUC10EhEVPK19HOh8OlIdqsWFnCGcHa+3KeW5czMHQumpaTvq45BM3xZZcwJZbtqOQukfJcgZsyjl9y3n0RXOAsDxepuUWrOiOcFBCHFb0wtMoJ00Z1MGOZCnNuT9a8mG7Bbe15w7JKfIMqENHU+Xll5cTikG+2nGuSEt/bMS5IBjUaydkWebtpudq0P1KEGKjv9StFIX2ixIkUZuDlhBvKkLkDqL5FoUiOfgRUbcM2zHsdG03TSIUs4icg5UnHV/VV8ZCB9qOYAWuRQDiGtlSBlITdCZAxbQoN8xtHiUOaCmnOcd5nITS2sdTseWiZmaCefT8ZcJQ+kXCMaFXArlYmEpgUbXhVytOKpz0Uk0W+ovuSWU/kFEdagWO5slQmRwa3ZUIkJdnhHL/rjqwLMGtV3AIvEyLh3grKZFwTOUAtkar6xmAIe0cuTGLx/Ra7MBgRYpdCM6+VmjVhiV/S83I3RDoRHFFhBZSEhbXKDfYaJxJzRysi4pKRJLddfu6+PfnR+w7AAaUeGOfFmVq5vcjHef72/3Z1PMX+tSL7nxMi6e8Vf0/6h7BKGO/KRqAAAAAElFTkSuQmCC',
   background3: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACLElEQVR42r1XMW7DMAxkDAHyIE9SACPIkCFDhwJd+oJOXfuAPqO/zZAhCAzEnuIhBgqkQ0uVZihbctxySSxIJEUeydPi/fnpWjoLklR1A+2lu1k3ufb/6dmqbgAA/Bncx79xzeQaFAxI6SxUdQOuMH6tPrcQchjX0XH+TS9jcg2uMJBJN+RK63M7ajxFTK69HhV7aH9qYLteJRnClPA0ucL4XwV/IJhfKVo8rZnJNewOx1Glm6WN2rc7HIPGpbQqCrA5ZMw4lyzmRogBzCHmdg5RmLOqbnqeYyhDwKM9IhWcFAsKc0FRGxNKVNBeuh42aLOJikAIsalh5l0vKQVzAA/BnOJA6ex3GU7tbkMz5F8jwHu8BOpkB2KU4E15FSA4Y5wIOrBdr2B3OIrhHFNKK2TIiapuhhvRdr3yY7V01o9UbEbtpQv2gNLZXjpCfSQLbQg5BADgCgOuMKM1T50I4abXCYfasXTTlOqhqUBbm6WFxcfry5WHZbO0noBItZ1auhK1QxtKAg9nPzQ6czCi0WmIk48bvadhIV5MrsHk+pcPSJs58Qix43u5wmAZ8nKbMqBiQKtCnlIaTT0fcyImTZ9dB0pr2QE0MEQqOVuiqA4x4d6tf4yXzsKCvoykwzGCjqAT+1MjvookvYu3x4cr3TyFXkkRQT0UQxIIVejtNhXlPIJ0MInTcCqVmsobbvAQA6LYdusKA5Tk8r5PJfgwwe+pNY/vPq5P2gcA8AWTgY5a8euyMwAAAABJRU5ErkJggg==',
   drill: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAYCAYAAAAlBadpAAABH0lEQVR42q2UIW7DQBBF/1jWaK+QWEqkEKOikAYGVDlDeEhxYXFhcI7QMxgVNqQoyMRSLNm5QIC1ZAPSbTbe2W3Tdpi/9s3M/16bIBSzMn1N6476GklQeZ95DfNt4zUhF5QgqYltkIbWtJOkTZiV0bqjhFmZ4yoRp8R0ZmUS/KEoFlS+bUTNBpeEXkModfc8hQL7rrTuiJiVeVm/3uz3+WmJ/wvs5rXtwyAbm8XDY/DwriwAAG1d4dDsLzcMAIajSRS6yxefSoFDs/c/jOlsbuwhHzprH+9vX0zqwm1doa03GI4mV1CortK2XiSwP9WDQ953ZYG2rhD9GfS9Swm7lUrweUohJhxd2/Ue8hqFL9Mhev1RTWdz8+uLP8jGUfgEEjeMvY48EikAAAAASUVORK5CYII=',
+  depthFrame00: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAMCAYAAABx290PAAAAoElEQVR4XrWT2w2AIAxFxRjiBk7hdM7hdE7hBoafmkKu1kYeRjgJH23h9pFiunco4v+D4cd9TGGZZn8AbPhK4ozUSCZk1n17PGCbD5Bx+GX8jWiHrfiUUI+H7VRH+n52pBotnhufivMi0qBEW2ynhyhIy5ESOxHAhskq9WZKoVL83wgF3M0ZA3d99EirJrN2fFTs3OE7vLpr2Rn49C1qcAIC0EN6DSxsBAAAAABJRU5ErkJggg==',
+  depthFrame01: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAMCAYAAABfnvydAAAAJUlEQVR4XmNgGAKAkYGB4T8+d7L8/49XnoGJkC8JWkHQBMoVAAC0YwUKSimHyAAAAABJRU5ErkJggg==',
+  depthFrame02: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAMCAYAAACwXJejAAAAQ0lEQVR4XtWO2w0AIAgDW/ffuYYECA8X8L6MubYAn0IAGrfbX4OSmkSmk48zU5bxXIbXXC32Vq6mMpcsyQgxZp/S5AKr9hQH5hYClAAAAABJRU5ErkJggg==',
+  depthFrame10: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAFCAYAAACJmvbYAAAAIElEQVR4XmNkYGD4////fwYQYGRkBNMwwITCQwM0kgQAMN8ECX11ovQAAAAASUVORK5CYII=',
+  depthFrame11: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAFCAYAAABSIVz6AAAAGUlEQVR4XmNkYGD4zzAAgGkA7ASDUYvpBgBk8wEJ0N9IIwAAAABJRU5ErkJggg==',
+  depthFrame12: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAFCAYAAAB4ka1VAAAAH0lEQVR4XmNkYGD4z4AG/v+HCDEyMjIwoUuiAzooAABRQwQJNfApLwAAAABJRU5ErkJggg==',
+  depthFrame20: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAHCAYAAAAS9422AAAASUlEQVR4Xq2SMQ4AIAgDWwfi/z+MAYNRo1tvYaNwQADu7ghIZlXSlM1eRABr8tpEhVlHOVma1Kp26UeIivuqeW2lqt/bzLcSMABx9BQUWqZFVwAAAABJRU5ErkJggg==',
+  depthFrame21: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAHCAYAAAA8sqwkAAAAI0lEQVR4XmNkYGD4z0ACYCJBLRjQXgPL//8keYF0JzGSGkoAO6cFCj1EkbgAAAAASUVORK5CYII=',
+  depthFrame22: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAHCAYAAADam2dgAAAAQElEQVR4Xm2PUQoAIAhDt/D+VzZGGWV7HyJzTCWAhCFzySQxnKFjTXeKwj5TGW7CiXWLUlSi79ehm6fp351hMQGZig4TYE/36AAAAABJRU5ErkJggg==',
+  goldFrame00: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAMCAYAAAB4MH11AAAAiElEQVR4Xq2TbQrAIAiGa4zYtbr/787j0KVE9a7RfECWH5nTigFDL76WGMIQyzbhAEkkOZUsoqD1JHZZHFHJHGSiev+thyM7/AM3UIumbdnh3NnUgfot9v6A5XC+QjSmIkWHiwbNfvaptLrtreh9ZdWKi9Gu8W+GIXsmT+l6XqFW75l89ZLduAHHxm2V3xkhygAAAABJRU5ErkJggg==',
+  goldFrame01: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAMCAYAAABfnvydAAAAJUlEQVR4XmNgGAKAkYGB4T8+d7L8/49XnoGJkC8JWkHQBMoVAAC0YwUKSimHyAAAAABJRU5ErkJggg==',
+  goldFrame02: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAMCAYAAACwXJejAAAAQ0lEQVR4XtWO2w0AIAgDW/ffuYYECA8X8L6MubYAn0IAGrfbX4OSmkSmk48zU5bxXIbXXC32Vq6mMpcsyQgxZp/S5AKr9hQH5hYClAAAAABJRU5ErkJggg==',
+  goldFrame10: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAFCAYAAACJmvbYAAAAIElEQVR4XmNkYGD4////fwYQYGRkBNMwwITCQwM0kgQAMN8ECX11ovQAAAAASUVORK5CYII=',
+  goldFrame11: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAFCAYAAABfPyy9AAAAGUlEQVR4XmNkYGD4z0BDwERDs8Fg1AKCAADqjAEJLE53aAAAAABJRU5ErkJggg==',
+  goldFrame12: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAFCAYAAAB4ka1VAAAAH0lEQVR4XmNkYGD4z4AG/v+HCDEyMjIwoUuiAzooAABRQwQJNfApLwAAAABJRU5ErkJggg==',
+  goldFrame20: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAHCAYAAAAS9422AAAASUlEQVR4Xq2SMQ4AIAgDWwfi/z+MAYNRo1tvYaNwQADu7ghIZlXSlM1eRABr8tpEhVlHOVma1Kp26UeIivuqeW2lqt/bzLcSMABx9BQUWqZFVwAAAABJRU5ErkJggg==',
+  goldFrame21: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAHCAYAAAA1WQxeAAAAIklEQVR4XmNkYGD4z4AHMOGTBAHKFbD8/4/XCYStYCTkCwAo2AUKGopQ4QAAAABJRU5ErkJggg==',
+  goldFrame22: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAHCAYAAADam2dgAAAAQElEQVR4Xm2PUQoAIAhDt/D+VzZGGWV7HyJzTCWAhCFzySQxnKFjTXeKwj5TGW7CiXWLUlSi79ehm6fp351hMQGZig4TYE/36AAAAABJRU5ErkJggg==',
+  fishArtFish: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACMAAAAYCAYAAABwZEQ3AAACLUlEQVR4Xr2WMUsDQRCF98TWHyCkSBGCpU0KQTSkEay0Feu0AfFniGhjYR1s7cRCgoaAhRaWklhYCFGwsxVO3pq3TCa7t+spfhAud7e38+7NzN5m5m/I1TSZOJf35PUZCm8mYAMtrq6Zheq8Hf7x/GnGg757tL7b0teDMb9nKEeOQAguheD/QtV/fTwoDvQTZ3QqgminPK5546Y441KRCtIEF3yiityJOZNjwrJAlEzlsNvDVMGYRWKShTANBHVEKCggZKrTQmKShMhakAQ6a6bdpesQ7auZqJCQCIB7dIadNXGFBOenWmcX1cq1Qr8BkfXAFpetLqEgPqNBPIixQnShXXa27PiNo3OTZZkTlD+O7fXX95HrlpgQH7quUNg2TVwlZSFePbyZg5tbc2m2p+zPlhadII7Xx7LMQREsVHm17K+vWFGEQeEKX6AMvc1l72MzNcMgUpwMfNo5Ne3jtrcepMsEgVsXD1NH0Di5d2Mm9elaO7++ezLNRs3gqIMRCKmNTkxl5zCr77ZyCn4527MBcQ7hUkBl59A9j3FaCGEBEysIaDEQASBEIt84JIQvOVl5g58Wvc5kzUbNDqaoGMw9jpVub+pcAreG3R7mtmUxHvS9ooIrsBSlHSG+FMh7TDlb3/NJSPocuNRpd5j3EBSohYhNV6kPZYjYvsZ1qGeXx9rxEttCFOEKHqATPduD5P0vwKJXFhR87Fm8LH9RfiPGOpEg6F9BKmJ1lMQXfg1LjeDcYTgAAAAASUVORK5CYII=',
+  fishArtBream: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACEAAAAWCAYAAABOm/V6AAABh0lEQVR4Xq2WMU4DQQxFdxANBQegQxRwCUQB14BrcAiuQa5BiiiXIAWiywEoaJAG/WVtebzfw8wmX4qU3ezaz9+emaThcGUTIi0Jt+glo3xxe6eX++1GvnfF7XrYqQCw6oVZAmHtH6wTXq0wPRBj8uvH+yLXbrXW6whogglz/QehVfvkTDUgAiKx0ymNNpRV2+A1WVB5h7gzJpf7++0mMycyqxpBW9zwMgUg12yY4dCJn3gken99Gz/HkAEPV5N1QgFS+rudcx5unh6UZakb0NfnD63JOkFbcEydX87HT4YV7SgAUDkc8C7I8mwd0h7R1WFbYBW1w4P1DvAIYYP0BJD3vp+vlPXs5YOaEM0EBAgZzmI7ZktNAFlyCADRjsp2U9zDPlG0o9UFW7kkl5nx7ZMikYyBiBOitFut6TZdW5qseifEhNspAqmdHRSodYYAbrZmdUSOBPtbDcIqBGKzA5E/Oz6XHmCtEBQokA564MRMSyBEWQZ0Wpb0MJweruY5BEL725Kopl/OWLmK3rSTRwAAAABJRU5ErkJggg==',
+  fishArtTrout: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADEAAAAXCAYAAACiaac3AAACIklEQVR4XsWXMUsDMRTH34ng1Fm6dSjqKIUTBbGlfg27dnXpx+ji2sHFTs6uFlsKioXiWIuDW3F2EoST9+xL03fJ5VKb+oNyXC95+f/zXnI5gM2QANAvCFtBoi4g8a3qCVQPKvhvECPbAU0kKDze3YHRxxddASrQn4zRSLTOcUNlImWAjYTISCgTSxlgA3zF8lpnafmm1bumZUm1+496JfmOL81Tf1eQlOji6ZlXOc+GA9neNaYN0jLPIjGfkMgUUAlnwYXSYv1Puz3Yu6jD5/s3BeJntnuJwRSTqUUXr4NG9N2JxKNwFPZ6c09t9xvnS53QABvR0Y1mmQP4zaQ0PxsOrFnPME6wiYTFI2ggmicpSZKUER9s5hh+XijVrWHxWbvbs2YDd6cEZ1cOlsXD6I2y8d/wmjC+7LCEMAOynDqXHavul+Kx09Ph7MnZxgZOtJ4NNsDlFE27PVWP2DiveN3UMwAc3V5nijQZ/YsxBp2kFhSWSxa1uExt8Krj6udL86qpumD5mrZXbEAmfAdn8TKobxwfcEy5zcr3hMqGS4gpGIIBXX1NyGwyeizbmDwuL2z1oqnF5aXyksHw/q7VUIPxMSKvAYNoqgZ5PNHb2V50+ppwYTWVB4toCX1z6AfF/mTM5Y6kjhwMTuIq5xivQ6BDnI7LSMqMvs2GBsVhudDVcQTP29YVJwhKnMMEz3aedoqQn6cpRJ3bWKXEN4bX7PrwAx++F0ZOaMDaAAAAAElFTkSuQmCC',
+  fishArtGrayling: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADEAAAAYCAYAAABTPxXiAAABtklEQVR4XtWXQU4DMQxFM4gLsOgSdQcsuAUIepGKNXAOYI24CCB6CxbQHWLJgiME2aoHJ2NnEieDypNG06qJ+78dZzKdmw5vCN0Z5tgmKQSiF8uZmx/tuY+37+z748MXhC42smtxHoHiL24OigRLBp1DE8XUmvCWjGsVslJcOkYzA/fXawpr0lNVidI1z8f/Crf1gXN9D3a5zi07TQDvmY2B3P9WexCAWKlK9MJBQC1R5imTkhGesPh3L2lRg7QQPgbrBbFq0ZY7MEAV5SYwA7dPJxjw8uwF73fPp+799RM/Hx7v4936nYA4FENCMiclNTbhSTwZ6Db+vPdoZArGksGJTfO+gp4IDPwlVFleIY1U9cTGhsxDBWg5bTvUE0E/pLg6Xw1+5ktxKlLLabCFkQhJmNSMsDZbm5ASlWrsnShzaAompHYPoqUBEE4XEwx68NK2Y0B7avYn05ymK4USxIXFp2DlWC4+KzQTxMCMFSWTwXMq82gSaEpVKAYmVl2L5QxEUgwNHANj2QFPHUtjxirRitwsA7S5ZGurOoqXwF9TR8gWT8S702Twd4n/TE5PbD05zWriB1L1Xt+vzz/vAAAAAElFTkSuQmCC',
+  fishArtPike: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAVCAYAAAAElr0/AAABnElEQVR4XsWWrVIEMQzHrwwWA+ocCiQWAYjF8QzAMCjeguEtUAg4iUDhbgUgsEhO4VBgsMyUSdl0utmk12y7dz+z0/1I889HN2a0fCzjgtG6pf6gMLY+2umYrB7f4J7Kt5XCjmlgRQCNOC5TIquanQsiikiACnSZ06RPFaFUFKXl9qfvYxmmCHEGxnsH3rfPl6fWOgewhYCTTH+wAkLgG05IK/IoYG3zvwp/Pn7dFRzYOq78mj7vs55N6k5MuIxRQiHeeXAu5P1u6pbbJ4cdA7Axfb80199fUZOYQQizlZwBEaapPmstK2ZoLtY3RDFhGS7z+C0KZMTMJjVbWlBOkAmutBZRVhrCZhf7hINrzKH6ReqTsLRaQk5vLkev9XM0ELHmA8N9xOxW++KeZ/cPSc1Oj18nZh6ScY0Qzvnb86vs4zfElxgnCjbD+yioSTH7fgoooPQPkRVFSclcjDD60thBvs8eUSSyZq95f2xmVEGyh0YtnQmXOBedgCNCWIb8IRrsHQHxuVYEkDL95uCjriiVRfjVC6jprH5K4Q/Ldb0z6x8+8gAAAABJRU5ErkJggg==',
+  fishArtSalmon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADkAAAAfCAYAAABd7WWuAAACU0lEQVR4XtWYPU4DMRBGMeIYaWggF4hSIKUIHAOaFLkDJ+AOFGnIMSAFEkWUCyRpaDgHi8bsmLHX478dZ8VrQMrG8vM3Y3ujzoanIVNQNaZTZdAMmtV4Yh5f7Hfwv/iczjMmJI0lCLTCNFkRhpLsCCI1RIeQZAVriV6I1EM6UUEhrM1MvMlb2L6iG02Mwo2oubqfm6GP641YkpbU180dO//Rx6tbliywIIv9DsZODcMSRFK/TOmkFJIKgcKxdBMT9QrmJqnlSoV84FipsqQVssKJPWxSo3W++ayzKftknRT1xuVJ1psi4CbZKUMqRsHJSKZKq4T2LYHbmYOC0M+YJPsgcHh503+vH24tWVgl6RJ2YYQNXBCYIkpGBVW7Fk3TdERxMOlUU5hffrOPtQHoEE1zYSolwGrGVlyakKAL3HjUcb3R/UhFsQygRCFBX7n+FzBJHat7U0BA1O3HIYmlSEvVKleEEw0Bg56yJ2NHWOtgTgv3nAxuQj5Q0O3J2tI5aYq9hbhb+Wj9d0elSMlDmjFRxHfj0TGHzh8EUmzet7+b0vNjUptKlTatHG6u2Ju+JLU47rihXkVB4LB8ShbtA5EzF5nYeL4kOcxgVI4SS7NPiu691r3ThtLMkaQEhV1ZPH+5xeFQs6n5yPc6liKa+6pFMYujZtOOMJSuxZL16BATK0Fid/UK9wDGK/ktSN/cfGVbWq6p9PnxmBVtyxTwng7uhaa2JCAqmvpTCElB1XnFt1Fk5XOxvpsoiAlDgKcI0d6RV+MJrHD0XPNQ+r1BKBHszQ8o1xoHNxMDXQAAAABJRU5ErkJggg==',
+  fishArtBarbel: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEoAAAAiCAYAAAD4d09GAAACtklEQVR4Xt2av04bQRCH1yiVpTRJRUeBHIkmlCmiFKZLxQOQniodDRWVG78AfXiAVHRxgZASUUETCYsinaukiUQV6aJZblZ7c7s7s749e8wnWRjh25v99rd/fMIYfVTG2JcqtlRVY0w1+/jWwEubLE2irCStaBKlGi2iWmnSNv20iFKPBlHRtUlTqjSISqJF1mDNmRfvdOPLOyx1LTWrTxRCzlcrP5CuZXS4wyR3nqrT1WftdCAGq7yZY/v9h+SMX1xfJf9e00ftVhAdKBiYF5KKGILTgJORQnLt4voqdN8u8pLr5bINuyIlnUJe7jyNy99f/+zPrr9TSBJz+haVhNM8qzEsjMqRdrg0MeGAQJrrT2xN9NdCTpRrbHQ0Lt3PlTG/mLXuxW0YQEPU6GhsZcwvZiCtMe99OfdfvtmL33w6aN0UCtk0ked/ficHiu6sLlEoLARIGtSztKqqjZfFSaJpAtyBMxTPHCBRXdvQAk0T0Dge3G6/c7XuL3649zDdIEmxqbcpSJIUgy7mbo16PDm11/jCJGzCesUJYxNljBVnZQ2nE+sFhOXK2tsdSZyK+PkwF32uJLAjji/vwIMLEj2ZV5gkFJUDpOnw7Lhxydez82AT9HMxqPQS4o5fvWZTRQmdo2yifGHSVPmiUFDqMCeVFSMkTbqh5J6jQt/1rLzhdNIQxkHTJCmkK5g2FAY14H1D64xPPbUsklpDiaI4YTgd/cMljmAoHZ9vvgddQCe6psknll5Olke573qPJ6fVcDpBsW535Drsy8KnlNw1Evy1L5SIDElIUpYkURYiqjEatGMlRISgG0NqyiwhCog+jxKLyqSvR7Wtc18Pspwwj6zHLH3Brg/MjYMpAJZMVRCuiFXRVVZr2pSUBGgRZTtaalGuR7do34o2VoDGNCqdiueIun8m+w/wMkRiDrezXgAAAABJRU5ErkJggg==',
   depthCounter: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADUAAAAUCAYAAAAtFnXjAAAA40lEQVR42u1XUQ6DIAztI8bsBp6C03kOT+cpuMHiT/2YLlDRjcXiMLzEGGgCffTlQUFxMJ0PUCaYvUDfWeo7uxmvc9/E/X9OmKPg4MYgqcGNNLgxGl/n/fhVMHRDJJGSUuo7e1iZK6SXTEoS+CQ1EWelb4Mmg+u9FmadpQGwdFcT7svB5lJe0vE0k005rCUHlncH+8kBKMYUInmjiZTztA3b9hGMp+mpIb+NWuBXqaQK7VUMQL2nKqlKSqkdUDGLHO4nTYKIcMt7CvJFUazkFkKxbpT/4enzA5mACzK289q+8MYMmxOCbgkq+WoAAAAASUVORK5CYII=',
   goldCounter: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC0AAAAUCAYAAAAZb7T/AAAAyUlEQVR42u1Wyw6DMAyLJ4T2W/3/c/9l4uJdGITQdmhLt+xhCUFK1LqpkwZSB+UYUPCFdMSpRZg5CXNaByvfBV/KG0DmxHlxatu+rb8Zf2mkQ+MuaSuDCBg8pPRkIh9J9CZp+iWFz1QA2KpIvMEmX8lmTsuj7eW/M3RAoQjr3YXRb4EXhsJxuC04jueNPU2XR+Sxkxp0lCNFuBZxAF9ap/+kf5n0ruRFqx42CUUEH1mnYW7EuJKYCZfuc3r2DY5kN1zRuUPr0uVdAbDY3UoMqpRkAAAAAElFTkSuQmCC',
   tabUpgrades: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAiCAYAAAA3WXuFAAAAzUlEQVR42u3YwQ3CMAwF0G8fKgZgDmZiNGbqHAyAejEnUNomQGzHqoR9qiqlfnGrVDahHoKYoG83BABEYjxEtHOUIImCNGBUglaYQj40KjmJP5Qx8pWtvqF3dbSY8+0CALhfZ1OliAhs3eULs73WBnthvFDsifFAsTfGiuIRGAuKR2G0a3gkRrOWR2N6n2E6GFtJeg9I14PROxKUoAQlKEEJ+mtQ7a+ubYW2rbS5N7N2r83ONbK/r+U67LDhkOOYroHVNJ26ki/L46eB1RNNeE+Vh7OPoAAAAABJRU5ErkJggg==',
@@ -25783,54 +26059,54 @@ window.SPRITES = {
   workerEyes: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAAAECAYAAAAzvknjAAAAiElEQVR4XmNgYGBgEPLr/A+i0dkjGbCAAkXk7m6Gd9BQALEZ/Dr/v9tUzogtsGDiyIEJEkPnowcysnnIcujmoaujFVDTdgEnhltX98D9CQIwcTADzoFKIPNhgBh1uPShew4WiOj2kptiCbkNmz0wPdj8DhJjeaPsCnH31T1gCp0/kIDUVEhNAADpYWMDWgG9wwAAAABJRU5ErkJggg==',
   workerMouths: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAACCAYAAABL0bx/AAAANklEQVR4XmMQ8uv8zwAFMDaIRsYgaRgfphYbIEYNI8wwEP1uUzmYj00M5hiYGmx8ZDl0dTAAALOhLPqeRvHhAAAAAElFTkSuQmCC',
   workerFaces: [
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQklEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdTxzA5UgUAFKErBAEAL5ZG8McSdilAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAASklEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdjxcwYnMYCLzbVA6XgwOQw5B9AAIAwWUb9K7xjQAAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQ0lEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdTzwA2YvsQBAAuwEfAACCtRf1tuHxVgAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAP0lEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdT0UAchiyD0AAAASjF/OISG1zAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQUlEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdTzwA2YvsQBSAyxcAvlkbw+OOVg0AAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQ0lEQVR4XmNgoB8Q8uv8D7MNmc0EEgQJiNzdDXcNiA1TBFaALAkDMDEWkMAbZVeI+NU9YAqdTxlgxOZyEHi3qRwsBwABXhgkTzqbuQAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwm6nkC2V4MN8AASAJdEgDfNxPc5+ny9wAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAN0lEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwmij0BthObvTD3oACQ49AdCADiQxQNkhfm5AAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMUlEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwm6noCZDe6/QStAACjkxAOGPOa/gAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAL0lEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwmOnsC5Dh0BwIAJYEQDJ4xhXcAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwm6noCZDeG/TCALIHMBgDfNxPcqnWIxQAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMUlEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdvkPwjCFyHwm2nsC7ChsDoM5GAAiPBA9egcHFAAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAM0lEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBP1PIFsL4YbYAAkgS4JAA0YELTQHG7KAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANklEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBPFngDbic1emHtQAMhx6A4EABAkEOXRYl+5AAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBN1PQGyG91+glYAANFlDObDwVk4AAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALUlEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBOdPQFyHLoDAVNTDOSTCxKeAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAM0lEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBN1PQGyG8N+GECWQGYDAA0YELT20lPTAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgGHjAKOTX+R/mjHebyhlBbGQxMFDTdoErggGYGBPtPQF2FDaHwRwMAFAODRUvwyafAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALUlEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkm6nkC3Q1YTUZ3LAgAAF+mFjt468xJAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkmij3BiGwvsmnvNpXD5eAA3bEgAABishZsEfkzqwAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKklEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkm6noC3S0gQNAKACQCEm0HgKWnAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKElEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkmOnsC3bEgAACl4RJr3zTuFwAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALElEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkm6noC3S0oAN2RMEkAX6YWO54hjicAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAL0lEQVR4XmNgGCRAyK/zPwjDnIPCh0moabvAFcDYIDkm2nuCEdlhyNa921QOlgMAopwSnMTUdBoAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJklEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhixANkXThNAEmgSwIAs7INivv6YbUAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKUlEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhiBAFYBzZdMNNQAMhodOMBtr4NuwMBVycAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhipAGQTnTdTISMAAB4Dgm8KFJn/gAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIklEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhiVAYgo9GNBwD57Qm6vBqBIwAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhipAGQTpy6kSWQ2QCzsg2KVqH+2gAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGA6AUciv8z/MI+82lTOC2MhilAOwkdiMhVkHAPaoCesyryroAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJklEQVR4XmNgGCpATdvlPwjD3IvMZ6KeJ4T8OuFWILNRAEgCXRIAnEoN8zAc69cAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALklEQVR4XmNgGCpATdvlPwjD3IvMZ6LYE4wwE4T8OuFWgMC7TeVwOTgAKUJXCACfVg4kcIXDrgAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGCpATdvlPwjD3IvMZ6KuJ4T8Ov+DMLKpBK0AAGCmCiXmPtrsAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIUlEQVR4XmNgGCpATdvlPwjD3IvMZ6KzJ4T8Ov+DMLK1AOKFCiOsk+UZAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgGCpATdvlPwjD3IvMZ6KuJ4T8Ov+DMFZTkSWQ2QCcSg3zPij+8AAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKElEQVR4XmNgGCpATdvlPwjD3IvMZ6K9JxhhVgj5dcLdAALvNpWD5QDfQApUooLo2QAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGEpATdvlP8y9yGwm6nlCyK8TbgUyGwWAJNAlAcocCstmwPLGAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALElEQVR4XmNgGEpATdvlP8y9yGwmij3BCDNByK8TbgUIvNtUDpeDA5AidIUAzSgK/GXNt5cAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIklEQVR4XmNgGEpATdvlP8y9yGwm6npCyK/zPwgjm0rQCgCOeAb9iXVx8QAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIElEQVR4XmNgGEpATdvlP8y9yGwmOntCyK/zPwgjWwsAEGYG+9sDZh8AAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGEpATdvlP8y9yGwm6npCyK/zPwhjNRVZApkNAMocCsvgLLoKAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJ0lEQVR4XmNgGEpATdvlP8y9yGwm2nuCEWaFkF8n3A0g8G5TOVgOAA0hByw9hfpTAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANklEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroByIOTXCXYLCCCzUQBIAl0SANRcEGIvnv+LAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAPElEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroBsALdXyK8T7BYYeLepHMVNYABShK4QANdoEJM0mmpxAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMklEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroA6QMiv8z8II5tG0AoAmLgMlOaeqUAAAAAASUVORK5CYII=',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroBOQMiv8z8II1sHABqmDJK87bUoAAAAAElFTkSuQmCC',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroA6QMiv8z8IYzUNWQKZDQDUXBBicOVkAQAAAABJRU5ErkJggg==',
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANklEQVR4XmNgGHjAqKbt8h/kjFtX9zAiOwcmzgQThAmAADIbroB2AO4wIb9OsGNh4N2mcrAcABdhDMP61esyAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQklEQVR4XmNgoB/gsUj6D7MNmc0EEgQJ8D87B3cNiA1TBFaALAkDMDEWkMBHKSOI+KMLYAqdTxzA5UgUAFKErBAEAA7LGhtvPcuAAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAASklEQVR4XmNgoB/gsUj6D7MNmc0EEgQJ8D87B3cNiA1TBFaALAkDMDEWkMBHKSOI+KMLYAqdjxcwYnMYCHw5MQ8uBwcghyH7AAQAJ5Ea0pppCQUAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQ0lEQVR4XmNgoB/gsUj6D7MNmc0EEgQJ8D87B3cNiA1TBFaALAkDMDEWkMBHKSOI+KMLYAqdTzwA2YvsQBAAuwEfAADbvBbTwPmaAgAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAP0lEQVR4XmNgoB/gsUj6D7MNmc0EEgQJ8D87B3cNiA1TBFaALAkDMDEWkMBHKSOI+KMLYAqdT0UAchiyD0AAAG7wFtERJFoaAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQUlEQVR4XmNgoB/gsUj6D7MNmc0EEgQJ8D87B3cNiA1TBFaALAkDMDEWkMBHKSOI+KMLYAqdTzwA2YvsQBSAyxcADssaG8hTn+8AAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAQ0lEQVR4XmNgoB/gsUj6D7MNmc0EEgQJ8D87B3cNiA1TBFaALAkDMDEWkMBHKSOI+KMLYAqdTxlgxOZyEPhyYh5YDgBwHxeIHysjlgAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZ/AfhGEKkflM1PMEsr0YboABkAS6JAAlShHd4vD/fwAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAN0lEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZ/AfhGEKkflMFHsCbCc2e2HuQQEgx6E7EAA+EBKUUc1phgAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMUlEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZ/AfhGEKkflM1PUEyG50+wlaAQDyOw6VYEqazgAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAL0lEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZ/AfhGEKkflMdPYEyHHoDgQAhW8Ok6jWYqMAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZ/AfhGEKkflM1PUEyG4M+2EAWQKZDQAlShHdecgLGwAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMUlEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZ/AfhGEKkflMtPcE2FHYHAZzMACGng9K4RmjdAAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAM0lEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZwBXBAMwMSbqeQLZXgw3wABIAl0SAIZCDw2v4qxvAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANklEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZwBXBAMwMSaKPQG2E5u9MPegAJDj0B0IAJ8ID8Sqs5kxAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZwBXBAMwMSbqegJkN7r9BK0AAFNCC8V5HrLRAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALklEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZwBXBAMwMSY6ewLkOHQHAgDmZwvDFA2+AgAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAM0lEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZwBXBAMwMSbqegJkN4b9MIAsgcwGAIZCDw3iftZdAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgGHjAyGOR9B/mjC8n5jGC2MhiYCAtZwBXBAMwMSbaewLsKGwOgzkYAOeWDHov9PnVAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALUlEQVR4XmNgGCSAxyLpPwjDnIPCh0lIyxnAFcDYIDkm6nkC3Q1YTUZ3LAgAAP4UE0WYO0uoAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGCSAxyLpPwjDnIPCh0lIyxnAFcDYIDkmij3BiGwvsmlfTsyDy8EBumNBAAAW6RP88KsfKwAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKklEQVR4XmNgGCSAxyLpPwjDnIPCh0lIyxnAFcDYIDkm6noC3S0gQNAKAMsUD/385GIIAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKElEQVR4XmNgGCSAxyLpPwjDnIPCh0lIyxnAFcDYIDkmOnsC3bEgAABeSA/7IflREwAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALElEQVR4XmNgGCSAxyLpPwjDnIPCh0lIyxnAFcDYIDkm6noC3S0oAN2RMEkA/hQTRRyrgtEAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAL0lEQVR4XmNgGCSAxyLpPwjDnIPCh0lIyxnAFcDYIDkm2nuCEdlhyNZ9OTEPLAcAX3cQskm0lXQAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJklEQVR4XmNgGA6Akcci6T/MI19OzGMEsZHFiAfIunCaAJJAlwQAcVcMO+L7kQQAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKklEQVR4XmNgGA6Akcci6T/MI19OzGMEsZHFCAKwDmy6YKahAJDR6MYDAIodDPLNuc9tAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgGA6Akcci6T/MI19OzGMEsZHFSAMgnei6mQgZAQA+VwjzCXrR6wAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIklEQVR4XmNgGA6Akcci6T/MI19OzGMEsZHFqAxARqMbDwDRfAjxUbkO4AAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgGA6Akcci6T/MI19OzGMEsZHFSAMgnTh1I0sgswFxVww7kPRf0wAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGA6Akcci6T/MI19OzGMEsZHFKAdgI7EZC7MOANKrCajDKs/GAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJklEQVR4XmNgGCpAWs7gPwjD3IvMZ6KeJ3gskuBWILNRAEgCXRIAE3AMN2wsC2AAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALklEQVR4XmNgGCpAWs7gPwjD3IvMZ6LYE4wwE3gskuBWgMCXE/PgcnAAUoSuEAAsNgzukhnPfAAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGCpAWs7gPwjD3IvMZ6KuJ3gskv6DMLKpBK0AAOBhCO/1IUAeAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIUlEQVR4XmNgGCpAWs7gPwjD3IvMZ6KzJ3gskv6DMLK1AHOVCO0f1I6XAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJUlEQVR4XmNgGCpAWs7gPwjD3IvMZ6KuJ3gskv6DMFZTkSWQ2QATcAw3HLEOHgAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAKUlEQVR4XmNgGCpAWs7gPwjD3IvMZ6K9JxhhVvBYJMHdAAJfTswDywEAdMQJpAXQm4EAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGEpAWs7gP8y9yGwm6nmCxyIJbgUyGwWAJNAlAXRoCWf/OHMmAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAALElEQVR4XmNgGEpAWs7gP8y9yGwmij3BCDOBxyIJbgUIfDkxDy4HByBF6AoBjS4KHloq/D8AAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIklEQVR4XmNgGEpAWs7gP8y9yGwm6nqCxyLpPwgjm0rQCgBBaAYf3O90RAAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAIElEQVR4XmNgGEpAWs7gP8y9yGwmOnuCxyLpPwgjWwsA1I0GHQNZTOEAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJElEQVR4XmNgGEpAWs7gP8y9yGwm6nqCxyLpPwhjNRVZApkNAHRoCWd51DvqAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAJ0lEQVR4XmNgGEpAWs7gP8y9yGwm2nuCEWYFj0US3A0g8OXEPLAcANW8BtQmVpF8AAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANklEQVR4XmNgGHjAKC1n8B/kjKePLjAiOwcmzgQThAmAADIbroBywGORBHYLCCCzUQBIAl0SAF/BDtK/vOxvAAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAPElEQVR4XmNgGHjAKC1n8B/kjKePLjAiOwcmzgQThAmAADIbroBsALeXxyIJ7BYY+HJiHoqbwACkCF0hAHiHD4l1/Cs9AAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMklEQVR4XmNgGHjAKC1n8B/kjKePLjAiOwcmzgQThAmAADIbroA6gMci6T8II5tG0AoALMELiu4zHSMAAAAASUVORK5CYII=',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAAMElEQVR4XmNgGHjAKC1n8B/kjKePLjAiOwcmzgQThAmAADIbroBOgMci6T8II1sHAL/mC4ies+I+AAAAAElFTkSuQmCC',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANElEQVR4XmNgGHjAKC1n8B/kjKePLjAiOwcmzgQThAmAADIbroA6gMci6T8IYzUNWQKZDQBfwQ7S3HzQiQAAAABJRU5ErkJggg==',
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAYAAACJxx+AAAAANklEQVR4XmNgGHjAKC1n8B/kjKePLjAiOwcmzgQThAmAADIbroB2AO4wHosksGNh4MuJeWA5AMEVDD9FReS3AAAAAElFTkSuQmCC',
   ],
   // Your sheet: the Dungeon map icons (top row) and the hall of fame banners, 1st to 5th (cut up by spriteCut)
   dungeonIcons: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAH0AAAApCAYAAAAYnybEAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAY6SURBVHhe7ZtPSFxHHMe/uz1seypsDxIaKaiHNWDTigsuPWwIpQ1FpJUeeqyCpxxKwNij9Fb/QPDQk2A8epJQllAllC4lKCitwdJ4iEVJjEirxJPsoU4P++a3v/ntzLy365+u2feBhzO/+c28ee87M++92Z8JVFAsnWBpSVS/mAYlyTOTMwVMzhQghOUo5nNZUJ7raUoM0TUO4dUlExsA1Eg+h3ymG0z8ph8Ecnk2hL073IfAx2UPQ97cKHXOEjWSzxmG1f0Sipu/4f/oS/D3os9bha0DVQLLvKMeR6GyYhBBXTjqywESFVtbGhXMcmRbUpgqLmu7r855oY5H2/DWxF+4oPMr13msRpfwUQWXYksc7aiTvUEkr9zHz59dF0UmNx8+gfa1tKNRP33zOWVuTT+Ax/eioGu09MW2EkS1SXznsT/TASTYrDxTweF+ZzhLVD7TjVvTD+iI0PfzIvI7xMlCD5ivOtkbxMneoGkr+/hQQR1Zl5Ci6w4qJjRgChV6EXeH++jw2c4BheA5nm1JYSSfg3iRk/DrsR1nwvFoGyK1l+si4bm4hi3XxSoArj4nUtecPnL004vPVHGZZrj+y8scM8c1WKpslpWDL0mhWJYvlc90I9uSMh0DHH12rkyW/iG4adLmtR+PtiF1J4/SvSJSvemyNdcl+w59/VGw1mUDIpG6BqQ+BEq/Q5X+LHssbyA5sAYACTnTE/plZySfowuPKDjhupEIKUMgJlvWrGnXzdGCT8xnMDGfMcpcs52vQCGrkB4gsg2X3SDVm0bii1VpNhje/gdjr96k/Msvn+PfkTcon1z4Hu//Ok15RiI5sAYsb0h7GSY4bMv7SD7H33INporLWnzvBcLc6LHmbSSv3DcOiaec3tI1o19tGnnHCpDQNyJK/+qldK9YWZarl2eDl69eGPn97W0j/8ffx0aeURYeKM9uNsu54DyhEMxuNpO1sFVpMTDkrFewLOsyb6tne2u/+fAJAFjf6IMy6hNnYj5jCB/yfU7LvJjtdH/4gGBLv8vOUcEzHQCQupMHKks0+P2l57hrYAQzWYsrzuV9PPBHgnHDoizdAVHqVD0vHTdFYxXdBxfd9zwPERxsUGukn0tcl11D7Wrhg+/0qglmvKRVlmPCUU6DkgQXdXk9LfzrIjpswjOxuZ8NOdMN4eR1IPBz2bWQfPXh70rCRv3XdteMFY80o48nCz3OFQCB+HqgJPjJQm6MJKyenD0amy88/mFUXaDAdT6OrHcWokMKD/Ze5JkssPRHE+bvKkdEn5jXFTnT6yVux09Dza6EbQnS8E+3EJ+4Hb9PQ4mO4KJUMKKN43i0jQ5ZJup525mcKdAhy2pppzDUSocsq6Wd2UyWDllWSzvp/nE6ZJmlnYaBli/jW5JtFxLBN2Jp5ZBM+vODt8NfbrIfmLtinNX1yje0+HZXAFAYaqXy9vfepbRka2eX0n2zz3WS2pnNZKn8k3feprRk6eCI0kObtHNG7aT7x6n88NOvKS1JL85R+vDHb3WyoWa67oz5602uq7Kl50pbdnoAqF9Wn7FshXxPO4prW9IMALiR7YBs5+l3vSxboaPzOp49LW/YSDrHViDbefHRxywbjauPH0G2gx/2WTYit1vQaIKjahuWffwTtrRrx0iQ72mnNBec22vFJXhMdEzRXRv2koh+rpntssdcDPIHl5gmIBa9CYlFb0Ji0ZuQhha9ozPar25R/WLKNLToUT/PovrFlGlo0WPOh1j0JiQWvQmJRW9C7HvvYUT1Y5xmvz3mbLHvvXNRbemIe+8aLXgsfGNgX96l+HWKDYvQMl8r8Tf56bGLrlneqBx1UlzbqjpOQ/xNfnq8opdWDpEcWDOiZephdX0TN7IdRrRMPWzt7KJzbMWIlqmHpYMjXH38yIiWqYf04hxwu8WIlrkMVEXOlFYOeRiU9qE4r+PRNgqn8kXOrK5v2v5FiNqZnClQOJUvcmZrZ5eHQUG2UxhqpXAqX+TM0sERD4OCbGc2k6VwKl/kTHpxjodBQbaT7h+vhFM1aOSMRgY/+lDC3ygTwY8+lPA3ykTwow8l/I0yEfzoQwl/o0wEP/pQwr+hqbWDLn+X3YXL32V34fJ32V24/F12F7X6Xxj/AYut2UTiR89fAAAAAElFTkSuQmCC',

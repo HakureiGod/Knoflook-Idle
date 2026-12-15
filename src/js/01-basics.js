@@ -102,6 +102,8 @@ const CSS_PICTURES = {
   'sheet-tl': SPRITES.sheetTL, 'sheet-tm': SPRITES.sheetTM, 'sheet-handle': SPRITES.sheetHandle, 'sheet-tr': SPRITES.sheetTR, 'sheet-body': SPRITES.sheetBody,
   'boss-bar': SPRITES.bossBarEmpty, 'boss-bar-fill': SPRITES.bossBarFill, 'side-tab': SPRITES.sideTab, 'side-panel': SPRITES.sidePanel, 'roll-window': SPRITES.rollWindow, 'grass-thick': SPRITES.grassThick,
 };
+// (the depth and gold counters' frames, in nine pieces each: see .depth and .goldc in the CSS)
+for(const f of ['depth', 'gold']) for(let b = 0; b < 3; b++) for(let p = 0; p < 3; p++) CSS_PICTURES[`${f}-frame-${b}${p}`] = SPRITES[`${f}Frame${b}${p}`];
 for(const [name, picture] of Object.entries(CSS_PICTURES))
   document.documentElement.style.setProperty('--img-' + name, `url(${picture})`);
 

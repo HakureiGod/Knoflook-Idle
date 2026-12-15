@@ -15,6 +15,37 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.16.0 (alpha)
+
+- **Workers on the Farm and on the boats.** The Workers screen has a Farm tab and a Fishing tab. Move Workers there
+  from the mine (tap one, then Manage). They need food: each has a food meter that runs down while they work, and
+  Feed (cooked food) fills it. A hungry Worker stops.
+  - Farm Workers plant the seed you pick (in the Farm tab), clear harvested plots and water. From Farming level 20
+    they harvest by themselves too. More room on the Farm at Farming levels 10, 25 and 40.
+  - Every boat needs a fed Fishing Worker now. A boat with nobody in it stays moored.
+- A crop ready to pick puts a red blip on the Surface tab.
+- The Farm is seen isometrically: turned at an angle, so the fields are diamonds.
+- **Offline is slower, and its loot waits for you.** While you're away, things go at 0.4% of the pace of playing
+  (faster with the new Night shift ascension perk). Depth and xp count at once; the loot goes into the offline loot
+  stash, which has its own button in the side menu (with a red blip while there's anything in it). The stash holds
+  up to 4 hours away (more with Long nights). The Welcome back window only shows once it's full.
+- Fishing: you can save a fish that fights back. While it pulls or jumps, the line tightens fast: tap to give it line
+  before it snaps.
+- Fishing controls: the left half of the screen walks or rows (drag), the right half turns the camera. The stick in
+  the corner is gone. The fishing hints sit at the bottom, above the buttons.
+- Fixed: fish in the water could get stuck in one place, flipping left and right.
+- Skipping stones: the camera stays low over the water, so the stone isn't at the bottom of the screen.
+- The depth and gold counters use the new frames: they grow with the number and use the big number font.
+- New pictures for bluegill, bream, trout, grayling, pike, salmon and barbel.
+- Treasure maps (use them from the inventory) and goals no longer show in the Inbox, nor finished collection sets.
+- The Collection has a tab for each set.
+- Workers' faces are a little darker.
+
+## 0.15.5 (alpha)
+
+- The fish log is sorted by water: each water has a heading (with how many of its fish you've caught) and its fish
+  under it. A fish that lives in more than one water shows under each.
+
 ## 0.15.4 (alpha)
 
 - Fixed: in the cave (where the shop stands right by where you start) you could walk into the 3D hut, which is

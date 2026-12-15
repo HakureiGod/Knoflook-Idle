@@ -1,9 +1,9 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, S, WORKER, areaKey, esc, fmt, money, owned, randomInt, save} from './01-basics.js';
+import {$, S, WORKER, areaKey, esc, fmt, gain, money, owned, randomInt, save} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
 import {blockDamage, dropPic, freshLine, hit, resetShaft, standingBlocks, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
-import {AUTO} from './04-movement.js';
+import {AUTO, drawCounters} from './04-movement.js';
 import {DRILLS, LAYER} from './05-mine-helpers.js';
 import {hitInterval, minerOf, renderInventory, reqShort, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
@@ -12,14 +12,13 @@ import {FOREST} from './08-forest.js';
 import {POND} from './08c-pond.js';
 import {AREATOOL, BASE, EQUIP, FARM} from './09-pond-tools-equipment.js';
 import {BENCH} from './09c-bench.js';
-import {ITEMS, LEVEL_SLOT_WAIT, iconSize, itemOf, slotStill, welcomeShow} from './10-items-pictures.js';
+import {ITEMS, iconSize, itemOf, welcomeShow} from './10-items-pictures.js';
 import {BOMBS, MADE, makeCrafter} from './11-bombs-crafting.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {BONUS} from './12h-bonus.js';
-import {INBOX} from './12i-inbox.js';
-import {AWAY} from './12j-away-daily-ascension.js';
+import {ASC, AWAY} from './12j-away-daily-ascension.js';
 import {render} from './14-ui-loop.js';
 export const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
@@ -279,8 +278,10 @@ export function areaSkill(){
 
 // ===== OFFLINE PROGRESS =====
 // When you come back (opening the game, or returning to its tab), work out what Workers, Drills and
-// Auto mine would have dug while you were away (at most CFG.offline.maxHours), using the same hits
-// as normal but without drawing anything, then show a "Welcome back" summary.
+// Auto mine would have dug while you were away, using the same hits as normal but without drawing anything, at
+// CFG.offline.speed % of the pace of playing (more with the Night shift perk). The depth and xp count at once; the
+// loot (gold and items) goes into the offline loot stash (OFFLOOT), which holds the loot of up to the time-away
+// limit (AWAY.maxHours: more with the Long nights perk). Only once it's full does a "Welcome back" window show it.
 export const OFFLINE = {
   quiet: false,        // true while catching up: hits skip all drawing and pop-ups
   hiddenAt: 0,         // when the page was hidden
@@ -297,9 +298,12 @@ export const OFFLINE = {
     this.before = null;
     if(seconds > 0) HEALTH.catchUp(seconds);                 // (health came back meanwhile: see HEALTH)
     if(!(seconds >= O.minSeconds)) return;
-    const maxHours = AWAY.maxHours(), awayFor = seconds, capped = seconds > maxHours * 3600;
-    seconds = Math.min(seconds, maxHours * 3600);           // only this much counts (more with the Long nights perk)
-    AWAY.reward(awayFor, seconds);                          // (Rested, night haul crates, treasure maps, a rumor)
+    const maxHours = AWAY.maxHours();
+    AWAY.reward(seconds, Math.min(seconds, maxHours * 3600));   // (Rested, night haul crates, treasure maps, a rumor)
+    seconds = Math.min(seconds, OFFLOOT.room());            // only as much as the loot stash still has room for
+    if(!(seconds > 0)) return;
+    OFFLOOT.data().secs += seconds;
+    seconds = Math.round(seconds * OFFLOOT.speed());        // (the time that counts: a small part of it)
 
     const worker = minerOf('worker'), drill = minerOf('drill');
     const auto = minerOf('auto');
@@ -309,11 +313,10 @@ export const OFFLINE = {
       auto: owned(auto.id) ? 1 / AUTO.interval(owned(auto.id)) : 0,
     };
     const invBefore = start?.inv || {...S.inv};
-    const levelsBefore = start?.levels || Object.fromEntries(Object.keys(CFG.skills).map(id => [id, SKILLS.level(id)]));
     const crafted = Object.keys(S.inv).some(id => (S.inv[id] || 0) > (invBefore[id] || 0));   // something finished in a station
     if(!perSecond.worker && !perSecond.drill && !perSecond.auto && !AREAS.awayWork() && !crafted) return;   // nothing happened by itself
 
-    const depthBefore = S.depth, goldBefore = S.gold, due = {worker: 0, drill: 0, auto: 0};
+    const due = {worker: 0, drill: 0, auto: 0}, invSim = {...S.inv}, goldSim = S.gold;
     this.quiet = true;
     try{
       for(let t = 0; t < seconds; t++){                      // one second at a time, so the three take turns
@@ -346,29 +349,60 @@ export const OFFLINE = {
       AREAS.away(seconds);                                   // (each area catches up: the lake's boats, the forest's crew, …)
     } finally { this.quiet = false; }
 
-    // Redraw everything once, save, and show what happened.
+    OFFLOOT.take(invSim, goldSim);                           // (what was dug: into the loot stash)
     resetShaft(); renderInventory(); render(); save();
     for(const crafter of Object.values(CRAFTERS)) crafter.update(Date.now());   // smelts and cooking that finished while away
-    const levelsUp = Object.keys(CFG.skills).filter(id => SKILLS.level(id) > levelsBefore[id]);
-    const gained = ITEMS().map(o => [o, (S.inv[o.id] || 0) - (invBefore[o.id] || 0)]).filter(([, n]) => n > 0);
-    const hours = Math.floor(awayFor / 3600), minutes = Math.floor(awayFor % 3600 / 60);
-    const away = (hours ? hours + 'h ' : '') + minutes + 'm';
-    SCREEN.show('Welcome back', `
-      <div class="away">
-        <p>You were away for ${away}${capped ? ` (counted up to ${maxHours}h)` : ''}.</p>
-        ${BOSS.active() ? '<p class="awayline bossalert"><span class="both"><span class="red">BOSS FIGHT!</span><span class="white">BOSS FIGHT!</span></span></p>' : ''}
-        <p class="awayline"><span class="awayname">Depth:</span> <b class="slotnum" data-from="${depthBefore}" data-to="${S.depth}">${depthBefore}</b></p>
-        ${levelsUp.map(id => `<p class="awayline"><span class="awayname">${esc(CFG.skills[id].name)} level:</span>
-          <b class="slotnum" data-from="${levelsBefore[id]}" data-to="${SKILLS.level(id)}" data-wait="${LEVEL_SLOT_WAIT}">${levelsBefore[id]}</b></p>`).join('')}
-        ${S.gold > goldBefore ? `<p class="awayore awayline"><img class="coin" alt="" src="${SPRITES.coin}"> <span class="awayname">Gold</span>
-          <b class="count" data-to="${Math.floor(S.gold - goldBefore)}" data-pre="+">+0</b></p>` : ''}
-        ${gained.map(([o, n]) => `<p class="awayore awayline"><img alt="" src="${dropPic(o)[0]}" style="width:calc(${dropPic(o)[1]}*var(--sp));height:calc(${dropPic(o)[2]}*var(--sp))"> <span class="awayname">${esc(o.id === 'gold' ? o.name : o.name.replace(/ ore$/i, ''))}</span>
-          <b class="count" data-to="${n}" data-pre="+">+0</b></p>`).join('')
-          || '<p class="awayline">No ores this time.</p>'}
-      </div>`);
-    for(const slot of $('screenBody').querySelectorAll('.slotnum')) slotStill(slot, slot.dataset.from);   // (the old depth and levels, in reels)
+    OFFLOOT.full() ? OFFLOOT.welcome() : OFFLOOT.update();
+  },
+};
+
+// ===== THE OFFLINE LOOT STASH =====
+// S.offLoot = {secs (time away it holds the loot of), gold, items {id: n}, shown (its full window was shown)}.
+// Its button in the side menu (a red blip while there's anything in it): tap to see it and collect.
+export const OFFLOOT = {
+  data(){ return S.offLoot ||= {secs: 0, gold: 0, items: {}}; },
+  cap(){ return AWAY.maxHours() * 3600; },
+  room(){ return Math.max(0, this.cap() - this.data().secs); },
+  full(){ return this.room() <= 0; },
+  speed(){ return (CFG.offline.speed + ASC.value('offline')) / 100; },
+  any(){ const D = this.data(); return D.gold > 0 || Object.values(D.items).some(n => n > 0); },
+  // What was dug since the snapshot (inv, gold) moves from you into the stash.
+  take(inv, gold){
+    const D = this.data();
+    for(const id of Object.keys(S.inv)){ const n = (S.inv[id] || 0) - (inv[id] || 0); if(n > 0){ S.inv[id] -= n; D.items[id] = (D.items[id] || 0) + n; } }
+    const g = Math.floor(S.gold - gold); if(g > 0){ S.gold -= g; D.gold += g; }
+  },
+  collect(){
+    const D = this.data();
+    for(const [id, n] of Object.entries(D.items)) if(n > 0) gain(id, n);
+    S.gold += D.gold;
+    S.offLoot = {secs: 0, gold: 0, items: {}};
+    renderInventory(); drawCounters(); render(); save(); SCREEN.close(); this.update();
+  },
+  html(){
+    const D = this.data(), list = ITEMS().filter(o => D.items[o.id] > 0), pct = Math.min(100, Math.round(D.secs / this.cap() * 100));
+    return `<div class="away">
+      <p class="awayline">Stash ${pct}% full <small>(holds ${AWAY.maxHours()}h away, at ${+(this.speed() * 100).toFixed(2)}% speed)</small></p>
+      <span class="cbar offbar"><i style="width:${pct}%"></i></span>
+      ${D.gold > 0 ? `<p class="awayore awayline"><img class="coin" alt="" src="${SPRITES.coin}"> <span class="awayname">Gold</span> <b>+${fmt(D.gold)}</b></p>` : ''}
+      ${list.map(o => `<p class="awayore awayline"><img alt="" src="${dropPic(o)[0]}" style="width:calc(${dropPic(o)[1]}*var(--sp));height:calc(${dropPic(o)[2]}*var(--sp))"> <span class="awayname">${esc(o.name)}</span> <b>+${fmt(D.items[o.id])}</b></p>`).join('')
+        || '<p class="awayline">Nothing yet. Loot dug while you\'re away gathers here.</p>'}
+      <div class="wbtns">${UI.buy('offcollect', 'Collect', {off: !this.any()})}</div></div>`;
+  },
+  open(){ SCREEN.show('Offline loot', this.html()); },
+  // Full: the Welcome back window, with the stash in it (once, until it's collected).
+  welcome(){
+    const D = this.data(); this.update();
+    if(D.shown) return;
+    D.shown = true; save();
+    SCREEN.show('Welcome back', `<p class="awayline"><b>Your offline loot stash is full!</b></p>${BOSS.active() ? '<p class="awayline bossalert"><span class="both"><span class="red">BOSS FIGHT!</span><span class="white">BOSS FIGHT!</span></span></p>' : ''}${this.html()}`);
     welcomeShow();
-    INBOX.away(away, depthBefore, Math.floor(S.gold - goldBefore), gained);   // (and kept in the Inbox)
+  },
+  update(){
+    const btn = $('lootBtn'); if(!btn) return;
+    if(!btn.dataset.ready){ btn.dataset.ready = 1; btn.style.backgroundImage = `url(${SPRITES.equipButton})`; const ic = $('lootIcon'); ic.src = itemOf('nightCrate')?.icon || SPRITES.chestClosed;
+      Object.assign(ic.style, {width: 'calc(17*var(--sp))', height: 'calc(17*var(--sp))', left: 'calc(4*var(--sp))', top: 'calc(4*var(--sp))'}); }
+    btn.classList.toggle('blip', this.any());
   },
 };
 

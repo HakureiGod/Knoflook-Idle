@@ -13,7 +13,6 @@ import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {TROPHIES} from './12f-combat.js';
 import {BONUS} from './12h-bonus.js';
-import {INBOX} from './12i-inbox.js';
 import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
 import {render} from './14-ui-loop.js';
 // ===== HEALTH (see CFG.health) =====
@@ -242,7 +241,10 @@ export const COLLECTION = {
   fill(){
     if(SCREEN.current !== 'collection') return;
     this.shown = this.key();
-    screenBody().innerHTML = `<div class="furnace collection">${CFG.collection.sets.map(st => {
+    const sets = CFG.collection.sets; if(!sets.some(st => st.id === this.tab)) this.tab = sets[0].id;
+    const count = st => { const l = this.items(st.id); return [l.filter(it => this.found(it.id)).length, l.length]; };
+    const tabs = `<div class="coltabs">${sets.map(st => { const [n, t] = count(st); return `<button data-coltab="${st.id}" class="${st.id === this.tab ? 'on' : ''}${n === t ? ' full' : ''}">${esc(st.name)} <small>${n}/${t}</small></button>`; }).join('')}</div>`;
+    screenBody().innerHTML = `<div class="furnace collection">${tabs}${sets.filter(st => st.id === this.tab).map(st => {
       const list = this.items(st.id), n = list.filter(it => this.found(it.id)).length, full = n === list.length;
       const pics = list.map(it => {
         const got = this.found(it.id), name = got ? it.name + (it.bonus || it.text ? ': ' + (it.text || BONUS.text(it.bonus)) : '') : '???';
@@ -251,11 +253,13 @@ export const COLLECTION = {
       return `<div class="colset${full ? ' full' : ''}"><p class="colhead"><b>${esc(st.name)}</b> <small>${n}/${list.length}</small></p>
         <div class="colgrid">${pics}</div><p class="colbonus">${full ? 'Complete: ' : 'When complete: '}${esc(BONUS.text(st.bonus))}</p></div>`; }).join('')}</div>`;
   },
-  key(){ return Object.keys(S.found || {}).length; },
+  key(){ return Object.keys(S.found || {}).length + ':' + this.tab; },
+  tab: null,           // (the set showing: each set has its own tab)
+  showTab(id){ this.tab = id; this.fill(); },
   // (on every refresh) A set just finished: a note; the open window follows new finds.
   update(){
     const done = CFG.collection.sets.filter(st => this.complete(st.id));
-    if(this.done != null && done.length > this.done){ BOSS.note('Collection: ' + done.at(-1).name + ' complete!', BONUS.text(done.at(-1).bonus)); INBOX.add('Collection: ' + done.at(-1).name, BONUS.text(done.at(-1).bonus)); }
+    if(this.done != null && done.length > this.done){ BOSS.note('Collection: ' + done.at(-1).name + ' complete!', BONUS.text(done.at(-1).bonus)); }
     this.done = done.length;
     if(SCREEN.current === 'collection' && this.shown !== this.key()) this.fill();
   },

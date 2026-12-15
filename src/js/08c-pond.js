@@ -14,6 +14,7 @@ import {PLACES, ROD, upgradeList} from './09-pond-tools-equipment.js';
 import {clock, iconSize, itemOf, pixelIcon, popUp} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {SPARKLE} from './12-chests.js';
+import {JOBCREW} from './12a3-job-workers.js';
 import {BOOSTS} from './12c-boosts.js';
 import {FINDS} from './12e-finds-places.js';
 import {BONUS} from './12h-bonus.js';
@@ -139,6 +140,17 @@ export const POND = {
   waterId(){ const w = this.waters().find(x => x.id === S.fishWater); return w && this.waterOpen(w) ? w.id : 'lake'; },
   water_(){ return this.waters().find(x => x.id === this.waterId()) || this.waters()[0]; },
   inWater(k){ return (k.waters || ['lake']).includes(this.waterId()); },
+  // A fish that can't go on its way: try a few other ways (ones that keep it in the water and no further out of its
+  // band); none? Then whichever way gets it into water best, for a moment ignoring its band (calm), so it swims
+  // clear instead of flipping back and forth where it is.
+  unblock(f, step){
+    const sp = Math.max(this.P().speed * 0.5, Math.hypot(f.vx, f.vd)), off = this.bandOff(f);
+    for(let t = 0; t < 8; t++){ const a = Math.random() * Math.PI * 2, vx = Math.cos(a) * sp, vd = Math.sin(a) * sp * 0.6, look = Math.max(4, step * 6);
+      if(this.isWater(f.x + vx / sp * look, f.d + vd / sp * look) && this.bandOff(f, f.x + vx * step, f.d + vd * step) <= off + 0.01){ f.vx = vx; f.vd = vd; return; } }
+    let best = null, e = Infinity;
+    for(let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2, x = f.x + Math.cos(a) * 12, d = f.d + Math.sin(a) * 12; if(!this.isWater(x, d)) continue; const o = this.bandOff(f, x, d); if(o < e){ e = o; best = a; } }
+    if(best != null){ f.vx = Math.cos(best) * sp; f.vd = Math.sin(best) * sp; f.calm = 0.8; } else { f.vx = Math.sign(f.vx || 1) * 0.001; f.vd = 0; f.calm = 0.5; }   // (boxed in: it waits, facing the same way)
+  },
   // Off to another water: a fresh start there (its map, its fish, its own boats; the last water's boats stop).
   travel(id){
     this.ev = null;   // (a water event stays where it was)
@@ -556,7 +568,7 @@ export const POND = {
 
   // ---- You: walking, casting, biting, reeling ----
   hint(text){
-    const boat = this.me?.mode === 'boat', t = text ?? (this.line ? '' : `Tap the water to cast · drag to look round · the stick to ${boat ? 'row' : 'walk'}`);
+    const boat = this.me?.mode === 'boat', t = text ?? (this.line ? '' : `Tap the water to cast · left side: ${boat ? 'row' : 'walk'} · right side: look round`);
     const el = $('pondHint');
     if(el.textContent !== t){ el.textContent = t; el.hidden = !t; }
   },
@@ -726,8 +738,11 @@ export const POND = {
     const m = this.me, A = this.P().lake, top = this.speed(), boat = m.mode === 'boat', ice = !boat && this.at(m.x, m.d) === 2;
     const drag = boat ? A.waterDrag : ice ? A.iceDrag : this.P().landDrag;
     let turn = 0, row = 0;
-    if(m.sitting){ if(this.stick || this.rowTo) this.stand(); else { m.v = 0; m.moving = false; return; } }   // (on the bench: moving gets you up)
-    if(this.stick){   // (the stick: forward or back the way the camera looks; you turn to face that way first)
+    if(m.sitting){ if(this.stick || this.joyVec || this.rowTo) this.stand(); else { m.v = 0; m.moving = false; return; } }   // (on the bench: moving gets you up)
+    if(this.joyVec){   // (the joystick: turn to the way pushed, from the camera's view, and go once facing roughly that way)
+      const J = this.joyVec, want = this.yaw + Math.atan2(J.x, J.y), diff = this.angleDiff(want);
+      turn = Math.max(-1, Math.min(1, diff * 3)); row = J.m * Math.max(0, Math.cos(diff)); this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
+    else if(this.stick){   // (the stick: forward or back the way the camera looks; you turn to face that way first)
       row = this.stick; turn = Math.max(-1, Math.min(1, this.angleDiff(this.yaw) * 2.5)); this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
     else if(this.steer){ turn = this.steer.turn; row = this.steer.row; this.rowTo = null; this.route = null; this.turnTo = null; this.shopOnArrive = false; }
     else if(this.rowTo){
@@ -778,9 +793,13 @@ export const POND = {
     const ahead = this.bowAhead() - 4, side = 9;
     for(const s of [-1, 1]){ const x = m.x + fd * s * side + fx * ahead, d = m.d - fx * s * side + fd * ahead; this.splash(x, d, 2); this.ripple(x, d); }
   },
-  // A new press while reeling: a jumper at the top of its leap gives a burst.
+  // A new press while reeling: while the fish fights back, a tap gives it line (the tension eases, it gets a little
+  // further off); a jumper at the top of its leap gives a burst.
   press(){
-    const c = this.line, F = c?.fs; if(!F || c.phase !== 'jump' || c.burst) return;
+    const c = this.line, F = c?.fs; if(!F) return;
+    const fighting = c.phase === 'pull' || (c.phase === 'jump' && c.pt / F.jump > 0.6);
+    if(fighting){ const B = this.P().fightBack; c.tension = Math.max(0, c.tension - B.ease); c.progress = Math.max(0.01, c.progress - B.give); c.gave = (c.gave || 0) + 1; this.ripple(this.reelAt(c).x, this.reelAt(c).d); buzz?.(8, 'tap'); }
+    if(c.phase !== 'jump' || c.burst) return;
     const u = c.pt / F.jump;
     if(u >= F.apex[0] && u <= F.apex[1]){ c.burst = true; c.progress += F.burst; c.tension = Math.max(0, c.tension - 0.3); this.pop('Nice!', '#7fe07f'); buzz?.(20, 'tap'); }
   },
@@ -925,20 +944,25 @@ export const POND = {
     if(F){
       if(c.phase === 'calm'){ if((c.next -= dt) <= 0){ c.phase = 'tell'; c.pt = F.tell; this.ripple(this.reelAt(c).x, this.reelAt(c).d); buzz?.(P.buzz.tell, 'tap'); } }
       else if(c.phase === 'tell'){ if((c.pt -= dt) <= 0){ if(c.fs === P.fights.jumper){ c.phase = 'jump'; c.pt = 0; c.burst = false; this.splash(this.reelAt(c).x, this.reelAt(c).d, 8); buzz?.(P.buzz.jump, 'tap'); } else { c.phase = 'pull'; c.pt = this.rnd(F.pull); c.swayTo = (Math.random() < 0.5 ? -1 : 1) * (F.sway || 4); } } }
-      else if(c.phase === 'pull'){
-        reel *= 0.4; tUp += P.pullTension * c.power * F.tension * ln.tension; slip *= 2 * F.slip;
-        if((c.pt -= dt) <= 0){ c.swayTo = 0; if(F.tired){ c.phase = 'tired'; c.pt = F.tired; } else { c.phase = 'calm'; c.next = this.rnd(F.every); } }
+      else if(c.phase === 'pull'){   // (it fights back: the line tightens even if you let go: tap to give it line, see press)
+        reel *= 0.4; const fb = P.pullTension * c.power * F.tension * ln.tension; tUp += fb; slip *= 2 * F.slip; if(!held) c.tension += fb * P.fightBack.fightRise * dt;
+        if(!c.fbHint){ c.fbHint = true; this.hint('It fights back! Tap to give it line'); }
+        if((c.pt -= dt) <= 0){ c.swayTo = 0; c.fbHint = false; this.hint('Hold to reel in'); if(F.tired){ c.phase = 'tired'; c.pt = F.tired; } else { c.phase = 'calm'; c.next = this.rnd(F.every); } }
       } else if(c.phase === 'tired'){ reel *= F.tiredReel; if((c.pt -= dt) <= 0){ c.phase = 'calm'; c.next = this.rnd(F.every); } }
       else if(c.phase === 'jump'){
-        c.pt += dt; const u = c.pt / F.jump; reel *= 0.5; if(u > 0.6) tUp += P.pullTension * c.power * F.tension * ln.tension;
+        c.pt += dt; const u = c.pt / F.jump; reel *= 0.5; if(u > 0.6){ const fb = P.pullTension * c.power * F.tension * ln.tension; tUp += fb; if(!held) c.tension += fb * P.fightBack.fightRise * dt; }
         if(u >= 1){ c.phase = 'calm'; c.next = this.rnd(F.every); this.splash(this.reelAt(c).x, this.reelAt(c).d, 10); this.ripple(this.reelAt(c).x, this.reelAt(c).d); }
       }
       if(F.drag) c.progress -= F.drag * dt;
       c.sway += (c.swayTo - c.sway) * Math.min(1, dt * 6);
     }
     const TP = P.tensionPlay, sweet = c.tension >= TP.sweet[0] && c.tension <= TP.sweet[1];
+    c.fighting = !!F && (c.phase === 'pull' || (c.phase === 'jump' && c.pt / F.jump > 0.6));
     if(c.calm > 0){ c.calm -= dt; tUp *= P.strike.calmTension; }   // (a perfect hook: a calm start)
     if(held){ c.progress += reel * (sweet ? TP.sweetBonus : 1) * dt; c.tension += tUp * dt; }
+    // (let go: the line eases off and it slips back a little; but while it fights back the line stays tight, and it
+    // takes less line by itself: your taps give it line, see press)
+    else if(c.fighting) c.progress -= slip * 0.3 * dt;
     else { c.tension = Math.max(0, c.tension - P.tensionDown * dt); c.progress -= slip * dt; }
     // Slack while it runs or leaps: long enough and it throws the hook.
     const running = c.phase === 'pull' || c.phase === 'jump';
@@ -960,7 +984,7 @@ export const POND = {
   // for the others), and only the boats of the water you've picked fish: the others wait at their moorings.
   // Their jobs and traits are kept per water too (the lake's in S.boatJobs and S.boatTraits, as before).
   crewId(w = this.waterId()){ return w === 'lake' ? 'fishWorker' : 'fishWorker_' + w; },
-  crew(){ return owned(this.crewId()); },
+  crew(){ return Math.min(owned(this.crewId()), JOBCREW.fedCount('fish')); },   // (each boat needs a fed Fishing Worker: see JOBCREW)
   crewList(key){ const w = this.waterId(); if(w === 'lake') return S[key] ||= []; const o = S[key + 'At'] ||= {}; return o[w] ||= []; },
   boatTrait(k){ const L = this.P().boatTraits, T = this.crewList('boatTraits'); if(!L.some(t => t.id === T[k])) T[k] = L[randomInt(L.length)].id; return L.find(t => t.id === T[k]); },
   // × how long boat k takes for a catch now (its trait; away: while you're away from the lake).
@@ -1118,8 +1142,8 @@ export const POND = {
       else if(Math.random() < dt * 0.4){ const sp = P.speed * (0.6 + Math.random() * 0.5); f.vx = (Math.random() < 0.7 ? Math.sign(f.vx) || 1 : -Math.sign(f.vx)) * sp; f.vd = (Math.random() - 0.5) * sp * 0.4; }
       // (it stays in the water, and in its band of distance from the shore: or heads back toward it)
       const ling = !f.calm && this.likes(f.kind, f.x, f.d) ? P.water.linger : 1, nx = f.x + f.vx * dt * ling, nd = f.d + f.vd * dt * ling;   // (in a habitat it likes: it lingers)
-      if(this.isWater(nx, nd) && (f.calm > 0 || this.bandOff(f, nx, nd) <= Math.max(0, this.bandOff(f) - 0.01))){ f.x = nx; f.d = nd; }
-      else { f.vx = -f.vx; f.vd = -f.vd + (Math.random() - 0.5) * 2; }
+      if(this.isWater(nx, nd) && (f.calm > 0 || this.bandOff(f, nx, nd) <= this.bandOff(f) + 1e-6)){ f.x = nx; f.d = nd; }   // (no further out of its band: a small step that isn't much closer is fine)
+      else this.unblock(f, dt * ling);   // (blocked: a new way to go, not just turning back and forth on the spot)
       this.keepIn(f);
     }
     // Every now and then, a fish that can't be here now (day came, the season turned) swims off for another.
@@ -1183,8 +1207,12 @@ export const POND = {
     const cx = fo.x - Math.sin(Y) * back, cy = -fo.d + Math.cos(Y) * back;
     const C = this.cam ||= {x: cx, y: cy}, k = sc ? 1 : Math.min(1, dt * this.L.camKeep);
     C.x += (cx - C.x) * k; C.y += (cy - C.y) * k;
-    const gz = this.map().hilly ? Math.max(m.mode === 'boat' ? 0 : this.liftAt(m.x, m.d), this.liftAt(C.x, -C.y) + 6 - this.camEye) : 0;
-    this.camZ = this.camZ == null || sc ? gz : this.camZ + (gz - this.camZ) * Math.min(1, dt * 8);
+    // (following a skipping stone: the camera skims low over the water, looking along it, so the stone's in the
+    // middle of the picture instead of low down; back up behind you afterwards)
+    const O = this.stoneCfg().orbit, low = SF ? -this.L.pitDepth + O.height - this.camEye : null;
+    const gz = SF ? low : this.map().hilly ? Math.max(m.mode === 'boat' ? 0 : this.liftAt(m.x, m.d), this.liftAt(C.x, -C.y) + 6 - this.camEye) : 0;
+    this.camZ = this.camZ == null || sc ? gz : this.camZ + (gz - this.camZ) * Math.min(1, dt * (SF ? 5 : 8));
+    const pitchTo = SF ? O.pitch : this.behind?.pitch; if(pitchTo != null) this.camPitch += (pitchTo - this.camPitch) * Math.min(1, dt * 4);
     this.shake = Math.max(0, this.shake - dt); const sh = this.shake > 0 ? Math.round(Math.sin(performance.now() / 18) * 2) : 0;
     const tf = sh ? `translate(${sh * M.px}px, ${Math.round(Math.cos(performance.now() / 23)) * M.px}px)` : ''; if(this.canvas.style.transform !== tf){ this.canvas.style.transform = tf; if(PONDGL.canvas) PONDGL.canvas.style.transform = tf; }
     this.sky();
@@ -1736,8 +1764,9 @@ export const POND = {
     const it0 = this.pic('fish_' + s.kind.id, s.kind.icon); if(!it0.complete) return;
     const it = s.look === 'shiny' && this.shinyCanvas(s.kind) || it0;   // (a shiny one: recoloured)
     const up = Math.min(1, Math.max(0, (s.t - Sc.turn * 0.6) / 0.3)), k = Math.max(1, Math.round(size * (s.trophy ? 1.6 : 1.15)));
-    const fw = it.width * k, fh = it.height * k, fx = Math.round(you.x0 + you.w * 0.62), fy = Math.round(you.y0 + you.h * 0.45 - up * you.h * 0.35 + Math.sin(performance.now() / 160) * 1);
-    g.globalAlpha = up; g.drawImage(it, fx, fy, fw, fh); if(s.look === 'sparkle' && up > 0.5) this.drawSparkles(g, s, it, fx, fy, k); g.globalAlpha = 1;
+    // (drawn at its icon's size: a big drawn sprite is shrunk to that, keeping its detail)
+    const iw = s.kind.iconW || it.width, ih = s.kind.iconH || it.height, fw = iw * k, fh = ih * k, fx = Math.round(you.x0 + you.w * 0.62), fy = Math.round(you.y0 + you.h * 0.45 - up * you.h * 0.35 + Math.sin(performance.now() / 160) * 1);
+    g.globalAlpha = up; g.drawImage(it, fx, fy, fw, fh); if(s.look === 'sparkle' && up > 0.5) this.drawSparkles(g, s, it, fx, fy, k * iw / it.width); g.globalAlpha = 1;
     if(up > 0.5 && Math.floor(performance.now() / 120) % 3 === 0){ g.fillStyle = '#fff8c0'; g.fillRect(fx + fw - 2, fy - 1, 1, 1); g.fillRect(fx - 1, fy + fh, 1, 1); }   // (a glint)
     const name = DGROOM.popPic(s.name.toUpperCase(), s.trophy ? '#ffd84a' : '#ffffff'); if(!name) return;   // (the font has capitals only)
     g.globalAlpha = Math.min(1, z * 1.5) * up;
@@ -1861,6 +1890,13 @@ export const POND = {
         g.fillStyle = lum > 0.2 ? '#8a8478' : lum > -0.2 ? '#76706a' : '#625c56'; g.fill(); g.strokeStyle = '#2a1608'; g.lineWidth = 1; g.stroke(); } };
     return {box: {x0: Math.floor(x0) - 1, y0: Math.floor(y0) - 1, x1: Math.ceil(x1) + 1, y1: Math.ceil(y1) + 1}, dummy: this._hutDummy ||= {width: 1, height: 1}, near,
             draw: (g, opt = {}) => { if(!opt.glow) stone(g); return MODEL.draw(g, toCam, toScreen, {...opt, world}); }};
+  },
+  // The joystick's ring where your left finger is (dx, dy: how far the knob's pushed; no arguments: hidden).
+  showJoy(dx = 0, dy = 0){
+    const el = $('pondJoy'), J = this.joy; if(!el) return;
+    if(!J){ el.hidden = true; return; }
+    const host = $('pond').getBoundingClientRect();
+    el.hidden = false; el.style.left = `${J.x - host.left}px`; el.style.top = `${J.y - host.top}px`; el.firstElementChild.style.transform = `translate(${dx}px, ${dy}px)`;
   },
   // ---- Emotes (CFG.fishing.emotes; the button by Orders): a speech bubble with the emote's emoji over you for a
   // moment (emote.seconds). ----
@@ -2057,8 +2093,13 @@ export const POND = {
     if(!keep) this.tab.log = 'log';
     SCREEN.panel('Fish log', ''); SCREEN.current = 'fishlog'; $('screen').classList.add('compact');
     const log = this.log(), seen = CFG.fishItems.filter(k => log[k.id]?.n).length;
-    const squares = CFG.fishItems.map(k => { const e = log[k.id], medal = this.medalFor(k, e?.kg || 0);
-      return `<button class="fishsq${e?.n ? '' : ' unseen'}" data-fishpage="${k.id}" aria-label="${e?.n ? esc(k.name) : 'Not caught yet'}" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${k.icon}"${iconSize(k)}>${medal ? `<i class="fsqmedal">${this.medalImg(medal)}</i>` : ''}${this.anyVariant(k.id) ? '<i class="fsqvar"></i>' : ''}</button>`; }).join('');
+    const square = k => { const e = log[k.id], medal = this.medalFor(k, e?.kg || 0);
+      return `<button class="fishsq${e?.n ? '' : ' unseen'}" data-fishpage="${k.id}" aria-label="${e?.n ? esc(k.name) : 'Not caught yet'}" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${k.icon}"${iconSize(k)}>${medal ? `<i class="fsqmedal">${this.medalImg(medal)}</i>` : ''}${this.anyVariant(k.id) ? '<i class="fsqvar"></i>' : ''}</button>`; };
+    // (the fish under each water they live in, in the waters' order: a fish of two waters shows under both; a
+    // water you haven't opened yet is shown too, a little dimmed)
+    const placed = new Set(), groups = this.waters().map(w => { const ks = CFG.fishItems.filter(k => (k.waters || ['lake']).includes(w.id)); ks.forEach(k => placed.add(k)); return [w, ks]; }).filter(([, ks]) => ks.length);
+    const rest = CFG.fishItems.filter(k => !placed.has(k));
+    const squares = [...groups, ...(rest.length ? [[{name: 'Elsewhere'}, rest]] : [])].map(([w, ks]) => `<p class="fishgroup${w.id && !this.waterOpen(w) ? ' locked' : ''}">${esc(w.name.replace(/^The /, '').replace(/^./, c => c.toUpperCase()))} <small>${ks.filter(k => log[k.id]?.n).length}/${ks.length}</small></p><div class="fishgrid">${ks.map(square).join('')}</div>`).join('');
     const odd = log.odd || {}, odds = CFG.oddCatches.map(([id]) => itemOf(id)).filter(it => odd[it.id]);
     const C = this.contest(), ck = itemOf(C.kind), rivals = [...this.contestRivals(C), {name: 'You', kg: C.best, you: true}].sort((a, b) => b.kg - a.kg);
     const left = clock(((this.week() + 1) * 7 - 3) * 86400 - Date.now() / 1000);
@@ -2066,7 +2107,7 @@ export const POND = {
     const trophies = this.questHtml(), tank = this.tankHtml();
     const {cur, html: tabs} = this.tabsHtml('log', [['log', 'Log'], ['tasks', 'Tasks'], ['contest', 'Contest'], ['trophies', 'Trophies'], ['ach', 'Goals'], ['odd', 'Odd'], ...(tank ? [['tank', 'Tank']] : [])]);
     const body = {
-      log: () => `<p class="lhead">Fish ${seen}/${CFG.fishItems.length}</p><div class="fishgrid">${squares}</div><div class="stub">Medals: +${this.medalBonus('fish')}% chance of an extra fish</div>`,
+      log: () => `<p class="lhead">Fish ${seen}/${CFG.fishItems.length}</p>${squares}<div class="stub">Medals: +${this.medalBonus('fish')}% chance of an extra fish</div>`,
       tasks: () => `<p class="lhead">Today's tasks (fish tickets)</p><div class="stub">${this.daily().tasks.map(t2 => `${t2.done ? '✓' : '·'} ${esc(this.taskText(t2))}: ${t2.done ? 'done' : `${Math.min(t2.got, t2.n)}/${t2.n}`} (${t2.pay})`).join('<br>')}</div>`,
       contest: () => contest, trophies: () => trophies || '<div class="stub">No trophies yet.</div>', ach: () => this.achHtml() || '<div class="stub">Nothing yet.</div>',
       odd: () => `<div class="stub">Odd catches: ${odds.length ? odds.map(it => `<img alt="" src="${it.icon}"${iconSize(it)}> ${esc(it.name)} ×${fmt(odd[it.id])}`).join(', ') : 'none yet'}</div>`,
@@ -2083,7 +2124,7 @@ export const POND = {
         `Medals: ${['bronze', 'silver', 'gold'].map(m => `${m} ${this.medalSize(k, m)} kg`).join(' · ')}`]
       : [k.level > lv ? `Fishing Lv ${k.level}` : k.bait ? `Needs ${itemOf(k.bait).name.toLowerCase()} bait` : k.rare ? 'Rare: bait helps' : 'Not caught yet'];
     const where = this.fishWhere(k);
-    SLOTPOP.custom(anchor, e?.n ? k.name : '???', `<div class="popin fishpage"><div class="fphead"><img alt="" class="${e?.n ? '' : 'unseen'}" src="${k.icon}"${iconSize(k)}>${medal ? this.medalImg(medal) : ''}</div>
+    SLOTPOP.custom(anchor, e?.n ? k.name : '???', `<div class="popin fishpage"><div class="fphead"><img alt="" class="${e?.n ? '' : 'unseen'}" src="${k.icon}"${k.artW ? iconSize({iconW: Math.round(k.artW * Math.min(1, 56 / k.artW)), iconH: Math.round(k.artH * Math.min(1, 56 / k.artW))}) : iconSize(k)}>${medal ? this.medalImg(medal) : ''}</div>
       ${lines.map(l => `<p>${esc(l)}</p>`).join('')}${where ? `<p><small>${esc(where[0].toUpperCase() + where.slice(1))}</small></p>` : ''}${e?.n ? `<div class="fpvars">${this.variantHtml(k)}</div>` : ''}</div>`);
     for(const img of document.querySelectorAll('.fpspark')) SPARKLE.on(img, img.parentNode);   // (a sparkling one caught: its sparkles)
   },
@@ -2198,43 +2239,50 @@ export const POND = {
   },
 };
 new ResizeObserver(onNextFrame(() => { if(POND.open()) POND.resize(); })).observe($('pond'));
-// Pressing the lake. While a fish is on (or biting) a press acts at once. Otherwise: a mark shows at once where
-// you pressed; dragging turns the camera round you (you don't turn: you can look at yourself from every side);
-// holding still rows you there; a quick tap casts. Moving is the stick's (below): you turn to the camera's way.
+// Pressing the lake (twin-stick). While a fish is on (or biting) a press acts at once. Otherwise:
+// - the LEFT half is a joystick wherever you put your finger: drag to go that way (up: away from the camera, down:
+//   toward it, sideways: left and right), as fast as you push; you turn to face the way you go.
+// - the RIGHT half turns the camera round you as you drag (you don't turn: you can look at yourself from every
+//   side); holding still there takes you to that spot.
+// - a quick tap on either half casts. Both halves work at once (one finger each).
 $('pondCanvas').addEventListener('pointerdown', e => {
   e.preventDefault();
   const P = POND, st = P.line?.state;
   if(st === 'reel' || st === 'bite' || st === 'nibble') return P.tap(e.clientX, e.clientY);
+  const box = P.canvas.getBoundingClientRect(), left = e.clientX < box.left + box.width / 2;
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}   // (keep the finger even if it slides over a button)
+  if(left && !P.joy){ P.joy = {id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now()}; P.joyVec = null; P.showJoy(); return; }
   const {sx, sy} = P.toCanvas(e.clientX, e.clientY);
   P.press0 = {x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now(), at: P.spotAt(sx, sy)};
-  try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}   // (keep the finger even if it slides over a button)
   P.steer = null;
   clearTimeout(P.holdT);
   P.holdT = setTimeout(() => { const p = P.press0; if(p && !p.dragged && p.at){ p.done = true; P.rowThere(p.x, p.y); } }, P.P().lake.longPress * 1000);
 });
 $('pondCanvas').addEventListener('pointermove', e => {
-  const P = POND, p = P.press0; if(!p || p.id !== e.pointerId || p.done) return;
+  const P = POND, J = P.joy;
+  if(J && J.id === e.pointerId){   // (the joystick)
+    const dx = e.clientX - J.x, dy = e.clientY - J.y, R = P.L.joyRadius || 46, d = Math.hypot(dx, dy);
+    if(!J.dragged && d < 7) return; J.dragged = true;
+    const k = d > R ? R / d : 1, jx = dx * k / R, jy = -dy * k / R, mag = Math.hypot(jx, jy);
+    P.joyVec = mag < 0.15 ? null : {x: jx, y: jy, m: mag}; P.showJoy(dx * k, dy * k); return;
+  }
+  const p = P.press0; if(!p || p.id !== e.pointerId || p.done) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   if(!p.dragged && Math.abs(dx) + Math.abs(dy) < 7) return;
   p.dragged = true; clearTimeout(P.holdT);
-  // (turning: a drag across the whole screen is lookTurn of a full turn; the camera keeps right up with you)
+  // (turning: a drag across the whole screen is lookTurn of a full turn)
   const box = P.canvas.getBoundingClientRect(), m = P.me, turn = (e.clientX - (p.lx ?? p.x)) / box.width * Math.PI * 2 * (P.L.lookTurn || 0.6);
   p.lx = e.clientX;
   if(m && !P.showcase) P.yaw += turn;   // (only the camera: you stay as you are until you move)
 });
-// The stick: up to go forward (as far up as you push it: how fast), down to go back. Works alongside a drag
-// with another finger.
-{
-  const pad = $('pondStick'), knob = pad.firstElementChild; let id = null;
-  const set = e => { const r = pad.getBoundingClientRect(), R = r.height / 2, dy = Math.max(-R, Math.min(R, e.clientY - (r.top + R)));
-    knob.style.transform = `translateY(${dy}px)`; const v = -dy / R; POND.stick = Math.abs(v) < 0.18 ? 0 : v; };
-  const end = () => { id = null; knob.style.transform = ''; POND.stick = 0; };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); id = e.pointerId; try { pad.setPointerCapture(id); } catch {} set(e); });
-  pad.addEventListener('pointermove', e => { if(e.pointerId === id) set(e); });
-  for(const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, e => { if(e.pointerId === id) end(); });
-}
 for(const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, e => {
-  const P = POND; P.held = false; clearTimeout(P.holdT);
+  const P = POND, J = P.joy;
+  if(J && J.id === e.pointerId){   // (the joystick let go; a quick tap without dragging casts)
+    P.joy = null; P.joyVec = null; P.showJoy();
+    if(ev === 'pointerup' && !J.dragged && performance.now() - J.t < 450) P.tap(e.clientX, e.clientY);
+    return;
+  }
+  P.held = false; clearTimeout(P.holdT);
   const p = P.press0; P.press0 = null; P.steer = null;
   if(p && ev === 'pointerup' && !p.dragged && !p.done && p.id === e.pointerId) P.tap(e.clientX, e.clientY);
 });

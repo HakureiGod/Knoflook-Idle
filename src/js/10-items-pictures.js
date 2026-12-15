@@ -259,7 +259,7 @@ export function welcomeSkip(){
 }
 
 // Show a number in the slot machine's reels, standing still (so it sits exactly where the spinning digits do).
-export function slotStill(el, value){
+function slotStill(el, value){
   el.innerHTML = [...String(value)].map(d => `<span class="reel"><span class="strip"><span>${d}</span></span></span>`).join('');
   slotSize(el);
 }
@@ -275,7 +275,6 @@ function slotSize(el){
 // counter (but at most two full turns plus the rest). They stop one after another, from left to right, and the
 // whole number then shakes and flashes red. done() runs once they've all stopped.
 const SLOT_MS = 1400, SLOT_WAIT = 1000;   // how long it spins; how long it first shows the old depth
-export const LEVEL_SLOT_WAIT = 400;              // the level lines (under the depth) spin the same way, after a shorter pause
 function spinSlot(el, done){
   const from = String(el.dataset.from), to = String(el.dataset.to), width = Math.max(from.length, to.length);
   const a = from.padStart(width, ' '), b = to.padStart(width, ' ');   // (a missing digit starts blank)
@@ -376,5 +375,12 @@ export function clock(seconds){
 for(const [id, [src, w, h]] of Object.entries(SPRITES.itemArt || {})){
   const it = [...CFG.specials, ...CFG.treasures, ...CFG.eliteLoot, ...CFG.gems, ...CFG.fishItems, ...CFG.forage, ...CFG.stone, ...CFG.fuels, ...CFG.boosts, ...CFG.seeds, ...CFG.crops, ...CFG.cooking].find(x => x.id === id);
   if(it) Object.assign(it, {icon: src, iconW: w, iconH: h});
+}
+// Your newer fish sprites (bigger, with more detail; after itemArt, which had smaller ones for these): shown in full when you hold one up or on its page in the fish log,
+// and scaled down to fit (iconW × iconH, no more than 20 wide and 14 tall) everywhere else.
+for(const [id, pic] of [['fish', 'fishArtFish'], ['bream', 'fishArtBream'], ['trout', 'fishArtTrout'], ['grayling', 'fishArtGrayling'], ['pike', 'fishArtPike'], ['salmon', 'fishArtSalmon'], ['barbel', 'fishArtBarbel']]){
+  const fish = CFG.fishItems.find(x => x.id === id); if(!fish || !SPRITES[pic]) continue;
+  const {iconW: w, iconH: h} = spriteSize(pic), k = Math.min(20 / w, 14 / h);
+  Object.assign(fish, {icon: SPRITES[pic], artW: w, artH: h, iconW: Math.round(w * k), iconH: Math.round(h * k)});
 }
 for(const r of [...CFG.potions, ...CFG.fishCooking]){ const it = [...CFG.boosts, ...CFG.fuels, ...CFG.cooking].find(x => x.id === r.gives); Object.assign(r, {name: it.name, icon: it.icon, iconW: it.iconW, iconH: it.iconH, value: it.value}); }

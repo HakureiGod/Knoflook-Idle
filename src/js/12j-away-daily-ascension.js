@@ -234,7 +234,7 @@ export const ASC = {
   earn(){ return this.can() ? this.parts().reduce((n, [, v]) => n + v, 0) : 0; },
   can(){ return S.depth >= this.C().from; },
   perkText(p){
-    return p.unlock ? p.unlock : p.dgAtk ? `+${p.dgAtk}% Dungeon attack` : p.bonus ? BONUS.text(p.bonus) : p.away ? `+${p.away}h time away` : p.rested ? `+${p.rested}m Rested` : p.gold ? `Start with ${fmt(p.gold)} gold`
+    return p.unlock ? p.unlock : p.dgAtk ? `+${p.dgAtk}% Dungeon attack` : p.bonus ? BONUS.text(p.bonus) : p.away ? `+${p.away}h offline loot stash` : p.offline ? `+${p.offline}% offline speed` : p.rested ? `+${p.rested}m Rested` : p.gold ? `Start with ${fmt(p.gold)} gold`
       : p.friends ? `Bring ${p.friends} Worker into the next run` : '';
   },
   open(){ SCREEN.panel('Ascension', ''); SCREEN.current = 'asc'; $('screen').classList.add('compact'); this.armed = false; this.fill(); },

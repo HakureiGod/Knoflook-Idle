@@ -123,12 +123,18 @@ export const FARMING = {
   camF: 150,
   // Where the camera wants to be for area i (or the whole farm): looking at its middle, steeply for one area; the
   // whole farm from further off with a longer lens (f), so the near pens don't loom.
+  // Isometric: turned an eighth of a way round (yaw), looking down at the isometric angle (pitch), with a long lens
+  // (f) from far off, so it's nearly flat (no getting bigger up close): fields come out as diamonds.
+  ISO: {yaw: Math.PI / 4, pitch: 0.615, f: 2400},
   aim(i){
-    const W = this.W, H = this.H, a = this.areas?.[i], f = a ? 150 : 420;
-    let cx, cy, pitch, D;
-    if(!a){ cx = this.w / 2; cy = this.h / 2 + 8; pitch = 0.9; D = Math.max((this.w - 48) * f / W, (this.h - 48) * f * Math.sin(pitch) / (H - 40)); }
-    else { const b = this.penBox(a); cx = b.ix + b.iw / 2; cy = b.iy + b.ih / 2; pitch = 1.15; D = (b.iw + 26) * f / W; }   // (just its fence across the screen)
-    return {x: cx, y: cy + D * Math.cos(pitch), eye: D * Math.sin(pitch), pitch, f};
+    const W = this.W, H = this.H, a = this.areas?.[i], {yaw, pitch, f} = this.ISO, c = Math.cos(yaw), s = Math.sin(yaw);
+    let x0, y0, x1, y1;
+    if(!a){ x0 = 58; y0 = 58; x1 = this.w - 58; y1 = this.h - 58; }
+    else { const b = this.penBox(a), o = this.FENCE.out + 4; x0 = b.ix - o; y0 = b.iy - o; x1 = b.ix + b.iw + o; y1 = b.iy + b.ih + o; }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = (x1 - x0) / 2, hh = (y1 - y0) / 2;
+    const across = 2 * (hw * c + hh * s), deep = 2 * (hw * s + hh * c);   // (the box turned: how wide on screen, how deep on the ground)
+    const D = Math.max(across * f / (W - 12), (deep * Math.sin(pitch) + this.FENCE.h) * f / (H - 44));
+    return {x: cx - s * D * Math.cos(pitch), y: cy + c * D * Math.cos(pitch), eye: D * Math.sin(pitch), pitch, f};
   },
   select(i, now){
     const n = this.areas.length; this.sel = i < -1 ? n - 1 : i >= n ? -1 : i;
@@ -139,7 +145,7 @@ export const FARMING = {
   moveCam(dt){
     const t = this.aim(this.sel), c = this.camS ||= {...t}, k = Math.min(1, dt * 6);
     for(const key of ['x', 'y', 'eye', 'pitch', 'f']) c[key] += (t[key] - c[key]) * k;
-    this.cam = {x: c.x, y: c.y}; this.camEye = c.eye; this.camPitch = c.pitch; this.camF = c.f;
+    this.cam = {x: c.x, y: c.y}; this.camEye = c.eye; this.camPitch = c.pitch; this.camF = c.f; this.camYaw = this.ISO.yaw;
   },
   proj(x, y, h = 0){ return VIEW3D.proj(this, x, y, h); },
   // Which area a spot on the ground is in (its index), or -1.
@@ -191,15 +197,19 @@ export const FARMING = {
     SLOTPOP.custom(anchor, 'Plant', `<div class="poplist popin">${have.map(s => `<button class="poprow" data-plant="${key}|${s.id}"><img alt="" src="${s.icon}"${iconSize(s, true)}><span class="rtext"><b>${esc(s.name)} ×${fmt(S.inv[s.id])}</b><small>${s.golden ? `A crop in season, all Prime, in ${clock(this.growMs(s) / 1000)}` : `${esc(itemOf(s.crop).name)} in ${clock(this.growMs(s) / 1000)} · ${this.seasonNote(s.crop)}`}</small></span></button>`).join('')
       || '<div class="stub">No seeds yet. Bird\'s nests from trees have them.</div>'}</div>`);
   },
-  plant(key, id){
+  plant(key, id){ if(this.plantAt(key, id)) SLOTPOP.close(); },
+  // (also the Farm Workers': see JOBCREW)
+  plantAt(key, id){
     const seed = itemOf(id);
-    if(!seed || !(S.inv[id] > 0) || this.plots()[key]) return;
+    if(!seed || !(S.inv[id] > 0) || this.plots()[key]) return false;
     S.inv[id]--;
     const pool = CFG.crops.filter(c => this.inSeason(c.id)), crop = seed.golden ? (pool.length ? pool : CFG.crops)[randomInt((pool.length ? pool : CFG.crops).length)].id : seed.crop;
     const ms = this.growMs(seed, crop);
     this.plots()[key] = {seed: id, crop, end: Date.now() + ms, ms};
-    SLOTPOP.close(); renderInventory(); save();
+    this.mapT = 0; renderInventory(); save();
+    return true;
   },
+  water(key){ const p = this.plots()[key]; if(!p || p.water || this.state(key) !== 'growing') return; const now = Date.now(); p.end = now + (p.end - now) * CFG.farm.waterTime; p.water = 1; this.mapT = 0; save(); },
   cropOf(p){ return p.crop || itemOf(p.seed)?.crop; },
   // A growing plot's little window: its time left (counting down), and buttons to water it or give it manure.
   growingPop(key){
@@ -212,7 +222,7 @@ export const FARMING = {
   care(v){
     const [key, what] = v.split('|'), p = this.plots()[key];
     if(!p || this.state(key) !== 'growing') return;
-    if(what === 'water' && !p.water){ const now = Date.now(); p.end = now + (p.end - now) * CFG.farm.waterTime; p.water = 1; buzz(10); }
+    if(what === 'water' && !p.water){ this.water(key); buzz(10); }
     if(what === 'manure' && !p.manure && S.inv.manure > 0){ S.inv.manure--; p.manure = 1; renderInventory(); buzz(10); }
     save(); this.growingPop(key);
   },
@@ -222,20 +232,34 @@ export const FARMING = {
   },
   // Harvest: the crops pop out of the plot (picked up when they've landed), Farming xp, and the plot is left messy.
   // (Some may be Prime; manure: more of them; now and then a seed back.)
-  harvest(hit){
-    const p = this.plots()[hit.key], seed = itemOf(p.seed), F = CFG.farm, crop = this.cropOf(p);
+  crops(p){
+    const seed = itemOf(p.seed), F = CFG.farm, crop = this.cropOf(p);
     let n = seed.yield[0] + randomInt(seed.yield[1] - seed.yield[0] + 1);
     if(p.manure) n += Math.max(1, Math.round(n * F.manureYield));
     const prime = seed.golden ? 1 : this.primeChance(p), items = [];
     for(let k = 0; k < n; k++) items.push(Math.random() < prime ? crop + 'Prime' : crop);
     if(!seed.golden && Math.random() < (this.inSeason(crop) ? F.seedBackInSeason : F.seedBack)) items.push(seed.id);
+    return items;
+  },
+  // A Farm Worker's harvest: the same, but with the Farm shut the crops go straight to you.
+  autoHarvest(hit){
+    if(FARM.open()) return this.harvest(hit, true);
+    const p = this.plots()[hit.key]; if(!p || p.dirty) return;
+    for(const item of this.crops(p)) gain(item, 1);
+    SKILLS.add('farming', itemOf(p.seed).xp);
+    this.plots()[hit.key] = {dirty: true};
+    renderInventory(); save();
+  },
+  harvest(hit, quiet){
+    const p = this.plots()[hit.key], seed = itemOf(p.seed), items = this.crops(p);
     items.forEach((item, k) => {
       const angle = Math.random() * Math.PI * 2, d = 8 + Math.random() * 10;
       this.drops.push({item, sx: hit.x + 8, sy: hit.y + 6, x: hit.x + 8 + Math.cos(angle) * d, y: hit.y + 12 + Math.sin(angle) * d * 0.6, t: -k * 0.08});
     });
     SKILLS.add('farming', seed.xp);
-    this.plots()[hit.key] = {dirty: true};
-    buzz(20, 'drop'); save();
+    this.plots()[hit.key] = {dirty: true}; this.mapT = 0;
+    if(!quiet) buzz(20, 'drop');
+    save();
   },
 
   // Every frame while the Farm is open: crops flying out and being picked up, the camera; then the picture.
@@ -510,33 +534,22 @@ export const FARMING = {
   fences(list, ix, iy, iw, ih, dark){
     const {out, piece} = this.FENCE, x0 = ix - out, x1 = ix + iw + out, y0 = iy - out, y1 = iy + ih + out;
     const across = this.fenceStrip(x1 - x0, dark), along = this.fenceStrip(y1 - y0, dark); if(!across || !along) return;
-    for(const y of [y0, y1]){ const p = this.proj((x0 + x1) / 2, y); if(p) list.push({p, draw: g => this.panelAcross(g, x0, x1, y, across)}); }
+    // (seen isometrically every side goes off at a slant: each drawn in short pieces, a column of the picture at a time)
+    for(const y of [y0, y1]) for(let x = x0; x < x1; x += piece){
+      const p = this.proj(x + piece / 2, y); if(p) list.push({p, draw: g => this.panel(g, (u, h) => this.proj(x + u, y, h), Math.min(piece, x1 - x), x - x0, across)});
+    }
     for(const x of [x0, x1]) for(let y = y0; y < y1; y += piece){
-      const p = this.proj(x, y + piece / 2); if(p) list.push({p, draw: g => this.panelAlong(g, x, y, Math.min(y1, y + piece), y - y0, along)});
+      const p = this.proj(x, y + piece / 2); if(p) list.push({p, draw: g => this.panel(g, (u, h) => this.proj(x, y + u, h), Math.min(piece, y1 - y), y - y0, along)});
     }
   },
-  // A panel across the view (y the same all along): drawn a row of the picture at a time, each row from the
-  // panel's left end to its right end at that height.
-  panelAcross(g, x0, x1, y, strip){
-    const H = this.FENCE.h, L = strip.width;
-    for(let v = 0; v < H; v++){
-      const top = this.proj(x0, y, H - v), bot = this.proj(x0, y, H - v - 1), l = this.proj(x0, y, H - v - 0.5), r = this.proj(x1, y, H - v - 0.5);
-      if(!top || !bot || !l || !r) return;
-      const yt = Math.round(top.y), yb = Math.max(yt + 1, Math.round(bot.y)), xl = Math.round(l.x), xr = Math.round(r.x);
-      if(xr < 0 || xl > this.W) return;
-      g.drawImage(strip, 0, v, L, 1, xl, yt, xr - xl, yb - yt);
-    }
-  },
-  // A piece of a panel going away from the view (x the same all along), from y0 to y1 (u: how far along the
-  // fence's picture it starts): a column of the picture at a time, far ones first, each from the ground up to
-  // the top at that spot.
-  panelAlong(g, x, y0, y1, u, strip){
+  // A piece of fence n long (at(u, h): where the spot u along it, h up, is on screen), from u0 along its picture.
+  panel(g, at, n, u0, strip){
     const H = this.FENCE.h;
-    for(let y = y0; y < y1; y++){
-      const bot = this.proj(x, y + 0.5), top = this.proj(x, y + 0.5, H), next = this.proj(x, y + 1.5); if(!bot || !top) continue;
-      const xs = Math.round(bot.x), w = Math.max(1, Math.round(Math.abs((next?.x ?? bot.x) - bot.x))), yt = Math.round(top.y), yb = Math.max(yt + 1, Math.round(bot.y));
-      if(xs < -2 || xs > this.W + 2) return;
-      g.drawImage(strip, u + y - y0, 0, 1, H, xs, yt, w, yb - yt);
+    for(let u = 0; u < n; u++){
+      const bot = at(u + 0.5, 0), top = at(u + 0.5, H), a = at(u, 0), b = at(u + 1, 0); if(!bot || !top || !a || !b) continue;
+      const xl = Math.round(Math.min(a.x, b.x)), w = Math.max(1, Math.round(Math.max(a.x, b.x)) - xl), yt = Math.round(top.y), yb = Math.max(yt + 1, Math.round(bot.y));
+      if(xl < -4 || xl > this.W + 4) continue;
+      g.drawImage(strip, u0 + u, 0, 1, H, xl, yt, w, yb - yt);
     }
   },
   // The fence's picture made L long (kept): the straight piece over and over, starting and ending in the middle

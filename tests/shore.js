@@ -71,13 +71,14 @@ async function open(browser, html, storage){
     expect(row.every(y => Math.abs(y - row[4]) <= 1), 'the fishing buttons sit in one row with the Inbox ' + JSON.stringify(row));
     const bk = await page.evaluate(() => [document.getElementById('pondBack').getBoundingClientRect(), document.querySelector('.goldc').getBoundingClientRect()].map(b => [Math.round(b.left), Math.round(b.top), Math.round(b.bottom)]));
     expect(bk[0][0] < 20 && bk[0][1] < 20 && bk[0][2] <= bk[1][1] + 2, 'Back to mine at the top left, above the gold ' + JSON.stringify(bk));
-    await G("POND.hint('test')"); const hy = await page.evaluate(() => [document.getElementById('pondHint').getBoundingClientRect().top, document.getElementById('pondBoss').getBoundingClientRect().bottom]);
-    expect(hy[0] >= hy[1] - 2 && hy[0] < 200, 'the hint is at the top, under the boss bar ' + JSON.stringify(hy));
+    await G("POND.hint('test')"); const hy = await page.evaluate(() => [document.getElementById('pondHint').getBoundingClientRect().bottom, document.getElementById('baitBtn').getBoundingClientRect().top]);
+    expect(hy[0] <= hy[1] + 2 && hy[0] > hy[1] - 120, 'the hint is at the bottom, just above the buttons ' + JSON.stringify(hy));
     expect(!(await G("'toggleView' in POND || 'throwChum' in POND")) && !(await G("!!itemOf('chum')")), 'first person and chum are gone');
     await G("S.inv.rodBamboo = 0; for(const r of ROD.list()) S.inv[r.id] = 0; S.inv[ROD.list()[1].id] = 1; S.inv[ROD.list()[0].id] = 1");
     expect(await G("ROD.current() === ROD.list()[1]"), 'the best rod you have is used by itself');
     await page.click('#fishLogBtn'); await page.waitForTimeout(400);
-    expect(await page.locator('.fishsq').count() === await G('CFG.fishItems.length') && !(await page.textContent('#screenBody')).includes('Biting well'), 'the log: a square per fish, no info at the top');
+    expect(await G(`new Set([...document.querySelectorAll('.fishsq')].map(b => b.dataset.fishpage)).size`) === await G('CFG.fishItems.length') && !(await page.textContent('#screenBody')).includes('Biting well'), 'the log: a square for every fish, no info at the top');
+    expect(await G(`document.querySelectorAll('.fishgroup').length`) >= 2 && /^Lake/.test(await G(`document.querySelector('.fishgroup').textContent`)), 'the log: sorted by water, a heading for each');
     await page.click('.fishsq'); await page.waitForTimeout(300); expect(await page.isVisible('.fishpage'), 'a square opens its fish page');
     await G('SLOTPOP.close(); SCREEN.shut()'); await page.waitForTimeout(400);
     await page.click('#fishWaterBtn'); await page.waitForTimeout(400); expect(await page.locator('.wtabs [data-ptab]').count() === await G('POND.waters().length') && await page.locator('#waterView').count() === 1, 'Waters: its own window, a tab for each water');
@@ -115,8 +116,8 @@ async function open(browser, html, storage){
     expect(strike.perfectCalm && strike.perfectProg > strike.lateProg, 'a perfect strike: a calm start, further in than a late one ' + JSON.stringify(strike));
     const tp = await G(`(() => { const c = POND.line; c.fs = null; c.calm = 0; POND.held = true; const run = ten => { c.progress = 0.4; c.tension = ten; POND.fight(c, 0.1); return c.progress - 0.4; };
       const sweet = run(0.5), loose = run(0.05); c.phase = 'pull'; c.fs = POND.P().fights.heavy; POND.held = false; c.progress = 0.6; c.tension = 0; c.slack = 0; c.pt = 9;
-      for(let i = 0; i < 30 && POND.line; i++) POND.fight(c, 0.1); return {sweet, loose, lost: !POND.line}; })()`);
-    expect(tp.sweet > tp.loose && tp.lost, 'reeling in the sweet band is faster; slack in a run throws the hook ' + JSON.stringify(tp));
+      for(let i = 0; i < 150 && POND.line; i++) POND.fight(c, 0.1); return {sweet, loose, lost: !POND.line}; })()`);
+    expect(tp.sweet > tp.loose && tp.lost, 'reeling in the sweet band is faster; not tapping while it fights back loses it ' + JSON.stringify(tp));
     await G(`(() => { const f = POND.newFish({x: POND.me.x, d: POND.me.d + 10}); POND.fish.push(f); POND.landed({fish: f, from: {x: f.x, d: f.d}}); return 1; })()`);
     expect(await G('POND.showcase && POND.showcase.t < 0.5'), 'a catch starts the weigh-in');
     await page.waitForTimeout(2200); expect(await G('!POND.showcase || !!POND.showcase.fanfare || !(POND.showcase.isNew || POND.showcase.record || POND.showcase.medal)'), 'and a fanfare for something special');
