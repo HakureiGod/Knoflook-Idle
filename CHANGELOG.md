@@ -15,6 +15,17 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.16.1 (alpha)
+
+- Offline goes at 0.6% of the pace of playing (was 0.4%).
+- The depth and gold numbers are no longer cut off at the top, and the frames fit closer round them.
+- Fishing: the tap-to-give-line change is undone; you hold to reel and let go as before. It's smoother now:
+  - The reel has a drag. Held near the top of the tension bar, the line climbs slowly instead of snapping at once,
+    and the fish takes a little line back. "EASE OFF!" flashes just before it would snap.
+  - Divers (like the cave's boss) don't take back as much line while you let go.
+  - A boss fish's strength counts less for how fast you reel it in and how fast it slips away. The cave boss is
+    much easier to land now; the later bosses still need a good rhythm.
+
 ## 0.16.0 (alpha)
 
 - **Workers on the Farm and on the boats.** The Workers screen has a Farm tab and a Fishing tab. Move Workers there

@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="db729e172c1d">
+<meta name="build" content="4e3fef3e5e60">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -183,7 +183,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 .depth,.goldc{position:absolute;left:8px;z-index:1;pointer-events:none;height:calc(20*var(--sp));
   background:0 0/100% 100% no-repeat;image-rendering:pixelated}
 .depth{top:calc(8px + 34*var(--sp));width:calc(53*var(--sp));background-image:var(--img-depth-counter);pointer-events:auto;cursor:pointer}   /* tap it: what depth unlocks */
-.goldc{top:calc(8px + 63*var(--sp));width:calc(45*var(--sp));background-image:var(--img-gold-counter)}
+.goldc{top:calc(8px + 58*var(--sp));width:calc(45*var(--sp));background-image:var(--img-gold-counter)}
 .depth b,.goldc b{position:absolute;left:calc(5*var(--sp));top:calc(6*var(--sp));
   font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));white-space:nowrap;color:#fff}
 /* The depth and gold numbers' slot machine reels (heights set by the code), and the coins flying to the counter. */
@@ -195,9 +195,9 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 /* The counters' frames (the sliced sprite, nine pieces): the label and the corners keep their size, the middles
    stretch, so each counter is only as wide as its number needs (and can be made taller): the number sits in the
    frame's black part and the frame grows round it. */
-.depth,.goldc{width:auto!important;height:calc(26*var(--sp))!important;min-width:calc(37*var(--sp));box-sizing:border-box;padding:0 calc(5*var(--sp)) 0 calc(5*var(--sp))}
+.depth,.goldc{width:auto!important;height:calc(21*var(--sp))!important;min-width:calc(37*var(--sp));box-sizing:border-box;padding:0 calc(6*var(--sp)) 0 calc(6*var(--sp))}
 /* (the numbers in the bigger number font, BiggerNumbers: the frame's middle band stretches taller to hold them) */
-.depth b,.goldc b{position:relative!important;left:0!important;top:calc(13*var(--sp))!important;display:block;font-family:BiggerNumbers,SmallFont,sans-serif;font-size:calc(11*var(--fp))!important;line-height:calc(8*var(--sp))!important;clip-path:inset(0 -50px 0 -50px)!important}
+.depth b,.goldc b{position:relative!important;left:0!important;top:calc(8*var(--sp))!important;display:block;font-family:BiggerNumbers,SmallFont,sans-serif;font-size:calc(11*var(--fp))!important;line-height:calc(12*var(--sp))!important;clip-path:inset(0 -50px 0 -50px)!important}
 .depth{background:none;background-image:var(--img-depth-frame-00),var(--img-depth-frame-01),var(--img-depth-frame-02),var(--img-depth-frame-10),var(--img-depth-frame-11),var(--img-depth-frame-12),var(--img-depth-frame-20),var(--img-depth-frame-21),var(--img-depth-frame-22);background-position:0 0,calc(28*var(--sp)) 0,100% 0,0 calc(12*var(--sp)),calc(7*var(--sp)) calc(12*var(--sp)),100% calc(12*var(--sp)),0 100%,calc(24*var(--sp)) 100%,100% 100%;background-size:calc(28*var(--sp)) calc(12*var(--sp)),calc(100% - 37*var(--sp)) calc(12*var(--sp)),calc(9*var(--sp)) calc(12*var(--sp)),calc(7*var(--sp)) calc(100% - 19*var(--sp)),calc(100% - 15*var(--sp)) calc(100% - 19*var(--sp)),calc(8*var(--sp)) calc(100% - 19*var(--sp)),calc(24*var(--sp)) calc(7*var(--sp)),calc(100% - 33*var(--sp)) calc(7*var(--sp)),calc(9*var(--sp)) calc(7*var(--sp));background-repeat:no-repeat}
 .goldc{background:none;background-image:var(--img-gold-frame-00),var(--img-gold-frame-01),var(--img-gold-frame-02),var(--img-gold-frame-10),var(--img-gold-frame-11),var(--img-gold-frame-12),var(--img-gold-frame-20),var(--img-gold-frame-21),var(--img-gold-frame-22);background-position:0 0,calc(24*var(--sp)) 0,100% 0,0 calc(12*var(--sp)),calc(7*var(--sp)) calc(12*var(--sp)),100% calc(12*var(--sp)),0 100%,calc(24*var(--sp)) 100%,100% 100%;background-size:calc(24*var(--sp)) calc(12*var(--sp)),calc(100% - 33*var(--sp)) calc(12*var(--sp)),calc(9*var(--sp)) calc(12*var(--sp)),calc(7*var(--sp)) calc(100% - 19*var(--sp)),calc(100% - 15*var(--sp)) calc(100% - 19*var(--sp)),calc(8*var(--sp)) calc(100% - 19*var(--sp)),calc(24*var(--sp)) calc(7*var(--sp)),calc(100% - 33*var(--sp)) calc(7*var(--sp)),calc(9*var(--sp)) calc(7*var(--sp));background-repeat:no-repeat}
 .goldc.shake{animation:goldshake .18s steps(1, end)}     /* a coin arrived: a little shake */
@@ -903,7 +903,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   img.arrow{animation:none}
 }
 /* The Base screen: its parts, one under another (built, the one being worked on, later ones) */
-.baseplan{position:absolute;left:8px;right:calc(12px + 27*var(--sp));top:calc(8px + 92*var(--sp));bottom:calc(30*var(--sp) + 14*var(--sp));overflow-y:auto;display:flex;flex-direction:column;gap:calc(3*var(--sp));font-size:calc(9*var(--sp))}
+.baseplan{position:absolute;left:8px;right:calc(12px + 27*var(--sp));top:calc(8px + 84*var(--sp));bottom:calc(30*var(--sp) + 14*var(--sp));overflow-y:auto;display:flex;flex-direction:column;gap:calc(3*var(--sp));font-size:calc(9*var(--sp))}
 .bpart{display:flex;flex-direction:column;gap:calc(2*var(--sp));padding:calc(4*var(--sp));background:var(--card);border:var(--sp) solid var(--line)}
 .bpart.built{border-color:#3fae4a}.bpart.later{opacity:.55}.bpart.now{border-color:#ffd84a}
 .bpart .ok{color:#7fe07f}.bpart .no{color:#ff7a7a}
@@ -982,7 +982,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .fishlog img.unseen{filter:brightness(0);opacity:.6}
 .forestfood{position:absolute;left:calc(12px + 26*var(--sp));bottom:calc(12px + 6*var(--sp));z-index:3;display:flex;align-items:center;gap:var(--sp);font-size:calc(9*var(--sp));background:#000a;padding:var(--sp) calc(2*var(--sp))}
 .forestfood img{width:calc(9*var(--sp));height:calc(9*var(--sp));image-rendering:pixelated}.forestfood.none{color:#ff7a7a}
-.regionbtn{position:absolute;left:8px;top:calc(8px + 92*var(--sp));z-index:3;font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp))}
+.regionbtn{position:absolute;left:8px;top:calc(8px + 84*var(--sp));z-index:3;font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp))}
 @media (max-width:759px){.stage .forestfood{bottom:calc(12px + 20*var(--sp))}}
 .stambar{display:block;width:calc(60*var(--sp))}
 .axeswin,.fishlog,.baitwin{align-items:stretch;width:100%}.axeswin .brow,.fishlog .brow,.baitwin .brow{align-self:stretch}
@@ -1146,7 +1146,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   background:var(--shield-small) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 
 /* The threat meter: under the gold counter. It glows red when nearly full. */
-.threatc{position:absolute;left:8px;top:calc(8px + 92*var(--sp));z-index:6;display:flex;align-items:center;gap:calc(2*var(--sp));pointer-events:none;
+.threatc{position:absolute;left:8px;top:calc(8px + 84*var(--sp));z-index:6;display:flex;align-items:center;gap:calc(2*var(--sp));pointer-events:none;
   font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;white-space:nowrap}
 .threatc[hidden]{display:none}
 .threatc .xpbar i{background:#d42335}
@@ -1889,7 +1889,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.16.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.16.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2593,7 +2593,7 @@ const CFG = {
   // you come back, up to maxHours. Shorter absences than minSeconds are ignored.
   // speed: how fast things go while you're away, in % of playing (more with the Night shift perk). maxHours: the
   // most time away the offline loot stash holds the loot of (more with Long nights).
-  offline: {maxHours: 4, minSeconds: 10, forestSample: 600, speed: 0.4},
+  offline: {maxHours: 4, minSeconds: 10, forestSample: 600, speed: 0.6},
 
   // ---- Coming back (see AWAY) ----
   // Time away (counted up to the time-away limit) gives, on top of what was mined:
@@ -3115,7 +3115,7 @@ Object.assign(CFG, {
             // the top (apex: the part of the jump) for burst of progress. heavy: rare long pulls, and a steady drag.
             fights: {
               darter: {name: 'Darter', text: 'Runs sideways: let go during a run, then reel hard', every: [1.4, 2.8], tell: 0.45, pull: [0.4, 0.7], tension: 2.4, slip: 1, sway: 16, tired: 0.9, tiredReel: 1.9},
-              diver:  {name: 'Diver',  text: 'Pulls down hard and long: reel in short bursts', every: [2, 3.6], tell: 0.6, pull: [1.2, 2], tension: 1.15, slip: 2.2},
+              diver:  {name: 'Diver',  text: 'Pulls down hard and long: reel in short bursts', every: [2, 3.6], tell: 0.6, pull: [1.2, 2], tension: 1.15, slip: 1.7},
               jumper: {name: 'Jumper', text: 'Leaps out: tap at the top of the jump', every: [2, 3.4], tell: 0.5, jump: 0.8, apex: [0.3, 0.58], burst: 0.14, tension: 1.6, slip: 1},
               heavy:  {name: 'Heavy',  text: 'Slow and steady: keep a gentle pressure', every: [4, 6.5], tell: 0.7, pull: [1.6, 2.6], tension: 0.8, slip: 1.4, drag: 0.03},
             },
@@ -3127,11 +3127,11 @@ Object.assign(CFG, {
             strike: {good: 0.6, lateDrop: 0.08, calmSeconds: 1.5, calmTension: 0.4},
             // Line tension (0.10.0): kept in the sweet band (green on the bar) while reeling you reel sweetBonus × faster.
             // Slack (tension under slackBelow while the fish runs or leaps, slackSeconds in a row): it throws the hook.
+            // The reel's drag: held above "at" tension, the tension climbs only "rise" as fast and reeling goes at
+            // "reel", but the fish takes back "slip" × its slip. bossEase: a boss fish's power counts as power^bossEase
+            // for reeling in and slipping back (its pull on the line stays full).
+            drag: {at: 0.8, rise: 0.2, reel: 0.5, slip: 0.25, bossEase: 0.6},
             tensionPlay: {sweet: [0.35, 0.75], sweetBonus: 1.5, slackBelow: 0.12, slackSeconds: 1.8},
-            // When the fish fights back (a pull, or a leap coming down) the line tightens on its own (fightRise × the
-            // pull's own tension, held or not): tap to give it line: each tap takes ease off the tension and give off
-            // how far it's reeled in. Run out of taps and the line snaps.
-            fightBack: {fightRise: 1.15, ease: 0.17, give: 0.012},
             // Activity on the water (0.10.0): now and then (every [a, b] seconds, up to "max" at once, not on the ice)
             // bubbles, diving birds or jumping baitfish turn up within reach and drift (speed) for "life" seconds.
             // A cast within "radius": bites come bite × as soon and a fish swims right in; within "tooClose" they
@@ -10859,13 +10859,9 @@ const POND = {
     const ahead = this.bowAhead() - 4, side = 9;
     for(const s of [-1, 1]){ const x = m.x + fd * s * side + fx * ahead, d = m.d - fx * s * side + fd * ahead; this.splash(x, d, 2); this.ripple(x, d); }
   },
-  // A new press while reeling: while the fish fights back, a tap gives it line (the tension eases, it gets a little
-  // further off); a jumper at the top of its leap gives a burst.
+  // A new press while reeling: a jumper at the top of its leap gives a burst.
   press(){
-    const c = this.line, F = c?.fs; if(!F) return;
-    const fighting = c.phase === 'pull' || (c.phase === 'jump' && c.pt / F.jump > 0.6);
-    if(fighting){ const B = this.P().fightBack; c.tension = Math.max(0, c.tension - B.ease); c.progress = Math.max(0.01, c.progress - B.give); c.gave = (c.gave || 0) + 1; this.ripple(this.reelAt(c).x, this.reelAt(c).d); buzz?.(8, 'tap'); }
-    if(c.phase !== 'jump' || c.burst) return;
+    const c = this.line, F = c?.fs; if(!F || c.phase !== 'jump' || c.burst) return;
     const u = c.pt / F.jump;
     if(u >= F.apex[0] && u <= F.apex[1]){ c.burst = true; c.progress += F.burst; c.tension = Math.max(0, c.tension - 0.3); this.pop('Nice!', '#7fe07f'); buzz?.(20, 'tap'); }
   },
@@ -11006,30 +11002,34 @@ const POND = {
   fight(c, dt){
     const P = this.P(), F = c.fs, held = this.held, rod = ROD.speed();
     const hk = F ? (this.hook_().fights[c.fish?.kind.fight] || 1) : 1, ln = this.line_();   // (your tackle: the hook against this fight, the line's strength)
-    let reel = P.reel * rod / Math.max(0.5, c.power) * hk, tUp = P.tensionUp * ln.tension, slip = P.slip * c.power * 0.5 / hk;
+    const pw = c.fish?.trophy?.boss ? c.power ** P.drag.bossEase : c.power;   // (a boss fish's might counts a bit less for reeling and slipping: see drag)
+    let reel = P.reel * rod / Math.max(0.5, pw) * hk, tUp = P.tensionUp * ln.tension, slip = P.slip * pw * 0.5 / hk;
     if(F){
       if(c.phase === 'calm'){ if((c.next -= dt) <= 0){ c.phase = 'tell'; c.pt = F.tell; this.ripple(this.reelAt(c).x, this.reelAt(c).d); buzz?.(P.buzz.tell, 'tap'); } }
       else if(c.phase === 'tell'){ if((c.pt -= dt) <= 0){ if(c.fs === P.fights.jumper){ c.phase = 'jump'; c.pt = 0; c.burst = false; this.splash(this.reelAt(c).x, this.reelAt(c).d, 8); buzz?.(P.buzz.jump, 'tap'); } else { c.phase = 'pull'; c.pt = this.rnd(F.pull); c.swayTo = (Math.random() < 0.5 ? -1 : 1) * (F.sway || 4); } } }
-      else if(c.phase === 'pull'){   // (it fights back: the line tightens even if you let go: tap to give it line, see press)
-        reel *= 0.4; const fb = P.pullTension * c.power * F.tension * ln.tension; tUp += fb; slip *= 2 * F.slip; if(!held) c.tension += fb * P.fightBack.fightRise * dt;
-        if(!c.fbHint){ c.fbHint = true; this.hint('It fights back! Tap to give it line'); }
-        if((c.pt -= dt) <= 0){ c.swayTo = 0; c.fbHint = false; this.hint('Hold to reel in'); if(F.tired){ c.phase = 'tired'; c.pt = F.tired; } else { c.phase = 'calm'; c.next = this.rnd(F.every); } }
+      else if(c.phase === 'pull'){
+        reel *= 0.4; tUp += P.pullTension * c.power * F.tension * ln.tension; slip *= 2 * F.slip;
+        if((c.pt -= dt) <= 0){ c.swayTo = 0; if(F.tired){ c.phase = 'tired'; c.pt = F.tired; } else { c.phase = 'calm'; c.next = this.rnd(F.every); } }
       } else if(c.phase === 'tired'){ reel *= F.tiredReel; if((c.pt -= dt) <= 0){ c.phase = 'calm'; c.next = this.rnd(F.every); } }
       else if(c.phase === 'jump'){
-        c.pt += dt; const u = c.pt / F.jump; reel *= 0.5; if(u > 0.6){ const fb = P.pullTension * c.power * F.tension * ln.tension; tUp += fb; if(!held) c.tension += fb * P.fightBack.fightRise * dt; }
+        c.pt += dt; const u = c.pt / F.jump; reel *= 0.5; if(u > 0.6) tUp += P.pullTension * c.power * F.tension * ln.tension;
         if(u >= 1){ c.phase = 'calm'; c.next = this.rnd(F.every); this.splash(this.reelAt(c).x, this.reelAt(c).d, 10); this.ripple(this.reelAt(c).x, this.reelAt(c).d); }
       }
       if(F.drag) c.progress -= F.drag * dt;
       c.sway += (c.swayTo - c.sway) * Math.min(1, dt * 6);
     }
     const TP = P.tensionPlay, sweet = c.tension >= TP.sweet[0] && c.tension <= TP.sweet[1];
-    c.fighting = !!F && (c.phase === 'pull' || (c.phase === 'jump' && c.pt / F.jump > 0.6));
     if(c.calm > 0){ c.calm -= dt; tUp *= P.strike.calmTension; }   // (a perfect hook: a calm start)
-    if(held){ c.progress += reel * (sweet ? TP.sweetBonus : 1) * dt; c.tension += tUp * dt; }
-    // (let go: the line eases off and it slips back a little; but while it fights back the line stays tight, and it
-    // takes less line by itself: your taps give it line, see press)
-    else if(c.fighting) c.progress -= slip * 0.3 * dt;
-    else { c.tension = Math.max(0, c.tension - P.tensionDown * dt); c.progress -= slip * dt; }
+    // Held: reel in. Near the top the reel's drag lets out line: the tension climbs much slower but the fish takes a
+    // little back, so a moment too long doesn't snap it at once (only holding on and on does).
+    if(held){
+      const D = P.drag, dragging = c.tension > D.at;
+      c.progress += reel * (sweet ? TP.sweetBonus : 1) * (dragging ? D.reel : 1) * dt;
+      c.tension += tUp * (dragging ? D.rise : 1) * dt;
+      if(dragging) c.progress -= slip * D.slip * dt;
+      c.dragging = dragging;
+    }
+    else { c.tension = Math.max(0, c.tension - P.tensionDown * dt); c.progress -= slip * dt; c.dragging = false; }
     // Slack while it runs or leaps: long enough and it throws the hook.
     const running = c.phase === 'pull' || c.phase === 'jump';
     c.slack = running && c.tension < TP.slackBelow ? c.slack + dt : Math.max(0, c.slack - dt * 2);
@@ -12074,6 +12074,7 @@ const POND = {
     g.fillStyle = tense > 0.8 ? '#ff3a2a' : inSweet ? '#6ad04a' : tense > 0.5 ? '#ffd84a' : '#7ab8ff'; g.fillRect(bx2 + 1, by2 + bh - 1 - fill, 3, fill);
     // (the sweet band: two green marks beside the bar; reel inside it to bring the fish in faster)
     g.fillStyle = '#6ad04a'; for(const v of TP.sweet){ const y = Math.round(by2 + bh - 1 - v * (bh - 2)); g.fillRect(bx2 - 2, y, 2, 1); g.fillRect(bx2 + 5, y, 2, 1); }
+    if(c.dragging && c.tension > 0.9 && Math.floor(performance.now() / 140) % 2){ const pic = DGROOM.popPic('EASE OFF!', '#ff5a3a'); if(pic) g.drawImage(pic, bx2 - Math.round(pic.width / 2), by2 - pic.height - 3); }   // (the drag's slipping: about to snap)
     if(c.slack > 0.5 && Math.floor(performance.now() / 140) % 2){ const pic = DGROOM.popPic('SLACK!', '#7ab8ff'); if(pic) g.drawImage(pic, bx2 - Math.round(pic.width / 2), by2 - pic.height - 3); }
   },
   // The Fish finder (an upgrade): a sonar screen, top right. You at the bottom middle, facing up; fish as blips.

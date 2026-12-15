@@ -133,7 +133,7 @@ Object.assign(CFG, {
             // the top (apex: the part of the jump) for burst of progress. heavy: rare long pulls, and a steady drag.
             fights: {
               darter: {name: 'Darter', text: 'Runs sideways: let go during a run, then reel hard', every: [1.4, 2.8], tell: 0.45, pull: [0.4, 0.7], tension: 2.4, slip: 1, sway: 16, tired: 0.9, tiredReel: 1.9},
-              diver:  {name: 'Diver',  text: 'Pulls down hard and long: reel in short bursts', every: [2, 3.6], tell: 0.6, pull: [1.2, 2], tension: 1.15, slip: 2.2},
+              diver:  {name: 'Diver',  text: 'Pulls down hard and long: reel in short bursts', every: [2, 3.6], tell: 0.6, pull: [1.2, 2], tension: 1.15, slip: 1.7},
               jumper: {name: 'Jumper', text: 'Leaps out: tap at the top of the jump', every: [2, 3.4], tell: 0.5, jump: 0.8, apex: [0.3, 0.58], burst: 0.14, tension: 1.6, slip: 1},
               heavy:  {name: 'Heavy',  text: 'Slow and steady: keep a gentle pressure', every: [4, 6.5], tell: 0.7, pull: [1.6, 2.6], tension: 0.8, slip: 1.4, drag: 0.03},
             },
@@ -145,11 +145,11 @@ Object.assign(CFG, {
             strike: {good: 0.6, lateDrop: 0.08, calmSeconds: 1.5, calmTension: 0.4},
             // Line tension (0.10.0): kept in the sweet band (green on the bar) while reeling you reel sweetBonus × faster.
             // Slack (tension under slackBelow while the fish runs or leaps, slackSeconds in a row): it throws the hook.
+            // The reel's drag: held above "at" tension, the tension climbs only "rise" as fast and reeling goes at
+            // "reel", but the fish takes back "slip" × its slip. bossEase: a boss fish's power counts as power^bossEase
+            // for reeling in and slipping back (its pull on the line stays full).
+            drag: {at: 0.8, rise: 0.2, reel: 0.5, slip: 0.25, bossEase: 0.6},
             tensionPlay: {sweet: [0.35, 0.75], sweetBonus: 1.5, slackBelow: 0.12, slackSeconds: 1.8},
-            // When the fish fights back (a pull, or a leap coming down) the line tightens on its own (fightRise × the
-            // pull's own tension, held or not): tap to give it line: each tap takes ease off the tension and give off
-            // how far it's reeled in. Run out of taps and the line snaps.
-            fightBack: {fightRise: 1.15, ease: 0.17, give: 0.012},
             // Activity on the water (0.10.0): now and then (every [a, b] seconds, up to "max" at once, not on the ice)
             // bubbles, diving birds or jumping baitfish turn up within reach and drift (speed) for "life" seconds.
             // A cast within "radius": bites come bite × as soon and a fish swims right in; within "tooClose" they

@@ -375,9 +375,10 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **The fish log** (0.15.5): grouped by water, in the waters' order: a heading each (dimmed until that water's
   open) with caught/total, then that water's fish (`k.waters`, the lake if none; a fish of two waters shows under
   both, and the total at the top counts each fish once).
-- **Twin-stick and fight-back** (0.16.0): on the lake screen the left half is a stick (`P.joy`, `joyRadius`; a tap
-  without a drag casts), the right half turns the camera. While a hooked fish fights (`c.fighting`: a pull, or a
-  jump), the line tightens by `fightBack.fightRise` unless you tap (each tap: `ease` off, `give` progress).
+- **Twin-stick and the reel's drag**: on the lake screen the left half is a stick (`P.joy`, `joyRadius`; a tap
+  without a drag casts), the right half turns the camera (0.16.0). The reel's drag (0.16.1, `CFG.fishing.drag`):
+  held above `at` tension the tension climbs `rise` as fast, reeling goes at `reel` and the fish takes back `slip`
+  (`c.dragging`, "EASE OFF!" over 0.9). Boss fish count `power ** bossEase` for reeling and slipping.
   Stuck fish: `POND.unblock` tries directions that keep them in water at their depth band.
 - **Rare fish** (0.11.0, `08c3-pond-variants.js`, `CFG.fishing.variants`): any of your own catches (not trophies or
   bosses) may come up **shiny** (about 1 in 600: its colours turned a little round the colour wheel,

@@ -125,7 +125,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 .depth,.goldc{position:absolute;left:8px;z-index:1;pointer-events:none;height:calc(20*var(--sp));
   background:0 0/100% 100% no-repeat;image-rendering:pixelated}
 .depth{top:calc(8px + 34*var(--sp));width:calc(53*var(--sp));background-image:var(--img-depth-counter);pointer-events:auto;cursor:pointer}   /* tap it: what depth unlocks */
-.goldc{top:calc(8px + 63*var(--sp));width:calc(45*var(--sp));background-image:var(--img-gold-counter)}
+.goldc{top:calc(8px + 58*var(--sp));width:calc(45*var(--sp));background-image:var(--img-gold-counter)}
 .depth b,.goldc b{position:absolute;left:calc(5*var(--sp));top:calc(6*var(--sp));
   font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));white-space:nowrap;color:#fff}
 /* The depth and gold numbers' slot machine reels (heights set by the code), and the coins flying to the counter. */
@@ -137,9 +137,9 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 /* The counters' frames (the sliced sprite, nine pieces): the label and the corners keep their size, the middles
    stretch, so each counter is only as wide as its number needs (and can be made taller): the number sits in the
    frame's black part and the frame grows round it. */
-.depth,.goldc{width:auto!important;height:calc(26*var(--sp))!important;min-width:calc(37*var(--sp));box-sizing:border-box;padding:0 calc(5*var(--sp)) 0 calc(5*var(--sp))}
+.depth,.goldc{width:auto!important;height:calc(21*var(--sp))!important;min-width:calc(37*var(--sp));box-sizing:border-box;padding:0 calc(6*var(--sp)) 0 calc(6*var(--sp))}
 /* (the numbers in the bigger number font, BiggerNumbers: the frame's middle band stretches taller to hold them) */
-.depth b,.goldc b{position:relative!important;left:0!important;top:calc(13*var(--sp))!important;display:block;font-family:BiggerNumbers,SmallFont,sans-serif;font-size:calc(11*var(--fp))!important;line-height:calc(8*var(--sp))!important;clip-path:inset(0 -50px 0 -50px)!important}
+.depth b,.goldc b{position:relative!important;left:0!important;top:calc(8*var(--sp))!important;display:block;font-family:BiggerNumbers,SmallFont,sans-serif;font-size:calc(11*var(--fp))!important;line-height:calc(12*var(--sp))!important;clip-path:inset(0 -50px 0 -50px)!important}
 .depth{background:none;background-image:var(--img-depth-frame-00),var(--img-depth-frame-01),var(--img-depth-frame-02),var(--img-depth-frame-10),var(--img-depth-frame-11),var(--img-depth-frame-12),var(--img-depth-frame-20),var(--img-depth-frame-21),var(--img-depth-frame-22);background-position:0 0,calc(28*var(--sp)) 0,100% 0,0 calc(12*var(--sp)),calc(7*var(--sp)) calc(12*var(--sp)),100% calc(12*var(--sp)),0 100%,calc(24*var(--sp)) 100%,100% 100%;background-size:calc(28*var(--sp)) calc(12*var(--sp)),calc(100% - 37*var(--sp)) calc(12*var(--sp)),calc(9*var(--sp)) calc(12*var(--sp)),calc(7*var(--sp)) calc(100% - 19*var(--sp)),calc(100% - 15*var(--sp)) calc(100% - 19*var(--sp)),calc(8*var(--sp)) calc(100% - 19*var(--sp)),calc(24*var(--sp)) calc(7*var(--sp)),calc(100% - 33*var(--sp)) calc(7*var(--sp)),calc(9*var(--sp)) calc(7*var(--sp));background-repeat:no-repeat}
 .goldc{background:none;background-image:var(--img-gold-frame-00),var(--img-gold-frame-01),var(--img-gold-frame-02),var(--img-gold-frame-10),var(--img-gold-frame-11),var(--img-gold-frame-12),var(--img-gold-frame-20),var(--img-gold-frame-21),var(--img-gold-frame-22);background-position:0 0,calc(24*var(--sp)) 0,100% 0,0 calc(12*var(--sp)),calc(7*var(--sp)) calc(12*var(--sp)),100% calc(12*var(--sp)),0 100%,calc(24*var(--sp)) 100%,100% 100%;background-size:calc(24*var(--sp)) calc(12*var(--sp)),calc(100% - 33*var(--sp)) calc(12*var(--sp)),calc(9*var(--sp)) calc(12*var(--sp)),calc(7*var(--sp)) calc(100% - 19*var(--sp)),calc(100% - 15*var(--sp)) calc(100% - 19*var(--sp)),calc(8*var(--sp)) calc(100% - 19*var(--sp)),calc(24*var(--sp)) calc(7*var(--sp)),calc(100% - 33*var(--sp)) calc(7*var(--sp)),calc(9*var(--sp)) calc(7*var(--sp));background-repeat:no-repeat}
 .goldc.shake{animation:goldshake .18s steps(1, end)}     /* a coin arrived: a little shake */
@@ -845,7 +845,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   img.arrow{animation:none}
 }
 /* The Base screen: its parts, one under another (built, the one being worked on, later ones) */
-.baseplan{position:absolute;left:8px;right:calc(12px + 27*var(--sp));top:calc(8px + 92*var(--sp));bottom:calc(30*var(--sp) + 14*var(--sp));overflow-y:auto;display:flex;flex-direction:column;gap:calc(3*var(--sp));font-size:calc(9*var(--sp))}
+.baseplan{position:absolute;left:8px;right:calc(12px + 27*var(--sp));top:calc(8px + 84*var(--sp));bottom:calc(30*var(--sp) + 14*var(--sp));overflow-y:auto;display:flex;flex-direction:column;gap:calc(3*var(--sp));font-size:calc(9*var(--sp))}
 .bpart{display:flex;flex-direction:column;gap:calc(2*var(--sp));padding:calc(4*var(--sp));background:var(--card);border:var(--sp) solid var(--line)}
 .bpart.built{border-color:#3fae4a}.bpart.later{opacity:.55}.bpart.now{border-color:#ffd84a}
 .bpart .ok{color:#7fe07f}.bpart .no{color:#ff7a7a}
@@ -924,7 +924,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .fishlog img.unseen{filter:brightness(0);opacity:.6}
 .forestfood{position:absolute;left:calc(12px + 26*var(--sp));bottom:calc(12px + 6*var(--sp));z-index:3;display:flex;align-items:center;gap:var(--sp);font-size:calc(9*var(--sp));background:#000a;padding:var(--sp) calc(2*var(--sp))}
 .forestfood img{width:calc(9*var(--sp));height:calc(9*var(--sp));image-rendering:pixelated}.forestfood.none{color:#ff7a7a}
-.regionbtn{position:absolute;left:8px;top:calc(8px + 92*var(--sp));z-index:3;font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp))}
+.regionbtn{position:absolute;left:8px;top:calc(8px + 84*var(--sp));z-index:3;font-size:calc(8*var(--sp));min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp))}
 @media (max-width:759px){.stage .forestfood{bottom:calc(12px + 20*var(--sp))}}
 .stambar{display:block;width:calc(60*var(--sp))}
 .axeswin,.fishlog,.baitwin{align-items:stretch;width:100%}.axeswin .brow,.fishlog .brow,.baitwin .brow{align-self:stretch}
@@ -1088,7 +1088,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   background:var(--shield-small) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 
 /* The threat meter: under the gold counter. It glows red when nearly full. */
-.threatc{position:absolute;left:8px;top:calc(8px + 92*var(--sp));z-index:6;display:flex;align-items:center;gap:calc(2*var(--sp));pointer-events:none;
+.threatc{position:absolute;left:8px;top:calc(8px + 84*var(--sp));z-index:6;display:flex;align-items:center;gap:calc(2*var(--sp));pointer-events:none;
   font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;white-space:nowrap}
 .threatc[hidden]{display:none}
 .threatc .xpbar i{background:#d42335}
