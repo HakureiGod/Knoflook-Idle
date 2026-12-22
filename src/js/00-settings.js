@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.20.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.20.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -339,7 +339,7 @@ export const CFG = {
   // Each tab's list is padded with greyed-out entries up to "slots", as placeholders for stations
   // still to come. locked = names for those entries (the rest are called "???").
   stationTabs: {
-    work: {slots: 10, locked: [], grid: true},   // grid: just the cards, 5 to a row (tap one to open it)
+    work: {slots: 10, locked: [], grid: true, board: true},   // grid: just the cards, 5 to a row (tap one to open it); board: what needs you, under them (see WORKSHOP)
     out:  {slots: 8, locked: [], grid: true, details: true},   // details: the level on top; tap: a window with its description and Go!
   },
 

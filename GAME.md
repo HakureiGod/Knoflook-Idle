@@ -195,6 +195,12 @@ APK builder exists in `android/`.
     gives it back). Cooking's Auto fuel: `S.cookAuto`, `CFG.cookAuto`. Its window
     is `stationScreen` (`11c-station-screen.js`): slots, recipes, amount and start in one; `S.stationPicks` remembers
     them; recipes that make the same thing (Cooked fish) are one entry; `itemUse(rec)` says what a thing is for.
+    How a station is doing is `crafter.state()` (worker, resting, fire, waiting, running, idle): ask that, don't work it
+    out again. The Workshop tab (`WORKSHOP`, `11d-workshop-tab.js`) shows it on the cards, with a board under them
+    (Restart all, and one button for each station that needs something). `FIND.places(item)` says where anything comes
+    from, worked out from `CFG`: something found in a new way needs a line there (the check fails without one).
+    `crafter.prepare(item, n)` opens a station ready to make n (orders use it). `CREW.best()` is the fastest free Worker;
+    those on the bench can run stations too.
     Check: `tests/workshop.js`.
   - Surface: the play areas below, each bought once (7 of 8 slots used: the Ranch became part of the Farm).
 - **Side menu:** button groups: Crew (Workers, Equipment), Progress (levels, Level up, Collection, Ascension),

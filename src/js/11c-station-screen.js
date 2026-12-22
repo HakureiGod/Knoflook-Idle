@@ -17,8 +17,11 @@ import {CRAFTERS, SKILLS} from './13-skills-offline.js';
 //     entry; what to make it from is picked inside it.
 //   Under them: how many (1, 10, Max, Repeat), one slot or all free ones, and the start button.
 // What was picked last is remembered per station: S.stationPicks[station] = {rec, amount, all, filter, can, made: {what
-// it makes: the recipe picked for it}}.
+// it makes: the recipe picked for it}, n (a number filled in from an order or FIND: amount 'n', until it's started), last:
+// {id, amount, all, n} (what the start button last started: Restart does that again)}.
 const AMOUNTS = {1: '1', 10: '10', max: 'Max', repeat: 'Repeat'};
+// Fill el, only when what it should hold changes (so a button isn't replaced under a finger).
+const setKeyed = (el, html) => { if(el.keyed !== html){ el.keyed = html; el.innerHTML = html; } };
 const outOf = rec => rec.gives || rec.id;                    // what a recipe makes
 // The Anvil's filters. (Boss gear: made from a Dungeon boss's material, with its own colours.)
 const SMITH_KIND = rec => rec.extra ? 'boss' : CFG.equipment.shapes[rec.shape] ? (CFG.equipment.shapes[rec.shape].slot === 'hand' ? 'weapon' : 'armor') : 'tool';
@@ -41,12 +44,17 @@ function itemUse(rec){
   return at.length ? `Used at: ${esc(at.join(', '))}` : `Sells for ${fmt(itemOf(id)?.value || 0)} gold`;
 }
 
+// The station that makes an item (or undefined).
+export const makerOf = id => Object.values(CRAFTERS).find(c => c.recipes().some(r => outOf(r) === id));
+
 export function stationScreen(o){
   return {
     fresh: false,        // just opened: the picked recipe is scrolled into view once
     slot: -1,            // the free slot tapped for the next start (-1: the first free one)
     picks(){ return (S.stationPicks ||= {})[o.station] ||= {}; },
-    amount(){ const a = this.picks().amount; return a in AMOUNTS ? a : '1'; },
+    amount(){ const {amount: a, n} = this.picks(); return a === 'n' && n > 0 || a in AMOUNTS ? a : '1'; },
+    // How many an amount is, for this recipe (repeat: 1 at a time).
+    count(rec, {amount, n}){ return amount === 'max' ? this.canMake(rec) : amount === 'n' ? n || 1 : +amount || 1; },
 
     // ---- The recipes shown ----
     // One entry per thing made: [[recipe, ...]] (nearly always one; Cooked fish: one per fish).
@@ -78,7 +86,7 @@ export function stationScreen(o){
         .filter(e => (!F || SMITH_KIND(e.list[0]) === F) && (!P.can || e.can)).sort((a, b) => b.can - a.can);   // (what you can make now first)
       return shown.map(({list}) => { const rec = list[0], out = outOf(rec);
         return `<div class="brow crec" role="button" tabindex="0" data-crpick="${o.station}:${out}"><span class="lico"><img alt="" src="${rec.icon}"${iconSize(rec, true)}></span>
-          <span class="rtext"><b>${esc(rec.name)}</b><small class="needs"></small><small class="cuse" hidden></small>${list.length > 1 ? '<span class="cvars" hidden></span>' : ''}</span><span class="lright"></span></div>`; }).join('')
+          <span class="rtext"><b>${esc(rec.name)}</b><small class="needs"></small><small class="cuse" hidden></small><span class="cvars cfind" hidden></span>${list.length > 1 ? '<span class="cvars" hidden></span>' : ''}</span><span class="lright"></span></div>`; }).join('')
         || `<div class="stub">${P.can ? 'Nothing you can make right now.' : 'Nothing here yet.'}</div>`;
     },
     // What it takes, as "have/need" with each one's picture (red: too few), and how long.
@@ -111,7 +119,7 @@ export function stationScreen(o){
       return `<div class="furnace station">${tabs}<div class="chead"><div class="skillline" id="${o.station}-skill">${SKILLS.html(o.skill)}</div>${this.operatorHtml()}</div>
         ${fire}<div class="cslots">${slots}</div><p class="sockinfo cwait" id="${o.station}-wait" hidden></p>
         <div id="${o.station}-filters">${this.filterHtml()}</div><div class="ledger crecs" id="${o.station}-recs">${this.listHtml()}</div>
-        <div class="crow camount">${Object.entries(AMOUNTS).map(([id, name]) => `<button class="cchip" data-cramount="${o.station}:${id}">${name}</button>`).join('')}<button class="cchip call" data-crall="${o.station}">All slots</button></div>
+        <div class="crow camount">${Object.entries(AMOUNTS).map(([id, name]) => `<button class="cchip" data-cramount="${o.station}:${id}">${name}</button>`).join('')}<button class="cchip" data-cramount="${o.station}:n" hidden></button><button class="cchip call" data-crall="${o.station}">All slots</button></div>
         ${UI.buy('crstart', o.verb, {value: o.station, wide: true, note: ''})}</div>`;
     },
     // Who runs it (their picture, name and what they add), or a call for one.
@@ -123,18 +131,27 @@ export function stationScreen(o){
     refill(){ setHTML($(o.station + '-filters'), this.filterHtml()); const box = $(o.station + '-recs'); if(box){ box.innerHTML = this.listHtml(); box.scrollTop = 0; } this.render(); },
 
     // ---- Taps ----
-    pick(out){ this.picks().rec = out; save(); this.render(); },
+    pick(out){ const P = this.picks(); if(P.rec !== out && P.amount === 'n'){ P.amount = '1'; delete P.n; } P.rec = out; save(); this.render(); },
     variant(id){ const rec = this.recipe(id), P = this.picks(); if(!rec) return; (P.made ||= {})[outOf(rec)] = id; P.rec = outOf(rec); save(); this.render(); },
+    // Ready to make n of something: picked, the number filled in, and nothing filtered away.
+    prepare(out, n){ if(o.station === 'anvil') SOCKET.tab = 'make'; Object.assign(this.picks(), {rec: out, amount: 'n', n, filter: '', can: false}); save(); },
+    // The last thing started here ({id, amount, all, n}; from before that was kept: what's picked), and starting it again.
+    last(){ const P = this.picks(), L = P.last; if(L && this.recipe(L.id)) return L; return P.rec && this.entries().some(l => outOf(l[0]) === P.rec) ? {id: this.current().id, amount: this.amount(), all: !!P.all, n: P.n} : null; },
+    canRestart(){ const L = this.last(); return !!L && this.canMake(this.recipe(L.id)) > 0; },
+    restart(){ const L = this.last(); return !!L && this.start(L.id, {all: !!L.all, repeat: L.amount === 'repeat', n: this.count(this.recipe(L.id), L)}); },
     setAmount(a){ this.picks().amount = a; save(); this.render(); },
     toggleAll(){ const P = this.picks(); P.all = !P.all; save(); this.render(); },
     setFilter(f){ this.picks().filter = f; save(); this.refill(); },
     toggleCan(){ const P = this.picks(); P.can = !P.can; save(); this.refill(); },
     tapSlot(k, el){ if(this.at(k)) return SLOTPOP.toggle(o.station, k, el); SLOTPOP.close(); this.slot = this.slot === k ? -1 : k; this.render(); },
     startPicked(){
-      const rec = this.current(), a = this.amount();
-      this.picks().rec = outOf(rec);
+      const rec = this.current(), a = this.amount(), P = this.picks(), last = {id: rec.id, amount: a, all: !!P.all, ...(a === 'n' ? {n: P.n} : {})};
+      P.rec = outOf(rec);
       const slot = this.slot; this.slot = -1;
-      this.start(rec.id, {slot, all: !!this.picks().all, repeat: a === 'repeat', n: a === 'max' ? this.canMake(rec) : +a || 1});
+      if(!this.start(rec.id, {slot, all: last.all, repeat: a === 'repeat', n: this.count(rec, last)})) return;
+      P.last = last;
+      if(a === 'n'){ P.amount = '1'; delete P.n; }           // (that many are on their way: not again by accident)
+      save(); this.render();
     },
 
     // ---- Ten times a second while it's open: progress, what there is, the start button ----
@@ -184,15 +201,18 @@ export function stationScreen(o){
         row.classList.toggle('on', on); row.classList.toggle('eqoff', this.canMake(rec) < 1);
         setHTML(row.querySelector('.needs'), this.needsHtml(rec));
         setText(row.querySelector('.lright'), own ? '×' + fmt(own) : '');
-        const use = row.querySelector('.cuse'), vars = row.querySelector('.cvars');
+        const use = row.querySelector('.cuse'), vars = row.querySelector('.cvars:not(.cfind)'), find = row.querySelector('.cfind'), miss = on ? this.short(rec) : [];
         use.hidden = !on; if(on) setHTML(use, itemUse(rec));
+        find.hidden = !miss.length;                          // (short of something: where to get it)
+        setKeyed(find, miss.map(([id]) => `<button class="cchip" data-crfind="${o.station}:${rec.id}:${id}">Find ${esc((itemOf(id)?.name || id).toLowerCase())}</button>`).join(''));
         if(vars){ vars.hidden = !on; if(on) setHTML(vars, this.variantsHtml(list, rec)); }
       }
       if(this.fresh){ this.fresh = false; const box = $(o.station + '-recs'), row = box.querySelector('.on'); if(row) box.scrollTop = Math.max(0, row.offsetTop - box.offsetTop - box.clientHeight / 3); }
     },
     // How many, one slot or all, and the button: it says exactly what it will do, or why it can't.
     renderStart(free){
-      const rec = this.current(), a = this.amount(), all = !!this.picks().all, can = this.canMake(rec), repeat = a === 'repeat', n = a === 'max' ? can : +a || 1;
+      const rec = this.current(), a = this.amount(), all = !!this.picks().all, can = this.canMake(rec), repeat = a === 'repeat', n = this.count(rec, {amount: a, n: this.picks().n});
+      const own = document.querySelector(`[data-cramount="${o.station}:n"]`); if(own){ own.hidden = !(this.picks().n > 0); setText(own, '×' + fmt(this.picks().n || 0)); }   // (a number filled in)
       for(const b of document.querySelectorAll(`[data-cramount^="${o.station}:"]`)) b.classList.toggle('on', b.dataset.cramount.split(':')[1] === a);
       document.querySelector(`[data-crall="${o.station}"]`)?.classList.toggle('on', all);
       const button = document.querySelector(`[data-crstart="${o.station}"]`); if(!button) return;
