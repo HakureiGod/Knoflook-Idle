@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="91eb1487812a">
+<meta name="build" content="bf30017cf5ba">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -208,7 +208,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
    .skillc    the level of the activity on screen, at the top in the middle of the play area (above the forest and pond too)
    .xpbar     a thin bar filling up towards the next level
    .skillline the same in the Furnace, Cooking and Anvil screens
-   .levelup   the short "Mining level 3!" note, its letters waving */
+   (a level reached: a message, see MSG below) */
 .skillc{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;cursor:pointer;align-items:center !important}   /* tap it: the level rewards */
 /* The level rewards window: one row per level that unlocks something; reached ones bright, the rest dimmed. */
 .rewards{display:flex;flex-direction:column;gap:calc(2*var(--sp))}
@@ -229,25 +229,67 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 .xpbar{display:block;width:calc(34*var(--sp));height:calc(4*var(--sp));background:#000;border:var(--sp) solid #fff;box-sizing:content-box}
 .xpbar i{display:block;height:100%;background:#ffc94a}
 .xprow{display:flex;align-items:center;gap:calc(2*var(--sp))}   /* "Lv 3" with the bar beside it */
-.levelup{position:absolute;left:50%;top:calc(72*var(--sp));z-index:12;transform:translateX(-50%);pointer-events:none;white-space:nowrap;
-  font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));
-  font-palette:--yellow;color:#ffc94a;animation:levelup 4s ease-out forwards}
-.levelup.leaving{animation:levelleave .35s ease-in forwards}   /* another note is waiting: leave quickly */
-@keyframes levelleave{from{opacity:1;margin-top:0}to{opacity:0;margin-top:calc(-6*var(--sp))}}
-@keyframes levelup{0%{opacity:0;margin-top:calc(4*var(--sp))}6%,85%{opacity:1;margin-top:0}100%{opacity:0;margin-top:calc(-6*var(--sp))}}
-/* The wave: each letter hops up and down in whole art pixels, one after the other. */
-.levelup{text-align:center}
-.levelup[hidden]{display:none}   /* a note from another play area: waits until you're back there */
-.levelup .unlocks{margin-top:calc(2*var(--sp))}
-.levelup .unlocks span{font-palette:--red;color:#ff4a4a}
-.levelup .unlocks .what{font-weight:inherit;position:relative;display:inline-block}
-.levelup .unlocks .what .red,.levelup .unlocks .what .white{display:inline}
-.levelup .unlocks .what .white{position:absolute;left:0;top:0;white-space:nowrap;animation:unlockpulse .7s ease-in-out infinite alternate}
-.levelup .unlocks .what .white span{font-palette:normal;color:#fff}
-@keyframes unlockpulse{from{opacity:0}to{opacity:1}}
-.levelup span{display:inline-block;animation:wave .6s steps(1, end) infinite;animation-delay:calc(var(--i) * .05s)}
-@keyframes wave{0%{transform:translateY(0)}20%{transform:translateY(calc(-2*var(--sp)))}40%{transform:translateY(calc(-3*var(--sp)))}
-  60%{transform:translateY(calc(-2*var(--sp)))}80%{transform:translateY(0)}}
+/* ---------- Messages over the play area (see MSG) ----------
+   #msgs      the slot they sit in (its top is set by MSG.place); taps go through it
+   .mcard     a title and a line; .busy .mcard: a slim row under a band or plate
+   .mplate    a level up       .mband   a big moment, full width (.layer0-6: in the layer's colours)
+   They move in whole art pixels (steps), only as they come (and as they go: .go). */
+.msgs{position:absolute;left:0;right:0;z-index:12;display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp));pointer-events:none;font-family:ClearFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;text-align:left}
+.msg{flex:none;--edge:calc(2*var(--sp));--cut:polygon(0 var(--edge),var(--edge) var(--edge),var(--edge) 0,calc(100% - var(--edge)) 0,calc(100% - var(--edge)) var(--edge),100% var(--edge),100% calc(100% - var(--edge)),calc(100% - var(--edge)) calc(100% - var(--edge)),calc(100% - var(--edge)) 100%,var(--edge) 100%,var(--edge) calc(100% - var(--edge)),0 calc(100% - var(--edge)))}
+.msg img{flex:none;image-rendering:pixelated}
+.msg b{font-weight:normal}
+.mcard{display:flex;align-items:center;gap:calc(5*var(--sp));max-width:calc(100% - 12*var(--sp));padding:calc(4*var(--sp)) calc(8*var(--sp));background:#160d0af0;clip-path:var(--cut);animation:msgup .2s steps(4,end) both}
+.mcard b{display:block;color:#ffc94a}
+.busy .mcard{width:calc(180*var(--sp));padding:calc(3*var(--sp)) calc(7*var(--sp))}
+.busy .mcard b{display:inline;color:#fff}.busy .mcard span{color:#d9c3ab}
+.msg.mcard.go{animation:msgout .15s steps(3,end) forwards}
+@keyframes msgup{from{opacity:0;transform:translateY(calc(4*var(--sp)))}}
+@keyframes msgout{to{opacity:0}}
+.mplate{width:calc(180*var(--sp));max-width:calc(100% - 8*var(--sp));padding:var(--sp);background:#ffc94a;clip-path:var(--cut);animation:msgpop .34s steps(6,end) both}
+.mplate > div{background:#160d0a;clip-path:var(--cut)}
+.mplate.go{animation:msgout .24s steps(4,end) forwards}
+@keyframes msgpop{0%{transform:scale(.4);opacity:0}45%{transform:scale(1.1);opacity:1}72%{transform:scale(.97)}100%{transform:none}}
+.mphead{display:flex;align-items:center;gap:calc(7*var(--sp));padding:calc(5*var(--sp)) calc(7*var(--sp)) calc(4*var(--sp))}
+.mphead small{display:block;font-size:inherit;line-height:calc(10*var(--sp))}
+.mphead b{display:block;height:calc(20*var(--sp));overflow:hidden;font-family:BigFont,SmallFont,sans-serif;font-size:calc(18*var(--sp));line-height:calc(20*var(--sp));font-palette:--yellow;color:#ffc94a;white-space:nowrap}
+.mpnum{display:inline-block;vertical-align:top;transform:translateY(calc(-20*var(--sp)));animation:msgroll .5s .3s steps(8,end) backwards}   /* the old number over the new one: rolls up to it */
+.mpnum i{display:block;height:calc(20*var(--sp));font-style:normal}
+@keyframes msgroll{0%{transform:none}75%{transform:translateY(calc(-22*var(--sp)))}100%{transform:translateY(calc(-20*var(--sp)))}}
+.mpbar{height:calc(3*var(--sp));background:#3a241c}
+.mpbar i{display:block;height:100%;background:#ffc94a;animation:msgbar .3s steps(10,end) backwards}
+@keyframes msgbar{from{width:55%}to{width:100%}}
+.mpnew{display:grid;grid-template-rows:1fr;animation:msgrow .2s steps(5,end) backwards;animation-delay:calc(.75s + var(--k)*.16s)}   /* each thing it unlocks slides open */
+.mpnew > div{display:flex;align-items:center;gap:calc(5*var(--sp));overflow:hidden;min-height:0;padding:0 calc(7*var(--sp))}
+.mpnew span{flex:1;min-width:0;padding:calc(2*var(--sp)) 0}
+.mpnew em{font-style:normal;color:#8be86a}
+@keyframes msgrow{from{grid-template-rows:0fr}}
+.msparks{position:absolute;left:50%;top:calc(20*var(--sp));z-index:-1}
+.msparks i{position:absolute;width:calc(2*var(--sp));height:calc(2*var(--sp));background:#ffc94a;opacity:0;animation:msgspark .6s .12s steps(9,end)}
+.msparks i:nth-child(even){background:#fff}
+@keyframes msgspark{0%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translate(calc(var(--x)*var(--sp)),calc(var(--y)*var(--sp)))}}
+.skillc.hit{animation:msghit .4s steps(5,end)}   /* a level-up plate landed in the counter */
+@keyframes msghit{0%{scale:1.3;filter:brightness(2.2)}100%{scale:1;filter:none}}
+.mband{align-self:stretch;--c:#ffc94a;--p:--yellow;text-align:center;padding:calc(4*var(--sp)) calc(4*var(--sp)) calc(5*var(--sp));background:#100a08f0;border:solid var(--c);border-width:calc(2*var(--sp)) 0;animation:msgopen .26s steps(6,end) both}
+.mband.go{animation:msgshut .24s steps(6,end) forwards}
+@keyframes msgopen{from{clip-path:inset(0 50%)}to{clip-path:inset(0 0)}}
+@keyframes msgshut{from{clip-path:inset(0 0)}to{clip-path:inset(50% 0)}}
+.mband small{display:block;font-size:inherit;color:var(--c)}
+.mband b{display:block;font-family:BigFont,SmallFont,sans-serif;font-size:calc(18*var(--sp));line-height:calc(22*var(--sp));font-palette:var(--p);color:var(--c)}
+.mband .mword{display:inline-block;white-space:nowrap}
+.mband b i{display:inline-block;font-style:normal;animation:msgdrop .22s steps(5,end) both;animation-delay:calc(.2s + var(--i)*.028s)}
+@keyframes msgdrop{0%{transform:translateY(calc(-13*var(--sp)));opacity:0}70%{transform:translateY(calc(2*var(--sp)));opacity:1}100%{transform:none}}
+.mband p{display:flex;justify-content:center;align-items:center;gap:calc(4*var(--sp));margin:calc(2*var(--sp)) 0 0;animation:msgup .2s .75s steps(4,end) both}
+.mband p > span{max-width:calc(150*var(--sp));text-wrap:balance}
+.mband p + p{animation-delay:.95s;color:#d9c3ab;margin:0}
+.mband .mloot{display:flex;align-items:center;gap:calc(4*var(--sp))}
+.mband.layer1{--c:#e8a98c;--p:--caverns}.mband.layer2{--c:#8ff0f4;--p:--crystal}.mband.layer3{--c:#b8bcc6;--p:--grey}
+.mband.layer4{--c:#ff8a5a;--p:--magma}.mband.layer5{--c:#c79bff;--p:--abyss}
+@font-palette-values --caverns{font-family:BigFont;override-colors:1 #e8a98c}
+@font-palette-values --crystal{font-family:BigFont;override-colors:1 #8ff0f4}
+@font-palette-values --magma{font-family:BigFont;override-colors:1 #ff8a5a}
+@font-palette-values --abyss{font-family:BigFont;override-colors:1 #c79bff}
+#tap.msgshake{animation:msgshake .24s .2s steps(1,end)}
+@keyframes msgshake{0%{translate:0 calc(2*var(--sp))}30%{translate:0 calc(-2*var(--sp))}60%{translate:0 var(--sp)}100%{translate:0 0}}
 
 /* ---------- Ore pop-up ("[ore] +1" floating up from a block) ---------- */
 .pop{position:fixed;z-index:5;pointer-events:none;transform:translate(-50%,-50%);animation:pop .9s ease-out forwards}
@@ -631,8 +673,6 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 .made .madein{display:flex;align-items:center;gap:calc(3*var(--sp));padding:calc(3*var(--sp)) calc(5*var(--sp))}
 .made img{image-rendering:pixelated;width:calc(11*var(--sp));height:calc(12*var(--sp))}   /* (an item with its own size says so itself) */
 .made.growing > *{opacity:0}
-.made .madenote{flex-direction:column;align-items:flex-start;gap:var(--sp)}
-.levelup .unlocks.later{display:none}   /* several unlocks: one at a time (see levelUp) */
 .wcard.r-common{border-color:#9a9a9a}.wcard.r-uncommon{border-color:#3cc04a}.wcard.r-rare{border-color:#3a7ae0}.wcard.r-epic{border-color:#a04ae0}.wcard.r-legendary{border-color:#f0b020}
 .wiconbox{position:relative;display:inline-block;line-height:0}
 .wcap{display:flex;align-items:center;justify-content:center;gap:calc(2*var(--sp));margin:calc(2*var(--sp)) 0 0}
@@ -927,8 +967,8 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 @media(prefers-reduced-motion:reduce){
   .pbar.broken{animation:none}
   .goldc.shake{animation:none}
-  .levelup .unlocks .what .white{animation:none;opacity:0}
-  .levelup,.levelup span,.levelup.leaving{animation:none}
+  .msg,.msg *,.msg.go,.skillc.hit,#tap.msgshake{animation:none!important}
+  .msparks{display:none}
   .pop{display:none}
   .tabs button[data-t=gen].ready::after,.tabs button[data-t=gen].ready .tablabel::after{animation:none;opacity:.15}
   .screen,.away .count.landed{animation:none}.away .awayline{transition:none}
@@ -1522,13 +1562,6 @@ span.rmember{cursor:default;color:#ffd84a}
 @keyframes mdglow{50%{filter:drop-shadow(0 0 calc(4*var(--sp)) rgba(255,216,74,1))}}
 @keyframes mdbob{50%{transform:translateY(calc(-2*var(--sp)))}}
 .fflag{position:absolute;image-rendering:pixelated;z-index:2;pointer-events:none}
-.milestone{position:absolute;left:0;right:0;top:30%;z-index:20;pointer-events:none;overflow:hidden}
-.milestone .msband{display:flex;flex-direction:column;align-items:center;padding:calc(4*var(--sp)) 0;background:linear-gradient(90deg,transparent,rgba(10,6,2,.85) 15%,rgba(10,6,2,.85) 85%,transparent);
-  border-top:calc(1*var(--sp)) solid #ffd84a;border-bottom:calc(1*var(--sp)) solid #ffd84a;animation:mssweep 3.4s cubic-bezier(.2,.8,.2,1) forwards}
-.milestone b{font-family:BigFont,SmallFont,sans-serif;font-size:calc(24*var(--fp));color:#ffd84a;letter-spacing:calc(1*var(--fp));text-shadow:0 calc(2*var(--fp)) 0 #6a3a00;animation:mspop 3.4s ease-out forwards}
-.milestone span{font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--fp));color:#fff;margin-top:calc(2*var(--sp))}
-@keyframes mssweep{0%{transform:translateX(-110%)}14%{transform:translateX(0)}82%{transform:translateX(0);opacity:1}100%{transform:translateX(110%);opacity:0}}
-@keyframes mspop{0%,12%{transform:scale(.6)}20%{transform:scale(1.25)}28%,100%{transform:scale(1)}}
 /* The weekly dig race (12z-dig-race.js) */
 .racerun{display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--sp))}
 .racehud{display:flex;justify-content:space-between;width:100%;font-family:BigFont,SmallFont,sans-serif;font-size:calc(12*var(--fp));color:#fff;padding:0 calc(2*var(--sp))}
@@ -2497,8 +2530,14 @@ const CFG = {
   // Drills, bombs); woodcutting: logXp per tree chopped down (not for picking up its logs); fishing: each fish's own xp (fishItems); smelting and cooking: the
   // recipe's own xp (in bars and cooking above).
   levels: {firstXp: 20, growth: 1.12, max: 99},
-  // Level-up notes: when another is waiting, the one showing stays at least 'least' seconds, then fades out in 'leave' seconds.
-  levelNote: {least: 1.5, leave: 0.35, unlockEach: 1.4},   // (unlockEach: seconds each unlocked thing shows, one after another)
+  // ---- Messages over the play area (see MSG) ----
+  // Seconds on screen: band (a new layer, a milestone), plate (a level up, plus perUnlock for each thing it unlocks),
+  // card (the small ones, plus perLetter for each letter to read). least: at least this long when another band or plate
+  // is waiting. unlocks: at most this many listed on a plate; cards: at most this many at once (cardsInWindow: with a window open).
+  // Where: top art pixels down in an area that fills the screen, and always under the parts of it named in below;
+  // inWindow: this far down a window that fills the screen.
+  messages: {band: 3.4, plate: 1.9, perUnlock: 0.6, card: 2.2, perLetter: 0.025, least: 1.5, unlocks: 3, cards: 3, cardsInWindow: 2,
+    top: 103, below: {mine: ['threatC', 'bossHud'], farm: ['farmNav'], pond: ['pondBoss']}, inWindow: 0.6},
   // ---- Combat (see 12f-combat.js) ----
   // Everyone (the miner and every Worker) has the same five stats, from their gear, ticket buffs, upgrades, Level
   // up tokens (the miner), their role (Workers) and boss trophies:
@@ -6815,14 +6854,9 @@ const BOSS = {
   // Is the mine on screen (not the forest, pond or base)? Only then does anything of a fight show.
   watching: () => !awayFromMine(),
   drawFood(){ $('food').parentElement.hidden = true; },   // (the food counter isn't shown any more: food still heals in boss fights),
-  // A big note at the top (like a level-up), with a second line underneath.
+  // A short message over the play area, wherever you are, with a second line underneath (see MSG).
   note(title, sub){
-    if(OFFLINE.quiet || !title || !this.watching()) return;  // (not over the forest, pond or base)
-    const note = make('div', 'levelup'); note.dataset.area = areaKey();   // (shown only while its area is: see render)
-    let i = 0;
-    const wave = text => [...text].map(ch => `<span style="--i:${i++}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
-    note.innerHTML = `<div>${wave(title)}</div>` + (sub ? `<div class="unlocks">${wave(sub)}</div>` : '');
-    LEVEL_NOTES.add(note);
+    MSG.card(title, sub);
   },
 };
 // AUTO MINE: the miner digs by itself, once every interval seconds.
@@ -7865,7 +7899,10 @@ const LAYER = {
       }
       this.busy.out = out;
     }
-    BOSS.note('Entering ' + this.name(S.layer), LAYERRULE.rule().text);   // (and what's different there)
+    // Its name and what's different there, in its colours, with the gem found only there. (Not watching: just a card.)
+    const n = LAYERRULE.index(), name = this.name(S.layer), gem = CFG.gems.find(g => g.layer === n);
+    if(BOSS.watching()) MSG.band(CFG.realms.names[S.layer - 1] ? 'Layer ' + S.layer : 'New layer', name, [{text: LAYERRULE.rule().text, icon: gem && itemOf(gem.id)}], 'layer' + n);
+    else MSG.card(`Mine: ${name}`, LAYERRULE.rule().text);
     save();
   },
   // Started up: a door half gone through (the game was closed meanwhile) is finished; older saves get their layer.
@@ -8036,7 +8073,7 @@ const DRILLS = {
     const L = this.levels()[k], D = CFG.drillLevel; if(!L || L.lvl >= D.max) return;
     if(++L.xp < this.need(L.lvl)) return;
     L.xp = 0; L.lvl++;
-    if(!OFFLINE.quiet) MADE.note('Drill level up!', [`Drill ${k + 1}: Lv. ${L.lvl}`, `Speed +${Math.round(this.speedOf(k) * 100 - 100)}% · Damage +${Math.round(this.damageOf(k) * 100 - 100)}%`]);
+    if(!OFFLINE.quiet) MSG.card(`Drill ${k + 1} level ${L.lvl}`, [ `Speed +${Math.round(this.speedOf(k) * 100 - 100)}% · Damage +${Math.round(this.damageOf(k) * 100 - 100)}%`]);
   },
 
   // How Drill k's rider makes it work: sooner with their speed, harder (and crits) in a boss fight. Its level adds a little.
@@ -16501,13 +16538,6 @@ const MADE = {
     clearTimeout(t.timer);
     t.timer = setTimeout(() => { this.shown.delete(key); WIN.unpop(t.el); }, 2500);
   },
-  // The same little window with a title and lines of text (a level reached away from its play area).
-  note(title, lines){
-    if(OFFLINE.quiet) return;
-    const el = make('div', 'row mwin made', {innerHTML: `<div class="mwin-title"><span>${esc(title)}</span></div><div class="madein madenote">${lines.map((l, i) => i ? `<small>${esc(l)}</small>` : `<span>${esc(l)}</span>`).join('')}</div>`}, $('madeBox'));
-    WIN.grow(el, true, () => {}, WIN.popMs);
-    setTimeout(() => WIN.unpop(el), 3000 + lines.length * 500);
-  },
 };
 
 function makeCrafter(o){
@@ -24917,9 +24947,8 @@ const MILESTONE = {
     (S.msPending ||= []).includes(m) || S.msPending.push(m);   // (its rewards: in the Inbox, to claim)
     const layer = LAYER.name(S.layer || 1);
     if(!OFFLINE.quiet && !awayFromMine()){
-      const b = make('div', 'milestone', {innerHTML: `<div class="msband"><b>${fmt(m)} M</b><span>${esc(layer.toUpperCase())}</span></div>`}, $('tap'));
-      setTimeout(() => b.remove(), 3600);
-      buzz([40, 60, 40, 60, 160], 'drop');
+      const R = this.rewards(m);
+      MSG.band(`Milestone in ${layer}`, `${fmt(m)} m`, [{html: `<span class="mloot">${fmt(R.gold)} gold ${R.items.map(([id, k]) => MSG.pic(itemOf(id), true) + k).join(' ')}</span>`}, {text: 'Waiting in your Inbox'}]);
     }
     INBOX.render(); save();
   },
@@ -25291,91 +25320,38 @@ $('lvupBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;   // (blank 
 // shown after the name in the rewards window). Ores, block tiers, gems, more Workers, upgrades, sockets,
 // equipment tiers, and any shop item or station that needs this level.
 const workerCapAt = level => minerOf('worker').capLevels?.find(([lv]) => lv === level)?.[1] || 0;
+const PLACE_PIC = {fishing: 'fish', farm: 'wheat', quarry: 'granite', woodcutting: 'oakLog', furnace: 'copperBar', anvil: 'bronzeSword', cooking: 'bread', crafting: 'copperRod', herbalist: 'herb', hunting: 'ironSword'};   // (station -> an item that stands for it)
 function levelRewards(id, level){
-  const out = [], add = (name, desc = '', html = '') => out.push({name, desc, html});
+  const out = [], add = (name, desc = '', html = '', it = null) => out.push({name, desc, html, icon: it?.icon, iconW: it?.iconW, iconH: it?.iconH});   // (it: an item for its picture in the level-up message)
   if(id === 'mining'){
-    for(const ore of CFG.ores) if(ore.level === level && level > 1) add(ore.name, 'Starts dropping from blocks' + (ore.minDepth ? `, from depth ${fmt(ore.minDepth)} down` : ''));
+    for(const ore of CFG.ores) if(ore.level === level && level > 1) add(ore.name, 'Starts dropping from blocks' + (ore.minDepth ? `, from depth ${fmt(ore.minDepth)} down` : ''), '', itemOf(ore.id));
     CFG.tierLevels.forEach((lv, i) => { if(lv === level) add(`Tier ${i + 1} blocks`, 'Tougher blocks that drop more'); });
-    if(level === CFG.gemLevel) add('Gems', 'A rare extra drop from any block');
+    if(level === CFG.gemLevel) add('Gems', 'A rare extra drop from any block', '', itemOf('ruby'));
     const cap = workerCapAt(level);
-    if(cap && level > 1) add(`Up to ${cap} workers`, 'More workers can be bought or rolled', WORKER());
+    if(cap && level > 1) add(`Up to ${cap} workers`, 'More workers can be bought or rolled', WORKER(), {icon: SPRITES.workerIcon, iconW: 14, iconH: 14});
     for(const m of CFG.miners) if(m.minLevel === level) add(m.name, 'Can be bought in Upgrades');
     if(CFG.sockets.level === level) add('Sockets', 'Put gems into weapons (the Anvil)');
   }
-  if(id === 'farming') CFG.farm.areas.forEach((a, k) => { if(a.level === level) add(`Farm field ${k + 1}`, a.cost ? 'For sale in the Farm book' : `${CFG.farm.cols * CFG.farm.rows} more plots`); });
+  if(id === 'farming') CFG.farm.areas.forEach((a, k) => { if(a.level === level) add(`Farm field ${k + 1}`, a.cost ? 'For sale in the Farm book' : `${CFG.farm.cols * CFG.farm.rows} more plots`, '', itemOf('wheat')); });
   if(id === 'combat' || id === 'workerCombat') for(const t of EQUIP.tiersAt(level)) add(t.name + ' equipment', id === 'combat' ? 'The miner can wear it' : 'Workers can wear it');
   for(const x of [...CFG.shop, ...CFG.stations]) if(x.req?.levels?.[id] === level){
     const more = reqShort(x, {level: id});
-    add(x.label || x.name, (CFG.shop.includes(x) ? 'In the Shop' : x.tab === 'work' ? 'In the Workshop' : 'On the Surface') + (more.length ? ' · also needs ' + more.join(', ') : ''));
+    add(x.label || x.name, (CFG.shop.includes(x) ? 'In the Shop' : x.tab === 'work' ? 'In the Workshop' : 'On the Surface') + (more.length ? ' · also needs ' + more.join(', ') : ''), '', itemOf(PLACE_PIC[x.id]));
   }
   return out;
 }
-// Just the names (for the level-up note).
-const levelUnlocks = (id, level) => levelRewards(id, level).map(r => r.name);
-
-// Level-up notes take turns: when another one comes while one is showing, the one showing leaves early
-// (after at least CFG.levelNote.least seconds, with a quick fade) and the next one plays. The last one stays the full time.
-const LEVEL_NOTES = {
-  queue: [],           // notes waiting their turn
-  current: null,       // the note on screen: {el, shownAt, timer, leaving}
-  add(note){ this.queue.push(note); this.next(); },
-  next(){
-    if(!this.queue.length) return;
-    if(!this.current){ this.show(this.queue.shift()); return; }
-    if(this.current.leaving) return;                         // (already on its way out; the next one follows)
-    const cur = this.current; cur.leaving = true;
-    const wait = Math.max(0, CFG.levelNote.least * 1000 - (performance.now() - cur.shownAt));
-    clearTimeout(cur.timer);
-    setTimeout(() => {
-      cur.el.classList.add('leaving');                       // the quick fade (see .levelup.leaving in the CSS)
-      setTimeout(() => this.done(cur), CFG.levelNote.leave * 1000);
-    }, wait);
-  },
-  show(el){
-    const cur = {el, shownAt: performance.now(), leaving: false};
-    this.current = cur;
-    document.querySelector('.stage').appendChild(el);
-    cur.timer = setTimeout(() => this.done(cur), (+el.dataset.dur || 4) * 1000);   // (matches the .levelup CSS: 4s, longer with several unlocks)
-    if(this.queue.length) this.next();
-  },
-  done(cur){
-    cur.el.remove();
-    if(this.current === cur){ this.current = null; this.next(); }
-  },
-};
 
 function levelUp(id, level){
   if(OFFLINE.quiet) return;                                  // while catching up, the Welcome back window lists it instead
-  const unlocks = levelUnlocks(id, level), name = CFG.skills[id].name;
-  // Not the activity of the play area you're looking at (or a window is open over it): a small window at the
-  // bottom left instead, like the stations' "+1" ones: "Mining Lv. 12", and what it unlocks under it.
-  const here = id === areaSkill() && $('screen').hidden && $('settingsScreen').hidden;
-  if(!here) return MADE.note('Level up!', [`${name} Lv. ${level}`, ...unlocks.map(u => u + ' unlocked')]);
-  // A short "Mining level 3!" note at the top of the play area, each letter in its own span, a little later than
-  // the one before, so the wave runs along the text. What it unlocks shows underneath, one thing after another
-  // (each for unlockEach seconds; the note stays up long enough for all of them).
-  const note = document.createElement('div');
-  note.className = 'levelup'; note.dataset.area = areaKey();   // (shown only while its area is)
-  let i = 0;
-  const wave = text => [...text].map(ch => `<span style="--i:${i++}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
-  note.innerHTML = `<div>${wave(`${name} level ${level}!`)}</div>`
-    + unlocks.map((u, k) => {
-        // Its name: a red copy with a white copy on top that fades in and out (a smooth pulse).
-        i = 0; const red = wave(u); i = 0; const white = wave(u); i = u.length;
-        return `<div class="unlocks${k ? ' later' : ''}"><b class="what"><span class="red">${red}</span><span class="white">${white}</span></b>${wave(' unlocked!')}</div>`;
-      }).join('');
-  const each = CFG.levelNote.unlockEach, lines = [...note.querySelectorAll('.unlocks')];
-  if(lines.length > 1){
-    const dur = Math.max(4, 1 + lines.length * each + 0.6);
-    note.style.animationDuration = dur + 's'; note.dataset.dur = dur;
-    lines.forEach((el, k) => setTimeout(() => { lines.forEach(x => x.classList.add('later')); el.classList.remove('later'); }, 1000 * (0.4 + k * each)));
-  }
-  LEVEL_NOTES.add(note);
+  const unlocks = levelRewards(id, level), K = CFG.skills[id], icon = K.item ? itemOf(K.item) : {icon: SPRITES.workerIcon, iconW: 14, iconH: 14};
+  // The skill of the play area you're looking at: the big plate. (The forest and the quarry are windows.) Any other: just a card.
+  if((id === areaSkill() && $('screen').hidden && $('settingsScreen').hidden) || {forest: 'woodcutting', quarry: 'quarrying'}[SCREEN.current] === id) MSG.level(id, level, unlocks, icon);
+  else MSG.card(`${K.name} level ${level}`, unlocks.length ? 'New: ' + unlocks.map(u => u.name).join(', ') : '', icon);
 }
 
 // Which skill belongs to the play area on screen (null on the Base screen).
 // Tapping the level at the top of the play area: a window listing every level of that skill that unlocks
-// something (from levelUnlocks), with the ones you've reached bright and the rest dimmed.
+// something (from levelRewards), with the ones you've reached bright and the rest dimmed.
 function showLevelRewards(id){
   if(!id) return;
   const now = SKILLS.level(id), rows = [];
@@ -25556,9 +25532,144 @@ const OFFLOOT = {
 // ===== REFRESHING THE MENU =====
 // render() updates the numbers and buttons in the menu. It runs 10 times a second and after
 // every purchase, and is cheap because it only changes text.
+// ===== MESSAGES OVER THE PLAY AREA (see CFG.messages) =====
+// Everything that pops up to tell you something goes through here, in a dark box so it reads over any scene. It moves
+// as it comes and as it goes, and stands still in between. Three kinds:
+//   band   a big moment (a new layer, a depth milestone): full width, a large name and a line or two
+//   plate  a level up of the skill you're looking at: the number rolls over, what it unlocks is listed under it, then it
+//          flies into the level counter (which shows the new level only then: see holds; no counter in sight: it just goes)
+//   card   everything else (BOSS.note, levels of other skills): a title and a line
+// Bands and plates take turns; cards never wait: they stack under them (as slim rows while a big one is up), at most
+// CFG.messages.cards of them, and the same title again just stays longer. Taps go straight through.
+// They all sit in one slot (#msgs), in a free spot of whatever is on screen (place).
+const MSG = {
+  el: null,            // the slot
+  big: null,           // the band or plate on screen: {kind, el, at, stay, timer, skill...}
+  queue: [],           // bands and plates waiting their turn
+  cards: [],           // the cards on screen: {el, title, timer}
+  slot(){ return this.el ||= make('div', 'msgs', {id: 'msgs'}, document.querySelector('.stage')); },
+  letters: text => text.split(' ').map(w => `<span class="mword">${[...w].map(ch => `<i>${esc(ch)}</i>`).join('')}</span>`).join(' '),
+  pic: (it, small) => it?.icon ? `<img alt="" src="${it.icon}"${iconSize(it, small)}>` : '',
+
+  // An item's picture at twice the size (as big as the plate's letters, which are twice the size too).
+  big2: it => it?.icon ? `<img alt="" src="${it.icon}" style="width:calc(${2 * (it.iconW || 11)}*var(--sp));height:calc(${2 * (it.iconH || 12)}*var(--sp))">` : '',
+  // The window that's open over the play area, if any (its place on screen).
+  win: () => [...document.querySelectorAll('.screen:not([hidden]) > .mwin:not(.slotpop)')].map(w => w.getBoundingClientRect()).find(r => r.height),
+
+  // ---- Cards ----
+  // lines: a line of text, or several. icon: an item (or {icon, iconW, iconH}) to show in front.
+  card(title, lines = '', icon = null){
+    if(OFFLINE.quiet || !title) return;
+    const C = CFG.messages, text = [].concat(lines).filter(Boolean), stay = C.card + C.perLetter * (title + text.join('')).length;
+    let c = this.cards.find(x => x.title === title);
+    if(!c){
+      c = {title, el: make('div', 'msg mcard', {}, this.slot())}; c.el.setAttribute('role', 'status');
+      this.cards.push(c);
+      while(this.cards.length > (this.win() ? C.cardsInWindow : C.cards)) this.drop(this.cards[0]);
+    }
+    c.el.innerHTML = `${this.pic(icon, true)}<div><b>${esc(title)}</b>${text.map(t => ` <span>${esc(t)}</span>`).join('')}</div>`;
+    clearTimeout(c.timer); c.timer = setTimeout(() => this.drop(c), stay * 1000);
+    this.place();
+  },
+  drop(c){
+    clearTimeout(c.timer); this.cards = this.cards.filter(x => x !== c);
+    c.el.classList.add('go'); setTimeout(() => c.el.remove(), 160);
+  },
+
+  // ---- Bands ----
+  // small: the line over the name; lines: [{text, icon}] (html: ready-made instead of text); look: its colours (a class: see .mband in the CSS).
+  band(small, name, lines, look = ''){ if(!OFFLINE.quiet) this.add({kind: 'band', small, name, lines, look, stay: CFG.messages.band}); },
+
+  // ---- Plates ----
+  // Skill id went up a level; unlocks: [{name, icon}]. More levels of the same skill before it shows: one plate for all.
+  level(id, level, unlocks, icon){
+    if(OFFLINE.quiet) return;
+    const w = this.queue.find(q => q.skill === id);
+    if(w){ w.to = level; w.unlocks.push(...unlocks); return; }
+    this.add({kind: 'plate', skill: id, from: level - 1, to: level, unlocks: [...unlocks], icon});
+  },
+  // Its counter still shows the old level: until its plate has landed in it.
+  holds(id){ return this.big?.skill === id && !this.big.landed || this.queue.some(q => q.skill === id); },
+
+  // ---- Taking turns ----
+  add(m){ this.queue.push(m); if(this.queue.length === 1) setTimeout(() => this.next(), 0); },   // (a moment later, so several levels at once come as one)
+  next(){
+    if(!this.queue.length) return;
+    if(!this.big) return this.show(this.queue.shift());
+    // Someone's waiting: the one on screen leaves early, but stays long enough to read.
+    const b = this.big; if(b.leaving) return;
+    clearTimeout(b.timer); b.timer = setTimeout(() => this.leave(b), Math.max(0, CFG.messages.least * 1000 - (performance.now() - b.at)));
+  },
+  show(m){
+    const C = CFG.messages, slot = this.slot();
+    this.big = m; m.at = performance.now();
+    if(m.kind === 'band'){
+      m.el = make('div', `msg mband ${m.look}`, {innerHTML: `${m.small ? `<small>${esc(m.small)}</small>` : ''}<b>${this.letters(m.name)}</b>`
+        + m.lines.map(l => `<p>${this.pic(l.icon, true)}<span>${l.html || esc(l.text)}</span></p>`).join('')});
+      m.el.querySelectorAll('i').forEach((el, i) => el.style.setProperty('--i', i));
+      $('tap').classList.remove('msgshake'); void $('tap').offsetWidth; $('tap').classList.add('msgshake');
+      buzz([40, 60, 120], 'drop');
+    } else {
+      const more = m.unlocks.length - C.unlocks, list = m.unlocks.slice(0, C.unlocks);
+      m.stay = C.plate + C.perUnlock * list.length;
+      m.el = make('div', 'msg mplate', {innerHTML: `<div><div class="mphead">${this.big2(m.icon)}<div><small>${esc(CFG.skills[m.skill].name)}</small>`
+        + `<b>Level <span class="mpnum"><i>${m.from}</i><i>${m.to}</i></span></b></div></div><div class="mpbar"><i></i></div>`
+        + list.map((u, k) => `<div class="mpnew" style="--k:${k}"><div>${this.pic(u.icon ? u : {icon: SPRITES.arrowUp, iconW: 9, iconH: 13}, true)}<span>${esc(u.name)}</span><em>New</em></div></div>`).join('')
+        + (more > 0 ? `<div class="mpnew" style="--k:${list.length}"><div><span>and ${more} more</span></div></div>` : '') + '</div>'});
+      buzz(40, 'drop');
+    }
+    m.el.setAttribute('role', 'status');
+    slot.prepend(m.el); slot.classList.add('busy');
+    if(m.kind === 'plate') this.sparks(m.el);
+    this.place();
+    m.timer = setTimeout(() => this.leave(m), m.stay * 1000);
+    if(this.queue.length) this.next();
+  },
+  // A handful of sparks flying out from behind a plate.
+  sparks(el){
+    const box = make('div', 'msparks'); el.before(box);
+    for(let k = 0; k < 18; k++){
+      const a = k / 18 * Math.PI * 2;
+      make('i', '', {style: {}}, box).style.cssText = `--x:${Math.round(Math.cos(a) * (76 + k % 3 * 12))};--y:${Math.round(Math.sin(a) * (34 + k % 4 * 7))}`;
+    }
+    setTimeout(() => box.remove(), 800);
+  },
+  leave(m){
+    if(m.leaving) return;
+    m.leaving = true; clearTimeout(m.timer);
+    const hud = $('skillHud'), home = m.kind === 'plate' && m.skill === areaSkill() && !hud.hidden && $('screen').hidden;
+    if(!home){ m.el.classList.add('go'); return void setTimeout(() => this.done(m), 240); }
+    const a = m.el.getBoundingClientRect(), b = hud.getBoundingClientRect(), px = v => Math.round(v / M.px) * M.px;
+    m.el.animate([{transform: 'none', opacity: 1}, {transform: `translate(${px(b.left + b.width / 2 - a.left - a.width / 2)}px,${px(b.top + b.height / 2 - a.top - a.height / 2)}px) scale(.16)`, opacity: .7}],
+      {duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 420, easing: 'steps(10, end)', fill: 'forwards'});
+    setTimeout(() => { hud.classList.remove('hit'); void hud.offsetWidth; hud.classList.add('hit'); this.done(m); }, 420);
+  },
+  done(m){
+    m.landed = true; m.el.remove();
+    if(this.big === m) this.big = null;
+    this.el.classList.toggle('busy', !!this.big);
+    this.next();
+  },
+
+  // ---- Where ----
+  // Under the counters in an area that fills the screen; with a window open, in the room under it (over its bottom
+  // edge if that's too little), or, in a window as tall as the screen, over its lower half. Called as a message comes, and on every refresh while any is up.
+  place(){
+    if(!this.el || !(this.big || this.cards.length)) return;
+    const stage = document.querySelector('.stage').getBoundingClientRect(), px = M.px, h = this.el.offsetHeight, gap = 4 * px;
+    const win = this.win(), floor = stage.height - 14 * px;   // (floor: where the bottom sheet starts)
+    let top = CFG.messages.top * px;
+    if(win){
+      const over = win.top - stage.top, under = win.bottom - stage.top;
+      top = floor - under >= 20 * px ? Math.min(under + gap, floor - h) : over + win.height * CFG.messages.inWindow;
+    } else for(const id of CFG.messages.below[areaKey()] || []){
+      const r = $(id)?.getBoundingClientRect(); if(r?.height) top = Math.max(top, r.bottom - stage.top + gap);
+    }
+    this.el.style.top = Math.round(top / px) * px + 'px';
+  },
+};
 function render(){
-  // A note from another play area (the mine's, with the pond on screen, say) waits hidden until you're back there.
-  const here = areaKey(); for(const n of document.querySelectorAll('.stage > .levelup')) n.hidden = !!n.dataset.area && n.dataset.area !== here;
+  MSG.place();
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
   WORKERINFO.render();
   ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); OFFLOOT.update(); CREWCHIP.update(); document.querySelector('.tabs [data-t="out"]')?.classList.toggle('blip', JOBCREW.cropReady());   // (a crop ready: the Surface tab's red blip)
@@ -25576,8 +25687,8 @@ function render(){
   hud.classList.toggle('topleft', skill === 'mining');
   // Centred, but on narrow screens nudged left so it never runs into the side menu's tab. (Measured only when
   // its text or the screen size changed: measuring forces the page to lay itself out again.)
-  // (In the mine just "Lvl 30" with the bar under it, without the activity's name.)
-  if(skill){ const html = skill === 'mining' ? SKILLS.html(skill).replace(/^<b>.*?<\/b>/, '').replace('Lv ', 'Lvl ') : SKILLS.html(skill), key = html + innerWidth; if(hud.dataset.key !== key){ hud.dataset.key = key;
+  // (In the mine just "Lvl 30" with the bar under it, without the activity's name.) (A level-up message on its way there: it waits for it.)
+  if(skill && !MSG.holds(skill)){ const html = skill === 'mining' ? SKILLS.html(skill).replace(/^<b>.*?<\/b>/, '').replace('Lv ', 'Lvl ') : SKILLS.html(skill), key = html + innerWidth; if(hud.dataset.key !== key){ hud.dataset.key = key;
     if(hud.innerHTML !== html) hud.innerHTML = html;
     hud.style.marginLeft = '';
     const overlap = skill === 'mining' ? 0 : hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;

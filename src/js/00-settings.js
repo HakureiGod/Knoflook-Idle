@@ -571,8 +571,14 @@ export const CFG = {
   // Drills, bombs); woodcutting: logXp per tree chopped down (not for picking up its logs); fishing: each fish's own xp (fishItems); smelting and cooking: the
   // recipe's own xp (in bars and cooking above).
   levels: {firstXp: 20, growth: 1.12, max: 99},
-  // Level-up notes: when another is waiting, the one showing stays at least 'least' seconds, then fades out in 'leave' seconds.
-  levelNote: {least: 1.5, leave: 0.35, unlockEach: 1.4},   // (unlockEach: seconds each unlocked thing shows, one after another)
+  // ---- Messages over the play area (see MSG) ----
+  // Seconds on screen: band (a new layer, a milestone), plate (a level up, plus perUnlock for each thing it unlocks),
+  // card (the small ones, plus perLetter for each letter to read). least: at least this long when another band or plate
+  // is waiting. unlocks: at most this many listed on a plate; cards: at most this many at once (cardsInWindow: with a window open).
+  // Where: top art pixels down in an area that fills the screen, and always under the parts of it named in below;
+  // inWindow: this far down a window that fills the screen.
+  messages: {band: 3.4, plate: 1.9, perUnlock: 0.6, card: 2.2, perLetter: 0.025, least: 1.5, unlocks: 3, cards: 3, cardsInWindow: 2,
+    top: 103, below: {mine: ['threatC', 'bossHud'], farm: ['farmNav'], pond: ['pondBoss']}, inWindow: 0.6},
   // ---- Combat (see 12f-combat.js) ----
   // Everyone (the miner and every Worker) has the same five stats, from their gear, ticket buffs, upgrades, Level
   // up tokens (the miner), their role (Workers) and boss trophies:

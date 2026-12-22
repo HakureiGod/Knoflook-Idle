@@ -32,6 +32,18 @@ The Farm, part 3: room to grow.
   get the gold back. Lamps glow at night.
 - Look around freely: pinch to zoom and drag with two fingers. With a mouse: the wheel, and the right button.
 
+## 0.18.2 (alpha)
+
+New on-screen messages, part 1: easier to read, and nicer to watch.
+
+- A level up: a plate with the new level in big numbers and everything it unlocks at once, with pictures. Then it flies
+  into your level counter. Several levels at once come as one.
+- A new layer: a wide band in the layer's colours with its name and what's different there. Depth milestones use it too,
+  and show what you won.
+- Every other message sits in a dark box under your counters, or under the open window, and stands still while you read.
+- Messages don't wait for each other any more, and long ones aren't cut off.
+- Messages now show at the Lake, on the Farm and in the Base too. They used to get lost there.
+
 ## 0.18.1 (alpha)
 
 Getting ready for the Dungeon, part 1: it remembers, and shows what's really going on.

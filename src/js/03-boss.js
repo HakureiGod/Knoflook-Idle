@@ -1,5 +1,5 @@
 import {CFG} from './00-settings.js';
-import {$, S, areaKey, esc, fmt, gain, randomInt, save, setTransform, tally} from './01-basics.js';
+import {$, S, esc, fmt, gain, randomInt, save, setTransform, tally} from './01-basics.js';
 import {LAYERPICS, M, freshLine, giveOres, layerOfRow, rollCoins} from './02-mine.js';
 import {CAM, MOVE, layout, snapPx} from './04-movement.js';
 import {DRILLS, LAYER, SLIMES, WORKERS} from './05-mine-helpers.js';
@@ -10,7 +10,8 @@ import {make, pixelIcon} from './10-items-pictures.js';
 import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {BLOCK, FX, ROLES, TROPHIES} from './12f-combat.js';
 import {BONUS} from './12h-bonus.js';
-import {LEVEL_NOTES, OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 // BOSS BLOCKS (see CFG.boss): every so many lines the whole line is one big block that has to be broken within
 // a time limit, and that attacks the miner and the Workers while you try. It can only be beaten with the game
 // open: while away nothing hurts it (digging stops at it), and coming back starts the fight over.
@@ -497,13 +498,8 @@ export const BOSS = {
   // Is the mine on screen (not the forest, pond or base)? Only then does anything of a fight show.
   watching: () => !awayFromMine(),
   drawFood(){ $('food').parentElement.hidden = true; },   // (the food counter isn't shown any more: food still heals in boss fights),
-  // A big note at the top (like a level-up), with a second line underneath.
+  // A short message over the play area, wherever you are, with a second line underneath (see MSG).
   note(title, sub){
-    if(OFFLINE.quiet || !title || !this.watching()) return;  // (not over the forest, pond or base)
-    const note = make('div', 'levelup'); note.dataset.area = areaKey();   // (shown only while its area is: see render)
-    let i = 0;
-    const wave = text => [...text].map(ch => `<span style="--i:${i++}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
-    note.innerHTML = `<div>${wave(title)}</div>` + (sub ? `<div class="unlocks">${wave(sub)}</div>` : '');
-    LEVEL_NOTES.add(note);
+    MSG.card(title, sub);
   },
 };
