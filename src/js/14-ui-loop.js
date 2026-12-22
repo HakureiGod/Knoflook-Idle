@@ -15,6 +15,7 @@ import {REGION, forestHud} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
 import {PONDGL} from './08c5-pond-gl.js';
 import {FWORLD} from './08d-forest-world.js';
+import {FCREW} from './08e-forest-crew.js';
 import {AREATOOL, AXES, BASE, BIT, EQUIP, PLACES, ROD, TOOLS} from './09-pond-tools-equipment.js';
 import {FARMING} from './09b-farm.js';
 import {STALL} from './09b2-farm-stall.js';
@@ -387,7 +388,9 @@ const TAPS = [
   ['jcfeedall', v => JOBCREW.feedAll(v)],
   ['jcseed', v => { const [k, id] = v.split('|'); SLOTPOP.close(); JOBCREW.setSeed(id, k); }],
   ['jcfield', (v, el) => JOBCREW.pickSeed(el, v)],                           // a field's crop for the Farm Workers
-  ['jcpantry', v => JOBCREW.stock(v)],
+  ['jcpantry', v => { JOBCREW.stock(v); FCREW.stocked(); }],
+  // The forest's crew: which trees, how many logs to stop at, the pantry, an axe for everyone (see FCREW)
+  ['ftrees', (v, el) => FCREW.openTrees(el)], ['ftree', v => FCREW.toggle(v)], ['fkeep', v => FCREW.nextKeep(v)], ['fpantry', (v, el) => FCREW.openPantry(el)], ['faxeall', () => FCREW.equipAll()],
   ['jcdoes', v => JOBCREW.toggle(v)],
   ['farmbook', v => FARMBOOK.open(v)],                                      // the Farm book: a tab; its buttons
   ['farmorder', v => { FARMORDERS.deliver(+v); FARMBOOK.open(); }], ['farmordergo', v => { FARMORDERS.dismiss(+v); FARMBOOK.open(); }],

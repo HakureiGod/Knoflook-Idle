@@ -130,11 +130,11 @@ Object.assign(CFG, {
   },
 
   // Woodcutting's own upgrades (shown in the Upgrades tab while the forest is open). They're bought like
-  // the mining ones, with their own counts and prices. Worker: roams for roamSeconds, then walks to the
-  // nearest free tree and chops it, then roams again.
+  // the mining ones, with their own counts and prices. Worker: looks about for roamSeconds, then walks to a
+  // free tree nearby and chops it, then the next.
   woodUpgrades: [
-    {id:'woodWorker', name:'Worker', desc:'Roams the forest, then chops the nearest tree.', base:1500, growth:3, max:5,   // 1.5K, 4.5K, 13.5K, 40.5K, 122K
-      roamSeconds:10, forest:true, card:SPRITES.cardWorker},
+    {id:'woodWorker', name:'Worker', desc:'Chops trees in the forest and picks up the logs.', base:1500, growth:3, max:5,   // 1.5K, 4.5K, 13.5K, 40.5K, 122K
+      roamSeconds:1, forest:true, card:SPRITES.cardWorker},
     // Log piles: each level lets every kind of log pile up perLevel higher.
     {id:'logCap', name:'Log piles', label:'Piles', desc:'Every kind of log can pile up higher.', base:2000, growth:1.7, max:20, logCap:{perLevel:500}, forest:true},
   ],
@@ -161,15 +161,15 @@ Object.assign(CFG, {
     {id:'elderLog',  name:'Elder log',  value:160, colors:['#271a3c', '#47366a', '#7562a4', '#d4c6f0']},
   ],
   // Kinds of tree in the forest, from Woodcutting "level" on (an area mixes every kind you've reached).
-  // chop = seconds of chopping (before an axe), log = what it drops, xp = × the Woodcutting xp of an oak.
+  // chop = seconds of chopping (before an axe), tire = the condition those take (so the axe's wear too), log = what it drops, xp = × the Woodcutting xp of an oak.
   // The pictures are the oak's, recoloured: leaves = [hue, saturation ×, lightness ×] (null: as they are),
   // bark = lightness × of the trunk.
   trees: [
-    {id:'oak',    name:'Oak',    level:1,  chop:3,  log:'oakLog',    xp:1,   leaves:null,          bark:1},
-    {id:'willow', name:'Willow', level:15, chop:5,  log:'willowLog', xp:2,   leaves:[78, 0.9, 1.15], bark:1.15},
-    {id:'maple',  name:'Maple',  level:30, chop:8,  log:'mapleLog',  xp:3.5, leaves:[14, 1.2, 1],    bark:0.95},
-    {id:'yew',    name:'Yew',    level:45, chop:12, log:'yewLog',    xp:5,   leaves:[150, 0.8, 0.7], bark:0.7},
-    {id:'elder',  name:'Elder',  level:60, chop:18, log:'elderLog',  xp:8,   leaves:[275, 1, 1.05],  bark:0.85},
+    {id:'oak',    name:'Oak',    level:1,  chop:20, tire:1.5, log:'oakLog',    xp:1,   leaves:null,          bark:1},
+    {id:'willow', name:'Willow', level:15, chop:24, tire:2.5, log:'willowLog', xp:2,   leaves:[78, 0.9, 1.15], bark:1.15},
+    {id:'maple',  name:'Maple',  level:30, chop:28, tire:4, log:'mapleLog',  xp:3.5, leaves:[14, 1.2, 1],    bark:0.95},
+    {id:'yew',    name:'Yew',    level:45, chop:36, tire:6, log:'yewLog',    xp:5,   leaves:[150, 0.8, 0.7], bark:0.7},
+    {id:'elder',  name:'Elder',  level:60, chop:48, tire:9, log:'elderLog',  xp:8,   leaves:[275, 1, 1.05],  bark:0.85},
   ],
   // A felled tree may also drop a bird's nest (nestChance) or, rarely, a treasure chest (chestChance).
   // A nest opened (in the Inventory): gold (most likely), a gem, or a worker ticket; the weights are below.
@@ -340,14 +340,20 @@ Object.assign(CFG, {
     // seconds, idle ones within near pixels of each other (2 or more) face each other and chat for talk seconds,
     // with the bench's speech bubble; then not again for cooldown seconds.
     idle: {stroll: 48, pause: [1, 3], hopChance: 0.25, near: 22, chatEvery: [3, 7], talk: [2.5, 4], cooldown: [8, 16]},
-    // Forest Workers have one condition bar (out of max). Chopping uses drain a second; under eatBelow they eat food
-    // from the Inventory (cooked food or crops, the cheapest first: condition = 10 + its value × 0.5). With none, at
-    // 0 they're tired: they chop at "tired" × their speed. Their axe wears with the same work: every wearEvery
+    // Forest Workers have one condition bar (out of max). Chopping a tree uses its kind's tire; under eatBelow they eat from
+    // the pantry they share with the Farm and the boats (JOBCREW: a food point is perFood condition), and with that
+    // empty cooked food from the Inventory (the smallest first; never crops). With none, at 0 they're tired: they chop at "tired" × their speed. Their axe wears with the same work: every wearEvery
     // condition used (× the axe's chop speed, so every axe lasts about its "lasts" in trees) is one tree's wear.
-    stamina: {max: 100, drain: 0.5, eatBelow: 50, tired: 0.25, wearEvery: 1.7},
+    stamina: {max: 100, eatBelow: 50, tired: 0.25, wearEvery: 1.7, perFood: 2},
     // Log caps: each kind of log can pile up to "cap" (more with the Log piles upgrade, see woodUpgrades, and the
     // camp's Storage). A kind that's full: nobody chops those trees.
     logs: {cap: 1000},
+    // The crew (FCREW). near: they look for trees within this many tiles of the one the camera follows first, so they
+    // stay together. keep: the amounts to pick from in the Trees window ("stop at"; 0: no limit but the cap). spare:
+    // the status line warns when an axe with nothing to replace it has this many trees left.
+    // away: time away counts at this share of playing (more with the Night shift perk, at most awayMost), up to the
+    // time-away limit; between: the seconds of walking and picking up that come with every tree then.
+    crew: {near: 9, keep: [0, 100, 250, 500, 1000], spare: 10, away: 0.15, awayMost: 0.6, between: 14},
     // Axes wear out: each lasts a number of trees felled (40 × its chop^1.5 unless it says "lasts"). A forest
     // Worker without a working axe stands idle.
     // Forest finds: one appears every [every] seconds (at most max on screen), from the region's list. Tap to pick.

@@ -56,7 +56,7 @@ export const WORKERINFO = {
   },
   setForestAxe(i, id, anchor){
     const r = this.rec(i, 'forest');
-    r.axe = id === 'none' ? null : id;
+    r.axe = id;                                              // ('none': they stay without; see FCREW.equip)
     save();
     if(SCREEN.current === 'axes'){ SLOTPOP.close(); AXES.fill(); }              // (from the Axes window: back to it;
     else if(FOREST.infoFor === r.id && FOREST.open()) FOREST.workerInfo(r.id);    //  tapped in the forest: their little window;

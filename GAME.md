@@ -243,6 +243,14 @@ Resets the run for ascension points, which are spent in a perk tree.
   - Full-screen button.
 - **Chopping:** forest Workers walk between trees and chop them for logs (each log capped at 1000, raised by the "Log
   piles" upgrade). Axes wear out.
+- **The crew, `08e-forest-crew.js` (`FCREW`, numbers in `CFG.forestLife.crew`; saved in `S.forestWorld.crew`):**
+  - Which trees: `wants(kind)` (switched on, and fewer logs than the amount to stop at). The Trees window sets both.
+  - A Worker without an axe takes the best spare (`equip`), unless you picked No axe (`axe: 'none'`).
+  - They eat from the pantry they share with the Farm and the boats (`JOBCREW`), then cooked food, never crops.
+  - `state()` is the one answer to what the crew is doing or missing; the status line in the view shows it.
+  - Time away goes by the clock (`catchUp`, `work`): tree by tree at the `away` share, without walking about.
+  - A tree's `chop` is seconds, its `tire` the condition (and axe wear) those cost, so they can be tuned apart.
+  - Check: `node tests/forest.js`.
 - **Regions:** each locked behind the previous region's boss. A boss bar fills slowly, then a BOSS button summons the
   boss; if you lose, the button stays until it's beaten.
 - **The forest's world:**
