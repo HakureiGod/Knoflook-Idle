@@ -35,7 +35,7 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     const moved = await G(`(() => { const w = ROSTER.list('mine')[0]; CREWWIN.move(w.id, 'farm'); return ROSTER.list('farm').length; })()`);
     expect(moved === 1, 'a Worker moves from the mine to the Farm');
     expect(await G(`JOBCREW.food(ROSTER.list('farm')[0]) === 0 && JOBCREW.farmJob() !== undefined && (JOBCREW.tick(30), Object.keys(FARMING.plots()).length === 0)`), 'hungry, they do nothing');
-    await G(`JOBCREW.feed(ROSTER.list('farm')[0]); JOBCREW.setSeed('wheatSeed')`);
+    await G(`JOBCREW.feed(ROSTER.list('farm')[0]); JOBCREW.setSeed('wheatSeed', 0)`);
     expect(await G(`JOBCREW.food(ROSTER.list('farm')[0]) > 0 && S.inv.cookedFish < 30`), 'Feed: cooked food fills their food meter');
     await G(`for(let k = 0; k < 60; k++) JOBCREW.tick(1)`);
     const plots = await G(`JSON.stringify(Object.values(FARMING.plots()))`);
@@ -50,6 +50,39 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     await G(`S.xp.farming = 1e7; for(let k = 0; k < 30; k++) JOBCREW.tick(1)`);
     expect(await G(`S.inv.wheat || 0`) > wheat, 'from the harvest level on they harvest too (crops straight to you)');
 
+    // ---- A crop per field, manure, the pens, walking about, the pantry, time away ----
+    const reset = `S.farm.plots = {}; S.farm.workAt = Date.now(); JOBCREW.walks.clear();`;
+    await G(`${reset} S.gold = 1e6; FARMING.layout(); JOBCREW.setSeed('wheatSeed', 0); JOBCREW.setSeed('carrotSeed', 1); JOBCREW.setSeed('', 2); S.inv.manure = 3; S.inv.wheat = S.inv.carrot = 0; ROSTER.list('farm')[0].food = 100;
+      for(let k = 0; k < 40 * 4; k++) JOBCREW.tick(1)`);
+    expect(await G(`['0:wheat', '1:carrot'].every(v => { const [k, c] = v.split(':'), L = Object.keys(S.farm.plots).filter(p => p[0] === k); return L.length === 6 && L.every(p => S.farm.plots[p].crop === c); }) && !Object.keys(S.farm.plots).some(p => p[0] === '2')`), 'each field gets its own crop, and "Nothing" stays empty');
+    expect(await G(`S.inv.manure === 0 && Object.values(S.farm.plots).filter(p => p.manure).length === 3`), 'they use manure');
+    expect(await G(`(() => { const f = S.farm.fields; delete S.farm.fields; S.farm.seed = 'cornSeed'; const r = JOBCREW.seed(1) === 'cornSeed'; S.farm.fields = f; S.farm.seed = null; return r; })()`), 'an older save: the one seed counts for every field');
+    await G(`S.shop.ranch = true; S.ranch.chicken = {n: 2, clock: Date.now(), goods: {egg: 12}, happy: 60}; S.inv.egg = 0; for(let k = 0; k < 12; k++) JOBCREW.tick(1)`);
+    expect(await G(`S.inv.egg === 12 && RANCH.ready('chicken') === 0`), 'they empty a full pen');
+    await G(`S.ranch.chicken.goods = {egg: 12}; JOBCREW.toggle('pens'); for(let k = 0; k < 12; k++) JOBCREW.tick(1)`);
+    expect(await G(`RANCH.ready('chicken') === 12`), 'turned off, they leave the pens alone');
+    expect(await G(`(() => { const n = RANCH.collectAll(); return n === 12 && RANCH.readyAll() === 0; })()`), 'Collect empties every pen');
+    await G(`JOBCREW.toggle('pens'); S.inv.wheat = 30; S.inv.corn = 0; for(const c of CFG.crops) if(c.id !== 'wheat') S.inv[c.id] = 0; S.farm.keep = {wheat: 25}; S.ranch.chicken = {n: 2, clock: Date.now() - 4 * 3600e3, goods: {}, happy: 60}; RANCH.update()`);
+    expect(await G(`S.inv.wheat === 25 && !RANCH.nextFood(CFG.ranch.animals[0], S.ranch.chicken)`), 'Keep some back: the animals leave those alone');
+    await G(`S.ranch.chicken.n = 0; S.farm.keep = {}; ${reset} SCREEN.open('farm')`); await page.waitForTimeout(400);
+    const from = await G(`(() => { const w = ROSTER.list('farm')[0]; w.farmT = 0; JOBCREW.tick(0.05); JOBCREW.tick(0.05); const W = JOBCREW.walks.get(w.id); return !!W.job && W.moving && Object.keys(S.farm.plots).length === 0; })()`);
+    expect(from, 'on the Farm they walk to the plot first');
+    await G(`for(let k = 0; k < 200; k++) JOBCREW.tick(0.05)`);
+    expect(await G(`Object.keys(S.farm.plots).length > 0`), 'and plant when they get there');
+    await G(`SCREEN.close(); S.farm.pantry = 0; S.inv.cookedFish = 400; JOBCREW.stock()`);
+    expect(await G(`JOBCREW.pantry() === CFG.jobCrew.food.pantry && S.inv.cookedFish < 400`), 'the pantry fills up with cooked food');
+    expect(await G(`(() => { const w = ROSTER.list('farm')[0]; w.food = 0; JOBCREW.tick(0.01); return w.food > 99 && JOBCREW.pantry() === CFG.jobCrew.food.pantry - 100; })()`), 'a hungry Worker eats from it');
+    // The game closed for a night.
+    await G(`${reset} S.inv.wheat = S.inv.carrot = 0; S.inv.wheatSeed = 0; S.farm.report = 0; S.farm.workAt = Date.now() - 9 * 3600e3`);
+    const night = await G(`(() => { const T = Date.now(); JOBCREW.catchUp(); return {ms: Date.now() - T, wheat: S.inv.wheat, carrot: S.inv.carrot, plots: Object.keys(S.farm.plots).length, pantry: JOBCREW.pantry(), at: FARMING.at, quiet: OFFLINE.quiet}; })()`);
+    expect(night.wheat > 30 && night.carrot > 30 && night.plots >= 10, `after a night away, crops are harvested and replanted (${night.wheat} wheat, ${night.carrot} carrots, ${night.plots} plots)`);
+    expect(night.pantry < 1900 && night.at === null && !night.quiet, 'they ate from the pantry meanwhile');
+    expect(night.ms < 1000, 'catching up is quick');
+    const again = await G(`S.inv.wheat`); await G(`JOBCREW.catchUp()`);
+    expect(await G(`S.inv.wheat`) === again, 'and only once');
+    await G(`S.farm.pantry = 0; ROSTER.list('farm')[0].food = 0; ${reset} S.farm.workAt = Date.now() - 9 * 3600e3; JOBCREW.catchUp()`);
+    expect(await G(`Object.keys(S.farm.plots).length === 0`), 'with no food they do nothing while away');
+
     // ---- Fishing Workers: a boat needs one, fed ----
     await G(`S.miners.fishWorker = 2; S.fishWater = 'lake'; render()`);
     expect(await G(`POND.crew()`) === 0, 'boats with nobody fed in them stay moored');
@@ -59,7 +92,7 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
 
     // ---- Workers screen tabs ----
     await G(`CREWWIN.filter = 'farm'; WORKERINFO.open()`); await page.waitForTimeout(300);
-    expect(await G(`!!document.querySelector('[data-cwfilter="farm"]') && !!document.querySelector('[data-jcseed="wheatSeed"]')`), 'the Farm tab: its Workers and the seed to plant');
+    expect(await G(`!!document.querySelector('[data-cwfilter="farm"]') && !!document.querySelector('[data-jcfield="0"]')`), 'the Farm tab: its Workers and a crop for each field');
     await page.screenshot({path: path.join(OUT, 'jobs-workers.png')});
     await G(`document.querySelector('[data-cwdetail]').click()`); await page.waitForTimeout(200);
     expect(await G(`!!document.querySelector('[data-cwfeed]') && /Food/.test(document.querySelector('.wwin').textContent)`), 'a Farm Worker\'s window: food meter and Feed');
