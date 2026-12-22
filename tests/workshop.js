@@ -2,7 +2,8 @@
 // Workshop check: builds the game, loads the v0.5 save with every station open and run by a Worker, and checks that no
 // station loses work: a repeat (and Make more) waits for ingredients and says what it needs, each job keeps its own
 // slot, Cancel gives the ingredients back, the fire feeds itself, stations feed each other over hours away, and an
-// older save's jobs carry on. Buttons are pressed with real taps. Screenshots go to tests/out/ (workshop-*.png).
+// older save's jobs carry on. And the station's one screen: have and need, amounts, all slots, filters, Cooked fish, what
+// things are for, and that it remembers. Buttons are pressed with real taps. Screenshots go to tests/out/ (workshop-*.png).
 //
 //   node tests/workshop.js            build, then check
 //   node tests/workshop.js --no-build check the index.html that is already there
@@ -57,7 +58,7 @@ async function open(browser, html, storage){
     console.log('Slots');
     await stock({copper: 100, iron: 500, silver: 500, coal: 500});
     await G("SCREEN.open('furnace'); 1"); await page.waitForTimeout(700);
-    for(const [k, id] of [[2, 'silverBar'], [0, 'copperBar'], [1, 'ironBar']]){ await tap(`[data-cslot="furnace:${k}"]`); await tap(`[data-popstart="furnace:${id}"]`); }
+    for(const [k, id] of [[2, 'silverBar'], [0, 'copperBar'], [1, 'ironBar']]){ await tap(`[data-cslot="furnace:${k}"]`); await tap(`[data-crpick="furnace:${id}"]`); await tap('[data-crstart]'); }
     expect(await G("[0, 1, 2].map(k => CRAFTERS.furnace.at(k)?.id).join()") === 'copperBar,ironBar,silverBar', 'a recipe starts in the slot that was tapped');
     await tap('[data-cslot="furnace:1"]');
     expect(await page.evaluate(() => { const el = document.querySelector('.slotpop .mwin-title span'), b = el.getBoundingClientRect(); return document.elementFromPoint(b.x + 4, b.y + b.height / 2) === el; }), "the slot's window shows its title");
@@ -124,6 +125,47 @@ async function open(browser, html, storage){
     await tap('[data-fuel]'); expect(await G('S.inv.oakLog === 19 && S.cookFuel > 0'), 'and one by hand still does');
     await G('S.cookAuto.on = true; S.cookFuel = 0; S.inv.charcoal = 5; 1'); await page.waitForTimeout(300);
     expect(await G('S.inv.charcoal === 4 && S.inv.oakLog === 19'), 'charcoal goes on before logs');
+
+    console.log('One screen');
+    await stock({copper: 45, coal: 500, silver: 50, iron: 20});
+    await G("S.stationPicks = undefined; SCREEN.open('furnace'); 1"); await page.waitForTimeout(700);
+    const text = sel => page.locator(sel).first().innerText(), jobs = st => G(`CRAFTERS.${st}.running().map(j => [j.slot, j.id, j.repeat ? 'r' : (j.more || 0) + (j.waiting ? 0 : 1)].join(' ')).join()`);
+    expect(/45\/10/.test(await text('[data-crpick="furnace:copperBar"] .needs')) && await page.locator('[data-crpick="furnace:ironBar"] .need.short').count() === 1, 'a recipe shows have and need, red when short');
+    await tap('[data-crpick="furnace:copperBar"]'); await tap('[data-cramount="furnace:repeat"]'); await tap('[data-crall]'); await tap('[data-crstart]');
+    expect(await jobs('furnace') === '0 copperBar r,1 copperBar r,2 copperBar r', 'three repeating slots in 4 taps');
+    expect(/All slots are busy/.test(await text('[data-crstart]')), 'the start button says why it can\'t');
+    await stock({copper: 45, coal: 500}); await tap('[data-cramount="furnace:10"]'); await page.waitForTimeout(200);
+    expect(/10 × copper bar/.test(await text('[data-crstart]')) && /enough for 4 now/.test(await text('[data-crstart]')), `it says what it will do ("${(await text('[data-crstart]')).replace(/\s+/g, ' ')}")`);
+    await tap('[data-crstart]');
+    expect(await jobs('furnace') === '0 copperBar 4,1 copperBar 3,2 copperBar 3', '10 over all slots: 4, 3 and 3');
+    await G('S.inv.copper += 55; 1'); await pass(3600);
+    expect(await G('S.inv.copperBar === 10 && S.inv.copper === 0 && !CRAFTERS.furnace.running().length'), 'and exactly 10 are made');
+    await stock({copper: 45, coal: 500}); await tap('[data-cramount="furnace:max"]'); await tap('[data-crall]'); await tap('[data-crstart]');
+    expect(await jobs('furnace') === '0 copperBar 4', 'Max: as many as there is enough for, in one slot');
+    await G("SCREEN.close(); SCREEN.open('furnace'); 1"); await page.waitForTimeout(500);
+    expect(await page.locator('[data-crpick="furnace:copperBar"].on').count() === 1 && await page.locator('[data-cramount="furnace:max"].on').count() === 1, 'it remembers the recipe and the amount');
+    // The Anvil: filters, and what a thing is for.
+    await stock({ironBar: 9, oakPlank: 4, copperBar: 3, ironSword: 2});
+    await G("SCREEN.open('anvil'); 1"); await page.waitForTimeout(600);
+    const count = () => page.locator('#anvil-recs [data-crpick]').count(), all = await count();
+    const kinds = []; for(const f of ['weapon', 'armor', 'tool', 'boss']){ await tap(`[data-crfilter="anvil:${f}"]`); kinds.push(await count()); }
+    expect(all === await G('CFG.smithing.length') && kinds.every(n => n > 0) && kinds.reduce((a, b) => a + b) === all, `every Anvil recipe is under one filter (${kinds.join(' + ')} = ${all})`);
+    await tap('[data-crfilter="anvil:weapon"]'); await tap('[data-crcan]');
+    expect(await G("[...document.querySelectorAll('#anvil-recs [data-crpick]')].every(r => CRAFTERS.anvil.canMake(CRAFTERS.anvil.recipe(r.dataset.crpick.split(':')[1])) > 0)") && await count() > 0, 'Can make shows only those');
+    await tap('[data-crpick="anvil:ironSword"]');
+    expect(/30/.test(await text('.crec.on .cuse')) && /Combat Lv 10/.test(await text('.crec.on .cuse')) && /×2/.test(await text('.crec.on .lright')), 'a sword shows its attack, the level to wear it and how many you have');
+    await shot('anvil');
+    expect(await G('CRAFTERS.crafting.recipes().concat(...["furnace", "anvil", "cooking", "sawmill", "herbalist"].map(k => CRAFTERS[k].recipes())).every(r => itemUse(r) && !/undefined|NaN/.test(itemUse(r)))'), 'everything the stations make says what it is for');
+    // Cooked fish: one entry, the fish picked inside it.
+    await stock({fish: 3, oakLog: 30}); await G("S.inv.trout = 8; S.inv.pike = 2; SCREEN.open('cooking'); 1"); await page.waitForTimeout(600);
+    expect(await G("[...document.querySelectorAll('#cooking-recs .rtext b')].filter(b => b.textContent === 'Cooked fish').length") === 1, 'Cooked fish is one recipe');
+    await tap('[data-crpick="cooking:cookedFish"]'); expect(await G("CRAFTERS.cooking.current().id") === 'cookTrout', 'with the fish you have most of');
+    await tap('[data-crvar="cooking:cookPike"]'); await shot('fish'); await tap('[data-crstart]');
+    expect(await G("CRAFTERS.cooking.at(0).id === 'cookPike' && S.inv.pike === 1"), 'or the one you pick');
+    // On a small phone the start button stays in reach.
+    await page.setViewportSize({width: 360, height: 600}); await G("SCREEN.open('anvil'); 1"); await page.waitForTimeout(700);
+    expect(await page.evaluate(() => { const b = document.querySelector('[data-crstart]').getBoundingClientRect(), el = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!el?.closest('[data-crstart]'); }), 'the start button is in view on a small phone');
+    await page.setViewportSize({width: 420, height: 860});
 
     console.log('Saves');
     // An older save: jobs without a slot, the middle one long finished.

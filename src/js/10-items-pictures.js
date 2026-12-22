@@ -56,15 +56,6 @@ export function itemOf(id){
   if(!ITEM_TABLE || ITEM_SOCKETS !== key){ ITEM_SOCKETS = key; ITEM_TABLE = new Map(ITEMS().map(it => [it.id, it])); }
   return ITEM_TABLE.get(id);
 }
-
-// A small placeholder picture (until there are sprites), 11×12 art pixels like the inventory ore pictures,
-// from rows of letters; each letter is a colour (see "colour"), "." is see-through. Sits at the bottom.
-// What a recipe takes, as pictures: e.g. "10 [copper ore] + 5 [coal]" (each picture at its own size).
-export function needsHtml(crafter, rec){
-  return Object.entries(crafter.needs(rec)).map(([id, n]) => {
-    return needIcon(itemOf(id) || {name: id}, fmt(n));
-  }).join('<span class="needplus">+</span>');
-}
 // "3" with a small picture of the item after it (what a recipe needs, what a place gives).
 const needIcon = (it, label) => `<span class="need">${label}<img alt="${esc(it.name)}" src="${it.icon || ''}"${iconSize(it, true)}></span>`;
 // For an <img> of an item's icon: its own size, if it isn't the usual 11×12 (the drawn sprites), so every
@@ -73,6 +64,8 @@ const needIcon = (it, label) => `<span class="need">${label}<img alt="${esc(it.n
 export function iconSize(item, always = false){
   return item?.iconW || always ? ` style="width:calc(${item?.iconW || 11}*var(--sp));height:calc(${item?.iconH || 12}*var(--sp))"` : '';
 }
+// A small placeholder picture (until there are sprites), 11×12 art pixels like the inventory ore pictures,
+// from rows of letters; each letter is a colour (see "colour"), "." is see-through. Sits at the bottom.
 // exact = true: the picture is exactly the size of the shape (for the drawn sprites, which are bigger than 11×12).
 // extra(g): draws something more on top (e.g. a socketed weapon's gem).
 export function pixelIcon(shape, colour, exact = false, extra = null){
