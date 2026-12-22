@@ -357,7 +357,7 @@ export const ASC = {
     const surf = new Set([...CFG.woodUpgrades, ...CFG.fishUpgrades].map(m => m.id)), pick = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => surf.has(k)));
     const keep = {found: S.found, miners: pick(S.miners), bought: pick(S.bought), shop, dungeon, forestWorld, raid, quarry, shore, xp, inv, stOpen: {...(S.stOpen || {})}, farm: S.farm, ranch: S.ranch, ...fishing, ascIntro: 1,
                   asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
-                  inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noLakeMates: S.noLakeMates, race: S.race, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate,
+                  inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noLakeMates: S.noLakeMates, race: S.race, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate, stationPicks: S.stationPicks, cookAuto: S.cookAuto,
                   started: S.started, ascendedAt: Date.now()};
     setState(Object.assign(freshState(), keep));
     S.gold = this.value('gold');

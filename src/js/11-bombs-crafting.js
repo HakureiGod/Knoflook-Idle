@@ -7,7 +7,7 @@ import {ENCOUNTER, LAYER} from './05-mine-helpers.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {WIN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
-import {clock, iconSize, make, needsHtml} from './10-items-pictures.js';
+import {clock, iconSize, make} from './10-items-pictures.js';
 import {CRAFTERS, OFFLINE} from './13-skills-offline.js';
 import {MSG} from './13a-messages.js';
 import {SHEET, render} from './14-ui-loop.js';
@@ -140,9 +140,9 @@ export const BOMBS = {
   },
 };
 
-// A station slot's little window: it opens just under the slot that was tapped (over the station's window).
-// An empty slot: everything the station makes (what you can make now first, the rest greyed out); tap one to
-// start it in that slot. A busy slot: what it's making, its progress and time left, and Repeat on/off.
+// A busy station slot's little window: it opens just under the slot that was tapped (over the station's window), with
+// what it's making, its progress and time left, Repeat, Make more and Cancel. (Starting something: the station's own
+// window, see stationScreen.) Other little windows, all over the game, use it too: custom().
 export const SLOTPOP = {
   el: null, station: null, slot: -1, anchor: null,
   toggle(station, slot, anchor){
@@ -168,20 +168,12 @@ export const SLOTPOP = {
   fill(){
     if(!this.el) return;
     const crafter = CRAFTERS[this.station], job = this.slot >= 0 && crafter.at(this.slot), rec = job && crafter.recipe(job.id);
-    if(rec){
-      this.el.innerHTML = `<div class="mwin-title"><span>${esc(rec.name)}</span></div>
+    if(!rec) return this.close();
+    this.el.innerHTML = `<div class="mwin-title"><span>${esc(rec.name)}</span></div>
         <div class="poplist popin"><div class="recipe"><img alt="" src="${rec.icon}"${iconSize(rec)}><div class="rtext"><div class="sbar"><i id="popbar"></i></div><small id="poptime"></small></div></div>
         ${UI.buy('poprepeat', `Repeat: ${job.repeat ? 'on' : 'off'}`, {value: `${this.station}:${this.slot}`, wide: true})}
         <label class="popmore">Make more <input id="popmore" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="0" value="${job.more > 0 ? job.more : ''}"></label>
         ${UI.buy('popcancel', 'Cancel', {value: `${this.station}:${this.slot}`, wide: true, note: 'ingredients come back'})}</div>`;   // (phones: the number keypad)
-    } else {
-      const list = [...crafter.recipes()].sort((a, b) => (crafter.canMake(b) > 0) - (crafter.canMake(a) > 0));
-      const attr = this.slot < 0 ? 'data-poppick' : 'data-popstart';   // (the Recipes button: pick it; a slot: start it there)
-      this.el.innerHTML = `<div class="mwin-title"><span>${esc(this.slot < 0 ? 'Recipes' : crafter.verb)}</span></div><div class="poplist popin">${list.map(r => `
-        <button class="poprow" ${attr}="${this.station}:${r.id}"${crafter.canMake(r) > 0 ? '' : ' disabled'}>
-          <img alt="" src="${r.icon}"${iconSize(r)}><span class="rtext"><b>${esc(r.name)}</b><small class="needs">${needsHtml(crafter, r)}<span class="needplus">·</span>${clock(crafter.ms(r) / 1000)}</small></span>
-        </button>`).join('')}</div>`;
-    }
     this.live();                                             // (its texts first: they count for its size)
     this.place();
   },
@@ -213,13 +205,10 @@ export const SLOTPOP = {
     if(!this.el) return;
     if(!this.station) return;                                // (a custom one: nothing changes by itself)
     const crafter = CRAFTERS[this.station];
-    for(const row of this.el.querySelectorAll('[data-popstart], [data-poppick]'))   // (a list of recipes: what can be made now)
-      row.disabled = crafter.canMake(crafter.recipe((row.dataset.popstart || row.dataset.poppick).split(':')[1])) < 1;
     if(this.slot < 0) return;
     const job = crafter.at(this.slot);
     const bar = this.el.querySelector('#popbar');
-    if(!!job !== !!bar) return this.fill();                  // (it finished, or started: show the other kind)
-    if(!job) return;
+    if(!job || !bar) return this.close();                    // (it finished: nothing to show any more)
     const now = crafter.now(), cold = crafter.fuel && S.cookFuel <= 0;
     bar.style.width = job.waiting ? '0%' : Math.min(100, (now - job.start) / (job.end - job.start) * 100) + '%';
     $('poptime').textContent = (job.waiting ? 'needs ' + (crafter.shortText(crafter.recipe(job.id)) || 'more') : cold ? 'needs fire' : clock((job.end - now) / 1000) + ' left')

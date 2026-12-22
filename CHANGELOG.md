@@ -15,6 +15,18 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.19.5 (alpha)
+
+The Workshop, part 2: one clear screen per station.
+
+- Recipes are in the station's own window now. Tap one, choose 1, 10, Max or Repeat, and start.
+- All slots: spread it over every free slot. Three slots on repeat take 4 taps instead of 12.
+- Each recipe shows what you have and what it needs, red when you're short, and how many you already own.
+- Tap a recipe to see what it's for: gear stats and the level to wear it, what food heals, where bars are used.
+- The Anvil has filters: weapons, armor, tools and boss gear. Can make shows only what you can make now.
+- Cooked fish is one recipe: pick the fish inside it.
+- Each station remembers your last recipe and amount.
+
 ## 0.19.4 (alpha)
 
 The Workshop, part 1: stations never lose work.

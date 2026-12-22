@@ -188,11 +188,14 @@ APK builder exists in `android/`.
   - Upgrades
   - Workshop: Furnace, Anvil, Cooking, Crafting, Sawmill, Herbalist. These turn ores into bars, then into weapons and
     armour, food, planks and potions.
-  - **How stations run** (`11b-stations.js`): each is a `makeCrafter` (rules and screen; the list is `CRAFTERS`, 13).
+  - **How stations run** (`11b-stations.js`): each is a `makeCrafter` (the list is `CRAFTERS`, 13).
     `STATIONS.update(now)` moves them all on together, one finished thing at a time in clock order, so what one makes is
     there for the next, also after hours away. A job keeps its `slot`; use `crafter.at(slot)`, not its place in the
     list. Out of ingredients, a repeat (or "Make more") is `waiting`. `used` is what the one being made took (Cancel
-    gives it back). Cooking's Auto fuel: `S.cookAuto`, `CFG.cookAuto`. Check: `tests/workshop.js`.
+    gives it back). Cooking's Auto fuel: `S.cookAuto`, `CFG.cookAuto`. Its window
+    is `stationScreen` (`11c-station-screen.js`): slots, recipes, amount and start in one; `S.stationPicks` remembers
+    them; recipes that make the same thing (Cooked fish) are one entry; `itemUse(rec)` says what a thing is for.
+    Check: `tests/workshop.js`.
   - Surface: the play areas below, each bought once (7 of 8 slots used: the Ranch became part of the Farm).
 - **Side menu:** button groups: Crew (Workers, Equipment), Progress (levels, Level up, Collection, Ascension),
   Online (Leaderboard, Friends, Dig race); then Base, lasting bonuses and Settings.
