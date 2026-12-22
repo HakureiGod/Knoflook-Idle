@@ -14,6 +14,7 @@ import {WTRAITS} from './12a2-traits.js';
 import {TROPHIES} from './12f-combat.js';
 import {BONUS} from './12h-bonus.js';
 import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {render} from './14-ui-loop.js';
 // ===== HEALTH (see CFG.health) =====
 // The miner and the mine's Workers keep the health a fight left them with (the miner's in S.hurt.miner, each
@@ -235,7 +236,7 @@ export const COLLECTION = {
     for(const k of Object.keys(S.tally || {})) if(k.startsWith('item:')) F[k.slice(5)] = 1;
     for(const id of Object.keys(S.fishLog || {})) F[id] = 1;
     for(const w of ROSTER.all()) if(w.perks?.rarity) F['rarity:' + w.perks.rarity] = 1;
-    this.done = CFG.collection.sets.filter(st => this.complete(st.id)).length;
+    this.done = new Set(CFG.collection.sets.filter(st => this.complete(st.id)).map(st => st.id));
   },
   open(){ SCREEN.panel('Collection', ''); SCREEN.current = 'collection'; this.fill(); },
   fill(){
@@ -259,8 +260,8 @@ export const COLLECTION = {
   // (on every refresh) A set just finished: a note; the open window follows new finds.
   update(){
     const done = CFG.collection.sets.filter(st => this.complete(st.id));
-    if(this.done != null && done.length > this.done){ BOSS.note('Collection: ' + done.at(-1).name + ' complete!', BONUS.text(done.at(-1).bonus)); }
-    this.done = done.length;
+    if(this.done) for(const st of done) if(!this.done.has(st.id)) MSG.win('Collection complete', st.name, null, `${BONUS.text(st.bonus)}, for good`);
+    this.done = new Set(done.map(st => st.id));
     if(SCREEN.current === 'collection' && this.shown !== this.key()) this.fill();
   },
 };

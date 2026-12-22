@@ -142,7 +142,7 @@ export const MILESTONE = {
     const layer = LAYER.name(S.layer || 1);
     if(!OFFLINE.quiet && !awayFromMine()){
       const R = this.rewards(m);
-      MSG.band(`Milestone in ${layer}`, `${fmt(m)} m`, [{html: `<span class="mloot">${fmt(R.gold)} gold ${R.items.map(([id, k]) => MSG.pic(itemOf(id), true) + k).join(' ')}</span>`}, {text: 'Waiting in your Inbox'}]);
+      MSG.band(`Milestone in ${layer}`, `${fmt(m)} m`, [...MSG.loot({gold: R.gold, ...Object.fromEntries(R.items)}), {text: 'Waiting in your Inbox'}]);
     }
     INBOX.render(); save();
   },

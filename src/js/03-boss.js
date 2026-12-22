@@ -148,7 +148,7 @@ export const BOSS = {
     const T = CFG.workerTicket.boss;
     const bonus = {[best.id]: Math.round(R.ore * Math.sqrt(n)), [gem]: 1, chest: 1, workerTicket: T[0] + randomInt(T[1] - T[0] + 1)};   // (and always a treasure chest and worker tickets)
     S.bossBeaten = S.depth; S.bossesBeaten = (S.bossesBeaten || 0) + 1; S.boss = null; tally('bosses');
-    TROPHIES.give(n);                                        // (its trophy, the first time: see TROPHIES)
+    const trophy = TROPHIES.give(n);                                        // (its trophy, the first time: see TROPHIES)
     SKILLS.add('mining', xp);
     if(OFFLINE.quiet){
       S.gold += gold;
@@ -158,7 +158,7 @@ export const BOSS = {
       giveOres(this.el || M.miner, bonus, rollCoins(25));    // the ore and gem pop out, and a shower of coins (on top)
       const stage = document.querySelector('.stage');        // the screen shakes
       stage.classList.add('bossshake'); setTimeout(() => stage.classList.remove('bossshake'), 450);
-      this.note('Boss defeated!', `+${fmt(gold)} gold · +${fmt(xp)} Mining xp`);
+      MSG.win('Boss beaten', `Mine boss ${n}`, {gold, ...bonus}, [`+${fmt(xp)} Mining xp`, trophy && `${trophy.name}: ${trophy.text}`], this.watching());
       this.clearAttacks();
       if(this.face && !this.face.hidden){                    // its face stays a moment and fades out
         for(const a of this.face.getAnimations()) a.cancel();   // (not mid-nudge)

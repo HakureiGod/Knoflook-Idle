@@ -31,6 +31,15 @@ The Farm, part 4: animals with names, breeding and a farm dog.
 - The farm dog, in the Farm book from Farming Lv 20: it herds the animals, which makes them happier, and brings you what
   they make. Also while you're away, up to the time-away limit.
 
+## 0.19.1 (alpha)
+
+New on-screen messages, part 2: the big moments.
+
+- Beat a boss (in the mine, the Forest, the Quarry, the Dungeon or on the water), win a raid, finish a collection or
+  reach a Dungeon milestone: a gold band with its name, sparks, and pictures of what you won popping up one by one.
+- It also tells you what's new: the next region, ledge or water, a lasting bonus, your trophy or boss gear.
+- If it happens where you're not looking, you get a small message instead.
+
 ## 0.19.0 (alpha)
 
 The Farm, part 3: room to grow.

@@ -3,6 +3,7 @@ import {fmt, randomInt} from './01-basics.js';
 import {itemOf, pixelIcon} from './10-items-pictures.js';
 import {DGROOM} from './12l-dungeon-room.js';
 import {DUNGEON} from './12m-dungeon.js';
+import {MSG} from './13a-messages.js';
 // ----- DUNGEON BOSSES (CFG.dungeon.bosses): a boss for each floor theme -----
 // Each theme names its boss (CFG.dungeon.themes' "boss"). A boss is one big enemy (see DUNGEON.enemiesFor) with its
 // id on it (bossId); every slamEvery-th of its attacks is its own special move (special), and beating it puts its
@@ -90,6 +91,7 @@ export const DGBOSS = {
   beaten(R){
     if(R.bossDone) return; R.bossDone = true;
     const B = this.of(R.floor), [a, b] = this.C().bossDrops, n = a + randomInt(b - a + 1) + Math.floor(R.floor / 50);
+    MSG.win(`Boss of floor ${R.floor}`, B.name, B.drop ? {[B.drop]: n} : null, R.stolen ? 'It drops the gold it stole, twice over' : '', DUNGEON.open());
     if(B.drop) R.bag.items[B.drop] = (R.bag.items[B.drop] || 0) + n;
     if(R.stolen){ R.bag.gold += R.stolen * 2; R.stolen = 0; }
     (DUNGEON.data().bosses ||= {})[B.id] = (DUNGEON.data().bosses[B.id] || 0) + 1;   // (how often each was beaten)
