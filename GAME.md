@@ -603,6 +603,9 @@ Resets the run for ascension points, which are spent in a perk tree.
   `DGPREP.plan` is what you asked for; `DGPREP.setup()` works out what you can really have now (busy or hurt Workers
   swapped, food used up, curses, barricade) with the warnings. The screen draws that and `DUNGEON.enter` gets the same,
   so always change `setup()`, never just the screen. Your last picks are in `S.dungeon.last` ({party, food}).
+  On the stage a tap moves someone to the front / back row (`DUNGEON.swapRow`); the food is five slots (`choose`,
+  `fillUp`). The start screen's Go again (`again`) starts at once with the last setup, unless `setup()` has notes: then
+  this screen opens to show them. `row()` redraws only what changed, so lists keep their scroll and pictures don't blink.
 - **Room layouts:**
   - Random regular rooms; some have two exits, where you choose the next room.
   - A lead-up room before each boss, and a boss room with a carpet.

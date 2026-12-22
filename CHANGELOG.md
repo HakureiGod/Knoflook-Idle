@@ -15,6 +15,27 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.18.5 (alpha)
+
+New on-screen messages, part 2: the big moments.
+
+- Beat a boss (in the mine, the Forest, the Quarry, the Dungeon or on the water), win a raid, finish a collection or
+  reach a Dungeon milestone: a gold band with its name, sparks, and pictures of what you won popping up one by one.
+- It also tells you what's new: the next region, ledge or water, a lasting bonus, your trophy or boss gear.
+- If it happens where you're not looking, you get a small message instead.
+
+## 0.18.4 (alpha)
+
+Getting ready for the Dungeon, part 2: a better screen.
+
+- Go again: one tap starts a run with your last party, food, charms and curses. Is someone hurt or food used up? Then
+  the getting-ready screen opens first and says so.
+- Front and back rows before the run: tap someone on the stage to move them. The synergies follow.
+- Workers show their attack, health and fight move. Hold one for the details.
+- Five food slots: tap one to empty it or choose what goes in, or press Fill.
+- Charms in one list: see what each does, and tap to wear it or take it off.
+- Start always stays in reach, and full screen uses the whole screen.
+
 ## 0.18.3 (alpha)
 
 - Collect works again in the Welcome back and Offline loot windows. Tapping it only closed the window, and the loot

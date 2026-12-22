@@ -187,13 +187,13 @@ export const DUNGEON = {
 
   // ----- The start screen's tiles: charms and curses in little windows (gear: openGear) -----
   tileEl(kind){ return screenBody()?.querySelector(`[data-dg${kind}]`); },
+  // Every charm you have, with what it does: tap one to wear it or take it off.
   openCharms(anchor = this.tileEl('charms')){
     if(!anchor) return;
-    const D = this.data(), slots = Array.from({length: this.slots()}, (_, k) => { const c = this.charm(D.worn[k]);
-      return `<button class="dcharm" data-dgcharm="${k}"${c ? ` data-info="charm:${c.id}"` : ''}>${c ? `<img alt="${esc(c.name)}" src="${c.icon}"${iconSize(c)}>` : ''}</button>`; }).join('');
-    const owned = Object.keys(D.charms).length;
-    SLOTPOP.custom(anchor, 'Charms', `<div class="poplist popin"><div class="dcharms">${slots}</div>
-      <p class="placenote">${owned ? 'Tap a slot to wear a charm (Dungeon only).' : 'Find charms in treasure rooms, from bosses and at merchants.'}</p></div>`);
+    const D = this.data(), worn = D.worn.slice(0, this.slots()).filter(Boolean), owned = this.C().charms.filter(c => D.charms[c.id]);
+    SLOTPOP.custom(anchor, `Charms ${worn.length}/${this.slots()}`, `<div class="poplist popin">${owned.map(c => { const on = worn.includes(c.id);
+      return `<button class="poprow dcharmrow${on ? ' on' : ''}" data-dgcharm="${c.id}"${!on && worn.length >= this.slots() ? ' disabled' : ''}><img alt="" src="${c.icon}"${iconSize(c)}><span class="rtext"><b>${esc(c.name)}</b><small>${esc(c.desc)}</small></span>${on ? '<b class="dworn">ON</b>' : ''}</button>`; }).join('')}
+      <p class="placenote">${!owned.length ? 'Find charms in treasure rooms, from bosses and at merchants.' : worn.length >= this.slots() ? 'All slots are full: take one off first' : 'Tap a charm to wear it (Dungeon only)'}</p></div>`);
   },
   openCurses(anchor = this.tileEl('curses')){
     if(!anchor) return;
@@ -470,14 +470,12 @@ export const DUNGEON = {
   },
 
   // ----- Charms (worn outside a run) -----
-  pickCharm(anchor, slot){
-    const D = this.data(), now = D.worn[slot] || null;
-    const owned = this.C().charms.filter(c => D.charms[c.id] && (c.id === now || !D.worn.includes(c.id)));
-    const row = (c) => `<button class="poprow${(c?.id || null) === now ? ' on' : ''}" data-dgcharmset="${slot}:${c ? c.id : ''}"${(c?.id || null) === now ? ' disabled' : ''}>${c ? `<img alt="" src="${c.icon}"${iconSize(c)}>` : '<span class="noimg"></span>'}<span class="rtext"><b>${c ? esc(c.name) : 'No charm'}</b><small>${c ? esc(c.desc) : 'An empty slot'}</small></span></button>`;
-    SLOTPOP.custom(anchor, 'Charm', `<div class="poplist popin">${row(null)}${owned.map(row).join('')}
-      ${owned.length ? '' : '<div class="stub">Find charms in treasure rooms, from bosses and at merchants.</div>'}</div>`);
+  toggleCharm(id){
+    const D = this.data(); if(this.run || !D.charms[id]) return;
+    const worn = D.worn.slice(0, this.slots()).filter(Boolean);
+    if(worn.includes(id)) D.worn = worn.filter(x => x !== id); else if(worn.length < this.slots()) D.worn = [...worn, id];
+    save(); this.fill(); this.openCharms();   // (its window stays open, redrawn)
   },
-  setCharm(v){ const [slot, id] = v.split(':'); if(this.run) return; this.data().worn[+slot] = id || null; SLOTPOP.close(); save(); this.fill(); this.openCharms(); },   // (back to the charm slots)
 
   // ----- The fight -----
   // A fight goes on only while the window is open (closed: paused, right where it was). One attack at a time,
@@ -618,12 +616,12 @@ export const DUNGEON = {
           <p class="dfameinfo">${esc(FR.names.join(', '))}${FR.curses ? `<br>${FR.curses} curse${FR.curses > 1 ? 's' : ''}` : ''}</p>
           <button class="darrow left" data-dgfame="-1" aria-label="Previous">&lt;</button><button class="darrow right" data-dgfame="1" aria-label="Next">&gt;</button>`
         : `<p class="dhead">Best floor ${D.best}</p><button class="dmile" data-dgmiles="1">${next ? `Next: F${next.floor} ${esc(next.name)}` : 'Every milestone reached'}</button>`;
-      const day = this.today(), done = D.daily === day.key, up = HEALTH.now('miner') > 0;
+      const day = this.today(), done = D.daily === day.key, up = HEALTH.now('miner') > 0, again = DGPREP.lastLine();
       put(`<div class="furnace dungeonwin">
         <div class="dhall">${fame}<button class="dfame${DGHALL.fame ? ' on' : ''}" data-dungeon="fame" aria-label="Hall of fame">FAME</button></div>
-        ${up ? '<p class="sockinfo dsynline">Tap Enter to get ready: pick who comes, charms, gear and food.</p>' : DGPREP.note({text: 'The miner is knocked out', heal: 'miner'})}
-        <div class="ddoors">${UI.buy('dungeon', 'Enter', {value: 'enter', off: !up})}
-        <button class="buy" data-dungeon="daily" data-info="dgdaily"${up && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
+        ${up ? again || '<p class="sockinfo dsynline">Tap Enter to get ready: pick who comes, charms, gear and food.</p>' : DGPREP.note({text: 'The miner is knocked out', heal: 'miner'})}
+        <div class="ddoors">${again ? UI.buy('dungeon', 'Go again', {value: 'again', off: !up}) + UI.buy('dungeon', 'Get ready', {value: 'enter', off: !up}) : UI.buy('dungeon', 'Enter', {value: 'enter', off: !up})}
+        <button class="buy${again ? ' dwide' : ''}" data-dungeon="daily" data-info="dgdaily"${up && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
       return;
     }
     const coin = `<img class="coin" alt="gold" src="${CFG.coins.at(-1).icon || CFG.coins.at(-1).img}">`;
