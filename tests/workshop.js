@@ -119,7 +119,8 @@ async function open(browser, html, storage){
     const sec = await G("CRAFTERS.cooking.ms(CRAFTERS.cooking.recipe('cookedFish')) / 1000");   // (before: hours of work can earn them a faster trait)
     await pass(8 * 3600);
     const cooked = await G('S.inv.cookedFish');
-    expect(await G('S.inv.oakLog === 20 && S.cookFuel === 0') && Math.abs(cooked - 40 * 60 / sec) <= 1, `it burns down to the 20 logs it leaves (${cooked} fish)`);
+    // (Up to 2 short: the last one isn't done when the fire goes out, and the first one started before a trait earned by now made them faster.)
+    expect(await G('S.inv.oakLog === 20 && S.cookFuel === 0') && cooked <= 40 * 60 / sec && cooked > 40 * 60 / sec - 2, `it burns down to the 20 logs it leaves (${cooked} fish)`);
     await tap('[data-fireleave]'); expect(await G('S.cookAuto.leave') === 100, 'Leave: a tap picks another amount');
     await tap('[data-fireauto]'); await G('S.cookAuto.leave = 0; 1'); await pass(600);
     expect(await G('!S.cookAuto.on && S.inv.oakLog === 20'), 'switched off, no log goes on');
