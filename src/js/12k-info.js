@@ -1,5 +1,5 @@
 import {CFG} from './00-settings.js';
-import {$, S, esc} from './01-basics.js';
+import {$, ROSTER, S, esc} from './01-basics.js';
 import {buzz} from './02-mine.js';
 import {FWORLD} from './08d-forest-world.js';
 import {itemOf} from './10-items-pictures.js';
@@ -41,18 +41,18 @@ const INFO = {
     if(kind === 'fboss') return FWORLD.bossInfo();
     if(kind === 'fcamp'){ const L = CFG.forestWorld.camp.levels, lv = FWORLD.level(); return ['Camp', lv ? `${L.slice(0, lv).map(l => l.name).join(', ')} built. Tap to build more.` : 'Tap to build a camp for your forest Workers.']; }
     if(kind === 'dgmark'){
-      const m = DUNGEON.run?.party.find(x => String(x.who) === id) || {who: id === 'miner' ? 'miner' : +id}, Mk = CFG.dungeon.marks, md = DUNGEON.medals(m), sc = DUNGEON.scars(m);
-      return [m.name || 'Party', `Tap between floors: front row (hits harder, gets hit most) or back row.${DGMOVES.line(m)}${md ? ` Medals ${md}: +${Math.round(md * Mk.medalAtk * 100)}% damage.` : ''}${sc ? ` Scars ${sc}: +${Math.round(sc * Mk.scarCrit * 100)}% crit, ${Math.round(sc * Mk.scarHurt * 100)}% more damage taken.` : ''}${md || sc ? '' : ` Get out alive from floor ${Mk.medalFloor}+ for a medal.`}`];
+      const m = DUNGEON.run?.party.find(x => String(x.who) === id) || {who: id === 'miner' ? 'miner' : +id, name: id === 'miner' ? 'Miner' : ROSTER.byId(+id)?.name}, Mk = CFG.dungeon.marks, md = DUNGEON.medals(m), sc = DUNGEON.scars(m);
+      return [m.name || 'Party', `${DUNGEON.run ? 'Tap between floors' : 'On the stage, tap'}: front row (hits harder, gets hit most) or back row.${DGMOVES.line(m)}${md ? ` Medals ${md}: +${Math.round(md * Mk.medalAtk * 100)}% damage.` : ''}${sc ? ` Scars ${sc}: +${Math.round(sc * Mk.scarCrit * 100)}% crit, ${Math.round(sc * Mk.scarHurt * 100)}% more damage taken.` : ''}${md || sc ? '' : ` Get out alive from floor ${Mk.medalFloor}+ for a medal.`}`];
     }
     if(kind === 'hazard'){ const h = CFG.dungeon.hazards.kinds[id]; return h ? [h.name, h.desc + '.'] : null; }
     if(kind === 'dgsecret') return ['Cracked wall', `The miner breaks it open (${Math.round(CFG.dungeon.secret.cost * 100)}% of his health) for a hidden treasure room.`];
-    if(kind === 'syn'){ const s = CFG.dungeon.synergies.find(x => x.id === id); return s ? [s.name, s.desc + '. Change rows by tapping the party in a run.'] : null; }
+    if(kind === 'syn'){ const s = CFG.dungeon.synergies.find(x => x.id === id); return s ? [s.name, s.desc + '. Change rows by tapping the party.'] : null; }
     if(kind === 'trait'){ const t = CFG.dungeon.traits[id]; return t ? [t.name + ' slimes', t.desc + '.'] : null; }
     if(kind === 'dgbarr'){ const B = CFG.dungeon.links.barricade; return ['Barricade', `${B.logs} logs from the forest's yard: ${Math.round(B.def * 100)}% less damage taken for the next run. The logs go when you enter.`]; }
     if(kind === 'dgdaily'){ const d = DUNGEON.today(); return ['Daily challenge', `One floor a day: floor ${d.floor} with ${d.curses.map(c => DUNGEON.curse(c).name).join(' and ')}. Clear it for an epic ticket, 2 chests and gold.`]; }
     if(kind === 'curse'){ const c = DUNGEON.curse(id); return c ? [c.name, `${c.desc}. Loot +${Math.round(c.loot * 100)}%. Tap to pick it for the next run.`] : null; }
     if(kind === 'bless'){ const b = DUNGEON.blessing(id); return b ? [b.name, `${b.desc}, for the rest of this run`] : null; }
-    if(kind === 'item'){ const it = itemOf(id); return it ? [it.name, CFG.boss.heal[id] ? `Tap to heal whoever of the party is worst off (+${CFG.boss.heal[id]} health).` : it.desc || ''] : null; }
+    if(kind === 'item'){ const it = itemOf(id); return it ? [it.name, CFG.boss.heal[id] && !DUNGEON.run ? `Heals ${CFG.boss.heal[id]} health.` : CFG.boss.heal[id] ? `Tap to heal whoever of the party is worst off (+${CFG.boss.heal[id]} health).` : it.desc || ''] : null; }
     if(kind === 'rarity') return [id[0].toUpperCase() + id.slice(1), 'How rare this is. Rarer Workers and gems have stronger buffs.'];
     return {
       rested: ['Rested', `From time away. While it lasts, coins from blocks and all xp ×${C.rested.mult}. Only runs down while you play.`],

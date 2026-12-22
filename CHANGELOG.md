@@ -15,6 +15,18 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.18.2 (alpha)
+
+Getting ready for the Dungeon, part 2: a better screen.
+
+- Go again: one tap starts a run with your last party, food, charms and curses. Is someone hurt or food used up? Then
+  the getting-ready screen opens first and says so.
+- Front and back rows before the run: tap someone on the stage to move them. The synergies follow.
+- Workers show their attack, health and fight move. Hold one for the details.
+- Five food slots: tap one to empty it or choose what goes in, or press Fill.
+- Charms in one list: see what each does, and tap to wear it or take it off.
+- Start always stays in reach, and full screen uses the whole screen.
+
 ## 0.18.1 (alpha)
 
 Getting ready for the Dungeon, part 1: it remembers, and shows what's really going on.
