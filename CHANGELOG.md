@@ -32,6 +32,24 @@ The Farm, part 3: room to grow.
   get the gold back. Lamps glow at night.
 - Look around freely: pinch to zoom and drag with two fingers. With a mouse: the wheel, and the right button.
 
+## 0.18.4 (alpha)
+
+Getting ready for the Dungeon, part 2: a better screen.
+
+- Go again: one tap starts a run with your last party, food, charms and curses. Is someone hurt or food used up? Then
+  the getting-ready screen opens first and says so.
+- Front and back rows before the run: tap someone on the stage to move them. The synergies follow.
+- Workers show their attack, health and fight move. Hold one for the details.
+- Five food slots: tap one to empty it or choose what goes in, or press Fill.
+- Charms in one list: see what each does, and tap to wear it or take it off.
+- Start always stays in reach, and full screen uses the whole screen.
+
+## 0.18.3 (alpha)
+
+- Collect works again in the Welcome back and Offline loot windows. Tapping it only closed the window, and the loot
+  stayed in the stash. Nothing was lost: it's still there to collect.
+- Those two windows have an X now, and a long list of loot scrolls, with Collect always in view.
+
 ## 0.18.2 (alpha)
 
 New on-screen messages, part 1: easier to read, and nicer to watch.

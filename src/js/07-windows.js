@@ -26,8 +26,8 @@ import {SHEET} from './14-ui-loop.js';
 //   Big windows: the main window (#screen: stations, Shop, Workers, rewards, chests ...) and Settings
 //     (#settingsScreen), in the middle of the play area over a dark backdrop. Only one at a time.
 //   Little windows (SLOTPOP, the Drill's): next to what was tapped, over everything.
-// A tap outside a window closes it (see WIN.outside). Message windows (Welcome back) grow more slowly and close
-// with a tap anywhere.
+// A tap outside a window closes it (see WIN.outside). Message windows (Welcome back) grow more slowly, and a
+// tap inside one first shows everything at once.
 export const WIN = {
   growMs: 520,        // a message window (Welcome back)
   quickMs: 280,       // every big window
@@ -107,8 +107,13 @@ export const WIN = {
   outside(e){
     const t = e.target;
     if(CHEST.spinning && !$('screen').hidden) CHEST.skip?.();          // (a treasure chest opening: skip to the end)
-    // A message window: the first tap shows everything at once, the next one closes it.
-    if(SCREEN.message && !$('screen').hidden) return void (performance.now() < welcomeEnd ? welcomeSkip() : SCREEN.dismiss());
+    // A message window: the first tap shows everything at once; after that a tap outside it closes it. Never one inside:
+    // this runs before the tap reaches its buttons, and a window that's closing doesn't take taps (Collect did nothing).
+    if(SCREEN.message && !$('screen').hidden){
+      if(performance.now() < welcomeEnd) welcomeSkip();
+      else if(!$('screen').querySelector('.mwin').contains(t)) SCREEN.dismiss();
+      return;
+    }
     // Little windows: a tap outside them (and what they belong to) closes them.
     if(SLOTPOP.el && !t.closest('.slotpop') && !SLOTPOP.anchor?.closest('.wcard')?.contains(t) && !SLOTPOP.anchor?.contains(t)){ SLOTPOP.close(); return; }
     if(DRILLPOP.el && !t.closest('.drillpop') && performance.now() - DRILLPOP.at > 300){ DRILLPOP.close(); return; }
@@ -147,13 +152,13 @@ addEventListener('resize', () => { if(FULL.on) FULL.fit(); });
 // rewards ...). The forest, the pond, the Base and the Farm are screens of their own.
 export const SCREEN = {
   // Show it: its title, what's inside, and how it behaves. current: what's in it (a station's id, 'panel', or
-  // null for a message); message: closes with any tap (no X); compact: only as big as its contents.
+  // null for a message); message: grows slower, its lines come in one by one, a boss fight waits; compact: only as big as its contents.
   present(title, html, {current = 'panel', message = false, compact = false} = {}){
     shopHome();                                              // (the Shop's list back where it lives)
     $('screenTitle').textContent = title; $('screen').classList.remove('dgtitle');
     if(FULL.on){ FULL.on = false; $('screen').classList.remove('stagefull'); } $('screenFull').hidden = true;   // (a new window: not full screen)
     this.current = current; this.message = message;
-    $('screenClose').hidden = message;
+    $('screenClose').hidden = false;
     screenBody().innerHTML = html;
     $('screen').classList.toggle('compact', compact);
     if(message){ WIN.reset($('screen')); $('screen').hidden = false; WIN.closeBig($('settingsScreen'), true); if(SHEET.phone.matches) SHEET.setOpen(false); }   // (it grows by itself, slower)
@@ -188,7 +193,7 @@ export const SCREEN = {
     $('screen').classList.add('fadeout');
     WIN.grow($('screen').querySelector('.mwin'), false, () => { if($('screen').classList.contains('fadeout')) this.close(); }, WIN.growMs, $('screen'));
   },
-  message: false,      // true while a message window is showing (closes on any click)
+  message: false,      // true while a message window is showing
   current: null,       // what's in the window (e.g. 'furnace'), or null
 };
 

@@ -602,6 +602,7 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 .wscroll.wgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content}                   /* (as wide as the window, never wider: the rest scrolls) */
 .wbtns{display:flex;gap:calc(3*var(--sp));justify-content:center}
 .wbtns .buy{flex:1 0 auto}
+.offbtns{position:sticky;bottom:0;padding:calc(2*var(--sp)) 0;background:#000}   /* (Collect stays in view under a long list of loot) */
 .wbtns .buy.fire{filter:hue-rotate(-50deg) saturate(1.6)}   /* (red: Fire) */
 .wcard{flex:none;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:calc(3*var(--sp));margin:0;min-height:0;
   border-radius:0;background:#122020;border:var(--sp) solid #7a7a7a;color:inherit;min-width:calc(46*var(--sp))}
@@ -1054,10 +1055,8 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .offer .oside{display:inline-flex;gap:calc(3*var(--sp));align-items:center}
 .dminer{display:block;width:calc(14*var(--sp));height:calc(14*var(--sp));background:var(--gold)}
 /* The Dungeon's choices and extras (see DUNGEON.fill) */
-.dcharms,.dfoods{display:flex;justify-content:center;gap:calc(3*var(--sp));flex-wrap:wrap}
-.dcharm{width:calc(20*var(--sp));height:calc(20*var(--sp));min-height:0;min-width:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0;
-  background:rgba(0,0,0,.45);border:var(--sp) solid #fff;border-radius:0}
-.dcharm img,.dshop img,.dbag img{image-rendering:pixelated}
+.dfoods{display:flex;justify-content:center;gap:calc(3*var(--sp));flex-wrap:wrap}
+.dshop img,.dbag img{image-rendering:pixelated}
 .dfood{background:none;border:0;padding:0;color:inherit;font:inherit}
 /* Curses (run modifiers) on the start screen: tap to pick; picked ones light up red */
 .dcurses{display:flex;justify-content:center;gap:calc(2*var(--sp));flex-wrap:wrap}
@@ -1581,8 +1580,11 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .fishwaters .wsays{text-align:center;margin:calc(1*var(--sp)) 0}
 .fishwaters .wgo{align-self:center;margin-top:calc(2*var(--sp))}
 /* The dungeon's getting-ready screen: the party hopping on a little stage, Workers to pick, food to take */
-.dprep{position:relative;align-self:center;width:calc(160*var(--sp));height:calc(44*var(--sp));background:linear-gradient(#141224 0 70%,#2a2238 70% 100%);border:var(--sp) solid #000;box-shadow:0 0 0 var(--sp) #4a3a60;overflow:hidden;margin:calc(2*var(--sp)) 0}
-.dpf{position:absolute;bottom:calc(5*var(--sp));left:var(--x);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.dprep{position:relative;align-self:center;width:calc(160*var(--sp));height:calc(54*var(--sp));background:linear-gradient(#141224 0 44%,#1f1a2e 44% 72%,#2a2238 72% 100%);border:var(--sp) solid #000;box-shadow:0 0 0 var(--sp) #4a3a60;overflow:hidden;margin:calc(2*var(--sp)) 0}
+.dpf{position:absolute;bottom:4%;padding:0;min-height:0;min-width:calc(24*var(--sp));background:none;border:0;border-radius:0;z-index:2;left:var(--x);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.dpf.back{bottom:36%;z-index:1}
+.dprep::before,.dprep::after{position:absolute;left:calc(2*var(--sp));font-size:.6em;line-height:1;color:#8a80a8}
+.dprep::before{content:'Back';top:46%}.dprep::after{content:'Front';top:75%}
 .dpf>img,.dpf>.dminer{animation:dprephop 1.3s ease-in-out var(--d) infinite;image-rendering:pixelated;position:relative;z-index:1}
 .dpshadow{display:block;width:calc(12*var(--sp));height:calc(2*var(--sp));background:#0006;margin-top:calc(-1*var(--sp));animation:dprepshadow 1.3s ease-in-out var(--d) infinite}
 @keyframes dprephop{0%,55%,100%{transform:translateY(0)}68%{transform:translateY(calc(-6*var(--sp)))}80%{transform:translateY(0)}88%{transform:translateY(calc(-2*var(--sp)))}}
@@ -1590,22 +1592,31 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 @media (prefers-reduced-motion:reduce){.dpf>img,.dpf>.dminer,.dpshadow{animation:none}}
 .dpicks{display:flex;gap:calc(2*var(--sp));overflow-x:auto;align-self:stretch;padding-bottom:var(--sp);scrollbar-width:none}
 .dpicks::-webkit-scrollbar{display:none}
-.dpick{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp);width:calc(34*var(--sp));min-height:0;padding:calc(2*var(--sp)) var(--sp);border:var(--sp) solid #3a3550;background:#15131f;color:#aaa}
+.dpick{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp);width:calc(46*var(--sp));min-height:0;padding:calc(2*var(--sp)) var(--sp);border:var(--sp) solid #3a3550;background:#15131f;color:#aaa}
 .dpick.on{border-color:var(--gold);color:#fff;background:#2a2412}
-.dpick small{font-size:.6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dpick b{font-weight:normal;font-size:.7em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dpick small i{font-style:normal;color:var(--gold)}
+.dpick .dpmove{color:#9fd8ff}
+.dpick small{font-size:.6em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .dpick .cbar{width:90%}
 .dpick:disabled{opacity:.4}
-.dpfoods{display:flex;gap:calc(2*var(--sp));overflow-x:auto;align-self:stretch;scrollbar-width:none}
-.dpfoods::-webkit-scrollbar{display:none}
-.dpfood{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:var(--sp);border:var(--sp) solid #3a3550;background:#15131f}
-.dpfood.on{border-color:#6fbf5a}
-.dpfood small{font-size:.55em;white-space:nowrap}
-.dpfbtns{display:flex;gap:var(--sp)}.dpfbtns .buy{min-width:24px;min-height:22px;padding:0}
+.dpslots:empty{display:none}
+.dpslots{display:flex;justify-content:center;gap:calc(3*var(--sp));margin:var(--sp) 0 calc(2*var(--sp))}
+.dpslot{position:relative;width:calc(26*var(--sp));height:calc(24*var(--sp));min-height:0;padding:0;border-radius:0;border:var(--sp) solid #3a3550;background:#15131f;color:#8a80a8;display:flex;align-items:center;justify-content:center}
+.dpslot.on{border-color:#6fbf5a;color:#fff}
+.dpslot small{position:absolute;right:var(--sp);bottom:0;font-size:.6em;line-height:1.1}
 .dprepwin .lhead{align-self:flex-start;margin:calc(2*var(--sp)) 0 var(--sp)}
 .dprow{display:flex;align-items:center;justify-content:space-between;align-self:stretch;margin-top:calc(2*var(--sp))}
 .dprow .lhead{align-self:center;margin:0}
 .dpart{align-self:stretch}.dpart:empty{display:none}
-.dpart.ddoors{align-self:center}
+.dprepwin>.ddoors{align-self:stretch;justify-content:center;grid-template-columns:auto auto;position:sticky;bottom:0;z-index:3;background:#000;padding:var(--sp) 0}   /* (Start stays in reach when the rest scrolls) */
+.dagain{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp));margin:calc(2*var(--sp)) 0;font-size:.8em}
+.ddoors .dwide{grid-column:1 / -1}
+.dcharmrow .dworn{margin-left:auto;color:var(--gold);font-weight:normal}
+.screen.stagefull #screenBody:has(> .dprepwin){display:flex;flex-direction:column}
+.screen.stagefull .dprepwin{flex:1 0 auto}
+.screen.stagefull .dprep{flex:1 1 auto;width:auto;align-self:stretch;max-height:calc(150*var(--sp))}
+.screen.stagefull .dprepwin>.ddoors{margin-top:auto;padding-bottom:max(14px,calc(6*var(--sp)))}
 .dpday{font-size:.8em}.dpday .bad{color:#ff8a7a}
 .dpnote{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp));margin:0 0 var(--sp);color:#ffb04a;line-height:1.2;text-align:center}
 .dpnote .buy{flex:0 0 auto}
