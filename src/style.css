@@ -175,6 +175,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
    #msgs      the slot they sit in (its top is set by MSG.place); taps go through it
    .mcard     a title and a line; .busy .mcard: a slim row under a band or plate
    .mplate    a level up       .mband   a big moment, full width (.layer0-6: in the layer's colours)
+   .mtip      a small notice, low on the screen in its own slot (#msgTip); .good: it worked
    They move in whole art pixels (steps), only as they come (and as they go: .go). */
 .msgs{position:absolute;left:0;right:0;z-index:12;display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp));pointer-events:none;font-family:ClearFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;text-align:left}
 .msg{flex:none;--edge:calc(2*var(--sp));--cut:polygon(0 var(--edge),var(--edge) var(--edge),var(--edge) 0,calc(100% - var(--edge)) 0,calc(100% - var(--edge)) var(--edge),100% var(--edge),100% calc(100% - var(--edge)),calc(100% - var(--edge)) calc(100% - var(--edge)),calc(100% - var(--edge)) 100%,var(--edge) 100%,var(--edge) calc(100% - var(--edge)),0 calc(100% - var(--edge)))}
@@ -185,6 +186,11 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 .busy .mcard{width:calc(180*var(--sp));padding:calc(3*var(--sp)) calc(7*var(--sp))}
 .busy .mcard b{display:inline;color:#fff}.busy .mcard span{color:#d9c3ab}
 .msg.mcard.go{animation:msgout .15s steps(3,end) forwards}
+.mtip{display:flex;align-items:center;gap:calc(4*var(--sp));max-width:calc(100% - 4*var(--sp));padding:calc(3*var(--sp)) calc(5*var(--sp));background:#160d0af2;border-left:calc(2*var(--sp)) solid #ff8a5a;animation:msgup .2s steps(4,end) both}
+.mtip.good{border-left-color:#8be86a}
+.mtip b,.mtip span{display:block;line-height:calc(11*var(--sp))}.mtip span{color:#d9c3ab;text-wrap:balance}
+.stage:has(.mtip) #pondHint{visibility:hidden}   /* (it would sit half behind the tip) */
+.msg.mtip.go{animation:msgout .15s steps(3,end) forwards}
 @keyframes msgup{from{opacity:0;transform:translateY(calc(4*var(--sp)))}}
 @keyframes msgout{to{opacity:0}}
 .mplate{width:calc(180*var(--sp));max-width:calc(100% - 8*var(--sp));padding:var(--sp);background:#ffc94a;clip-path:var(--cut);animation:msgpop .34s steps(6,end) both}
@@ -345,7 +351,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 /* A station slot's little window (see SLOTPOP), just under the slot. */
 .row.mwin.slotpop{position:fixed;z-index:40;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));margin:0;display:flex;align-items:stretch;flex-direction:column;gap:calc(2*var(--sp));
   filter:drop-shadow(calc(3*var(--sp)) calc(3*var(--sp)) 0 rgba(0,0,0,.5))}
-.slotpop .recipe{min-height:0;align-self:stretch}
+.slotpop .recipe{min-height:0;align-self:stretch}.poplist > .recipe,.poplist > .popmore,.poplist > .buy.wide{flex:none}
 .slotpop .buy.wide{display:block;width:100%}
 .popmore{display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--sp))}
 .popmore input{width:calc(40*var(--sp));font:inherit;color:#fff;background:#000;border:var(--sp) solid #fff;padding:var(--sp) calc(2*var(--sp));text-align:right;border-radius:0}
@@ -390,6 +396,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 .cbar.off{visibility:hidden}
 .cbar.fire i{background:#f0a020}
 .cfire{margin-top:calc(4*var(--sp))}
+.cauto{display:flex;justify-content:center;gap:calc(3*var(--sp));margin-top:calc(2*var(--sp))}.cauto .buy{margin:0}
+.cwait{white-space:pre-line;text-align:center;color:#ffb08a}
 .cfire small{font-size:inherit;color:var(--mute)}
 .furnace .recipe{align-self:stretch}
 /* Workshop tab: just the cards, 5 to a row. Tap a card to open it; greyed-out cards are still to come. */

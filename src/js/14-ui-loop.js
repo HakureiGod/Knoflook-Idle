@@ -24,6 +24,7 @@ import {HERD} from './09b6-farm-animals.js';
 import {DOG} from './09b7-farm-dog.js';
 import {BENCH} from './09c-bench.js';
 import {BOMBS, SLOTPOP} from './11-bombs-crafting.js';
+import {STATIONS} from './11b-stations.js';
 import {CHEST, openNest} from './12-chests.js';
 import {GACHA} from './12-gacha.js';
 import {SOCKET} from './12-sockets.js';
@@ -83,7 +84,7 @@ export function render(){
     const overlap = skill === 'mining' ? 0 : hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;
     if(overlap > 0) hud.style.marginLeft = -overlap + 'px';
     } }
-  for(const crafter of Object.values(CRAFTERS)){ crafter.update(Date.now()); crafter.render(); }
+  STATIONS.update(Date.now()); for(const crafter of Object.values(CRAFTERS)) crafter.render();
   // Station entries with requirements (the Anvil needs Smelting 5; Cooking and Crafting need Surface): greyed out until they're met.
   for(const st of CFG.stations) if(st.req && $('w-' + st.id)){
     const row = $('w-' + st.id), ready = stationReady(st), sale = stationForSale(st);
@@ -100,7 +101,7 @@ export function render(){
   for(const crafter of Object.values(CRAFTERS)){
     const row = $('w-' + crafter.station);
     if(!row) continue;
-    const busy = crafter.running().length;
+    const busy = crafter.running().filter(j => !j.waiting).length;   // (waiting for ingredients isn't busy)
     row.classList.toggle('active', busy > 0);
     const title = row.querySelector('.mwin-title small'), info = row.querySelector('.ds span');
     if(!title) continue;                                     // a card in a grid: its level is filled in below
@@ -418,8 +419,10 @@ const TAPS = [
   ['sockchoose', v => { const [kind, id] = v.split(':'); SOCKET.pick(kind, id); }],
   ['sockconfirm', () => SOCKET.confirm()],
   ['cslot', (v, el) => { const [k, i] = v.split(':'); SLOTPOP.toggle(k, +i, el); }],   // a station's slot: its little window
-  ['popstart', v => { const [k, id] = v.split(':'); CRAFTERS[k].start(id); SLOTPOP.close(); }],
+  ['popstart', v => { const [k, id] = v.split(':'); CRAFTERS[k].start(id, SLOTPOP.slot); SLOTPOP.close(); }],   // (in the slot that was tapped)
   ['poprepeat', v => { const [k, i] = v.split(':'); CRAFTERS[k].toggleRepeat(+i); SLOTPOP.fill(); }],
+  ['popcancel', v => { const [k, i] = v.split(':'); CRAFTERS[k].cancel(+i); SLOTPOP.close(); }],
+  ['fireauto', v => CRAFTERS[v].toggleAuto()], ['fireleave', v => CRAFTERS[v].nextLeave()],   // Cooking: Auto fuel, and how much fuel to leave
   ['repeat', v => { const [k, i] = v.split(':'); CRAFTERS[k].toggleRepeat(+i); }],
 ].map(([key, run]) => [key[0] === '#' ? key : `[data-${key}]`, key[0] === '#' ? null : key, run]);
 

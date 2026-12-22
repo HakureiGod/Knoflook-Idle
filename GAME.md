@@ -74,9 +74,10 @@ APK builder exists in `android/`.
   DETECTED window (Reload saves, refreshes the cached page, then reloads; Later skips that id until the next one).
   Silent as a plain file, in the Android app, offline or with no `version.json`. The service worker never caches it.
 - **Messages** (`MSG`, `13a-messages.js`; `CFG.messages`): everything that pops up over play. `BOSS.note(title, line)` (or
-  `MSG.card`, with a picture) for anything small, `MSG.level` for a level up of the skill on screen, `MSG.band` for a big
+  `MSG.card`, with a picture) for small news, `MSG.tip(title, line, {icon, good})` for why something can't be done or a
+  small receipt (a quiet strip low on the screen, one at a time; good: it worked, a green edge), `MSG.level` for a level up of the skill on screen, `MSG.band` for a big
   moment, `MSG.win(small, name, {itemId: n, gold: n}, lines, here)` for a victory with its loot (here: is that place on
-  screen? If not it's a card). They share one slot that finds a free spot itself (`place`): a new full-screen area with things at its top adds
+  screen? If not it's a card). They share one slot (tips have their own, low down) that finds a free spot itself (`place`): a new full-screen area with things at its top adds
   their ids to `CFG.messages.below`. A new layer's colours: `.mband.layerN` in the CSS. Check: `tests/messages.js`.
 - **Hold for details:** holding a button with `data-info="kind:id"` shows details (`12k-info.js`).
 - **Pixel art rules:**
@@ -187,6 +188,11 @@ APK builder exists in `android/`.
   - Upgrades
   - Workshop: Furnace, Anvil, Cooking, Crafting, Sawmill, Herbalist. These turn ores into bars, then into weapons and
     armour, food, planks and potions.
+  - **How stations run** (`11b-stations.js`): each is a `makeCrafter` (rules and screen; the list is `CRAFTERS`, 13).
+    `STATIONS.update(now)` moves them all on together, one finished thing at a time in clock order, so what one makes is
+    there for the next, also after hours away. A job keeps its `slot`; use `crafter.at(slot)`, not its place in the
+    list. Out of ingredients, a repeat (or "Make more") is `waiting`. `used` is what the one being made took (Cancel
+    gives it back). Cooking's Auto fuel: `S.cookAuto`, `CFG.cookAuto`. Check: `tests/workshop.js`.
   - Surface: the play areas below, each bought once (7 of 8 slots used: the Ranch became part of the Farm).
 - **Side menu:** button groups: Crew (Workers, Equipment), Progress (levels, Level up, Collection, Ascension),
   Online (Leaderboard, Friends, Dig race); then Base, lasting bonuses and Settings.

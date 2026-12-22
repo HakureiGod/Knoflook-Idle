@@ -1,12 +1,12 @@
 import {CFG} from './00-settings.js';
 import {ROSTER, S, esc, save} from './01-basics.js';
-import {BOSS} from './03-boss.js';
 import {DRILLS, WORKERS} from './05-mine-helpers.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
 import {EQUIP} from './09-pond-tools-equipment.js';
 import {clock} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
+import {STATIONS} from './11b-stations.js';
 import {WORKERINFO} from './12-workers.js';
 import {WTRAITS} from './12a2-traits.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
@@ -14,6 +14,7 @@ import {STATS} from './12f-combat.js';
 import {DUNGEON} from './12m-dungeon.js';
 import {QUARRY} from './12s-quarry.js';
 import {CRAFTERS} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {render} from './14-ui-loop.js';
 // ===== WORKERS: THE CREW =====
 // The rules for who a Worker is and what they're doing, used by everything that has Workers in it (the mine,
@@ -85,7 +86,7 @@ export const CREW = {
   retire(area, i){
     if(this.busy(area).has(i)) return false;
     const {name} = this.remove(area, i);
-    BOSS.note(`${name} retired`, 'Thanks for the hard work!');
+    MSG.tip(`${name} retired`, 'Thanks for the hard work!', {good: true});
     save(); renderInventory(); render();
     return true;
   },
@@ -119,7 +120,7 @@ export const CREW = {
     if(v === 'none') this.setOperator(station, null);
     else { const [area, i] = v.split(':'), who = {area, i: +i};
       if(this.busy(area).has(who.i) && this.stationOf(area, who.i) !== station) return;
-      CRAFTERS[station]?.update(Date.now());                 // (the time so far counts as it was)
+      STATIONS.update(Date.now());                 // (the time so far counts as it was)
       this.setOperator(station, who); }
     save(); render();
     const c = CRAFTERS[SCREEN.current]; if(c){ screenBody().innerHTML = c.html(); c.render(); }   // (the station's window, again)

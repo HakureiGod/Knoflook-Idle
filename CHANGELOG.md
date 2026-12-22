@@ -31,6 +31,25 @@ The Farm, part 4: animals with names, breeding and a farm dog.
 - The farm dog, in the Farm book from Farming Lv 20: it herds the animals, which makes them happier, and brings you what
   they make. Also while you're away, up to the time-away limit.
 
+## 0.19.4 (alpha)
+
+The Workshop, part 1: stations never lose work.
+
+- Repeat and Make more wait when ingredients run out. The station says what it needs, and carries on once you have it.
+- Every job keeps its own slot, so Repeat always works on the job you tapped.
+- Stations work together while you're away: planks from the Sawmill go into swords at the Anvil, hour after hour.
+- Cancel: stop a job and get its ingredients back.
+- Auto fuel at Cooking: charcoal or logs go on the fire by themselves. You choose how many to leave; it starts at 20.
+- A busy slot's window shows what it's making again; its title was blank.
+
+## 0.19.3 (alpha)
+
+New on-screen messages, part 3: quiet tips.
+
+- Small notices, like "No cooked food" or "The party is full", are now a calm strip low on the screen, above the buttons.
+- An orange edge tells you why something can't be done, a green edge that it worked. A new tip takes the place of the last.
+- The gold messages higher up are now only for real news.
+
 ## 0.19.2 (alpha)
 
 Getting ready for the Dungeon, part 3: loadouts.

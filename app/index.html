@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="63f09540d2a9">
+<meta name="build" content="4e11f72ba0ec">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -233,6 +233,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
    #msgs      the slot they sit in (its top is set by MSG.place); taps go through it
    .mcard     a title and a line; .busy .mcard: a slim row under a band or plate
    .mplate    a level up       .mband   a big moment, full width (.layer0-6: in the layer's colours)
+   .mtip      a small notice, low on the screen in its own slot (#msgTip); .good: it worked
    They move in whole art pixels (steps), only as they come (and as they go: .go). */
 .msgs{position:absolute;left:0;right:0;z-index:12;display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp));pointer-events:none;font-family:ClearFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;text-align:left}
 .msg{flex:none;--edge:calc(2*var(--sp));--cut:polygon(0 var(--edge),var(--edge) var(--edge),var(--edge) 0,calc(100% - var(--edge)) 0,calc(100% - var(--edge)) var(--edge),100% var(--edge),100% calc(100% - var(--edge)),calc(100% - var(--edge)) calc(100% - var(--edge)),calc(100% - var(--edge)) 100%,var(--edge) 100%,var(--edge) calc(100% - var(--edge)),0 calc(100% - var(--edge)))}
@@ -243,6 +244,11 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 .busy .mcard{width:calc(180*var(--sp));padding:calc(3*var(--sp)) calc(7*var(--sp))}
 .busy .mcard b{display:inline;color:#fff}.busy .mcard span{color:#d9c3ab}
 .msg.mcard.go{animation:msgout .15s steps(3,end) forwards}
+.mtip{display:flex;align-items:center;gap:calc(4*var(--sp));max-width:calc(100% - 4*var(--sp));padding:calc(3*var(--sp)) calc(5*var(--sp));background:#160d0af2;border-left:calc(2*var(--sp)) solid #ff8a5a;animation:msgup .2s steps(4,end) both}
+.mtip.good{border-left-color:#8be86a}
+.mtip b,.mtip span{display:block;line-height:calc(11*var(--sp))}.mtip span{color:#d9c3ab;text-wrap:balance}
+.stage:has(.mtip) #pondHint{visibility:hidden}   /* (it would sit half behind the tip) */
+.msg.mtip.go{animation:msgout .15s steps(3,end) forwards}
 @keyframes msgup{from{opacity:0;transform:translateY(calc(4*var(--sp)))}}
 @keyframes msgout{to{opacity:0}}
 .mplate{width:calc(180*var(--sp));max-width:calc(100% - 8*var(--sp));padding:var(--sp);background:#ffc94a;clip-path:var(--cut);animation:msgpop .34s steps(6,end) both}
@@ -403,7 +409,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 /* A station slot's little window (see SLOTPOP), just under the slot. */
 .row.mwin.slotpop{position:fixed;z-index:40;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));margin:0;display:flex;align-items:stretch;flex-direction:column;gap:calc(2*var(--sp));
   filter:drop-shadow(calc(3*var(--sp)) calc(3*var(--sp)) 0 rgba(0,0,0,.5))}
-.slotpop .recipe{min-height:0;align-self:stretch}
+.slotpop .recipe{min-height:0;align-self:stretch}.poplist > .recipe,.poplist > .popmore,.poplist > .buy.wide{flex:none}
 .slotpop .buy.wide{display:block;width:100%}
 .popmore{display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--sp))}
 .popmore input{width:calc(40*var(--sp));font:inherit;color:#fff;background:#000;border:var(--sp) solid #fff;padding:var(--sp) calc(2*var(--sp));text-align:right;border-radius:0}
@@ -448,6 +454,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 .cbar.off{visibility:hidden}
 .cbar.fire i{background:#f0a020}
 .cfire{margin-top:calc(4*var(--sp))}
+.cauto{display:flex;justify-content:center;gap:calc(3*var(--sp));margin-top:calc(2*var(--sp))}.cauto .buy{margin:0}
+.cwait{white-space:pre-line;text-align:center;color:#ffb08a}
 .cfire small{font-size:inherit;color:var(--mute)}
 .furnace .recipe{align-self:stretch}
 /* Workshop tab: just the cards, 5 to a row. Tap a card to open it; greyed-out cards are still to come. */
@@ -2562,11 +2570,11 @@ const CFG = {
   // ---- Messages over the play area (see MSG) ----
   // Seconds on screen: band (a new layer, a milestone), plate (a level up, plus perUnlock for each thing it unlocks),
   // a victory's band stays perLine longer for each line of text and shows at most loot kinds of loot,
-  // card (the small ones, plus perLetter for each letter to read). least: at least this long when another band or plate
+  // card (the small ones, plus perLetter for each letter to read), tip (the strip low on the screen, plus perLetter too). least: at least this long when another band or plate
   // is waiting. unlocks: at most this many listed on a plate; cards: at most this many at once (cardsInWindow: with a window open).
   // Where: top art pixels down in an area that fills the screen, and always under the parts of it named in below;
   // inWindow: this far down a window that fills the screen.
-  messages: {band: 3.4, plate: 1.9, perUnlock: 0.6, perLine: 0.4, loot: 8, card: 2.2, perLetter: 0.025, least: 1.5, unlocks: 3, cards: 3, cardsInWindow: 2,
+  messages: {band: 3.4, plate: 1.9, perUnlock: 0.6, perLine: 0.4, loot: 8, card: 2.2, tip: 1.4, perLetter: 0.025, least: 1.5, unlocks: 3, cards: 3, cardsInWindow: 2,
     top: 103, below: {mine: ['threatC', 'bossHud'], farm: ['farmNav'], pond: ['pondBoss', 'pondCard']}, inWindow: 0.6},
   // ---- Combat (see 12f-combat.js) ----
   // Everyone (the miner and every Worker) has the same five stats, from their gear, ticket buffs, upgrades, Level
@@ -4069,6 +4077,9 @@ Object.assign(CFG, {
   // With the fire out, cooking pauses until more logs are added.
   cookFuel: {item: 'oakLog', secondsEach: 60},
   charcoalFuel: {item: 'charcoal', secondsEach: 240},   // (charcoal, when you have it, goes on instead: it burns 4× as long)
+  // Auto fuel (on Cooking's screen, on at first): the next charcoal or log goes on by itself, but this many of each
+  // are always left: leave = the amounts to choose from, start = which one it starts at.
+  cookAuto: {leave: [0, 20, 100, 500], start: 1},
   cooking: [
     {id:'cookedFish', name:'Cooked fish', input:'fish', cost:1, seconds:10, value:35, xp:5, colors:['#5a2e12', '#b8743a', '#e6b37a']},
     {id:'cookedMeat', name:'Cooked meat', input:'meat', cost:1, seconds:15, value:50, xp:8, colors:['#4a2410', '#9a5527', '#d08a4f']},
@@ -5373,7 +5384,7 @@ const freshState = () => ({
   taps: 0,             // for the stats
   started: Date.now(), // for the stats
   lastSeen: Date.now(),// when the game was last running (for offline progress)
-  smelts: [],          // smelts running in the Furnace: {id, start, end, repeat} (times in milliseconds)
+  smelts: [],          // smelts running in the Furnace: {id, slot, start, end, repeat ...} (times in milliseconds; see makeCrafter)
   cooks: [],           // the same for Cooking (times on cookClock, which only runs while the fire burns)
   smiths: [],          // the same for the Anvil
   crafts: [],          // the same for Crafting
@@ -9230,7 +9241,7 @@ const FOREST = {
     SCREEN.panel('Forest', ''); SCREEN.current = 'forest'; $('screen').classList.add('compact');
     upgradeList();
     this.fill(); FULL.button(); this.fit(false);
-    if(!CREW.count('forest')) BOSS.note('No Workers here yet', 'Move Workers to the Forest in the Crew window');   // (only Workers chop)
+    if(!CREW.count('forest')) MSG.tip('No Workers here yet', 'Move Workers to the Forest in the Crew window');   // (only Workers chop)
   },
   // View (in a forest Worker's window): the forest, following them.
   view(id){ this.viewId = id; this.pan = {x: 0, y: 0}; SLOTPOP.close(); if(this.open()) this.fill(); else this.show(); },
@@ -10246,7 +10257,7 @@ const AXEWEAR = {
     const ax = WORKERINFO.forestAxe(who), r = WORKERINFO.rec(who, 'forest'); if(!ax) return;
     if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${WORKERINFO.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
   },
-  broke(what){ if(!OFFLINE.quiet) BOSS.note(`${what} broke!`, 'Make or equip another axe'); },
+  broke(what){ if(!OFFLINE.quiet) MSG.tip(`${what} broke!`, 'Make or equip another axe'); },
   left(who){ const ax = WORKERINFO.forestAxe(who); return ax ? Math.ceil(ax.lasts - (WORKERINFO.rec(who, 'forest').axeWear || 0)) : 0; },   // (traits wear in parts: Clumsy, Lumberjack)
 };
 
@@ -13540,7 +13551,7 @@ const FWORLD = {
   bossStart(){
     const b = this.bossOf(), crew = FOREST.workers.filter(w => w.placed);
     if(this.fight || !this.bossReady()) return;
-    if(!crew.length) return BOSS.note('No Workers here', 'Workers fight the boss');
+    if(!crew.length) return MSG.tip('No Workers here', 'Workers fight the boss');
     const f = FOREST.focusSpot(), at = FOREST.randomDry({x: f.x, y: f.y - 70}, 3 * 16) || {x: f.x, y: f.y - 70};
     this.fight = {boss: b, hp: b.hp, max: b.hp, left: this.C().bossFight.time, x: at.x, y: at.y, slamIn: this.C().bossFight.slamEvery, t: 0, flash: 0};
     crew.forEach((w, k) => { this.release(w); w.mode = 'fight'; w.ring = k / crew.length * 6.283; w.hitIn = Math.random(); w.route = null; });
@@ -13664,7 +13675,7 @@ const FWORLD = {
       const q = this.C().quests[v.q]; if(!q || !Object.entries(q.give).every(([id, n]) => (S.inv[id] || 0) >= n)) return;
       for(const [id, n] of Object.entries(q.give)) S.inv[id] -= n;
       D.quest = {get: q.get, back: Date.now() + q.hours * 3600000}; v.life = v.t + 1.5;
-      BOSS.note('Quest taken', `They'll be back in ${q.hours} hours`);
+      MSG.tip('Quest taken', `They'll be back in ${q.hours} hours`, {good: true});
     }
     renderInventory(); save(); SLOTPOP.close();
   },
@@ -16117,7 +16128,7 @@ const BENCH = {
   areaName: area => CREWWIN.jobName(area),
   // Back to work from the bench (if that area has room). (Onto the bench: the Move buttons in a Worker's window.)
   takeOut(i, to){
-    if(CREWWIN.room(to) <= 0) return BOSS.note(`${this.areaName(to)} is full`, 'More room at a higher level');
+    if(CREWWIN.room(to) <= 0) return MSG.tip(`${this.areaName(to)} is full`, 'More room at a higher level');
     const moved = CREW.remove('bench', i);
     if(to === 'mine') moved.rec.look ??= randomInt(CFG.workerSprite.colors.length);
     CREW.add(to, moved);
@@ -16734,7 +16745,7 @@ const BOMBS = {
   // or in an encounter. Phones: the menu slides down so you see it.
   useItem(){
     if(!(S.inv.bomb > 0)) return;
-    if(LAYER.busy || ENCOUNTER.active || OFFLINE.quiet) return BOSS.note('Not now', 'Use a bomb while digging');
+    if(LAYER.busy || ENCOUNTER.active || OFFLINE.quiet) return MSG.tip('Not now', 'Use a bomb while digging');
     const r = S.depth - 1, c = S.col, row = M.rows.get(S.depth) || [], k = row[c] ? c : row.findIndex(Boolean), below = row[k];
     if(!below) return;
     S.inv.bomb--; renderInventory(); save();
@@ -16848,230 +16859,6 @@ const BOMBS = {
   },
 };
 
-// A crafting station (the Furnace, Cooking): recipes turn some of an input item into an output item over
-// some time. Up to a few at once ("slots"); each can be set to repeat. o = {station, recipes, slots,
-// key (where the running ones are saved in S), title, verb, activeWord}.
-// Something finished at a station (Furnace, Anvil, Cooking, Crafting, Sawmill): a little window in the bottom
-// left corner with just the item's picture and "+1", for a moment. More of the same while it shows: its
-// number goes up; other things stack above it.
-const MADE = {
-  shown: new Map(),    // item id -> {el, n, timer}
-  add(item, station){
-    if(OFFLINE.quiet) return;                                // (made while away: the Welcome back window lists it)
-    const key = station + ':' + item.id, title = CFG.stations.find(s => s.id === station)?.name || '';
-    let t = this.shown.get(key);
-    if(!t){
-      t = {n: 0, el: make('div', 'row mwin made', {title: `${title}: ${item.name}`, innerHTML: `<div class="madein"><img alt="${esc(item.name)}" src="${item.icon}"${iconSize(item, true)}><span></span></div>`}, $('madeBox'))};
-      this.shown.set(key, t);
-      WIN.grow(t.el, true, () => {}, WIN.popMs);
-    } else t.el.animate([{transform: 'scale(1.15)'}, {transform: 'scale(1)'}], {duration: 200});
-    t.n++;
-    t.el.querySelector('.madein span').textContent = `+${t.n}`;
-    clearTimeout(t.timer);
-    t.timer = setTimeout(() => { this.shown.delete(key); WIN.unpop(t.el); }, 2500);
-  },
-};
-
-function makeCrafter(o){
-  return {
-    ...o,
-    recipe(id){ return o.recipes().find(b => b.id === id); },
-    inputOf: recipe => recipe.input || recipe.ore,           // the furnace's recipes call it "ore"
-    // Everything a recipe takes, as {item: how many} (most take one thing; Crafting can take several). Bars also
-    // burn some coal (their "coal").
-    // (Short of coal with charcoal to spare: one charcoal for every two coal instead.)
-    needs(rec){
-      const base = rec.inputs || {[this.inputOf(rec)]: rec.cost};
-      if(!rec.coal) return base;
-      const coal = (base.coal || 0) + rec.coal;
-      if((S.inv.coal || 0) < coal && (S.inv.charcoal || 0) >= Math.ceil(rec.coal / 2)) return {...base, charcoal: Math.ceil(rec.coal / 2)};
-      return {...base, coal};
-    },
-    // How many you could make with what you have.
-    canMake(rec){ return Math.min(...Object.entries(this.needs(rec)).map(([id, n]) => Math.floor((S.inv[id] || 0) / n))); },
-    use(rec){ for(const [id, n] of Object.entries(this.needs(rec))) S.inv[id] -= n; },
-    running(){ return Array.isArray(S[o.key]) ? S[o.key] : (S[o.key] = []); },   // (a broken save: starts empty)
-
-    // The clock this station's times are on: real time, or (with fuel, i.e. Cooking) its own clock that
-    // only moves on while the fire burns.
-    now(){ return o.fuel ? S.cookClock : Date.now(); },
-    // Who runs it (see CREW): a station needs a Worker to work at all.
-    operator(){ return CREW.operator(o.station); },
-    // How long one takes: the recipe's seconds, faster with Workers proficient in the station's skill and with
-    // the speed of the Worker running it.
-    ms(rec){ return Math.round(rec.seconds * 1000 / (1 + CREW.speed(this.operator()) + (o.station === 'furnace' ? BONUS.of('bars') / 100 : 0))); },   // (o.prof: a station with its own proficiency, like the Sawmill)
-    // Nobody running it: everything waits (the time passing is added to every job, so none of it counts; the
-    // fire doesn't burn either). Kept in the save (S.opIdle), so time away with nobody there doesn't count.
-    hold(){
-      const real = Date.now(), idle = S.opIdle ||= {}, gap = real - (idle[o.station] ?? real);
-      if(gap > 0 && !o.fuel) for(const j of this.running()){ j.start += gap; j.end += gap; }
-      if(o.fuel) S.cookLast = real;
-      idle[o.station] = real;
-    },
-    // Move Cooking's clock on by the real time since last time, as far as the fire lasts (it only burns
-    // while something is cooking).
-    burn(realNow){
-      const seconds = Math.max(0, (realNow - (S.cookLast || realNow)) / 1000);
-      S.cookLast = realNow;
-      const jobs = this.running().filter(j => !j.waiting);    // (a repeat waiting for fish doesn't burn the fire)
-      if(!jobs.length) return;
-      // Burn no longer than the cooking needs (unless something repeats; then it keeps going).
-      const needed = jobs.some(j => j.repeat) ? Infinity : Math.max(...jobs.map(j => j.end - S.cookClock)) / 1000;
-      const lit = Math.max(0, Math.min(seconds, S.cookFuel, needed));
-      S.cookFuel -= lit;
-      S.cookClock += lit * 1000;
-    },
-    // Put up to n fuel items on the fire.
-    addFuel(n){
-      const F = o.fuel(), k = Math.min(n, S.inv[F.item] || 0);
-      if(k <= 0) return;
-      this.burn(Date.now());
-      S.inv[F.item] -= k;
-      S.cookFuel += k * F.secondsEach;
-      renderInventory(); save(); this.render();
-    },
-
-    // Start one, if there's a free slot and enough of the input.
-    start(id){
-      const rec = this.recipe(id);
-      if(!this.operator()){ BOSS.note('Needs a worker', ''); return; }
-      if(!rec || this.running().length >= o.slots() || this.canMake(rec) < 1) return;
-      this.use(rec);
-      if(o.fuel) this.burn(Date.now());
-      const now = this.now();
-      this.running().push({id, start: now, end: now + this.ms(rec), repeat: false});
-      renderInventory(); save(); this.render();
-    },
-
-    toggleRepeat(i){
-      const job = this.running()[i];
-      if(!job) return;
-      job.repeat = !job.repeat;
-      if(!job.repeat && job.waiting && !(job.more > 0)) S[o.key] = this.running().filter(j => j !== job);   // waiting and no longer repeating: gone
-      save(); this.render();
-    },
-
-    // Finish every one whose time is up (several in a row for repeats, e.g. after being away).
-    update(now){
-      const op = this.operator();
-      if(!op || HEALTH.injured(op.area, op.i)) return this.hold();   // (nobody, or they're injured and resting)
-      if(S.opIdle) delete S.opIdle[o.station];
-      if(o.fuel){ this.burn(now); now = S.cookClock; }       // Cooking: only as far as the fire lasted
-      let changed = false;
-      for(const job of this.running()){
-        const rec = this.recipe(job.id);
-        if(!rec){ job.done = true; continue; }
-        // A repeat that ran out of things to use waits in its slot; once there's enough again it starts over.
-        if(job.waiting && this.canMake(rec) >= 1){
-          this.use(rec);
-          if(!job.repeat && job.more > 0) job.more--;
-          job.waiting = false; job.start = now; job.end = now + this.ms(rec);
-          changed = true;
-        }
-        while(!job.done && !job.waiting && now >= job.end){
-          gain(rec.gives || rec.id);                         // the result goes to the inventory (gives: a recipe that makes something else, e.g. charcoal)
-          MADE.add(rec, o.station);                          // (and a little "+1" window says so)
-          SKILLS.add(o.skill, rec.xp);                         // and its xp to the station's skill
-          changed = true;
-          const again = job.repeat || job.more > 0;          // (repeat, or more of them still to make: see "Make more")
-          if(again && this.canMake(rec) >= 1){
-            this.use(rec);                                   // start the next one where this one ended
-            if(!job.repeat) job.more--;
-            job.start = job.end;
-            job.end = job.start + this.ms(rec);
-          } else job.done = true;                            // done (or nothing left to make more with: the repeat is cancelled), the slot is free
-        }
-      }
-      if(changed){
-        S[o.key] = this.running().filter(j => !j.done);
-        renderInventory(); save();
-      }
-    },
-
-    // The station's screen: its skill, then the slots as squares in a row (what's being made, with a small
-    // progress bar under each), the picked recipe (if any) and the Recipes button. Cooking has one more square,
-    // above the middle one, for the fire: tap it to put a log on. Tap a slot: a little window opens under it
-    // (SLOTPOP): what to make (empty), or what it's making with Repeat (busy; a yellow outline while it repeats).
-    html(){
-      const slots = [...Array(o.slots()).keys()].map(i => `
-        <div class="cslotwrap"><button class="cslot" id="${o.station}-slot-${i}" data-cslot="${o.station}:${i}" aria-label="Slot ${i + 1}" style="background-image:url(${SPRITES.equipButton})"><img alt="" hidden></button>
-        <div class="cbar"><i></i></div></div>`).join('');
-      const fuelItem = o.fuel && itemOf(o.fuel().item);
-      const fire = o.fuel ? `
-        <div class="cfire"><div class="cslotwrap"><button class="cslot" data-fuel="${o.station}:1" aria-label="Add a ${esc(fuelItem.name.toLowerCase())}" style="background-image:url(${SPRITES.equipButton})">
-          <img alt="" src="${fuelItem.icon}"${iconSize(fuelItem)}></button>
-        <div class="cbar fire"><i id="${o.station}-firebar"></i></div><small id="${o.station}-fire"></small></div></div>` : '';
-      const rec = this.selected && this.recipe(this.selected);
-      const picked = rec ? `
-        <div class="recipe">
-          <img alt="" src="${rec.icon}"${iconSize(rec)}>
-          <div class="rtext"><b>${esc(rec.name)}</b><small>${clock(this.ms(rec) / 1000)}</small></div>
-          ${UI.buy('craft', `${esc(o.verb)}`, {value: `${o.station}:${rec.id}`, note: ''})}
-        </div>` : '';
-      const tabs = o.station === 'anvil' && SOCKET.open() ? SOCKET.tabs() : '';   // (the Anvil: Forge / Socket)
-      if(tabs && SOCKET.tab === 'socket') return `<div class="furnace">${tabs}${SOCKET.html()}</div>`;
-      return `<div class="furnace">${tabs}<div class="skillline" id="${o.station}-skill">${SKILLS.html(o.skill)}</div>
-        ${fire}<div class="cslots">${slots}</div>${this.operatorHtml()}
-        ${picked}${UI.buy('recipes', 'Recipes', {value: `${o.station}`, wide: true})}</div>`;
-    },
-
-    // The button under the middle slot: who runs it (their picture, name and what they add), or a call for one.
-    operatorHtml(){
-      const who = this.operator(), sp = Math.round(CREW.speed(who) * 100);
-      return `<button class="buy opbtn${who ? '' : ' need'}" data-oppick="${o.station}">${who ? `${WORKERINFO.icon(who.i, who.area)}<span>${esc(who.area === 'mine' ? WORKERINFO.label(who.i) : WORKERINFO.name(who.area, who.i))}</span>${sp ? `<small>+${sp}%</small>` : ''}` : '<span>Pick a worker</span>'}</button>
-        ${who ? '' : '<p class="sockinfo">Needs a worker to run</p>'}`;
-    },
-
-    // A recipe picked in the Recipes list: it shows in the station's screen, ready to start.
-    pick(id){
-      this.selected = id;
-      INVUI.for = null; INVUI.pick = null; renderInventory();
-      if(SHEET.phone.matches) SHEET.setOpen(false);          // (slide the menu down so the screen shows)
-      if(SCREEN.current !== o.station) SCREEN.open(o.station);
-      screenBody().innerHTML = this.html(); this.render();
-    },
-
-    // Update the screen (10 times a second while it's open): progress, time left, buttons.
-    render(){
-      if(SCREEN.current !== o.station) return;
-      const skillHtml = SKILLS.html(o.skill), skillEl = $(o.station + '-skill');
-      if(skillEl && skillEl.innerHTML !== skillHtml) skillEl.innerHTML = skillHtml;   // its level and xp bar
-      const now = this.now(), jobs = this.running(), cold = o.fuel && S.cookFuel <= 0;
-      if(o.fuel){                                            // the fire: how long it lasts (its bar: up to 10 logs' worth)
-        const F = o.fuel(), have = S.inv[F.item] || 0;
-        $(o.station + '-fire').textContent = S.cookFuel > 0 ? clock(S.cookFuel) : 'out';
-        $(o.station + '-firebar').style.width = Math.min(100, S.cookFuel / (F.secondsEach * 10) * 100) + '%';
-        const button = document.querySelector(`[data-fuel^="${o.station}:"]`);
-        if(button){ button.disabled = have < 1; button.classList.toggle('lit', S.cookFuel > 0); }
-      }
-      for(let i = 0; i < o.slots(); i++){
-        const el = $(o.station + '-slot-' + i), job = jobs[i], rec = job && this.recipe(job.id);
-        if(!el) continue;
-        const img = el.querySelector('img'), bar = el.parentElement.querySelector('.cbar');
-        img.hidden = !rec; bar.classList.toggle('off', !rec);
-        el.classList.toggle('repeat', !!job?.repeat);
-        el.classList.toggle('waiting', !!job?.waiting || (!!rec && cold));
-        if(!rec) continue;
-        if(img.getAttribute('src') !== rec.icon){
-          img.src = rec.icon;
-          img.style.width = `calc(${rec.iconW || 11}*var(--sp))`;    // (each picture at its own size)
-          img.style.height = `calc(${rec.iconH || 12}*var(--sp))`;
-        }
-        bar.firstElementChild.style.width = job.waiting ? '0%' : Math.min(100, (now - job.start) / (job.end - job.start) * 100) + '%';
-        el.title = rec.name + (job.waiting ? ' (waiting for more)' : cold ? ' (needs fire)' : ' · ' + clock((job.end - now) / 1000) + ' left');
-      }
-      if(SLOTPOP.station === o.station) SLOTPOP.live();
-      const full = jobs.length >= o.slots();
-      for(const button of document.querySelectorAll(`[data-craft^="${o.station}:"]`)){
-        const rec = this.recipe(button.dataset.craft.split(':')[1]), can = this.canMake(rec);
-        // One input: "have/needed" (e.g. 250/100); several: how many you could make (e.g. "×2").
-        button.lastChild.textContent = full ? 'slots full' : Object.keys(this.needs(rec)).length > 1 ? '×' + fmt(can) : fmt(S.inv[this.inputOf(rec)] || 0) + '/' + rec.cost;
-        button.disabled = full || can < 1;
-      }
-    },
-  };
-}
-
 // A station slot's little window: it opens just under the slot that was tapped (over the station's window).
 // An empty slot: everything the station makes (what you can make now first, the rest greyed out); tap one to
 // start it in that slot. A busy slot: what it's making, its progress and time left, and Repeat on/off.
@@ -17084,7 +16871,12 @@ const SLOTPOP = {
     this.el = WIN.pop('', '');
     this.fill();
   },
-  close(){ WIN.unpop(this.el); this.el = null; this.station = null; this.slot = -1; },
+  close(){
+    // ("Make more" emptied on a job that was waiting for ingredients: nothing left to wait for.)
+    const c = CRAFTERS[this.station], job = this.slot >= 0 && c?.at(this.slot);
+    if(job?.waiting && !c.goesOn(job)){ c.remove(job); save(); }
+    WIN.unpop(this.el); this.el = null; this.station = null; this.slot = -1;
+  },
   // Any list in the same little window (e.g. the Socket tab's choices): title and html.
   custom(anchor, title, html){
     this.close();
@@ -17094,12 +16886,13 @@ const SLOTPOP = {
   },
   fill(){
     if(!this.el) return;
-    const crafter = CRAFTERS[this.station], job = this.slot >= 0 && crafter.running()[this.slot], rec = job && crafter.recipe(job.id);
+    const crafter = CRAFTERS[this.station], job = this.slot >= 0 && crafter.at(this.slot), rec = job && crafter.recipe(job.id);
     if(rec){
       this.el.innerHTML = `<div class="mwin-title"><span>${esc(rec.name)}</span></div>
-        <div class="recipe"><img alt="" src="${rec.icon}"${iconSize(rec)}><div class="rtext"><div class="sbar"><i id="popbar"></i></div><small id="poptime"></small></div></div>
+        <div class="poplist popin"><div class="recipe"><img alt="" src="${rec.icon}"${iconSize(rec)}><div class="rtext"><div class="sbar"><i id="popbar"></i></div><small id="poptime"></small></div></div>
         ${UI.buy('poprepeat', `Repeat: ${job.repeat ? 'on' : 'off'}`, {value: `${this.station}:${this.slot}`, wide: true})}
-        <label class="popmore">Make more <input id="popmore" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="0" value="${job.more > 0 ? job.more : ''}"></label>`;   // (phones: the number keypad)
+        <label class="popmore">Make more <input id="popmore" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="0" value="${job.more > 0 ? job.more : ''}"></label>
+        ${UI.buy('popcancel', 'Cancel', {value: `${this.station}:${this.slot}`, wide: true, note: 'ingredients come back'})}</div>`;   // (phones: the number keypad)
     } else {
       const list = [...crafter.recipes()].sort((a, b) => (crafter.canMake(b) > 0) - (crafter.canMake(a) > 0));
       const attr = this.slot < 0 ? 'data-poppick' : 'data-popstart';   // (the Recipes button: pick it; a slot: start it there)
@@ -17108,8 +16901,8 @@ const SLOTPOP = {
           <img alt="" src="${r.icon}"${iconSize(r)}><span class="rtext"><b>${esc(r.name)}</b><small class="needs">${needsHtml(crafter, r)}<span class="needplus">·</span>${clock(crafter.ms(r) / 1000)}</small></span>
         </button>`).join('')}</div>`;
     }
+    this.live();                                             // (its texts first: they count for its size)
     this.place();
-    this.live();
   },
   // Just under the slot (or button), kept on screen; above it if there's little room below. No taller than the
   // room there (a long list scrolls inside, with no bar). As wide as its contents need.
@@ -17137,14 +16930,18 @@ const SLOTPOP = {
   // The busy slot's bar and time left (with the station's window, 10 times a second).
   live(){
     if(!this.el) return;
-    if(this.slot < 0 || !this.station) return;               // (the Recipes list or a custom one: nothing changes by itself)
-    const crafter = CRAFTERS[this.station], job = crafter.running()[this.slot];
+    if(!this.station) return;                                // (a custom one: nothing changes by itself)
+    const crafter = CRAFTERS[this.station];
+    for(const row of this.el.querySelectorAll('[data-popstart], [data-poppick]'))   // (a list of recipes: what can be made now)
+      row.disabled = crafter.canMake(crafter.recipe((row.dataset.popstart || row.dataset.poppick).split(':')[1])) < 1;
+    if(this.slot < 0) return;
+    const job = crafter.at(this.slot);
     const bar = this.el.querySelector('#popbar');
     if(!!job !== !!bar) return this.fill();                  // (it finished, or started: show the other kind)
     if(!job) return;
     const now = crafter.now(), cold = crafter.fuel && S.cookFuel <= 0;
     bar.style.width = job.waiting ? '0%' : Math.min(100, (now - job.start) / (job.end - job.start) * 100) + '%';
-    $('poptime').textContent = (job.waiting ? 'waiting for more' : cold ? 'needs fire' : clock((job.end - now) / 1000) + ' left')
+    $('poptime').textContent = (job.waiting ? 'needs ' + (crafter.shortText(crafter.recipe(job.id)) || 'more') : cold ? 'needs fire' : clock((job.end - now) / 1000) + ' left')
       + (!job.repeat && job.more > 0 ? ` · ${fmt(job.more)} more` : '');
   },
 };
@@ -17153,10 +16950,309 @@ const SLOTPOP = {
 document.addEventListener('input', e => {
   if(e.target.id !== 'popmore' || !SLOTPOP.station) return;
   e.target.value = e.target.value.replace(/[^0-9]/g, '');   // (only numbers)
-  const job = CRAFTERS[SLOTPOP.station].running()[SLOTPOP.slot];
+  const job = CRAFTERS[SLOTPOP.station].at(SLOTPOP.slot);
   if(job){ job.more = Math.min(99999, parseInt(e.target.value, 10) || 0); save(); SLOTPOP.live(); }
 });
 document.addEventListener('keydown', e => { if(e.target.id === 'popmore' && e.key === 'Enter') e.target.blur(); });
+// ===== THE WORKSHOP'S STATIONS =====
+// The Furnace, Anvil, Cooking, Crafting, Sawmill and Herbalist (made in CRAFTERS, 13-skills-offline.js): their rules
+// and their screen. A slot's little window is SLOTPOP (11-bombs-crafting.js).
+
+// All stations move on together, by the clock: every finished thing in the order it happened, whichever station made
+// it, so after hours away the Sawmill's planks were there for the Anvil when it needed them. A job that ran out of
+// ingredients waits in its slot; after everything that happens, the waiting ones start again if they can (the one
+// that waited longest first).
+const STATIONS = {
+  update(now){
+    const on = [], made = new Map();
+    let changed = false;
+    for(const c of Object.values(CRAFTERS)){
+      if(!c.manned()){ c.hold(now); continue; }              // (nobody there, or they're resting: everything waits)
+      if(S.opIdle) delete S.opIdle[c.station];
+      for(const job of c.running()) if(!c.recipe(job.id)){ c.remove(job); changed = true; }   // (a recipe that's gone)
+      on.push(c);
+    }
+    const fires = on.filter(c => c.fuel);
+    for(const c of fires) S.cookLast ||= now;
+    for(;;){
+      let at = Infinity, who = null;
+      for(const c of on){ const t = c.next(); if(t < at){ at = t; who = c; } }
+      if(!(at <= now)) break;
+      for(const c of fires) c.burn(at);
+      who.step(at, rec => { const key = who.station + ':' + rec.id, m = made.get(key); m ? m.n++ : made.set(key, {c: who, rec, n: 1}); });
+      this.wake(on, at);
+      changed = true;
+    }
+    for(const c of fires) c.burn(now);
+    if(this.wake(on, now)) changed = true;
+    for(const {c, rec, n} of made.values()){ MADE.add(rec, c.station, n); SKILLS.add(c.skill, rec.xp * n); }   // (a little "+1" window, and its xp)
+    if(changed){ renderInventory(); save(); }
+  },
+  wake(on, at){
+    const waiting = on.flatMap(c => c.running().filter(j => j.waiting).map(job => ({c, job})));
+    let any = false;
+    for(const {c, job} of waiting.sort((a, b) => a.job.since - b.job.since)) if(c.wake(job, at)) any = true;
+    return any;
+  },
+};
+
+// Something finished at a station (Furnace, Anvil, Cooking, Crafting, Sawmill): a little window in the bottom
+// left corner with just the item's picture and "+1", for a moment. More of the same while it shows: its
+// number goes up; other things stack above it.
+const MADE = {
+  shown: new Map(),    // item id -> {el, n, timer}
+  add(item, station, n = 1){
+    if(OFFLINE.quiet) return;                                // (made while away: the Welcome back window lists it)
+    const key = station + ':' + item.id, title = CFG.stations.find(s => s.id === station)?.name || '';
+    let t = this.shown.get(key);
+    if(!t){
+      t = {n: 0, el: make('div', 'row mwin made', {title: `${title}: ${item.name}`, innerHTML: `<div class="madein"><img alt="${esc(item.name)}" src="${item.icon}"${iconSize(item, true)}><span></span></div>`}, $('madeBox'))};
+      this.shown.set(key, t);
+      WIN.grow(t.el, true, () => {}, WIN.popMs);
+    } else t.el.animate([{transform: 'scale(1.15)'}, {transform: 'scale(1)'}], {duration: 200});
+    t.n += n;
+    t.el.querySelector('.madein span').textContent = `+${t.n}`;
+    clearTimeout(t.timer);
+    t.timer = setTimeout(() => { this.shown.delete(key); WIN.unpop(t.el); }, 2500);
+  },
+};
+
+// A crafting station (the Furnace, Cooking): recipes turn some of an input item into an output item over
+// some time. Up to a few at once ("slots"); each can be set to repeat. o = {station, recipes, slots,
+// key (where the running ones are saved in S), title, verb, activeWord}.
+function makeCrafter(o){
+  return {
+    ...o,
+    recipe(id){ return o.recipes().find(b => b.id === id); },
+    inputOf: recipe => recipe.input || recipe.ore,           // the furnace's recipes call it "ore"
+    // Everything a recipe takes, as {item: how many} (most take one thing; Crafting can take several). Bars also
+    // burn some coal (their "coal").
+    // (Short of coal with charcoal to spare: one charcoal for every two coal instead.)
+    needs(rec){
+      const base = rec.inputs || {[this.inputOf(rec)]: rec.cost};
+      if(!rec.coal) return base;
+      const coal = (base.coal || 0) + rec.coal;
+      if((S.inv.coal || 0) < coal && (S.inv.charcoal || 0) >= Math.ceil(rec.coal / 2)) return {...base, charcoal: Math.ceil(rec.coal / 2)};
+      return {...base, coal};
+    },
+    // How many you could make with what you have.
+    canMake(rec){ return Math.min(...Object.entries(this.needs(rec)).map(([id, n]) => Math.floor((S.inv[id] || 0) / n))); },
+    // Take the ingredients for one (gives back what it took, so a cancelled job can return exactly that).
+    use(rec){ const used = this.needs(rec); for(const [id, n] of Object.entries(used)) S.inv[id] -= n; return used; },
+    // What's being made: a list of jobs {id (the recipe), slot (which slot it's in, for good), start, end, repeat,
+    // more (how many more after this one), used (what this one took), waiting (short of ingredients: nothing being
+    // made now, since when: since)}. (An older save's jobs have no slot yet: each gets the first free one.)
+    running(){
+      const jobs = Array.isArray(S[o.key]) ? S[o.key] : (S[o.key] = []);   // (a broken save: starts empty)
+      for(const job of jobs) if(job.slot == null) job.slot = this.freeSlot();
+      return jobs;
+    },
+    at(slot){ return this.running().find(j => j.slot === slot) || null; },
+    freeSlot(){ const taken = S[o.key].map(j => j.slot); let k = 0; while(taken.includes(k)) k++; return k; },
+    remove(job){ S[o.key] = this.running().filter(j => j !== job); },
+    // Has it more to make after this one? (repeat, or "Make more")
+    goesOn: job => job.repeat || job.more > 0,
+    // What a recipe is short of now, as [[item, how many more]].
+    short(rec){ return Object.entries(this.needs(rec)).map(([id, n]) => [id, n - (S.inv[id] || 0)]).filter(([, n]) => n > 0); },
+    shortText(rec){ return this.short(rec).map(([id, n]) => `${fmt(n)} ${(itemOf(id)?.name || id).toLowerCase()}`).join(', '); },
+
+    // The clock this station's times are on: real time, or (with fuel, i.e. Cooking) its own clock that
+    // only moves on while the fire burns.
+    now(){ return o.fuel ? S.cookClock : Date.now(); },
+    // Who runs it (see CREW): a station needs a Worker to work at all.
+    operator(){ return CREW.operator(o.station); },
+    // How long one takes: the recipe's seconds, faster with Workers proficient in the station's skill and with
+    // the speed of the Worker running it.
+    ms(rec){ return Math.round(rec.seconds * 1000 / (1 + CREW.speed(this.operator()) + (o.station === 'furnace' ? BONUS.of('bars') / 100 : 0))); },   // (o.prof: a station with its own proficiency, like the Sawmill)
+    // Nobody running it: everything waits (the time passing is added to every job, so none of it counts; the
+    // fire doesn't burn either). Kept in the save (S.opIdle), so time away with nobody there doesn't count.
+    hold(real){
+      const idle = S.opIdle ||= {}, gap = real - (idle[o.station] ?? real);
+      if(gap > 0 && !o.fuel) for(const j of this.running()){ j.start += gap; j.end += gap; }
+      if(o.fuel) S.cookLast = real;
+      idle[o.station] = real;
+    },
+
+    // ---- The fire (Cooking) ----
+    // Move Cooking's clock on to the real time "real", as far as the fire lasts (it only burns while something is
+    // cooking: a job waiting for ingredients doesn't burn it).
+    burn(real){
+      const seconds = Math.max(0, (real - (S.cookLast || real)) / 1000);
+      S.cookLast = Math.max(real, S.cookLast || 0);
+      if(!this.running().some(j => !j.waiting)) return;
+      const lit = Math.min(seconds, S.cookFuel);
+      S.cookFuel -= lit;
+      if(S.cookFuel < 0.001) S.cookFuel = 0;
+      S.cookClock += lit * 1000;
+    },
+    // Auto fuel (S.cookAuto): with the fire out and something cooking, the next charcoal or log goes on by itself,
+    // as long as more than "leave" of it stay in the Inventory.
+    auto(){ return S.cookAuto ||= {on: true, leave: CFG.cookAuto.leave[CFG.cookAuto.start]}; },
+    autoFuel(){ const A = this.auto(); return A.on ? [CFG.charcoalFuel, CFG.cookFuel].find(F => (S.inv[F.item] || 0) > A.leave) || null : null; },
+    toggleAuto(){ const A = this.auto(); A.on = !A.on; save(); this.render(); },
+    nextLeave(){ const A = this.auto(), L = CFG.cookAuto.leave; A.leave = L[(L.indexOf(A.leave) + 1) % L.length]; save(); this.render(); },
+    // Put up to n fuel items on the fire.
+    addFuel(n){
+      const F = o.fuel(), k = Math.min(n, S.inv[F.item] || 0);
+      if(k <= 0) return;
+      this.burn(Date.now());
+      S.inv[F.item] -= k;
+      S.cookFuel += k * F.secondsEach;
+      renderInventory(); save(); this.render();
+    },
+
+    // Start one in this slot (or the first free one), if there's enough of the input.
+    start(id, slot = -1){
+      const rec = this.recipe(id);
+      if(!this.operator()){ MSG.tip('Needs a worker'); return; }
+      if(!rec || this.running().length >= o.slots() || this.canMake(rec) < 1) return;
+      if(!(slot >= 0 && slot < o.slots()) || this.at(slot)) slot = this.freeSlot();
+      if(o.fuel) this.burn(Date.now());
+      const now = this.now();
+      this.running().push({id, slot, start: now, end: now + this.ms(rec), repeat: false, used: this.use(rec)});
+      renderInventory(); save(); this.render();
+    },
+    // Stop the job in a slot: the one being made isn't finished, and everything it took comes back.
+    cancel(slot){
+      STATIONS.update(Date.now());                           // (just finished: that one still counts)
+      const job = this.at(slot), rec = job && this.recipe(job.id);
+      if(!job) return;
+      if(!job.waiting && rec) for(const [id, n] of Object.entries(job.used || this.needs(rec))) S.inv[id] = Math.min(CFG.invCap, (S.inv[id] || 0) + n);
+      this.remove(job);
+      renderInventory(); save(); this.render();
+    },
+    toggleRepeat(slot){
+      const job = this.at(slot);
+      if(!job) return;
+      job.repeat = !job.repeat;
+      if(job.waiting && !this.goesOn(job)) this.remove(job);   // waiting and nothing more to make: gone
+      save(); this.render();
+    },
+
+    // ---- Moving on (see STATIONS.update) ----
+    // Can it work now? (Somebody runs it, and they aren't injured and resting.)
+    manned(){ const op = this.operator(); return !!op && !HEALTH.injured(op.area, op.i); },
+    // The real time of the next thing that happens here by itself: something finished, or fuel going on the fire.
+    next(){
+      let end = Infinity;
+      for(const j of this.running()) if(!j.waiting && j.end < end) end = j.end;
+      if(!o.fuel || end === Infinity) return end;
+      const cook = Math.max(0, end - S.cookClock), lit = S.cookFuel * 1000;
+      return cook <= lit ? S.cookLast + cook : this.autoFuel() ? S.cookLast + lit : Infinity;
+    },
+    // That moment has come: what's finished goes to the inventory (count(recipe) is told), and a job with more to make
+    // waits for its next ingredients (it gets them at once if they're there: see wake).
+    step(real, count){
+      if(o.fuel && S.cookFuel <= 0){ const F = this.autoFuel(); if(F){ S.inv[F.item]--; S.cookFuel += F.secondsEach; } }
+      const now = o.fuel ? S.cookClock : real;
+      for(const job of this.running()){
+        if(job.waiting || job.end > now + 0.5) continue;     // (half a millisecond: Cooking's clock is worked out in fractions)
+        const rec = this.recipe(job.id);
+        gain(rec.gives || rec.id);                           // (gives: a recipe that makes something else, e.g. charcoal)
+        count(rec);
+        if(this.goesOn(job)){ job.waiting = true; job.since = real; delete job.used; } else this.remove(job);
+      }
+    },
+    // A waiting job starts its next one, if there's enough for it now.
+    wake(job, real){
+      const rec = this.recipe(job.id);
+      if(!this.goesOn(job) || this.canMake(rec) < 1) return false;
+      job.used = this.use(rec);
+      if(!job.repeat) job.more--;
+      delete job.waiting; delete job.since;
+      job.start = o.fuel ? S.cookClock : real; job.end = job.start + this.ms(rec);
+      return true;
+    },
+
+    // The station's screen: its skill, then the slots as squares in a row (what's being made, with a small
+    // progress bar under each), the picked recipe (if any) and the Recipes button. Cooking has one more square,
+    // above the middle one, for the fire: tap it to put a log on, with Auto fuel under it. Tap a slot: a little window opens under it
+    // (SLOTPOP): what to make (empty), or what it's making with Repeat (busy; a yellow outline while it repeats).
+    html(){
+      const slots = [...Array(o.slots()).keys()].map(i => `
+        <div class="cslotwrap"><button class="cslot" id="${o.station}-slot-${i}" data-cslot="${o.station}:${i}" aria-label="Slot ${i + 1}" style="background-image:url(${SPRITES.equipButton})"><img alt="" hidden></button>
+        <div class="cbar"><i></i></div></div>`).join('');
+      const fuelItem = o.fuel && itemOf(o.fuel().item);
+      const fire = o.fuel ? `
+        <div class="cfire"><div class="cslotwrap"><button class="cslot" data-fuel="${o.station}:1" aria-label="Add a ${esc(fuelItem.name.toLowerCase())}" style="background-image:url(${SPRITES.equipButton})">
+          <img alt="" src="${fuelItem.icon}"${iconSize(fuelItem)}></button>
+        <div class="cbar fire"><i id="${o.station}-firebar"></i></div><small id="${o.station}-fire"></small></div></div>
+        <div class="cauto">${UI.buy('fireauto', 'Auto fuel', {value: o.station})}${UI.buy('fireleave', 'Leave', {value: o.station})}</div>` : '';
+      const rec = this.selected && this.recipe(this.selected);
+      const picked = rec ? `
+        <div class="recipe">
+          <img alt="" src="${rec.icon}"${iconSize(rec)}>
+          <div class="rtext"><b>${esc(rec.name)}</b><small>${clock(this.ms(rec) / 1000)}</small></div>
+          ${UI.buy('craft', `${esc(o.verb)}`, {value: `${o.station}:${rec.id}`, note: ''})}
+        </div>` : '';
+      const tabs = o.station === 'anvil' && SOCKET.open() ? SOCKET.tabs() : '';   // (the Anvil: Forge / Socket)
+      if(tabs && SOCKET.tab === 'socket') return `<div class="furnace">${tabs}${SOCKET.html()}</div>`;
+      return `<div class="furnace">${tabs}<div class="skillline" id="${o.station}-skill">${SKILLS.html(o.skill)}</div>
+        ${fire}<div class="cslots">${slots}</div><p class="sockinfo cwait" id="${o.station}-wait" hidden></p>${this.operatorHtml()}
+        ${picked}${UI.buy('recipes', 'Recipes', {value: `${o.station}`, wide: true})}</div>`;
+    },
+
+    // The button under the middle slot: who runs it (their picture, name and what they add), or a call for one.
+    operatorHtml(){
+      const who = this.operator(), sp = Math.round(CREW.speed(who) * 100);
+      return `<button class="buy opbtn${who ? '' : ' need'}" data-oppick="${o.station}">${who ? `${WORKERINFO.icon(who.i, who.area)}<span>${esc(who.area === 'mine' ? WORKERINFO.label(who.i) : WORKERINFO.name(who.area, who.i))}</span>${sp ? `<small>+${sp}%</small>` : ''}` : '<span>Pick a worker</span>'}</button>
+        ${who ? '' : '<p class="sockinfo">Needs a worker to run</p>'}`;
+    },
+
+    // A recipe picked in the Recipes list: it shows in the station's screen, ready to start.
+    pick(id){
+      this.selected = id;
+      INVUI.for = null; INVUI.pick = null; renderInventory();
+      if(SHEET.phone.matches) SHEET.setOpen(false);          // (slide the menu down so the screen shows)
+      if(SCREEN.current !== o.station) SCREEN.open(o.station);
+      screenBody().innerHTML = this.html(); this.render();
+    },
+
+    // Update the screen (10 times a second while it's open): progress, time left, buttons.
+    render(){
+      if(SCREEN.current !== o.station) return;
+      const skillHtml = SKILLS.html(o.skill), skillEl = $(o.station + '-skill');
+      if(skillEl && skillEl.innerHTML !== skillHtml) skillEl.innerHTML = skillHtml;   // its level and xp bar
+      const now = this.now(), jobs = this.running(), waits = [], cold = o.fuel && S.cookFuel <= 0;
+      if(o.fuel){                                            // the fire: how long it lasts (its bar: up to 10 logs' worth)
+        const F = o.fuel(), have = S.inv[F.item] || 0;
+        $(o.station + '-fire').textContent = S.cookFuel > 0 ? clock(S.cookFuel) : 'out';
+        $(o.station + '-firebar').style.width = Math.min(100, S.cookFuel / (F.secondsEach * 10) * 100) + '%';
+        const button = document.querySelector(`[data-fuel^="${o.station}:"]`);
+        if(button){ button.disabled = have < 1; button.classList.toggle('lit', S.cookFuel > 0); }
+        const A = this.auto(), auto = document.querySelector(`[data-fireauto="${o.station}"]`), leave = document.querySelector(`[data-fireleave="${o.station}"]`);
+        if(auto){ setText(auto.firstChild, `Auto fuel: ${A.on ? 'on' : 'off'}`); setText(leave.firstChild, `Leave ${A.leave}`); leave.hidden = !A.on; }
+      }
+      for(let i = 0; i < o.slots(); i++){
+        const el = $(o.station + '-slot-' + i), job = this.at(i), rec = job && this.recipe(job.id);
+        if(!el) continue;
+        const img = el.querySelector('img'), bar = el.parentElement.querySelector('.cbar');
+        img.hidden = !rec; bar.classList.toggle('off', !rec);
+        el.classList.toggle('repeat', !!job?.repeat);
+        el.classList.toggle('waiting', !!job?.waiting || (!!rec && cold));
+        if(!rec) continue;
+        if(job.waiting){ const need = this.shortText(rec); if(need) waits.push(`${rec.name}: needs ${need}`); }
+        if(img.getAttribute('src') !== rec.icon){
+          img.src = rec.icon;
+          img.style.width = `calc(${rec.iconW || 11}*var(--sp))`;    // (each picture at its own size)
+          img.style.height = `calc(${rec.iconH || 12}*var(--sp))`;
+        }
+        bar.firstElementChild.style.width = job.waiting ? '0%' : Math.min(100, (now - job.start) / (job.end - job.start) * 100) + '%';
+        el.title = rec.name + (job.waiting ? ' (waiting for ingredients)' : cold ? ' (needs fire)' : ' · ' + clock((job.end - now) / 1000) + ' left');
+      }
+      const wait = $(o.station + '-wait');                   // (under the slots: what the waiting jobs are short of)
+      if(wait){ wait.hidden = !waits.length; setText(wait, [...new Set(waits)].join('\n')); }
+      if(SLOTPOP.station === o.station) SLOTPOP.live();
+      const full = jobs.length >= o.slots();
+      for(const button of document.querySelectorAll(`[data-craft^="${o.station}:"]`)){
+        const rec = this.recipe(button.dataset.craft.split(':')[1]), can = this.canMake(rec);
+        // One input: "have/needed" (e.g. 250/100); several: how many you could make (e.g. "×2").
+        button.lastChild.textContent = full ? 'slots full' : Object.keys(this.needs(rec)).length > 1 ? '×' + fmt(can) : fmt(S.inv[this.inputOf(rec)] || 0) + '/' + rec.cost;
+        button.disabled = full || can < 1;
+      }
+    },
+  };
+}
 // Opening a treasure chest: the open chest on top, three reels under it. Each reel spins through pictures of
 // valuable items, slowing down, then stops (one after another) with a pop on its item and how many. What
 // they land on goes to the inventory.
@@ -17650,7 +17746,7 @@ const CREW = {
   retire(area, i){
     if(this.busy(area).has(i)) return false;
     const {name} = this.remove(area, i);
-    BOSS.note(`${name} retired`, 'Thanks for the hard work!');
+    MSG.tip(`${name} retired`, 'Thanks for the hard work!', {good: true});
     save(); renderInventory(); render();
     return true;
   },
@@ -17684,7 +17780,7 @@ const CREW = {
     if(v === 'none') this.setOperator(station, null);
     else { const [area, i] = v.split(':'), who = {area, i: +i};
       if(this.busy(area).has(who.i) && this.stationOf(area, who.i) !== station) return;
-      CRAFTERS[station]?.update(Date.now());                 // (the time so far counts as it was)
+      STATIONS.update(Date.now());                 // (the time so far counts as it was)
       this.setOperator(station, who); }
     save(); render();
     const c = CRAFTERS[SCREEN.current]; if(c){ screenBody().innerHTML = c.html(); c.render(); }   // (the station's window, again)
@@ -17940,11 +18036,11 @@ const JOBCREW = {
     const per = this.C().food.perHeal, max = this.max();
     let f = this.food(w), ate = 0;
     for(const [id, n] of HEALTH.foods()) while(S.inv[id] > 0 && f < max){ S.inv[id]--; f += n * per; ate++; }
-    if(!ate) return BOSS.note(f >= max ? 'Not hungry' : 'No cooked food', f >= max ? '' : 'Cook fish or meat to feed them');
+    if(!ate) return MSG.tip(f >= max ? 'Not hungry' : 'No cooked food', f >= max ? '' : 'Cook fish or meat to feed them', {icon: 'cookedFish'});
     w.food = Math.min(max, f);
     renderInventory(); save(); render();
   },
-  feedAll(job){ const foodless = !HEALTH.hasFood(); for(const w of ROSTER.list(job)) if(this.food(w) < this.max() && HEALTH.hasFood()) this.feed(w); if(foodless) BOSS.note('No cooked food', 'Cook fish or meat to feed them'); CREWWIN.refresh(); },
+  feedAll(job){ const foodless = !HEALTH.hasFood(); for(const w of ROSTER.list(job)) if(this.food(w) < this.max() && HEALTH.hasFood()) this.feed(w); if(foodless) MSG.tip('No cooked food', 'Cook fish or meat to feed them', {icon: 'cookedFish'}); CREWWIN.refresh(); },
   foodHtml(w){
     const f = this.food(w), m = this.max();
     return `<p class="wbarline">Food ${Math.ceil(f)}/${m}${f > 0 ? '' : ' <span class="bad">hungry</span>'}</p><span class="cbar wfood"><i style="width:${f / m * 100}%"></i></span>`;
@@ -18294,7 +18390,7 @@ const HEALTH = {
     const H = this.data(), full = this.full(who);
     let hp = this.now(who), ate = 0;
     for(const [id, n] of this.foods()) while(S.inv[id] > 0 && hp < full){ S.inv[id]--; hp += n; ate++; }
-    if(!ate) return BOSS.note('No cooked food', 'Cook fish or meat to heal');
+    if(!ate) return MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'});
     const done = hp >= full;
     if(who === 'miner') H.miner = done ? null : hp;
     else { const w = this.rec(who); w.hp = done ? null : hp; if(done && w.injured){ w.injured = 0; CREW.memo.clear(); WORKERS.colorKey = null; } }
@@ -19316,8 +19412,8 @@ const CREWWIN = {
   move(id, to){
     const w = ROSTER.byId(id); if(!w || w.job === to) return;
     const from = w.job, i = CREW.index(w);
-    if(CREW.busy(from).has(i)) return BOSS.note('Busy', CREW.doing(from, i));
-    if(this.room(to) <= 0) return BOSS.note(`${this.jobName(to)} is full`, to === 'bench' ? '' : 'More room at a higher level');
+    if(CREW.busy(from).has(i)) return MSG.tip('Busy', CREW.doing(from, i));
+    if(this.room(to) <= 0) return MSG.tip(`${this.jobName(to)} is full`, to === 'bench' ? '' : 'More room at a higher level');
     CREW.add(to, CREW.remove(from, i));                      // (the same Worker, now somewhere else)
     this.armed = null; save(); render(); this.reopen(id);
   },
@@ -19583,7 +19679,7 @@ const AWAY = {
   // Every frame: Rested runs down while you play; a rumor reached (or gone cold).
   tick(dt){
     if(OFFLINE.quiet) return;
-    if(S.rested > 0 && document.visibilityState === 'visible'){ S.rested = Math.max(0, S.rested - dt); if(!S.rested) BOSS.note('Rested used up', 'Back to normal'); }
+    if(S.rested > 0 && document.visibilityState === 'visible'){ S.rested = Math.max(0, S.rested - dt); if(!S.rested) MSG.tip('Rested used up', 'Back to normal'); }
     const R = S.rumor;
     if(R){
       if(S.depth >= R.depth){
@@ -19593,7 +19689,7 @@ const AWAY = {
         const text = Object.entries(got).map(([id, n]) => `${n} ${itemOf(id)?.name || id}`).join(', ');
         BOSS.note('The rumor was true!', text); INBOX.add('The rumor was true', `${R.text}: ${text}`);
         S.rumor = null; renderInventory(); save();
-      } else if(R.until <= Date.now()){ BOSS.note('The rumor went cold', ''); S.rumor = null; save(); }
+      } else if(R.until <= Date.now()){ MSG.tip('The rumor went cold'); S.rumor = null; save(); }
     }
     MAPS.tick();
   },
@@ -19629,8 +19725,8 @@ const MAPS = {
   diveOre(open){ if(!this.diveOn()) return null; const best = [...open].sort((a, b) => b.value - a.value).slice(0, this.C().dive.best); return best[randomInt(best.length)]; },
   use(){
     if(!(S.inv.treasureMap > 0)) return;
-    if(awayFromMine()) return BOSS.note('Use it in the mine', '');
-    if(this.veinOn() || this.diveOn() || ENCOUNTER.active || BOSS.active() || LAYER.busy) return BOSS.note('Not now', 'Something else is going on');
+    if(awayFromMine()) return MSG.tip('Use it in the mine');
+    if(this.veinOn() || this.diveOn() || ENCOUNTER.active || BOSS.active() || LAYER.busy) return MSG.tip('Not now', 'Something else is going on');
     const C = this.C(), kinds = Object.keys(C), total = kinds.reduce((s, k) => s + C[k].weight, 0);
     let r = Math.random() * total, kind = kinds.find(k => (r -= C[k].weight) < 0) || kinds[0];
     S.inv.treasureMap--;
@@ -19643,7 +19739,7 @@ const MAPS = {
   // An event over: gone, with a note. (The golden glow on the mine follows S.mapEvent.)
   tick(){
     const E = S.mapEvent;
-    if(E && !this.veinOn() && !this.diveOn()){ S.mapEvent = null; BOSS.note(E.kind === 'vein' ? 'The vein ran dry' : 'Bonus layer done', ''); save(); }
+    if(E && !this.veinOn() && !this.diveOn()){ S.mapEvent = null; MSG.tip(E.kind === 'vein' ? 'The vein ran dry' : 'Bonus layer done'); save(); }
     const glow = this.veinOn() ? 'vein' : this.diveOn() ? 'dive' : '';
     if(glow !== this.glow){ this.glow = glow; $('shaft').dataset.mapglow = glow; }
   },
@@ -19692,7 +19788,7 @@ const ASC = {
   },
   pickFriend(id){
     const P = this.friends();
-    if(P.has(id)) P.delete(id); else if(P.size < this.friendsMax()) P.add(id); else return BOSS.note(`Only ${this.friendsMax()} can come`, 'Tap one to swap');
+    if(P.has(id)) P.delete(id); else if(P.size < this.friendsMax()) P.add(id); else return MSG.tip(`Only ${this.friendsMax()} can come`, 'Tap one to swap');
     this.armed = false; this.fill();
   },
   // A new run: the Workers who came along join (in the mine, or on the bench if it's full).
@@ -19823,12 +19919,12 @@ const CREWTOOLS = {
   // Heal every hurt mine Worker with cooked food (the most hurt first), as far as the food goes.
   healAll(){
     const hurt = [...Array(CREW.count('mine')).keys()].filter(i => HEALTH.now(i) < HEALTH.full(i)).sort((a, b) => HEALTH.now(a) / HEALTH.full(a) - HEALTH.now(b) / HEALTH.full(b));
-    if(!hurt.length) return BOSS.note('Nobody is hurt', '');
-    if(!HEALTH.hasFood()) return BOSS.note('No cooked food', 'Cook fish or meat to heal');
+    if(!hurt.length) return MSG.tip('Nobody is hurt');
+    if(!HEALTH.hasFood()) return MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'});
     const was = BOSS.note; let healed = 0;
     BOSS.note = () => {};                                    // (one note at the end, not one per Worker)
     try{ for(const i of hurt){ if(!HEALTH.hasFood()) break; HEALTH.feed(i); healed++; } } finally { BOSS.note = was; }
-    BOSS.note(`Healed ${healed} Worker${healed > 1 ? 's' : ''}`, HEALTH.hasFood() ? '' : 'Out of cooked food');
+    MSG.tip(`Healed ${healed} Worker${healed > 1 ? 's' : ''}`, HEALTH.hasFood() ? '' : 'Out of cooked food', {icon: 'cookedFish', good: true});
     CREWWIN.refresh();
   },
   // Every mine Worker: the best gear you have free for each slot (most stats in all, gear the miner wears left
@@ -19849,7 +19945,7 @@ const CREWTOOLS = {
       }
     }
     EQUIP.memo.clear(); save(); render(); CREWWIN.refresh();
-    BOSS.note(changed ? 'Best gear on' : 'No gear to hand out', changed ? `${changed} piece${changed > 1 ? 's' : ''} worn` : 'Make some at the Anvil');
+    MSG.tip(changed ? 'Best gear on' : 'No gear to hand out', changed ? `${changed} piece${changed > 1 ? 's' : ''} worn` : 'Make some at the Anvil', {good: !!changed});
   },
 };
 // ===== HOLD FOR DETAILS =====
@@ -20564,7 +20660,7 @@ const DUNGEON = {
   // ----- Secret rooms -----
   openSecret(){
     const R = this.run, C = this.C().secret; if(!R || R.secret !== 'closed' || this.moving()) return;
-    const miner = R.party.find(m => m.who === 'miner'); if(!miner || this.hp(miner) <= this.full(miner) * C.cost) return BOSS.note('The miner is too hurt', 'He needs more health to break it');
+    const miner = R.party.find(m => m.who === 'miner'); if(!miner || this.hp(miner) <= this.full(miner) * C.cost) return MSG.tip('The miner is too hurt', 'He needs more health to break it', {icon: 'cookedFish'});
     this.setHp(miner, Math.round(this.hp(miner) - this.full(miner) * C.cost));
     R.secret = 'open'; DGROOM.shakeT = DGROOM.clock;
     for(let k = 0; k < C.loot; k++) this.loot();
@@ -20761,7 +20857,7 @@ const DUNGEON = {
   enter(daily = false, from = 1, setup = null){
     if(this.run) return;
     SLOTPOP.close(); DGHALL.look(null);
-    if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
+    if(HEALTH.now('miner') <= 0) return MSG.tip('The miner is too hurt', 'Heal up first', {icon: 'cookedFish'});
     const day = daily ? this.today() : null; if(daily && this.data().daily === day.key) return;
     const floor = daily ? day.floor : Math.max(1, Math.floor(from) || 1), first = !daily && this.isBoss(floor) ? 'boss' : 'fight', curses = daily ? day.curses : [...this.data().curses];
     this.data().cursesNow = curses;   // (so the enemies below are made with them)
@@ -21582,7 +21678,7 @@ const DGPREP = {
   open(daily = false){
     if(DUNGEON.run) return;
     SLOTPOP.close(); DGHALL.look(null);
-    if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
+    if(HEALTH.now('miner') <= 0) return MSG.tip('The miner is too hurt', 'Heal up first', {icon: 'cookedFish'});
     if(daily && DUNGEON.data().daily === DUNGEON.today().key) return;
     this.plan = this.first(daily);
     DUNGEON.fill();
@@ -21616,7 +21712,7 @@ const DGPREP = {
   pick(id){
     const U = this.setup(); if(!U) return;
     if(U.party.includes(id)) return this.set('party', U.party.filter(x => x !== id));
-    if(U.party.length >= this.room()) return BOSS.note('The party is full', 'Tap someone to leave them home');
+    if(U.party.length >= this.room()) return MSG.tip('The party is full', 'Tap someone to leave them home');
     this.set('party', [...U.party, id]);
   },
   best(){ if(this.plan) this.set('party', this.strongest().slice(0, this.room())); },
@@ -21624,7 +21720,7 @@ const DGPREP = {
   feed(v){
     const U = this.setup(); if(!U || U.noFood) return;
     const [id, d] = v.split(':'), n = +d, have = U.food[id] || 0, full = this.count(U.food) >= this.C().food;
-    if(n > 0 && (full || have >= (S.inv[id] || 0))) return BOSS.note(full ? `Only ${this.C().food} bits of food` : 'No more of that', '');
+    if(n > 0 && (full || have >= (S.inv[id] || 0))) return MSG.tip(full ? `Only ${this.C().food} bits of food` : 'No more of that', '', {icon: 'cookedFish'});
     const food = {...U.food, [id]: Math.max(0, have + n)}; if(!food[id]) delete food[id];
     this.set('food', food);
     if(n > 0 && SLOTPOP.el) this.count(food) < this.C().food ? this.choose() : SLOTPOP.close();   // (its window stays open until every slot is full)
@@ -21677,7 +21773,7 @@ const DGPREP = {
   heal(who){ const i = DUNGEON.at({who}); if(i === -1) return; HEALTH.feed(i); DUNGEON.fill(); },
   start(){
     const U = this.setup(); if(!U || U.stop) return;
-    if(this.key(U) !== this.shown){ DUNGEON.fill(); return BOSS.note('Something changed', 'Check your party and food'); }   // (since it was last drawn)
+    if(this.key(U) !== this.shown){ DUNGEON.fill(); return MSG.tip('Something changed', 'Check your party and food'); }   // (since it was last drawn)
     (DUNGEON.data().last ||= {}).party ||= [...this.plan.party];   // (so Go again has someone to take, also if you never picked)
     DUNGEON.enter(U.daily, 1, U);
   },
@@ -22294,7 +22390,7 @@ const HUNT = {
     const kinds = this.kinds(), got = D.stock;
     for(let k = 0; k < got; k++) this.loot(kinds[randomInt(kinds.length)], null);
     D.stock = 0; tally('hunts', got); renderInventory(); save();
-    BOSS.note('Traps emptied', `${got} catch${got === 1 ? '' : 'es'}`); this.hud();
+    MSG.tip('Traps emptied', `${got} catch${got === 1 ? '' : 'es'}`, {good: true}); this.hud();
   },
   toggleSneak(){ this.sneak = !this.sneak; this.fill(); },
 
@@ -22352,7 +22448,7 @@ const HUNT = {
           const n = Math.max(1, Math.round(c.k.damage * hit * (1 - EQUIP.defence('miner'))));
           BOSS.hpMiner = Math.max(0, HEALTH.now('miner') - n); BOSS.eat('miner', minerHp());
           this.pops.push({x: m.x, y: m.y, h: 26, text: '-' + fmt(n), color: '#ff5a5a', t: 0}); m.z = 3; c.h = 3;
-          if(this.hurt()){ for(const x of this.list) if(x.mode === 'charge') x.mode = 'wander'; this.target = null; BOSS.note('The miner is too hurt', 'Heal up to hunt again'); }
+          if(this.hurt()){ for(const x of this.list) if(x.mode === 'charge') x.mode = 'wander'; this.target = null; MSG.tip('The miner is too hurt', 'Heal up to hunt again', {icon: 'cookedFish'}); }
         }
       }
       if(vx || vy){ c.x += vx * sp * dt; c.y += vy * sp * dt; if(Math.abs(vx) > 0.05) c.flip = vx > 0; }
@@ -22381,7 +22477,7 @@ const HUNT = {
     const box = this.canvas.getBoundingClientRect(), sx = (cx - box.left) / box.width * this.W, sy = (cy - box.top) / box.height * this.H;
     const hit = this.hits.filter(h => sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1).sort((a, b) => a.d - b.d)[0];
     if(hit?.c){
-      if(this.hurt()) return BOSS.note('Too hurt to hunt', 'Heal up first');
+      if(this.hurt()) return MSG.tip('Too hurt to hunt', 'Heal up first', {icon: 'cookedFish'});
       const c = hit.c; this.target = c; this.goal = null;
       if(Math.hypot(c.x - this.miner.x, c.y - this.miner.y) <= this.C().reach && performance.now() - this.tapAt > this.C().tapGap * 1000){ this.tapAt = performance.now(); this.strike(c); this.strikeT = this.C().strikeEvery; }
       return;
@@ -22737,7 +22833,7 @@ const RAID = {
     for(const w of crew) if(w.role === 'guard') WTRAITS.count(w, 'slams');   // (see Shield wall)
     (B.crews ||= {})[c.id] = Math.max(0, this.hpOf(c) - n);
     this.slamAt = {id: c.id, t: 0, n};
-    if(!B.crews[c.id] && this.open()) BOSS.note(`${c.name} knocked out`, 'Heal them with cooked food');
+    if(!B.crews[c.id] && this.open()) MSG.tip(`${c.name} knocked out`, 'Heal them with cooked food', {icon: 'cookedFish'});
     if(c.roles?.guard && this.open()) this.pop(c.id, 'Guarded', '#8ab8ff', true);
   },
 
@@ -22807,7 +22903,7 @@ const RAID = {
     const B = this.boss(), c = this.crew(id); if(!B || !c) return;
     const full = this.crewHp(c); let hp = this.hpOf(c), ate = 0;
     for(const [food, n] of HEALTH.foods()) while(S.inv[food] > 0 && hp < full){ S.inv[food]--; hp += n; ate++; }
-    if(!ate) return BOSS.note('No cooked food', 'Cook fish or meat to heal');
+    if(!ate) return MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'});
     (B.crews ||= {})[id] = Math.min(full, hp); renderInventory(); save(); this.fill();
   },
   // Your tap on the boss (or a minion).
@@ -23819,7 +23915,7 @@ const QUARRY = {
     renderInventory(); save();
     if(auto){ if(this.open()) this.say('CART EMPTIED', '#c8b4ae'); this.hud(); return; }
     buzz(25, 'drop');
-    BOSS.note('Cart emptied', Object.entries(got).map(([id, m]) => `${m} ${itemOf(id).name}`).join(', '));
+    MSG.tip('Cart emptied', Object.entries(got).map(([id, m]) => `${m} ${itemOf(id).name}`).join(', '), {good: true});
     this.hud(); SLOTPOP.close();
   },
   roll(L){ const total = L.rocks.reduce((n, [, w]) => n + w, 0); let r = Math.random() * total; for(const [id, w] of L.rocks){ if((r -= w) < 0) return id; } return L.rocks[0][0]; },
@@ -24562,8 +24658,8 @@ const SLIMEPEN = {
     const room = Math.max(0, this.C().max - this.pen().length), kept = caught.slice(0, room);
     for(const type of kept) this.pen().push({type, clock: Date.now(), stock: 0});
     const freed = caught.length - kept.length;
-    if(kept.length) BOSS.note(`${kept.length} slime${kept.length > 1 ? 's' : ''} to the Farm`, freed ? `${freed} let go: the pen is full` : 'Safe in the slime pen');
-    else BOSS.note('The slime pen is full', `${freed} slime${freed > 1 ? 's' : ''} let go`);
+    if(kept.length) MSG.tip(`${kept.length} slime${kept.length > 1 ? 's' : ''} to the Farm`, freed ? `${freed} let go: the pen is full` : 'Safe in the slime pen', {good: true});
+    else MSG.tip('The slime pen is full', `${freed} slime${freed > 1 ? 's' : ''} let go`);
   },
 
   // The pen's buttons: buy a net, collect the gel, let the weakest slime go.
@@ -25945,7 +26041,7 @@ const OFFLINE = {
 
     OFFLOOT.take(invSim, goldSim);                           // (what was dug: into the loot stash)
     resetShaft(); renderInventory(); render(); save();
-    for(const crafter of Object.values(CRAFTERS)) crafter.update(Date.now());   // smelts and cooking that finished while away
+    STATIONS.update(Date.now());   // smelts and cooking that finished while away
     OFFLOOT.full() ? OFFLOOT.welcome() : OFFLOOT.update();
   },
 };
@@ -26005,19 +26101,21 @@ const OFFLOOT = {
 // every purchase, and is cheap because it only changes text.
 // ===== MESSAGES OVER THE PLAY AREA (see CFG.messages) =====
 // Everything that pops up to tell you something goes through here, in a dark box so it reads over any scene. It moves
-// as it comes and as it goes, and stands still in between. Three kinds:
+// as it comes and as it goes, and stands still in between. Four kinds:
 //   band   a big moment (a new layer, a depth milestone, a boss beaten: see win): full width, a large name and a line or two
 //   plate  a level up of the skill you're looking at: the number rolls over, what it unlocks is listed under it, then it
 //          flies into the level counter (which shows the new level only then: see holds; no counter in sight: it just goes)
 //   card   everything else (BOSS.note, levels of other skills): a title and a line
+//   tip    a small notice ("No cooked food", "The party is full"): a quiet strip low on the screen (see tip)
 // Bands and plates take turns; cards never wait: they stack under them (as slim rows while a big one is up), at most
 // CFG.messages.cards of them, and the same title again just stays longer. Taps go straight through.
-// They all sit in one slot (#msgs), in a free spot of whatever is on screen (place).
+// They all sit in one slot (#msgs), in a free spot of whatever is on screen (place); the tip has its own (#msgTip).
 const MSG = {
   el: null,            // the slot
   big: null,           // the band or plate on screen: {kind, el, at, stay, timer, skill...}
   queue: [],           // bands and plates waiting their turn
   cards: [],           // the cards on screen: {el, title, timer}
+  tipSlot: null, tipOn: null,   // the tip's own slot, and the tip on screen: {el, timer}
   slot(){ return this.el ||= make('div', 'msgs', {id: 'msgs'}, document.querySelector('.stage')); },
   letters: text => text.split(' ').map(w => `<span class="mword">${[...w].map(ch => `<i>${esc(ch)}</i>`).join('')}</span>`).join(' '),
   pic: (it, small) => it?.icon ? `<img alt="" src="${it.icon}"${iconSize(it, small)}>` : '',
@@ -26045,6 +26143,37 @@ const MSG = {
   drop(c){
     clearTimeout(c.timer); this.cards = this.cards.filter(x => x !== c);
     c.el.classList.add('go'); setTimeout(() => c.el.remove(), 160);
+  },
+
+  // ---- Tips ----
+  // Why something can't be done, or a small thing that happened. A new one takes the place of the last, and it never
+  // waits. icon: an item's id, for a picture in front; good: green instead of orange at its edge (it worked).
+  tip(title, line = '', {icon = null, good = false} = {}){
+    if(OFFLINE.quiet || !title) return;
+    const C = CFG.messages, slot = this.tipSlot ||= make('div', 'msgs', {id: 'msgTip'}, document.querySelector('.stage'));
+    if(this.tipOn) this.dropTip(true);
+    const t = this.tipOn = {el: make('div', `msg mtip${good ? ' good' : ''}`, {}, slot)};
+    t.el.setAttribute('role', 'status');
+    t.el.innerHTML = `${this.pic(icon && itemOf(icon), true)}<div><b>${esc(title)}</b>${line ? `<span>${esc(line)}</span>` : ''}</div>`;
+    t.timer = setTimeout(() => this.dropTip(), (C.tip + C.perLetter * (title + line).length) * 1000);
+    this.place();
+  },
+  dropTip(now){
+    const t = this.tipOn; clearTimeout(t.timer); this.tipOn = null;
+    if(now) return t.el.remove();
+    t.el.classList.add('go'); setTimeout(() => t.el.remove(), 160);
+  },
+  // Its place: at the bottom of the play area, above the buttons there (or over them, if they go halfway up). The top of it.
+  placeTip(stage, win){
+    const px = M.px, h = this.tipOn.el.offsetHeight, w = this.tipOn.el.offsetWidth, gap = 3 * px, low = stage.height - 14 * px - gap - h;
+    const left = stage.left + (stage.width - w) / 2, full = win && win.bottom - stage.top > low;
+    const inWay = win && !full ? [] : [...document.querySelectorAll(win ? '#screen button' : '.stage button:not(#tap)')].map(b => b.getBoundingClientRect())
+      .filter(r => r.height && r.left < left + w && r.right > left).map(r => [r.top - stage.top, r.bottom - stage.top]).sort((a, b) => b[1] - a[1]);
+    let top = low;
+    for(const [a, b] of inWay) if(b > top - gap && a < top + h + gap) top = a - gap - h;
+    if(top < stage.height / 2) top = low;
+    this.tipSlot.style.top = Math.round(top / px) * px + 'px';
+    return top;
   },
 
   // ---- Bands ----
@@ -26143,9 +26272,10 @@ const MSG = {
   // Under the counters in an area that fills the screen; with a window open, in the room under it (over its bottom
   // edge if that's too little), or, in a window as tall as the screen, over its lower half. Called as a message comes, and on every refresh while any is up.
   place(){
-    if(!this.el || !(this.big || this.cards.length)) return;
-    const stage = document.querySelector('.stage').getBoundingClientRect(), px = M.px, h = this.el.offsetHeight, gap = 4 * px;
-    const win = this.window(), floor = stage.height - 14 * px;   // (floor: where the bottom sheet starts)
+    const cards = this.big || this.cards.length; if(!cards && !this.tipOn) return;
+    const stage = document.querySelector('.stage').getBoundingClientRect(), px = M.px, gap = 4 * px, win = this.window();
+    const tip = this.tipOn && this.placeTip(stage, win); if(!cards) return;
+    const h = this.el.offsetHeight, floor = this.tipOn ? tip - gap : stage.height - 14 * px;   // (floor: the tip, or where the bottom sheet starts)
     let top = CFG.messages.top * px;
     if(win){
       const over = win.top - stage.top, under = win.bottom - stage.top;
@@ -26153,6 +26283,7 @@ const MSG = {
     } else for(const id of CFG.messages.below[areaKey()] || []){
       const r = $(id)?.getBoundingClientRect(); if(r?.height) top = Math.max(top, r.bottom - stage.top + gap);
     }
+    if(this.tipOn) top = Math.min(top, floor - h);
     this.el.style.top = Math.round(top / px) * px + 'px';
   },
 };
@@ -26182,7 +26313,7 @@ function render(){
     const overlap = skill === 'mining' ? 0 : hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;
     if(overlap > 0) hud.style.marginLeft = -overlap + 'px';
     } }
-  for(const crafter of Object.values(CRAFTERS)){ crafter.update(Date.now()); crafter.render(); }
+  STATIONS.update(Date.now()); for(const crafter of Object.values(CRAFTERS)) crafter.render();
   // Station entries with requirements (the Anvil needs Smelting 5; Cooking and Crafting need Surface): greyed out until they're met.
   for(const st of CFG.stations) if(st.req && $('w-' + st.id)){
     const row = $('w-' + st.id), ready = stationReady(st), sale = stationForSale(st);
@@ -26199,7 +26330,7 @@ function render(){
   for(const crafter of Object.values(CRAFTERS)){
     const row = $('w-' + crafter.station);
     if(!row) continue;
-    const busy = crafter.running().length;
+    const busy = crafter.running().filter(j => !j.waiting).length;   // (waiting for ingredients isn't busy)
     row.classList.toggle('active', busy > 0);
     const title = row.querySelector('.mwin-title small'), info = row.querySelector('.ds span');
     if(!title) continue;                                     // a card in a grid: its level is filled in below
@@ -26517,8 +26648,10 @@ const TAPS = [
   ['sockchoose', v => { const [kind, id] = v.split(':'); SOCKET.pick(kind, id); }],
   ['sockconfirm', () => SOCKET.confirm()],
   ['cslot', (v, el) => { const [k, i] = v.split(':'); SLOTPOP.toggle(k, +i, el); }],   // a station's slot: its little window
-  ['popstart', v => { const [k, id] = v.split(':'); CRAFTERS[k].start(id); SLOTPOP.close(); }],
+  ['popstart', v => { const [k, id] = v.split(':'); CRAFTERS[k].start(id, SLOTPOP.slot); SLOTPOP.close(); }],   // (in the slot that was tapped)
   ['poprepeat', v => { const [k, i] = v.split(':'); CRAFTERS[k].toggleRepeat(+i); SLOTPOP.fill(); }],
+  ['popcancel', v => { const [k, i] = v.split(':'); CRAFTERS[k].cancel(+i); SLOTPOP.close(); }],
+  ['fireauto', v => CRAFTERS[v].toggleAuto()], ['fireleave', v => CRAFTERS[v].nextLeave()],   // Cooking: Auto fuel, and how much fuel to leave
   ['repeat', v => { const [k, i] = v.split(':'); CRAFTERS[k].toggleRepeat(+i); }],
 ].map(([key, run]) => [key[0] === '#' ? key : `[data-${key}]`, key[0] === '#' ? null : key, run]);
 
