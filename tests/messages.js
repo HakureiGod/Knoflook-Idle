@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Messages check (MSG): a level up's plate (several levels at once as one, what it unlocks, the counter that waits for
-// it), a new layer's band, the big moments' bands (bosses, raid, collection), cards (stacking, the same one again), and that nothing runs off the screen or over the
+// it), a new layer's band, the big moments' bands (bosses, raid, collection), cards (stacking, the same one again), tips (one at a time, low, clear of the buttons and the cards), and that nothing runs off the screen or over the
 // counters, in every play area, on a large and a small phone. Screenshots: tests/out/msg-*.png.
 //   node tests/messages.js [--no-build]
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -27,7 +27,7 @@ const AREAS = {forest: "SCREEN.open('woodcutting')", lake: "SCREEN.open('fishing
     await G('SCREEN.message && SCREEN.close(); S.milestone = 1e6; S.rumor = null; 0');
     return {page, G};
   };
-  const quiet = 'clearTimeout(MSG.big?.timer); MSG.queue = []; if(MSG.big) MSG.done(MSG.big); for(const c of [...MSG.cards]) MSG.drop(c); 0';
+  const quiet = 'clearTimeout(MSG.big?.timer); MSG.queue = []; if(MSG.big) MSG.done(MSG.big); for(const c of [...MSG.cards]) MSG.drop(c); if(MSG.tipOn) MSG.dropTip(true); 0';
   // Every message inside the screen, its words inside its box; clear: also under the counters.
   const fits = page => page.evaluate(() => {
     const W = innerWidth, under = Math.max(...['gold', 'threatC'].map(id => document.getElementById(id).getBoundingClientRect().bottom)), bad = [];
@@ -35,6 +35,15 @@ const AREAS = {forest: "SCREEN.open('woodcutting')", lake: "SCREEN.open('fishing
       if(r.left < 0 || r.right > W + 1) bad.push('off the screen: ' + m.textContent);
       if(document.getElementById('screen').hidden && r.top < under) bad.push('over the counters: ' + m.textContent);
       for(const e of m.querySelectorAll('span, b, small')){ const q = e.getBoundingClientRect(); if(q.left < r.left - 1 || q.right > r.right + 1) bad.push('out of its box: ' + e.textContent); } }
+    return bad.join(' / '); });
+  // The tip in the lower half, clear of the other messages, and of the buttons too when no window is open.
+  const low = page => page.evaluate(async () => {
+    await Promise.all((document.querySelector('.mtip')?.getAnimations() || []).map(a => a.finished));   // (it slides up as it comes)
+    const t = document.querySelector('.mtip')?.getBoundingClientRect(), s = document.querySelector('.stage').getBoundingClientRect(); if(!t) return 'no tip';
+    const hits = r => r.height && r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top, bad = [];
+    if(t.top < s.top + s.height / 2 - 1 || t.bottom > s.bottom) bad.push('not low on the screen');
+    for(const m of document.querySelectorAll('#msgs .msg:not(.go)')) if(hits(m.getBoundingClientRect())) bad.push('over ' + m.textContent);
+    if(document.getElementById('screen').hidden) for(const b of document.querySelectorAll('.stage button:not(#tap)')) if(hits(b.getBoundingClientRect())) bad.push('over the button ' + (b.id || b.textContent));
     return bad.join(' / '); });
   const mine = async (size, viewport) => {
     const {page, G} = await open(viewport), say = (ok, why) => expect(ok, `${size}: ${why}`);
@@ -61,6 +70,12 @@ const AREAS = {forest: "SCREEN.open('woodcutting')", lake: "SCREEN.open('fishing
     await G(`for(let i = 0; i < 6; i++) BOSS.note('Card ' + i, ''); 0`); await page.waitForTimeout(400);
     say(await page.locator('.mcard').count() === await G('CFG.messages.cards'), 'never more than so many');
     say(await page.evaluate(() => { const r = document.querySelector('.mcard').getBoundingClientRect(); return !document.elementFromPoint(r.left + 9, r.top + 9)?.closest('.msgs'); }), 'taps go through');
+    // Tips: one at a time, the newest
+    await G(quiet); await page.waitForTimeout(250);
+    await G(`MSG.tip('The party is full', 'Tap someone to leave them home'); MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'}); 0`); await page.waitForTimeout(300);
+    say(/^No cooked food/.test(await page.locator('.mtip').innerText()) && !(await low(page)), 'a tip takes the place of the last one, low on the screen ' + await low(page));
+    await page.screenshot({path: path.join(OUT, `msg-tip-${size}.png`)});
+    await page.waitForFunction(() => !document.querySelector('.mtip'), null, {timeout: 5000}).then(() => say(true, 'and goes by itself'), () => say(false, 'and goes by itself'));
     // Every layer's band
     await G(quiet); await page.waitForTimeout(250);
     await G('LAYER.next(); 0'); await page.waitForTimeout(1500);
@@ -80,8 +95,9 @@ const AREAS = {forest: "SCREEN.open('woodcutting')", lake: "SCREEN.open('fishing
       await G(`S.gold = 1e9; S.depth = 800; S.layerTop = 790; for(const st of [...CFG.stations, ...CFG.shop]) S.shop[st.id] = true; for(const k of Object.keys(CFG.skills)) (S.xp ||= {})[k] = 1e6; SKILLS.memo = {}; S.inv.cookedFish = 20; 0`);
       await G(AREAS[id] + '; 0'); await page.waitForTimeout(900); await G(quiet); await page.waitForTimeout(250);
       await G(`BOSS.note('Greenwood boss beaten!', 'Pinewood is open (Woodcutting 20)'); levelUp('smithing', 20); 0`);
-      await page.waitForFunction(() => document.querySelectorAll('.mcard:not(.go)').length === 2, null, {timeout: 4000}).catch(() => 0); await page.waitForTimeout(400);
-      const n = await page.locator('.mcard:not(.go)').count(), bad = await fits(page);
+      await page.waitForFunction(() => document.querySelectorAll('.mcard:not(.go)').length === 2, null, {timeout: 4000}).catch(() => 0);
+      const n = await page.locator('.mcard:not(.go)').count(); await G(`MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'}); clearTimeout(MSG.tipOn.timer); for(const c of MSG.cards) clearTimeout(c.timer); 0`);   // (they stay: the Lake draws slowly here)
+      const bad = await low(page) + await fits(page);
       expect(n === 2 && !bad, `${size}: ${id}: messages show and fit ${bad}`);
       await page.screenshot({path: path.join(OUT, `msg-${id}-${size}.png`)});
       await page.close();

@@ -142,7 +142,7 @@ export const DUNGEON = {
   // ----- Secret rooms -----
   openSecret(){
     const R = this.run, C = this.C().secret; if(!R || R.secret !== 'closed' || this.moving()) return;
-    const miner = R.party.find(m => m.who === 'miner'); if(!miner || this.hp(miner) <= this.full(miner) * C.cost) return BOSS.note('The miner is too hurt', 'He needs more health to break it');
+    const miner = R.party.find(m => m.who === 'miner'); if(!miner || this.hp(miner) <= this.full(miner) * C.cost) return MSG.tip('The miner is too hurt', 'He needs more health to break it', {icon: 'cookedFish'});
     this.setHp(miner, Math.round(this.hp(miner) - this.full(miner) * C.cost));
     R.secret = 'open'; DGROOM.shakeT = DGROOM.clock;
     for(let k = 0; k < C.loot; k++) this.loot();
@@ -339,7 +339,7 @@ export const DUNGEON = {
   enter(daily = false, from = 1, setup = null){
     if(this.run) return;
     SLOTPOP.close(); DGHALL.look(null);
-    if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
+    if(HEALTH.now('miner') <= 0) return MSG.tip('The miner is too hurt', 'Heal up first', {icon: 'cookedFish'});
     const day = daily ? this.today() : null; if(daily && this.data().daily === day.key) return;
     const floor = daily ? day.floor : Math.max(1, Math.floor(from) || 1), first = !daily && this.isBoss(floor) ? 'boss' : 'fight', curses = daily ? day.curses : [...this.data().curses];
     this.data().cursesNow = curses;   // (so the enemies below are made with them)

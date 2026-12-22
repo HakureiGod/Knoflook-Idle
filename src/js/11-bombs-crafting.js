@@ -14,6 +14,7 @@ import {CREW} from './12a-crew.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {BONUS} from './12h-bonus.js';
 import {CRAFTERS, OFFLINE, SKILLS} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {SHEET, render} from './14-ui-loop.js';
 export const BOMBS = {
   list: [],            // live bombs: {r, c, el, y, vy, ground, t, phase, frame}
@@ -30,7 +31,7 @@ export const BOMBS = {
   // or in an encounter. Phones: the menu slides down so you see it.
   useItem(){
     if(!(S.inv.bomb > 0)) return;
-    if(LAYER.busy || ENCOUNTER.active || OFFLINE.quiet) return BOSS.note('Not now', 'Use a bomb while digging');
+    if(LAYER.busy || ENCOUNTER.active || OFFLINE.quiet) return MSG.tip('Not now', 'Use a bomb while digging');
     const r = S.depth - 1, c = S.col, row = M.rows.get(S.depth) || [], k = row[c] ? c : row.findIndex(Boolean), below = row[k];
     if(!below) return;
     S.inv.bomb--; renderInventory(); save();
@@ -230,7 +231,7 @@ export function makeCrafter(o){
     // Start one, if there's a free slot and enough of the input.
     start(id){
       const rec = this.recipe(id);
-      if(!this.operator()){ BOSS.note('Needs a worker', ''); return; }
+      if(!this.operator()){ MSG.tip('Needs a worker'); return; }
       if(!rec || this.running().length >= o.slots() || this.canMake(rec) < 1) return;
       this.use(rec);
       if(o.fuel) this.burn(Date.now());

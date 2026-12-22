@@ -15,6 +15,14 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.19.3 (alpha)
+
+New on-screen messages, part 3: quiet tips.
+
+- Small notices, like "No cooked food" or "The party is full", are now a calm strip low on the screen, above the buttons.
+- An orange edge tells you why something can't be done, a green edge that it worked. A new tip takes the place of the last.
+- The gold messages higher up are now only for real news.
+
 ## 0.19.1 (alpha)
 
 New on-screen messages, part 2: the big moments.

@@ -1,7 +1,6 @@
 import {CFG} from './00-settings.js';
 import {ROSTER, S, esc, fmt, owned, save} from './01-basics.js';
 import {buzz} from './02-mine.js';
-import {BOSS} from './03-boss.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {UI} from './07a-ui-kit.js';
 import {POND} from './08c-pond.js';
@@ -15,6 +14,7 @@ import {RANCH} from './12e-finds-places.js';
 import {CREWWIN} from './12g-crew-window.js';
 import {AWAY} from './12j-away-daily-ascension.js';
 import {OFFLINE, SKILLS} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {render} from './14-ui-loop.js';
 // ===== JOBCREW: Workers on the Farm and on the boats =====
 // Workers are moved here from the mine (their window in the Workers screen, Manage). Each has a food meter (w.food)
@@ -43,11 +43,11 @@ export const JOBCREW = {
     const per = this.C().food.perHeal, max = this.max();
     let f = this.food(w), ate = 0;
     for(const [id, n] of HEALTH.foods()) while(S.inv[id] > 0 && f < max){ S.inv[id]--; f += n * per; ate++; }
-    if(!ate) return BOSS.note(f >= max ? 'Not hungry' : 'No cooked food', f >= max ? '' : 'Cook fish or meat to feed them');
+    if(!ate) return MSG.tip(f >= max ? 'Not hungry' : 'No cooked food', f >= max ? '' : 'Cook fish or meat to feed them', {icon: 'cookedFish'});
     w.food = Math.min(max, f);
     renderInventory(); save(); render();
   },
-  feedAll(job){ const foodless = !HEALTH.hasFood(); for(const w of ROSTER.list(job)) if(this.food(w) < this.max() && HEALTH.hasFood()) this.feed(w); if(foodless) BOSS.note('No cooked food', 'Cook fish or meat to feed them'); CREWWIN.refresh(); },
+  feedAll(job){ const foodless = !HEALTH.hasFood(); for(const w of ROSTER.list(job)) if(this.food(w) < this.max() && HEALTH.hasFood()) this.feed(w); if(foodless) MSG.tip('No cooked food', 'Cook fish or meat to feed them', {icon: 'cookedFish'}); CREWWIN.refresh(); },
   foodHtml(w){
     const f = this.food(w), m = this.max();
     return `<p class="wbarline">Food ${Math.ceil(f)}/${m}${f > 0 ? '' : ' <span class="bad">hungry</span>'}</p><span class="cbar wfood"><i style="width:${f / m * 100}%"></i></span>`;

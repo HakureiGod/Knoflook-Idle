@@ -1,6 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, GOLD, ROSTER, S, WORKER, esc, faceOf, fmt, money, owned, save} from './01-basics.js';
-import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
 import {capOf, minerOf, nextCap, roomFor, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
@@ -19,6 +18,7 @@ import {HEALTH, bandagePic} from './12d-health-layers-goals-collection.js';
 import {COMBAT, ROLES, STATS} from './12f-combat.js';
 import {BONUS} from './12h-bonus.js';
 import {SKILLS} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {render} from './14-ui-loop.js';
 // ===== THE CREW WINDOW =====
 // All your Workers in one list (the Worker side of the Workers window): everyone, or those in the mine, the forest
@@ -132,8 +132,8 @@ export const CREWWIN = {
   move(id, to){
     const w = ROSTER.byId(id); if(!w || w.job === to) return;
     const from = w.job, i = CREW.index(w);
-    if(CREW.busy(from).has(i)) return BOSS.note('Busy', CREW.doing(from, i));
-    if(this.room(to) <= 0) return BOSS.note(`${this.jobName(to)} is full`, to === 'bench' ? '' : 'More room at a higher level');
+    if(CREW.busy(from).has(i)) return MSG.tip('Busy', CREW.doing(from, i));
+    if(this.room(to) <= 0) return MSG.tip(`${this.jobName(to)} is full`, to === 'bench' ? '' : 'More room at a higher level');
     CREW.add(to, CREW.remove(from, i));                      // (the same Worker, now somewhere else)
     this.armed = null; save(); render(); this.reopen(id);
   },

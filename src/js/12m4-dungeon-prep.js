@@ -1,6 +1,5 @@
 import {CFG} from './00-settings.js';
 import {ROSTER, S, esc, faceOf, fmt, save} from './01-basics.js';
-import {BOSS} from './03-boss.js';
 import {screenBody} from './06-upgrades-inventory-shop.js';
 import {UI} from './07a-ui-kit.js';
 import {EQUIP} from './09-pond-tools-equipment.js';
@@ -14,6 +13,7 @@ import {itemPic} from './12e-finds-places.js';
 import {DUNGEON} from './12m-dungeon.js';
 import {DGMOVES} from './12m3-dungeon-moves.js';
 import {DGHALL} from './12o-dungeon-hall.js';
+import {MSG} from './13a-messages.js';
 // ----- THE DUNGEON'S GETTING-READY SCREEN (Enter / Daily open it; Start begins the run) -----
 // Who comes along, the charms and gear, and which food to take (no more than CFG.dungeon.prep.food bits).
 // plan: what you asked for ({daily, party: [Worker ids], food: {id: n}}). setup() works out from it what you can
@@ -84,7 +84,7 @@ export const DGPREP = {
   open(daily = false){
     if(DUNGEON.run) return;
     SLOTPOP.close(); DGHALL.look(null);
-    if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
+    if(HEALTH.now('miner') <= 0) return MSG.tip('The miner is too hurt', 'Heal up first', {icon: 'cookedFish'});
     if(daily && DUNGEON.data().daily === DUNGEON.today().key) return;
     this.plan = this.first(daily);
     DUNGEON.fill();
@@ -110,7 +110,7 @@ export const DGPREP = {
   pick(id){
     const U = this.setup(); if(!U) return;
     if(U.party.includes(id)) return this.set('party', U.party.filter(x => x !== id));
-    if(U.party.length >= this.room()) return BOSS.note('The party is full', 'Tap someone to leave them home');
+    if(U.party.length >= this.room()) return MSG.tip('The party is full', 'Tap someone to leave them home');
     this.set('party', [...U.party, id]);
   },
   best(){ if(this.plan) this.set('party', this.strongest().slice(0, this.room())); },
@@ -118,7 +118,7 @@ export const DGPREP = {
   feed(v){
     const U = this.setup(); if(!U || U.noFood) return;
     const [id, d] = v.split(':'), n = +d, have = U.food[id] || 0, full = this.count(U.food) >= this.C().food;
-    if(n > 0 && (full || have >= (S.inv[id] || 0))) return BOSS.note(full ? `Only ${this.C().food} bits of food` : 'No more of that', '');
+    if(n > 0 && (full || have >= (S.inv[id] || 0))) return MSG.tip(full ? `Only ${this.C().food} bits of food` : 'No more of that', '', {icon: 'cookedFish'});
     const food = {...U.food, [id]: Math.max(0, have + n)}; if(!food[id]) delete food[id];
     this.set('food', food);
     if(n > 0 && SLOTPOP.el) this.count(food) < this.C().food ? this.choose() : SLOTPOP.close();   // (its window stays open until every slot is full)
@@ -136,7 +136,7 @@ export const DGPREP = {
   heal(who){ const i = DUNGEON.at({who}); if(i === -1) return; HEALTH.feed(i); DUNGEON.fill(); },
   start(){
     const U = this.setup(); if(!U || U.stop) return;
-    if(this.key(U) !== this.shown){ DUNGEON.fill(); return BOSS.note('Something changed', 'Check your party and food'); }   // (since it was last drawn)
+    if(this.key(U) !== this.shown){ DUNGEON.fill(); return MSG.tip('Something changed', 'Check your party and food'); }   // (since it was last drawn)
     (DUNGEON.data().last ||= {}).party ||= [...this.plan.party];   // (so Go again has someone to take, also if you never picked)
     DUNGEON.enter(U.daily, 1, U);
   },
