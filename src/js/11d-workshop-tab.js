@@ -85,6 +85,8 @@ export const FIND = {
     const crop = CFG.crops.find(k => k.id === id); if(crop) add(`Grow it on the Farm${crop.seasons ? `, best in ${names(crop.seasons)}` : ''}`, {go: 'farm'});
     const prime = CFG.primeCrops.find(k => k.id === id); if(prime) add(`Now and then when you harvest ${itemOf(prime.prime).name.toLowerCase()}: water and manure help`, {go: 'farm'});
     for(const a of CFG.ranch.animals){ if(a.product === id) add(`From ${a.name.toLowerCase()} on the Farm`, {go: 'farm'}); if(a.golden === id) add(`Now and then from happy ${a.name.toLowerCase()} on the Farm`, {go: 'farm'}); }
+    if(CFG.farm.mill.makes[id]) add('Ground by the windmill in the farmyard', {go: 'farm'});
+    if(id === 'honey') add('From a Farm field with a beehive', {go: 'farm'});
     const prey = CFG.hunt.creatures.filter(k => k.drops?.some(([d]) => d === id)).map(k => k.name.toLowerCase()); if(prey.length) add(`Hunt for it: ${names(prey)}`, {go: 'hunting'});
     const rocks = CFG.quarry.rocks.filter(k => k.drops?.some(([d]) => d === id)).map(k => k.id), ledges = CFG.quarry.ledges.filter(l => l.rocks.some(([r]) => rocks.includes(r)));
     if(rocks.length) add(`Cut it in the quarry${ledges.length ? `: ${names(ledges.map(l => l.name))}` : ''}`, {go: 'quarry'});

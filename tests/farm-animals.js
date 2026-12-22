@@ -13,7 +13,8 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
   if(!process.argv.includes('--no-build')) execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['build.py'], {cwd: ROOT, stdio: 'inherit'});
   fs.mkdirSync(OUT, {recursive: true});
   const raw = fs.readFileSync(GAME, 'utf8'), at = raw.indexOf('// ===== START =====');
-  const html = raw.slice(0, at) + 'window.__G = code => eval(code);\n' + raw.slice(at);
+  // (no hybrids, giant crops, wolves or rain by chance: they'd change what a test counts)
+  const html = raw.slice(0, at) + 'window.__G = code => eval(code);\nCFG.farm.cross = CFG.farm.giant.chance = CFG.farm.wolf.chance = CFG.forestWorld.weather.rain.weight = CFG.forestWorld.weather.storm.weight = 0;\n' + raw.slice(at);
   const save = fs.readFileSync(path.join(__dirname, 'saves', 'v0.5.json'), 'utf8');
   const browser = await chromium.launch(), errors = [];
   try{
@@ -81,7 +82,7 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     expect(await G(`HERD.list('chicken').length === 3 && S.gold === ${g0} + 600 && FARMING.herd('chicken').length === 3 && FARMING.herd('chicken').every((m, k) => HERD.list('chicken').includes(m.who))`), 'then it goes, for gold (blue and 2 stars: 4 times a quarter of its price)');
 
     // ---- The Farm log ----
-    expect(await G(`FARMLOG.total() === CFG.crops.length * 2 + 15 && FARMLOG.count() === FARMLOG.list().filter(c => S.found[c.id]).length + 4 && /brown with blue/.test(HERD.logHtml())`), 'the colors count in the Farm log, with a hint for the next one');
+    expect(await G(`FARMLOG.total() === CFG.crops.length * 2 + CFG.ranch.animals.length * 5 && FARMLOG.count() === FARMLOG.list().filter(c => S.found[c.id]).length + 4 && /brown with blue/.test(HERD.logHtml())`), 'the colors count in the Farm log, with a hint for the next one');
     await G(`FARMBOOK.open('log')`); await page.waitForTimeout(350); await page.screenshot({path: path.join(OUT, 'animals-log.png')});
 
     // ---- The farm dog ----

@@ -15,6 +15,34 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.22.0 (alpha)
+
+The Farm, part 6: things that happen.
+
+- Weather: rain waters your crops. Storms, and frost on clear autumn and winter nights, slow them to half speed until you tap Cover.
+  Hardy winter crops can take the frost, and trees don't mind either. Covers you buy for a field roll out by themselves.
+- Wolves come some nights (from Farming level 15). Tap one three times to chase it off, or let a fence, the farm dog or
+  a Farm Worker on night watch do it. One that gets in only scares the animals: they're less happy, but never lost.
+- The farmyard, beside the pens: a barn (pens hold more) and a windmill (flour for baking, and feed all animals love).
+- Pigs dig up truffles. A beehive on a field gives honey, more crops and twice as many hybrids. In a greenhouse any crop
+  grows as if it's in season, whatever the weather.
+- New Fair tab in the Farm book: a harvest festival with a goal and three rewards each season, and a Farm show to enter
+  your best animal or a Prime crop in. Gold ribbons make all crops grow a little faster, for good.
+- Two new meals: Honey cake and Truffle pasta.
+
+## 0.21.0 (alpha)
+
+The Farm, part 5: new crops.
+
+- Crossbreeding: plant a crop right next to another in the same field and it may come up as something new. There are 6
+  hybrids to find: Sunwheat, Pomato, Moon onion, Candy corn, Ember pumpkin and Star melon (that one needs two hybrids).
+- Once you've harvested a hybrid, the seed stall sells its seeds. The Farm log counts them (and their Prime ones), has
+  two more rewards and tells you what to try once you've had both parents.
+- Orchard: apple, cherry and orange are trees now. They stay after a harvest and fruit again, a bit sooner each time
+  than the first. Their saplings cost more. Tap a growing one to dig it up. Trees you already had growing stay too.
+- Giant crops: a field where all six plots are ripe with the same crop can merge into one giant plant, with twice the
+  harvest in it. Tap or swipe to chop it up; a better scythe chops harder. Farm Workers leave it to you.
+
 ## 0.20.1 (alpha)
 
 The Workshop, part 3: the whole Workshop at a glance.

@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="ea67f02b85d3">
+<meta name="build" content="3a2f2e5f0299">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -808,7 +808,7 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 #farm .forestback{left:8px;transform:none}
 #farm .forestback:active:not(:disabled){transform:translateY(var(--sp))}
 .farmall{position:absolute;right:8px;bottom:calc(12px + 52*var(--sp));font-family:BigFont,SmallFont,sans-serif}
-.farmtool[hidden]{display:none}
+.farmtool[hidden],.farmcover[hidden]{display:none}#farm .farmcover{right:calc(12px + 40*var(--sp))}   /* (only in a storm or frost) */
 .farmcrew{position:absolute;left:8px;bottom:calc(12px + 52*var(--sp));align-self:auto}
 .jcfields{flex-wrap:wrap}.jcfields .buy{flex:1 1 calc(60*var(--sp));min-width:0}
 .farmnav [hidden]{display:none}
@@ -1340,7 +1340,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .crewchip img{left:calc(6*var(--sp));top:calc(3*var(--sp));width:calc(14*var(--sp));height:calc(14*var(--sp))}
 .crewchip b{position:absolute;left:0;right:0;bottom:calc(2*var(--sp));text-align:center;font-weight:normal;font-size:calc(5*var(--fp));line-height:1;text-shadow:0 0 2px #000}
 .coltabs{display:flex;flex-wrap:wrap;gap:calc(2*var(--sp));justify-content:center;margin-bottom:calc(4*var(--sp))}.coltabs button{flex:none;min-height:0;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(6*var(--fp));background:#1d2433;border:var(--sp) solid #3a4560;color:#cfd6e6}.coltabs button.on{background:#6fd3c7;color:#10141c;border-color:#fff}.coltabs button.full small{color:#ffd75a}.coltabs button.on.full small{color:#7a4d00}
-.cbar.offbar{display:block;margin:0 auto calc(4*var(--sp))}.cbar.offbar i{background:#7ab8ff}.cbar.wfood i{background:#e0a03a}.jcseeds{flex-wrap:wrap;justify-content:center;gap:calc(2*var(--sp))}.jcseeds .buy{flex:none;width:auto;display:inline-flex;align-items:center;gap:calc(2*var(--sp));padding:calc(2*var(--sp)) calc(4*var(--sp));min-height:0}.jcseeds .buy.on{outline:var(--sp) solid #ffd75a}
+.cbar.offbar{display:block;margin:0 auto calc(4*var(--sp))}.cbar.offbar.pantrybar{width:90%}.cbar.offbar i{background:#7ab8ff}.cbar.wfood i{background:#e0a03a}.jcseeds{flex-wrap:wrap;justify-content:center;gap:calc(2*var(--sp))}.jcseeds .buy{flex:none;width:auto;display:inline-flex;align-items:center;gap:calc(2*var(--sp));padding:calc(2*var(--sp)) calc(4*var(--sp));min-height:0}.jcseeds .buy.on{outline:var(--sp) solid #ffd75a}
 .crewchip.warn{filter:drop-shadow(0 0 var(--sp) #d42335)}.crewchip.warn b{color:#ff7a7a}
 /* The red blip: unopened treasure (Inbox), a new order or bounty (Orders & bounties) */
 .iblip{position:absolute;right:calc(-1*var(--sp));top:calc(-1*var(--sp));width:calc(5*var(--sp));height:calc(5*var(--sp));background:#e8322a;border:var(--sp) solid #fff;box-sizing:border-box;pointer-events:none;display:none}
@@ -1837,6 +1837,7 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
       <button class="equipbtn farmtool" id="farmStall" aria-label="Seed stall"><img alt="" id="farmStallIcon"></button></div>
     <button class="equipbtn farmtool farmcrew" id="farmCrew" aria-label="Farm Workers"><img alt="" id="farmCrewIcon"><b id="farmCrewCount"></b></button>
     <button class="equipbtn farmtool farmcrew farmbookbtn" id="farmBook" aria-label="Farm book"><img alt="" id="farmBookIcon"><i class="iblip"></i></button>
+    <button class="buy farmall farmcover" id="farmCover" hidden>Cover</button>
     <button class="buy farmall" id="farmAll">All</button>
     <button class="buy forestback" id="farmBack">Back to mine</button>
   </div>
@@ -2042,7 +2043,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.20.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.22.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2066,7 +2067,7 @@ const CFG = {
     attackEvery: 4, attackSpeedUp: 0.15, attackEveryMin: 1.6, warn: 1,
     damage: {slam: 3, rocks: 2, wave: 1}, damageGrowth: 1.15,
     koSeconds: 30, eatBelow: 0.5,
-    heal: {cookedFish: 3, cookedMeat: 5, bread: 5, smokedFish: 6, omelette: 7, cheese: 8, veggieStew: 10, berriesCream: 12, pumpkinPie: 14, applePie: 14, breakfast: 18, prizePie: 25},
+    heal: {cookedFish: 3, cookedMeat: 5, bread: 5, smokedFish: 6, omelette: 7, cheese: 8, veggieStew: 10, berriesCream: 12, pumpkinPie: 14, applePie: 14, breakfast: 18, prizePie: 25, honeyCake: 16, trufflePasta: 21},
     bombDamage: 20,                     // a bomb going off during a fight
     // Losing (out of time, or the miner knocked out): everyone falls away in lostFall seconds, the view pans
     // lostPan lines up in lostPanTime seconds, and a tap after lostTapAfter seconds starts the fight over.
@@ -4120,6 +4121,8 @@ Object.assign(CFG, {
     {id:'applePie',     name:'Apple pie',        inputs:{apple: 2, wheat: 2, egg: 1},              seconds:30, value:240, xp:20, colors:['#7a1010', '#d42d2d', '#f0c070']},
     {id:'breakfast',    name:'Farmhouse breakfast', inputs:{egg: 2, milk: 1, potato: 1, bread: 1}, seconds:30, value:320, xp:25, fed:300, colors:['#7a4a14', '#f2c84a', '#fff0a0']},
     {id:'prizePie',     name:'Prize pie',        inputs:{pumpkinPrime: 1, wheatPrime: 2, goldenEgg: 1}, seconds:45, value:1500, xp:60, fed:900, colors:['#8a5a00', '#e8a820', '#ffe080']},
+    {id:'honeyCake',    name:'Honey cake',       inputs:{flour: 2, honey: 1, egg: 1},              seconds:30, value:260, xp:22, colors:['#8a5a14', '#e8a030', '#fff0a0']},
+    {id:'trufflePasta', name:'Truffle pasta',    inputs:{flour: 3, truffle: 1, cheese: 1},         seconds:40, value:620, xp:35, fed:450, colors:['#6a4a2a', '#f0d890', '#5a4238']},
     // Smoked fish: made in the lake's Smokery (CFG.fishing.shore.smokery), not at Cooking (smoked: true).
     {id:'smokedFish', name:'Smoked fish', smoked:true, value:60, colors:['#3a1a0a', '#9a4a1a', '#e0a050']},
   ],
@@ -4247,7 +4250,7 @@ Object.assign(CFG, {
     fireflies: 14,
     // Weather: how often each comes (weight) and for how long ([from, to] seconds). wind.chop: Workers chop
     // this much faster in the wind.
-    weather: {clear: {weight: 5, time: [90, 200]}, rain: {weight: 2, time: [60, 140]}, wind: {weight: 2, time: [60, 140], chop: 0.1}, fog: {weight: 1, time: [50, 110]}},
+    weather: {clear: {weight: 5, time: [90, 200]}, rain: {weight: 2, time: [60, 140]}, wind: {weight: 2, time: [60, 140], chop: 0.1}, fog: {weight: 1, time: [50, 110]}, storm: {weight: 1, time: [50, 100]}},
     // Animals: at most max at once, one every [every] seconds (how likely each kind is). They run (or fly)
     // when a Worker comes within scare pixels, and are gone further than far from the camera. A golden deer
     // (golden: the chance, each time one comes) stays goldenLife seconds; a Worker within chaseFrom pixels
@@ -4399,6 +4402,13 @@ Object.assign(CFG, {
     {id:'apple', seasons:['autumn'],      name:'Apple',      value:30, shape:'round', colors:['#7a1010', '#d42d2d', '#ff8a8a', '#3fa34a']},
     {id:'cherry', seasons:['spring'],     name:'Cherry',     value:22, shape:'berry', colors:['#4a0418', '#b0123c', '#f0607a', '#3fa34a']},
     {id:'orange', seasons:['winter'],     name:'Orange',     value:32, shape:'round', colors:['#9a4a00', '#ff8c1a', '#ffc070', '#3fa34a']},
+    // Hybrids (see CROSS): they come from two crops grown side by side (mix), and then the seed stall sells their seeds.
+    {id:'sunwheat', seasons:['summer', 'autumn'], name:'Sunwheat', value:30, shape:'grain', colors:['#a04a08', '#ff9a1f', '#ffd85a', '#8a6a1e'], mix:['wheat', 'sunflower']},
+    {id:'pomato', seasons:['summer', 'autumn'], name:'Pomato', value:28, shape:'round', colors:['#8a3414', '#e0683a', '#ffb088', '#6a4826'], mix:['potato', 'tomato']},
+    {id:'moonOnion', seasons:['autumn', 'winter'], name:'Moon onion', value:42, shape:'round', colors:['#3a4a8a', '#9ab8f8', '#eef4ff', '#4a8ab0'], mix:['onion', 'cabbage']},
+    {id:'candyCorn', seasons:['spring', 'summer'], name:'Candy corn', value:50, shape:'grain', colors:['#b03a6a', '#ff8ac0', '#ffe6f4', '#3fa34a'], mix:['corn', 'strawberry']},
+    {id:'emberPumpkin', seasons:['autumn', 'winter'], name:'Ember pumpkin', value:150, shape:'round', colors:['#6a0a0a', '#e8401a', '#ffb03a', '#3a2a1a'], mix:['pumpkin', 'carrot']},
+    {id:'starMelon', seasons:['spring', 'summer'], name:'Star melon', value:400, shape:'round', colors:['#1a4a6a', '#3ac8c0', '#fff6a0', '#3fa34a'], mix:['emberPumpkin', 'candyCorn']},
   ],
   // The Farm: fenced areas of plots (cols × rows each, a ground tile between plots), each from Farming "level". The
   // ones with a cost are bought, in order (gold, and items: see GROW).
@@ -4428,18 +4438,44 @@ Object.assign(CFG, {
     // Another crop than last time on a plot: rotation more at the harvest. Mastery: levels at so many plots of a crop
     // harvested; each adds chance to get one more.
     rotation: 1, mastery: {levels: [10, 30, 80, 200, 500], chance: 0.15},
+    // Hybrids (CROSS): cross is the chance that a seed planted right beside its partner comes up as one.
+    // Trees: price × a sapling's usual price; again: how long until they fruit again (× the first time).
+    // Giant crops (GIANT): the chance that a field all ripe with one crop merges, × bonus as much, in so many hits.
+    cross: 0.12, tree: {price: 8, again: 0.7}, giant: {chance: 0.25, bonus: 2, hits: 12},
     // Orders from the neighbours (FARMORDERS): one every "every" minutes, slots at a time. n of crops (× fields / 3),
     // Prime crops (from Farming primeLevel) or animal goods [from, to]; inSeason: crops in season that much more often;
     // paid pay × their value and xp each; extraChance of one of the extras.
     orders: {every: 15, slots: 3, crops: [6, 14], prime: [2, 5], goods: [3, 8], primeLevel: 10, inSeason: 3, pay: 4, xp: 2, extraChance: 0.3,
              extras: ['heirloomSeed', 'heirloomSeed', 'workerTicket', 'fishTicket'],
              who: ['Old Marta', 'Baker Tom', 'Rosa from the inn', 'Miller Jan', 'Cook Ivy', 'Fisher Piet']},
-    // The Farm log's rewards, at so many crops found (Prime ones count apart: 26 in all). bonus: for good.
-    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}, {at: 31, gold: 60000}, {at: 36, items: {heirloomSeed: 10}, bonus: {crops: 5}}, {at: 41, gold: 250000, bonus: {crops: 10}}],
+    // The Farm log's rewards, at so many crops found (Prime ones count apart: 38 in all, and 20 animal colors). bonus: for good.
+    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}, {at: 31, gold: 60000}, {at: 36, items: {heirloomSeed: 10}, bonus: {crops: 5}}, {at: 41, gold: 250000, bonus: {crops: 10}}, {at: 47, items: {goldenSeed: 10}, bonus: {crops: 5}}, {at: 53, gold: 1000000, bonus: {crops: 15}}, {at: 58, gold: 2000000, bonus: {crops: 20}}],
     // The farm dog (DOG): cost gold, from Farming level. speed: how fast it runs; herds: seconds in a pen; round: it herds a
     // pen at least this often (seconds). happy: happiness it gives each animal each time they make something, up to happyMax.
     dog: {cost: 25000, level: 20, speed: 46, herds: 4, round: 90, happy: 1, happyMax: 80, names: ['Bram', 'Skip', 'Luna', 'Bella', 'Max', 'Fly'], coats: [
       {id: 'black', name: 'Black and white', pal: {B: '#3a3644', W: '#f4f0e6'}}, {id: 'brown', name: 'Brown and white', pal: {B: '#9a5a2c', W: '#f4f0e6'}}, {id: 'golden', name: 'Golden', pal: {B: '#e0a040', W: '#ffe2a8'}}, {id: 'grey', name: 'Grey', pal: {B: '#7c8494', W: '#dfe4ec'}}]},
+    // Weather (FARMWX): in a storm, and in frost (clear nights in these seasons), crops in uncovered fields grow slow × as fast.
+    // covers: what covers for a field that roll out by themselves cost.
+    weather: {slow: 0.5, frost: ['autumn', 'winter']}, covers: {cost: 20000, items: {wool: 5}},
+    // A greenhouse over a field (one field after another costs growth × as much): always in season, no weather. A beehive in a
+    // field: this chance of honey, and of one more crop, at each harvest (not in winter: the bees sleep), and hybrids cross × as often.
+    glass: {cost: 150000, items: {ironBar: 30}, growth: 2}, hive: {cost: 25000, items: {oakPlank: 20}, honey: 0.35, extra: 0.25, cross: 2},
+    // Wolves (WOLF), from Farming level: the chance one comes in a night; each guard's chance to keep it out (dog, watch: a Farm
+    // Worker on watch, and the fences, level by level). taps: to chase it off yourself (xp). scare: happiness lost, never under least.
+    wolf: {level: 15, chance: 0.4, dog: 0.6, watch: 0.8, speed: 17, taps: 3, xp: 15, scare: 15, least: 20,
+           fences: [{keeps: 0.25, cost: 15000, items: {oakBeam: 10}}, {keeps: 0.5, cost: 60000, items: {mapleBeam: 15}}, {keeps: 0.75, cost: 200000, items: {yewBeam: 20}}]},
+    // The farmyard (FARMYARD). barn: what the pens hold, more, level by level, in all. mill: n of a crop (from; none: any crops) make
+    // gives of something, in so many seconds each.
+    barn: [{more: 0.5, cost: 30000, items: {oakBeam: 20}}, {more: 1, cost: 120000, items: {mapleBeam: 25}}, {more: 2, cost: 400000, items: {yewBeam: 30}}],
+    mill: {cost: 50000, items: {oakPlank: 40, granite: 20}, makes: {flour: {from: 'wheat', n: 2, gives: 1, seconds: 30}, feed: {n: 1, gives: 1, seconds: 15}}},
+    // The harvest festival (FARMFEST): what each season asks (n with three fields) and its steps, at a share of the goal.
+    festival: {goals: {spring: {count: 'plots', n: 60, says: 'Harvest plots'}, summer: {count: 'season', n: 45, says: 'Harvest plots of crops in season'},
+                       autumn: {count: 'prime', n: 40, says: 'Harvest Prime crops'}, winter: {count: 'goods', n: 60, says: 'Collect what your animals make'}},
+               steps: [{at: 0.4, gold: 8000, items: {heirloomSeed: 2}}, {at: 0.7, gold: 20000, items: {goldenSeed: 2}}, {at: 1, gold: 60000, items: {goldenSeed: 4, rareTicket: 1}}]},
+    // The Farm show (FARMSHOW): primes of a Prime crop to enter it; rivals: their points [from, to], harder more for each gold
+    // ribbon you have (at most 5 count). Each gold ribbon: crops % faster, for good (at most "most" of them).
+    show: {primes: 3, rivals: [20, 55], harder: 7, crops: 2, most: 10,
+           prizes: [{gold: 30000, items: {goldenSeed: 3}}, {gold: 12000, items: {goldenSeed: 1}}, {gold: 5000, items: {heirloomSeed: 1}}, {gold: 1000}]},
     // Decorations (DECOR): flat ones lie on the ground; glow: a lamp. At most decorMax on the Farm.
     decorMax: 120,
     decor: [{id: 'stones', name: 'Stone path', price: 100, flat: true}, {id: 'planks', name: 'Wooden path', price: 100, flat: true}, {id: 'redFlowers', name: 'Red flowers', price: 250},
@@ -4452,6 +4488,11 @@ Object.assign(CFG, {
     {id:'goldenEgg',  name:'Golden egg',   value:400},
     {id:'cream',      name:'Cream',        value:160},
     {id:'fineWool',   name:'Fine wool',    value:450},
+    {id:'truffle',    name:'Truffle',      value:140},
+    {id:'goldenTruffle', name:'Golden truffle', value:900},
+    {id:'honey',      name:'Honey',        value:60},
+    {id:'flour',      name:'Flour',        value:12},
+    {id:'feed',       name:'Feed',         value:4, colors:['#6a4826', '#c9964f', '#f2d16b']},   // (every animal's favourite: see RANCH.eat)
     {id:'goldenSeed', name:'Golden seed',  value:300, colors:['#e8b53a', '#fff08a'], grow:900, crop:'golden', yield:[3, 5], xp:60, mystery:true, golden:true},
     {id:'heirloomSeed', name:'Heirloom seed', value:60, colors:['#b86ad8', '#f0c8ff'], grow:900, crop:'mystery', yield:[7, 11], xp:60, mystery:true},
   ],
@@ -4464,7 +4505,7 @@ Object.assign(CFG, {
   sawmill: [],   // (filled in below from the logs: a plank takes 2 logs, a beam 4)
 
   // Seeds, planted in the Farm's plots: grow = seconds until it can be harvested, crop = what it gives (yield:
-  // from, to of it), xp = Farming xp for the harvest. colors = [packet, the picture on it].
+  // from, to of it), xp = Farming xp for the harvest. tree: it stays after a harvest and fruits again (CFG.farm.tree). colors = [packet, the picture on it].
   seeds: [
     {id:'wheatSeed',      name:'Wheat seeds',      value:5,  colors:['#c9a35a', '#f2d16b'], grow:60, crop:'wheat', yield:[2, 4], xp:4},
     {id:'carrotSeed',     name:'Carrot seeds',     value:6,  colors:['#c9a35a', '#f0812a'], grow:90, crop:'carrot', yield:[2, 3], xp:5},
@@ -4476,9 +4517,15 @@ Object.assign(CFG, {
     {id:'pumpkinSeed',    name:'Pumpkin seeds',    value:14, colors:['#c9a35a', '#ff9a1f'], grow:600, crop:'pumpkin', yield:[1, 2], xp:20},
     {id:'strawberrySeed', name:'Strawberry seeds', value:16, colors:['#c9a35a', '#ff4a6e'], grow:420, crop:'strawberry', yield:[3, 6], xp:16},
     {id:'sunflowerSeed',  name:'Sunflower seeds',  value:12, colors:['#c9a35a', '#ffd21f'], grow:360, crop:'sunflower', yield:[1, 3], xp:14},
-    {id:'appleSapling',   name:'Apple sapling',    value:40, colors:['#8a6a3a', '#d42d2d'], grow:1800, crop:'apple', yield:[4, 8], xp:40},
-    {id:'cherrySapling',  name:'Cherry sapling',   value:50, colors:['#8a6a3a', '#b0123c'], grow:2400, crop:'cherry', yield:[6, 10], xp:50},
-    {id:'orangeSapling',  name:'Orange sapling',   value:50, colors:['#8a6a3a', '#ff8c1a'], grow:2400, crop:'orange', yield:[4, 8], xp:50},
+    {id:'appleSapling',   name:'Apple sapling',    value:40, colors:['#8a6a3a', '#d42d2d'], grow:1800, crop:'apple', yield:[4, 8], xp:40, tree:true},
+    {id:'cherrySapling',  name:'Cherry sapling',   value:50, colors:['#8a6a3a', '#b0123c'], grow:2400, crop:'cherry', yield:[6, 10], xp:50, tree:true},
+    {id:'orangeSapling',  name:'Orange sapling',   value:50, colors:['#8a6a3a', '#ff8c1a'], grow:2400, crop:'orange', yield:[4, 8], xp:50, tree:true},
+    {id:'sunwheatSeed', name:'Sunwheat seeds', value:20, colors:['#b8a0d8', '#ff9a1f'], grow:240, crop:'sunwheat', yield:[2, 4], xp:18},
+    {id:'pomatoSeed', name:'Pomato seeds', value:22, colors:['#b8a0d8', '#e0683a'], grow:300, crop:'pomato', yield:[3, 5], xp:22},
+    {id:'moonOnionSeed', name:'Moon onion seeds', value:28, colors:['#b8a0d8', '#9ab8f8'], grow:360, crop:'moonOnion', yield:[2, 4], xp:24},
+    {id:'candyCornSeed', name:'Candy corn seeds', value:32, colors:['#b8a0d8', '#ff8ac0'], grow:420, crop:'candyCorn', yield:[2, 4], xp:28},
+    {id:'emberPumpkinSeed', name:'Ember pumpkin seeds', value:60, colors:['#b8a0d8', '#e8401a'], grow:900, crop:'emberPumpkin', yield:[1, 3], xp:45},
+    {id:'starMelonSeed', name:'Star melon seeds', value:150, colors:['#b8a0d8', '#3ac8c0'], grow:1800, crop:'starMelon', yield:[1, 3], xp:90},
   ],
   // Stone items (from breaking rocks in the forest). colors = dark, main and highlight of its picture.
   stone: [
@@ -4551,7 +4598,7 @@ Object.assign(CFG, {
 });
 // A Prime one of every crop (from the Farm: see CFG.farm.prime), worth more. Its picture: the crop's with a star
 // (see 12e-finds-places.js).
-for(const crop of CFG.crops) CFG.primeCrops.push({id: crop.id + 'Prime', name: 'Prime ' + crop.name.toLowerCase(), value: crop.value * CFG.farm.prime.primeValue, prime: crop.id});
+for(const crop of CFG.crops) CFG.primeCrops.push({id: crop.id + 'Prime', name: 'Prime ' + crop.name.toLowerCase(), value: crop.value * CFG.farm.prime.primeValue, prime: crop.id, ...(crop.mix && {mix: crop.mix})});
 // Planks and beams for every kind of log, and the Sawmill's recipes for them: a plank takes 2 logs, a beam 4
 // (worth a bit more than the logs; Crafting xp). shape = which Recipes group it's in.
 for(const log of CFG.wood){
@@ -4773,6 +4820,9 @@ Object.assign(CFG, {
     {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', extra: 'extra wool', golden: 'fineWool',  likes: ['sunflower', 'pumpkin'],             every: 900, price: 1800, growth: 1.6, max: 4, cap: 4, grow: 120, colors: [
       {id: 'white', name: 'White', odds: 5, pal: {}}, {id: 'grey', name: 'Grey', odds: 4, pal: {W: '#a4a6b0'}}, {id: 'black', name: 'Black', odds: 2, pal: {W: '#4e4a56', K: '#d8c8b0'}},
       {id: 'pink', name: 'Pink', mix: ['white', 'black'], worth: 2, pal: {W: '#ffb8d0'}}, {id: 'golden', name: 'Golden', mix: ['grey', 'pink'], worth: 4, lucky: 0.1, pal: {W: '#f8d860'}}]},
+    {id: 'pig',     name: 'Pigs',     one: 'Pig',     product: 'truffle', extra: 'an extra truffle', golden: 'goldenTruffle', likes: ['potato', 'apple'], manure: 0.3, every: 1200, price: 6000, growth: 1.6, max: 4, cap: 4, grow: 240, colors: [
+      {id: 'pink', name: 'Pink', odds: 5, pal: {}}, {id: 'brown', name: 'Brown', odds: 4, pal: {P: '#a86c40', D: '#7c4a28', N: '#c88a60'}}, {id: 'black', name: 'Black', odds: 2, pal: {P: '#4a4652', D: '#33303a', N: '#8a7a84'}},
+      {id: 'spotted', name: 'Spotted', mix: ['pink', 'black'], worth: 2, pal: {D: '#3a3640'}}, {id: 'golden', name: 'Golden', mix: ['brown', 'spotted'], worth: 4, lucky: 0.1, pal: {P: '#f8d050', D: '#d89a20', N: '#ffe89a'}}]},
   ]},
   // ---- The slime pen, one of the Farm's pens (see SLIMEPEN) ----
   // Slime nets are bought at the pen (netPrice gold each). With nets in the Inventory, each fight or elite floor
@@ -5179,6 +5229,10 @@ const SAVE_UPGRADES = [
    run(S){ delete S.expeds; if(S.shop) delete S.shop.expeditions; }},
   {v: 12, when: 'read', what: 'Harvested plots need no clearing any more: messy ones are empty',
    run(S){ const P = S.farm?.plots; for(const k in P || {}) if(P[k]?.dirty) delete P[k]; }},
+  {v: 13, when: 'read', what: 'A third row of pens on the Farm (pigs, the farmyard): decorations below the pens move down with the edge',
+   run(S){ const D = S.farm?.decor; if(!D) return;
+     const rows = Math.ceil(Math.min(6, 4 + (S.farm.more || 0)) / 2) + 2, from = 3 + rows * 6;   // (the field rows and the two pen rows there were; each 6 tiles)
+     S.farm.decor = Object.fromEntries(Object.entries(D).map(([key, id]) => { const [c, r] = key.split(':').map(Number); return [`${c}:${r >= from ? r + 6 : r}`, id]; })); }},
 ];
 const SAVE_VERSION = SAVE_UPGRADES.at(-1).v;   // (what a new game starts at)
 
@@ -5676,7 +5730,7 @@ const WORLD = {
   },
   wx: {rain: 0, wind: 0, fog: 0},   // how strong each weather is right now (0 to 1, changing smoothly)
   time(){ return this.data().time; },
-  weather(){ return this.data().weather.kind; },   // 'clear', 'rain', 'wind' or 'fog'
+  weather(){ return this.data().weather.kind; },   // 'clear', 'rain', 'wind', 'fog' or 'storm' (rain and wind together)
 
   // ----- Day and night -----
   // Where in the day it is: 0 to 1.
@@ -5711,7 +5765,7 @@ const WORLD = {
       const pick = kinds.find(([, w]) => (roll -= w.weight) < 0) || kinds[0];
       W.kind = pick[0]; W.left = pick[1].time[0] + Math.random() * (pick[1].time[1] - pick[1].time[0]);
     }
-    for(const k of ['rain', 'wind', 'fog']){ const want = W.kind === k ? 1 : 0; this.wx[k] += (want - this.wx[k]) * Math.min(1, dt / 4); }
+    for(const k of ['rain', 'wind', 'fog']){ const want = W.kind === k || (W.kind === 'storm' && k !== 'fog') ? 1 : 0; this.wx[k] += (want - this.wx[k]) * Math.min(1, dt / 4); }
   },
 };
 // M holds the drawing details of the shaft.
@@ -7830,7 +7884,7 @@ const ENCOUNTER = {
     const coins = rollCoins(Math.round(SLIMES.rangeInt(E.coins) + E.perDepth * S.depth));
     S.gold += coins.reduce((sum, coin) => sum + coin.value, 0);
     COINS.drop(s.el, coins);
-    const pool = ITEMS().filter(it => !it.socket && (CFG.gems.includes(it) || (it.value >= E.itemMin && !CFG.specials.includes(it) && !CFG.seeds.includes(it) && CHEST.tierOpen(it))));
+    const pool = ITEMS().filter(it => !it.socket && (CFG.gems.includes(it) || (it.value >= E.itemMin && !CFG.specials.includes(it) && !CFG.seeds.includes(it) && !it.mix && CHEST.tierOpen(it))));
     const G = this.guardian ? CFG.maps.guardian : null; this.guardian = false;   // (a guardian: more chests and items)
     const counts = new Map([[itemOf('chest'), G ? G.chests : 1], [itemOf('workerTicket'), E.tickets]]);
     for(let i = 0, n = SLIMES.rangeInt(E.items) * (G ? G.items : 1); i < n; i++){ const it = pool[randomInt(pool.length)]; counts.set(it, (counts.get(it) || 0) + 1); }
@@ -13298,6 +13352,7 @@ const FW_PICS = (() => {
     rain: fwArt(['..WWWW...', '.WWWWWW..', 'WWWWWWWW.', '.........', '.B..B..B.', 'B..B..B..', '.........'], {W: '#c8d0dc', B: '#7ab0ff'}),
     wind: fwArt(['WWWWWW...', '......W..', '..WWWW...', '.........', 'WWWWWWWW.', '........W', '...WWWWW.'], {W: '#e0e8f0'}),
     fog: fwArt(['WWWWWWWW.', '.........', '.WWWWWWWW', '.........', 'WWWWWWWW.', '.........', '.WWWWWWW.'], {W: '#c8ccd4'}),
+    storm: fwArt(['..WWWW...', '.WWWWWW..', 'WWWWWWWW.', '...YY....', '.BYYB..B.', 'B.YYYB...', '...Y..B..', '..Y......'], {W: '#8a92a4', B: '#7ab0ff', Y: '#ffd23a'}),
     clear: fwArt(['.........'], {}),
     // Seasons (for the chip)
     spring: fwArt(['..P.P....', '.PPYPP...', '..PPP....', '...G.....', '...G.G...', '...GG....'], {P: '#f4a8c8', Y: '#ffe060', G: '#4f8a3a'}),
@@ -13381,7 +13436,7 @@ const FWORLD = {
   skyInfo(){
     const n = WORLD.night(), W = WORLD.weather();
     const when = WORLD.phase();
-    const what = {clear: 'Clear', rain: 'Rain: finds turn up faster', wind: 'Wind: Workers chop a little faster', fog: 'Fog: more rare finds'}[W];
+    const what = {clear: 'Clear', rain: 'Rain: finds turn up faster', wind: 'Wind: Workers chop a little faster', fog: 'Fog: more rare finds', storm: 'Storm: finds turn up faster, Workers chop a little faster'}[W];
     const s = WORLD.season();
     return [`${s.name} · ${when} · ${W[0].toUpperCase() + W.slice(1)}`, `${s.desc}. ${what}.${n > 0.5 ? ' At night: fireflies, wisps, glowcaps and more rare finds.' : ''}`];
   },
@@ -14565,6 +14620,8 @@ const CROPART = {
   cabbage: ['..lLLl..', '.lLMMLl.', 'lLMLLMLl', 'GMLMMLMG', 'GgMMMMgG', '.GgMMgG.', '..gggg..'],
   youngPumpkin: ['...B...', '.lGBGG.', 'lGGgGGg', 'GGGgGGg', '.GGgGg.'],
   pumpkin: ['......B......', '...LLMBMMM...', '.LLMMDMMDMMM.', 'LLMMDMMMMDMMM', 'LMMMDMMMMDMMD', 'LMMMDMMMMDMMD', '.MMMDMMMMDMD.', '..MMMDMMDMD..'],
+  pomato: ['...B...', '.lGBGl.', 'lGLMBG.', 'GGMDGGl', '.GBGLM.', 'lLMGMDG', 'GMDGBGG', '.GGgGg.', '..bBb..', '.bBBSb.', 'bSB.bBb'],
+  starMelon: ['......B......', '...MMMBMMM...', '.MMDMMMMMDMM.', 'MMDLMMDMMMDMM', 'MDLWLMDMMLMDM', 'MDMLMMDMLWLDM', '.MDMMMDMMLDM.', '..MDMMDMMDM..'],
   leaves: ['.lGl.', 'lGGGg', '.GgG.'],
   strawberry: ['..lGl.l.', '.lGGGGl.', 'lGGWGGGG', 'GLMGGLMG', 'gMDgGMDg', '.gGLMGg.', '...MD...'],
   sunflower: ['..MMM..', '.MLLLM.', 'MLDDDLM', 'MLDDDLM', 'MLDDDLM', '.MLLLM.', '..MMM..', '...G...', 'l..G.l.', '.GGGG..', '...GG.l', '...G.G.', '...GG..', '...g...'],
@@ -14580,6 +14637,10 @@ const CROPART = {
       tomato: ripe(s.tomato, 'four'), strawberry: ripe(s.strawberry, 'four'), sunflower: ripe(s.sunflower, 'three'),
       cabbage: [small, [[s.tuft, 'four']], [[s.youngCabbage, 'four']], [[s.cabbage, 'four']]],
       pumpkin: [small, [[s.leaves, 'four']], [[s.leaves, 'vine'], [s.youngPumpkin, 'one']], [[s.leaves, 'vine'], [s.pumpkin, 'one']]],
+      sunwheat: ripe(s.wheat, 'four', s.blades), candyCorn: ripe(s.corn, 'three', s.blades), pomato: ripe(s.pomato, 'four'),
+      moonOnion: [small, [[s.tuft, 'four']], [[s.youngCabbage, 'four']], [[s.cabbage, 'four']]],
+      emberPumpkin: [small, [[s.leaves, 'four']], [[s.leaves, 'vine'], [s.youngPumpkin, 'one']], [[s.leaves, 'vine'], [s.pumpkin, 'one']]],
+      starMelon: [small, [[s.leaves, 'four']], [[s.leaves, 'vine'], [s.youngPumpkin, 'one']], [[s.leaves, 'vine'], [s.starMelon, 'one']]],
       apple: tree, cherry: tree, orange: tree}[id] || ripe(s.tomato, 'four');
   },
   // How far along: 0 to 3 (3: ripe, only once it's done).
@@ -14589,7 +14650,7 @@ const CROPART = {
     const kept = this.kept ||= new Map(), key = crop.id + stage + sway; let c = kept.get(key); if(c) return c;
     c = Object.assign(document.createElement('canvas'), {width: this.W, height: this.H});
     const g = c.getContext('2d'), [dark, main, light] = crop.colors, green = this.GREENS;
-    const own = stage === 3 || crop.id === 'cabbage' ? {L: light, M: main, D: dark} : {L: green.l, M: green.G, D: green.g};
+    const own = stage === 3 || crop.id === 'cabbage' || crop.id === 'moonOnion' ? {L: light, M: main, D: dark} : {L: green.l, M: green.G, D: green.g};
     const plants = this.plan(crop.id)[stage].flatMap(([rows, at]) => this.SPOTS[at].map(([x, y]) => ({rows, x, y}))).sort((a, b) => a.y - b.y);
     for(const {rows, x, y} of plants){
       const w = rows[0].length, h = rows.length, x0 = Math.round(this.W / 2 + x - w / 2), y0 = this.BASE + y - h, over = r => sway && r < h / 2 ? 1 : 0;
@@ -14637,7 +14698,7 @@ const FARMING = {
     if(this.areas) return;
     const F = CFG.farm, T = 16, iw = (F.cols * 2 - 1) * T, ih = (F.rows * 2 - 1) * T, ow = iw + 24, oh = ih + 30, gap = T;   // (an area's inside; with its fence)
     const chunk = list => list.reduce((r, a, k) => (k % this.perRow ? r[r.length - 1].push(a) : r.push([a]), r), []);
-    const rows = [...chunk(F.areas.slice(0, GROW.shown()).map((a, k) => ({k}))), ...chunk([...CFG.ranch.animals.map(A => ({pen: A.id})), {pen: 'slime'}])];
+    const rows = [...chunk(F.areas.slice(0, GROW.shown()).map((a, k) => ({k}))), ...chunk(['chicken', 'cow', 'sheep', 'slime', 'pig', 'yard'].map(pen => ({pen})))];
     const cols = Math.max(...rows.map(r => r.length)), margin = 4 * T, step = Math.ceil((oh + gap) / T) * T;
     this.w = Math.ceil((cols * ow + (cols - 1) * gap + 2 * margin) / T) * T;
     this.h = Math.ceil((2 * margin + rows.length * step) / T) * T;
@@ -14715,6 +14776,7 @@ const FARMING = {
   now(){ return this.at ?? Date.now(); },
   state(key){
     const p = this.plots()[key];
+    if(!p && GIANT.at(key.split(':')[0])) return 'giant';
     return !p ? 'empty' : this.now() >= p.end ? 'ready' : 'growing';
   },
 
@@ -14776,10 +14838,12 @@ const FARMING = {
     const [sx, sy] = this.onScreen(clientX, clientY), at = VIEW3D.unproject(this, sx, sy), B = this.seasonBox;
     if(B && (!this.low() || this.sel < 0) && sx >= B[0] && sx <= B[0] + B[2] && sy >= B[1] && sy <= B[1] + B[3]) return this.openSeason();
     if(DECOR.hand) return void DECOR.use(at);
-    const field = this.areas[this.sel], open = field && !field.pen && this.areaOpen(field.k);
+    const field = this.areas[this.sel], open = field && !field.pen && this.areaOpen(field.k), G = open && GIANT.at(field.k) && this.giantBox;
+    if(G && (this.areaAt(at) === this.sel || (sx >= G.x0 && sx <= G.x1 && sy >= G.y0 && sy <= G.y1))) return void GIANT.chop(field.k);
     const plot = open && at && this.hitPlot(at.x, at.y), crop = open && !(plot && plot.a === field) && (this.cropHits || []).find(h => h.a === field && sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1);
     if(crop) return this.tapPlot(crop);                      // (the top of a tall crop: its own plot, not what's behind it)
     const animal = this.animalAt(sx, sy);
+    if(animal?.id === 'wolf') return WOLF.tap();
     if(animal?.id === 'dog') return DOG.tap();
     const idx = animal ? this.areas.findIndex(a => a.pen === animal.id) : this.areaAt(at);
     if(idx < 0) return;
@@ -14798,10 +14862,11 @@ const FARMING = {
   // that has nothing to do here) the plot's little window.
   tapPlot(hit){
     const st = this.state(hit.key);
+    if(st === 'giant') return void GIANT.chop(hit.a.k);
     if(st === 'ready'){ let n = 0; for(const h of GROW.reach('hand', hit)) if(this.state(h.key) === 'ready') this.harvest(h, false, n++); return; }
     if(this.useTool(hit)) return;
     if(st === 'empty') return this.seedList(hit.key, this.anchorFor(hit));
-    this.plotAnchor = this.anchorFor(hit); this.growingPop(hit.key);
+    this.digging = null; this.plotAnchor = this.anchorFor(hit); this.growingPop(hit.key);
   },
   onScreen(clientX, clientY){
     const box = this.canvas.getBoundingClientRect();
@@ -14814,7 +14879,10 @@ const FARMING = {
   setTool(t){ this.tool = t; this.toast = null; if(this.low()) this.say(this.HINTS[t]); this.drawBar(); },   // (a short screen: the hint shows only a moment)
   // Use the tool in hand on a plot, and on those beside it with a wider one (stroke: the swipe it's part of). True if
   // it did something.
-  useTool(hit, stroke){ let did = false; for(const h of GROW.reach(this.tool, hit)) did = this.useOn(h, stroke) || did; return did; },
+  useTool(hit, stroke){
+    if(this.state(hit.key) === 'giant') return this.tool === 'hand' && GIANT.chop(hit.a.k);
+    let did = false; for(const h of GROW.reach(this.tool, hit)) did = this.useOn(h, stroke) || did; return did;
+  },
   useOn(hit, stroke){
     const st = this.state(hit.key), p = this.plots()[hit.key];
     if(this.tool === 'hand'){
@@ -14849,7 +14917,7 @@ const FARMING = {
       if(key && !d.seen.has(key)){ d.seen.add(key); DECOR.use(at, true); }
       return;
     }
-    const a = this.areas?.[this.sel]; if(!a || !this.cam || (a.pen ? !RANCH.owned() || a.pen === 'slime' : !this.areaOpen(a.k))) return;
+    const a = this.areas?.[this.sel]; if(!a || !this.cam || (a.pen ? !RANCH.owned() || a.pen === 'slime' || a.pen === 'yard' : !this.areaOpen(a.k))) return;
     const dx = clientX - d.lastX, dy = clientY - d.lastY, steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 6));   // (a fast swipe skips no plot)
     if(a.pen){                                               // over the animals: pets each of them
       for(let k = 1; k <= steps; k++){
@@ -14898,7 +14966,7 @@ const FARMING = {
     const field = this.areas?.[this.sel] && !this.areas[this.sel].pen, ready = RANCH.readyAll();
     for(const b of document.querySelectorAll('[data-farmtool]')) b.hidden = !field;
     for(const id of ['farmReplant', 'farmStall', 'farmPrev', 'farmNext', 'farmCrew', 'farmBook']) $(id).hidden = !!DECOR.hand;   // (placing decorations: only Done)
-    $('farmAll').textContent = DECOR.hand ? 'Done' : 'All'; FARMBOOK.update();
+    $('farmAll').textContent = DECOR.hand ? 'Done' : 'All'; FARMBOOK.update(); FARMWX.button();
     $('farmCollect').hidden = field || !!DECOR.hand || !RANCH.owned(); $('farmCollectCount').textContent = ready ? fmt(ready) : '';
     const crew = ROSTER.list('farm'); $('farmCrewCount').textContent = `${crew.length}/${JOBCREW.cap('farm')}`;
     $('farmCrew').classList.toggle('warn', crew.some(w => !JOBCREW.fed(w)));
@@ -14925,7 +14993,8 @@ const FARMING = {
     if(this.inSeason(cropId)) return S2.fast;
     return this.season() === 'winter' ? 1 / S2.winterSlow : 1;
   },
-  growMs(seed, cropId = seed.crop){ return Math.round(seed.grow * 1000 / BONUS.mult('crops') / (seed.mystery ? 1 : this.seasonSpeed(cropId))); },   // (faster with the collection book's Crops set)
+  growMs(seed, cropId = seed.crop, k = null){ return Math.round(seed.grow * 1000 / BONUS.mult('crops') / (seed.mystery ? 1 : k != null && FARMWX.glass(k) ? CFG.farm.season.fast : this.seasonSpeed(cropId))); },   // (k: the field, a greenhouse is always in season)
+     // (faster with the collection book's Crops set)
   seasonNote(cropId){ return this.inSeason(cropId) ? '<span class="good">in season</span>' : this.season() === 'winter' ? '<span class="bad">slow in winter</span>' : 'out of season'; },
   seedList(key, anchor){
     const have = [...CFG.seeds, ...CFG.farmGoods.filter(g => g.mystery)].filter(s => S.inv[s.id] > 0);
@@ -14936,10 +15005,12 @@ const FARMING = {
   // (also the Farm Workers': see JOBCREW; quiet: the caller shows and saves)
   plantAt(key, id, quiet){
     const seed = itemOf(id);
-    if(!seed || this.plots()[key] || !STALL.take(id)) return false;
-    const pool = CFG.crops.filter(c => this.inSeason(c.id)), crop = seed.mystery ? (pool.length ? pool : CFG.crops)[randomInt((pool.length ? pool : CFG.crops).length)].id : seed.crop;
-    const soil = GROW.soil(key.split(':')[0]), ms = Math.round(this.growMs(seed, crop) / (1 + GROW.soilGives(soil).speed / 100)), p = this.plots()[key] = {seed: id, crop, end: this.now() + ms, ms};
+    if(!seed || this.state(key) !== 'empty' || !STALL.take(id)) return false;
+    const plain = CFG.crops.filter(c => !c.mix), now = plain.filter(c => this.inSeason(c.id)), pool = now.length ? now : plain, mixed = CROSS.roll(key, seed), crop = mixed ? mixed.id : seed.mystery ? pool[randomInt(pool.length)].id : seed.crop;
+    const soil = GROW.soil(key.split(':')[0]), ms = Math.round(this.growMs(seed, crop, key.split(':')[0]) / (1 + GROW.soilGives(soil).speed / 100)), p = this.plots()[key] = {seed: id, crop, end: this.now() + ms, ms};
     if(soil) p.soil = soil;
+    if(FARMWX.glass(key.split(':')[0])) p.glass = 1;
+    if(mixed && this.at == null){ p.cross = 1; this.say('Something new is growing!', 4); }
     if(GROW.rotates(key, crop)) p.rot = 1;
     if(GROW.sprinkled(key)){ p.end = this.now() + ms * CFG.farm.waterTime; p.water = 1; }
     if(!seed.mystery) (STALL.data().last ||= {})[key] = id;   // (for Replant)
@@ -14947,25 +15018,38 @@ const FARMING = {
     return true;
   },
   water(key){ const p = this.plots()[key]; if(!p || p.water || this.state(key) !== 'growing') return; const now = this.now(); p.end = now + (p.end - now) * CFG.farm.waterTime; p.water = 1; this.mapT = 0; this.changed(); },
+  // A tree (an apple, cherry or orange sapling): after a harvest it stays, and fruits again a bit sooner.
+  isTree: p => !!itemOf(p.seed)?.tree,
+  // A plot was harvested: empty again, or its tree starts on the next fruit.
+  cleared(key){
+    const p = this.plots()[key]; this.mapT = 0; if(!this.isTree(p)) return void delete this.plots()[key];
+    const soil = GROW.soil(key.split(':')[0]), ms = Math.round(this.growMs(itemOf(p.seed), this.cropOf(p), key.split(':')[0]) * CFG.farm.tree.again / (1 + GROW.soilGives(soil).speed / 100)), wet = GROW.sprinkled(key);
+    this.plots()[key] = {seed: p.seed, crop: this.cropOf(p), end: this.now() + ms * (wet ? CFG.farm.waterTime : 1), ms, again: (p.again || 0) + 1, ...(soil && {soil}), ...(FARMWX.glass(key.split(':')[0]) && {glass: 1}), ...(wet && {water: 1})};
+  },
   cropOf(p){ return p.crop || itemOf(p.seed)?.crop; },
   // A growing plot's little window: its time left (counting down), and buttons to water it or give it manure.
   growingPop(key){
-    const p = this.plots()[key], seed = itemOf(p.seed), crop = itemOf(this.cropOf(p)), F = CFG.farm, man = S.inv.manure || 0;
+    const p = this.plots()[key], seed = itemOf(p.seed), crop = itemOf(this.cropOf(p)), F = CFG.farm, man = S.inv.manure || 0, known = CROSS.known(crop), tree = this.isTree(p);
     this.watching = key;                                     // (its time left counts down in the window)
-    SLOTPOP.custom(this.plotAnchor, seed.name, `<div class="poplist popin"><div class="poprow"><img alt="" src="${crop.icon}"${iconSize(crop, true)}><span class="rtext"><b>${esc(crop.name)}${seed.golden ? ' (Prime)' : ''}</b><small id="farmLeft">${clock((p.end - Date.now()) / 1000)} left</small><small>${seed.mystery ? '' : this.seasonNote(crop.id)}</small></span></div>
+    SLOTPOP.custom(this.plotAnchor, tree ? `${crop.name} tree` : known ? (p.cross ? crop.name : seed.name) : 'Something new', `<div class="poplist popin"><div class="poprow"><img alt="" src="${crop.icon}"${iconSize(crop, true)}${known ? '' : ' class="unfound"'}><span class="rtext"><b>${known ? esc(crop.name) : '???'}${seed.golden ? ' (Prime)' : ''}</b><small id="farmLeft">${clock((p.end - Date.now()) / 1000)} left</small><small>${seed.mystery ? '' : p.glass ? '<span class="good">greenhouse</span>' : this.seasonNote(crop.id)}</small></span></div>
       <div class="phrow"><button class="sell" data-farmcare="${key}|water"${p.water ? ' disabled' : ''}>${p.water ? 'Watered' : 'Water'}</button><button class="sell" data-farmcare="${key}|manure"${p.manure || !man ? ' disabled' : ''}>${p.manure ? 'Manured' : `Manure ×${fmt(man)}`}</button></div>
-      <p class="sockinfo"><small>Water: ${Math.round((1 - F.waterTime) * 100)}% less time left. Manure (from the pens): ${Math.round(F.manureYield * 100)}% more crops. Both: more Prime.${p.rot ? ' Crop rotation: one more.' : ''}</small></p><p class="sockinfo"><small>${seed.mystery ? '' : GROW.masteryText(crop.id)}</small></p></div>`);
+      <p class="sockinfo"><small>Water: ${Math.round((1 - F.waterTime) * 100)}% less time left. Manure (from the pens): ${Math.round(F.manureYield * 100)}% more crops. Both: more Prime.${p.rot ? ' Crop rotation: one more.' : ''}</small></p><p class="sockinfo"><small>${seed.mystery || !known ? '' : GROW.masteryText(crop.id)}</small></p>
+      ${tree ? `<p class="sockinfo"><small>It stays, and fruits again after each harvest.</small></p>${UI.buy('farmcare', this.digging === key ? 'Really? The tree is gone then' : 'Dig up', {value: key + '|dig', wide: true})}` : ''}</div>`);
   },
   care(v){
     const [key, what] = v.split('|'), p = this.plots()[key];
     if(!p || this.state(key) !== 'growing') return;
+    if(what === 'dig' && this.isTree(p)){                    // (asks once more first)
+      if(this.digging !== key){ this.digging = key; return this.growingPop(key); }
+      this.digging = null; delete this.plots()[key]; this.mapT = 0; buzz(25); SLOTPOP.close(); return this.changed();
+    }
     if(what === 'water' && !p.water){ this.water(key); buzz(10); }
     if(what === 'manure' && !p.manure && S.inv.manure > 0){ S.inv.manure--; p.manure = 1; this.mapT = 0; buzz(10); }
     this.changed(); this.growingPop(key);
   },
   primeChance(p){
     const P = CFG.farm.prime;
-    return P.chance + P.perLevel * Math.min(P.maxLevel, SKILLS.level('farming')) + (this.inSeason(this.cropOf(p)) ? P.inSeason : 0) + (p.water ? P.watered : 0) + (p.manure ? P.manured : 0) + GROW.soilGives(p.soil).prime;
+    return P.chance + P.perLevel * Math.min(P.maxLevel, SKILLS.level('farming')) + (p.glass || this.inSeason(this.cropOf(p)) ? P.inSeason : 0) + (p.water ? P.watered : 0) + (p.manure ? P.manured : 0) + GROW.soilGives(p.soil).prime;
   },
   // Harvest: the crops pop out of the plot (picked up when they've landed), Farming xp, and the plot is empty again.
   // (Some may be Prime, more often further on in a combo; manure: more of them.)
@@ -14982,20 +15066,22 @@ const FARMING = {
   autoHarvest(hit){
     if(FARM.open() && this.at == null) return this.harvest(hit, true);
     const p = this.plots()[hit.key]; if(!p) return;
-    for(const item of this.crops(p)) gain(item, 1);
+    const items = this.crops(p); for(const item of items) gain(item, 1);
+    FARMFEST.harvested(items, this.cropOf(p));
     SKILLS.add('farming', itemOf(p.seed).xp); GROW.harvested(hit.key, this.cropOf(p));
-    delete this.plots()[hit.key];
+    this.cleared(hit.key);
     this.changed();
   },
   // (combo: how many plots this swipe harvested before this one)
   harvest(hit, quiet, combo = 0){
     const p = this.plots()[hit.key], seed = itemOf(p.seed), items = this.crops(p, combo), col = itemOf(this.cropOf(p)).colors;
+    FARMFEST.harvested(items, this.cropOf(p));
     items.forEach((item, k) => {
       const angle = Math.random() * Math.PI * 2, d = 8 + Math.random() * 10;
       this.drops.push({item, sx: hit.x + 8, sy: hit.y + 6, x: hit.x + 8 + Math.cos(angle) * d, y: hit.y + 12 + Math.sin(angle) * d * 0.6, t: -k * 0.08});
     });
     SKILLS.add('farming', seed.xp); GROW.harvested(hit.key, this.cropOf(p));
-    delete this.plots()[hit.key]; this.mapT = 0;
+    this.cleared(hit.key);
     (this.bits ||= []).push(...Array.from({length: 12}, (_, k) => ({x: hit.x + 8, y: hit.y + 8, t: 0, a: k / 12 * Math.PI * 2 + Math.random() * 0.4, v: 14 + Math.random() * 16, up: 26 + Math.random() * 22, col: k % 3 ? ['#4fae3f', '#8fdc5e'][k % 2] : col[1]})));
     if(combo) (this.words ||= []).push({x: hit.x + 8, y: hit.y + 8, t: 0, text: `Combo ${combo + 1}`});
     if(!quiet) buzz(20 + Math.min(20, combo * 4), 'drop');
@@ -15008,7 +15094,7 @@ const FARMING = {
     if(!this.ground || !this.img) this.resize();
     else if(this.groundSeason !== WORLD.season().id) this.makeGround();   // (a new season: the ground changes)
     if(!this.ground || !this.img) return;
-    this.stepHerds(dt);
+    this.stepHerds(dt); WOLF.step(dt);
     this.moveCam(dt);
     if((this.barT = (this.barT || 0) - dt) <= 0){ this.barT = 1; this.drawBar(); }   // (what's waiting in the pens)
     const fly = 0.45, bounce = 0.2, rest = 0.4;
@@ -15041,7 +15127,7 @@ const FARMING = {
     for(const a of this.areas){
       const {ix, iy, iw, ih} = this.penBox(a);
       if(a.pen){
-        if(a.pen !== 'slime'){                              // the trough (bottom left), with the food it's eating next
+        if(a.pen !== 'slime' && a.pen !== 'yard'){                              // the trough (bottom left), with the food it's eating next
           const A = RANCH.animal(a.pen), P = owned ? RANCH.pen(A.id) : null, food = P?.list.length ? RANCH.nextFood(A, P) : null;
           g.fillStyle = '#000'; g.fillRect(ix + 2, iy + ih - 7, 16, 6); g.fillStyle = '#8a5a2a'; g.fillRect(ix + 3, iy + ih - 6, 14, 4);
           if(food){ const c = itemOf(itemOf(food).prime || food).colors; g.fillStyle = c?.[1] || '#d9b44a'; g.fillRect(ix + 4, iy + ih - 6, 12, 2); }
@@ -15072,7 +15158,7 @@ const FARMING = {
     g.putImageData(this.img, 0, 0); g.imageSmoothingEnabled = false;
     // Things standing up: ready crops, crops flying out, the animals and slimes, the goods waiting in the pens.
     const list = [], add = (x, y, h, pic, o = {}) => { if(!pic) return; const p = this.proj(x, y, h); if(!p || p.x < -60 || p.x > W + 60 || p.y < -40 || p.y > H + 80) return; list.push({p, pic, ...o}); };
-    const bars = [], labels = [], happy = [], twinkles = [], sprays = [];
+    const bars = [], labels = [], happy = [], twinkles = [], sprays = [], bees = [];
     for(const a of this.areas){
       const {ix, iy, iw, ih} = this.penBox(a), mid = [ix + iw / 2, iy + ih / 2];
       this.fences(list, ix, iy, iw, ih, a.pen ? !owned : !this.areaOpen(a.k));
@@ -15086,20 +15172,28 @@ const FARMING = {
           const {x, y} = this.plotAt(a, s, 0), t = now / 1000 % 6 - s; add(x + 24, y + 26, 0, this.pic(this.TOOL_PICS.sprinkler));
           if(t > 0 && t < 1.6) sprays.push([x + 24, y + 26, t]);
         }
+        const domes = FARMWX.bad() && !FARMWX.glass(a.k) && FARMWX.covered(a.k) ? FARMWX.dome() : null;   // (covered, while it's needed)
         for(let i = 0; i < F.cols; i++) for(let j = 0; j < F.rows; j++){
           const {x, y} = this.plotAt(a, i, j), key = `${a.k}:${i}:${j}`, st = this.state(key), p = this.plots()[key];
-          if(st === 'empty') continue;
-          const crop = itemOf(this.cropOf(p)), done = st === 'ready' ? 1 : 1 - (p.end - now) / (p.ms || itemOf(p.seed).grow * 1000), at = this.proj(x + 8, y + 8); if(!at) continue;
+          if(!p) continue;
+          const crop = itemOf(this.cropOf(p)), done = st === 'ready' ? 1 : 1 - (p.end - now) / (p.ms || itemOf(p.seed).grow * 1000), stage = Math.max(p.again ? 2 : 0, CROPART.stage(done)), at = this.proj(x + 8, y + 8); if(!at) continue;
           const k = at.k > 0.8 ? Math.max(1, Math.round(at.k)) : at.k;   // (up close in whole pixels; from afar scaled down)
-          const pic = CROPART.pic(crop, CROPART.stage(done), Math.sin(now / 520 + i * 0.9 + j * 1.7) > 0.35 ? 1 : 0);
+          const pic = CROPART.pic(crop, stage, Math.sin(now / 520 + i * 0.9 + j * 1.7) > 0.35 ? 1 : 0);
           list.push({p: {...at, y: at.y + (CROPART.H - CROPART.BASE) * k, k}, pic, plot: {a, i, j, key, x, y}});
           if(st === 'growing') bars.push([at, done, p.water]);
           else twinkles.push([at, k, i * 2 + j, itemOf(p.seed).golden]);
+          if(domes && st === 'growing') list.push({p: {...at, y: at.y + 6 * k, k, d: at.d - 1}, pic: domes});
+        }
+        GIANT.draw(a, list, bars); FARMWX.walls(list, a);
+        if(GROW.hive(a.k)){
+          const {x, y} = this.plotAt(a, F.cols - 1, 0); add(x + 8, y + 27, 0, this.pic(this.TOOL_PICS.hive));
+          if(this.season() !== 'winter' && WORLD.night() < 0.5) for(let b = 0; b < 4; b++) bees.push([x + 8 + Math.sin(now / 700 + b * 1.9) * 26, y + 24 + Math.cos(now / 900 + b * 2.7) * 20, 12 + Math.sin(now / 240 + b) * 4]);
         }
         continue;
       }
       const first = a === this.areas.find(r => r.pen);
-      if(!owned){ labels.push([...mid, first ? 'Animal pens' : a.pen === 'slime' ? 'Slime pen' : RANCH.animal(a.pen).name]); if(first) labels.push([...mid, money(CFG.ranch.unlock.cost) + ' gold', -14]); continue; }
+      if(!owned){ labels.push([...mid, first ? 'Animal pens' : a.pen === 'slime' ? 'Slime pen' : a.pen === 'yard' ? 'Farmyard' : RANCH.animal(a.pen).name]); if(first) labels.push([...mid, money(CFG.ranch.unlock.cost) + ' gold', -14]); continue; }
+      if(a.pen === 'yard'){ FARMYARD.draw(a, add, labels, owned); continue; }
       if(a.pen === 'slime'){
         const gel = itemOf('slimeGel');
         for(let k = 0, n = Math.min(SLIMEPEN.stock(), 6); k < n; k++) add(ix + iw - 8 - k * 5, iy + ih - 3, 0, this.pic(gel.icon));
@@ -15113,7 +15207,7 @@ const FARMING = {
       if(Pn.list.length) happy.push([ix + iw - 14, iy + 3, RANCH.happy(Pn)]);
       else { add(...mid, 0, img, {alpha: 0.35}); labels.push([mid[0], mid[1] + 10, `Buy ${A.name.toLowerCase()}`]); }
     }
-    DECOR.standing(add); DOG.draw(add);
+    DECOR.standing(add); DOG.draw(add); WOLF.draw(add);
     for(const d of this.drops){                              // crops: flying out in an arc, a little bounce, then lying there
       if(d.t < 0) continue;
       let x = d.x, y = d.y, z = 0;
@@ -15131,6 +15225,7 @@ const FARMING = {
     this.hits = []; this.cropHits = []; const wants = [];
     VIEW3D.sprites(g, list, {fog: 1e5, each: (o, box) => {
       if(o.plot) this.cropHits.unshift({...o.plot, x0: o.p.x - 10 * o.p.k, x1: o.p.x + 10 * o.p.k, y0: box.y0 + 8 * o.p.k, y1: box.y1});   // (the nearest first)
+      if(o.giant && o.giant === this.areas[this.sel]) this.giantBox = {...box};
       if(!o.animal) return;
       this.hits.push({...o.animal, ...box, d: o.p.d});
       if(o.p.k > 0.5 && o.animal.m.who && HERD.canPet(o.animal.m.who)) wants.push([box, o.animal.m.x]);   // (a little "pet me" heart over it)
@@ -15167,6 +15262,7 @@ const FARMING = {
       const u = (t * 1.6 + k * 0.37) % 1, a = k / 14 * Math.PI * 2 + t * 2, p = this.proj(x + Math.cos(a) * u * 24, y + Math.sin(a) * u * 24, 8 + Math.sin(u * Math.PI) * 9 - u * 8);
       if(p && p.k > 0.6) g.fillRect(Math.round(p.x), Math.round(p.y), 1, 2);
     }
+    for(const [x, y, h] of bees){ const p = this.proj(x, y, h); if(p && p.k > 0.6){ const s = Math.max(1, Math.round(p.k)); g.fillStyle = '#1a1208'; g.fillRect(Math.round(p.x), Math.round(p.y), s, s); g.fillStyle = '#ffd23a'; g.fillRect(Math.round(p.x) + s, Math.round(p.y), s, s); } }
     for(const b of this.bits || []){                         // a harvest: bits of leaf thrown up
       const p = this.proj(b.x + Math.cos(b.a) * b.v * b.t, b.y + Math.sin(b.a) * b.v * b.t, Math.max(0, 6 + b.up * b.t - 70 * b.t * b.t)); if(!p) continue;
       g.globalAlpha = Math.min(1, (0.7 - b.t) * 4); g.fillStyle = b.col; g.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); g.globalAlpha = 1;
@@ -15177,11 +15273,11 @@ const FARMING = {
     }
     if(this.sel < 0 && !DECOR.hand) this.markers(g);
     if(!DECOR.hand) for(const [x, y, text, h = 0] of labels){
-      const p = this.proj(x, y, h); if(!p || p.k < 0.6 || p.x < -40 || p.x > W + 40) continue;   // (not from far away: they'd overlap)
+      const p = this.proj(x, y, h); if(!p || p.k < 0.6 || p.x < -40 || p.x > W + 40 || p.y < this.titleY() + 34) continue;   // (not from far away: they'd overlap; not behind the title either)
       const t = this.textPic(text); g.drawImage(t, Math.round(p.x - t.width / 2), Math.round(p.y - t.height / 2));
     }
     // The world's time of day and weather (see VIEW3D, WORLD); then the season and what's in view.
-    VIEW3D.light(g, W, H); DECOR.glow(g); VIEW3D.weather(g, W, H, WORLD.time()); VIEW3D.veil(g, W, H);
+    VIEW3D.light(g, W, H); DECOR.glow(g); VIEW3D.weather(g, W, H, WORLD.time()); VIEW3D.veil(g, W, H); WOLF.sign(g);
     if(!this.low() || this.sel < 0) this.drawSeason(g);
     this.drawTitle(g);
   },
@@ -15207,14 +15303,15 @@ const FARMING = {
       let pic = null, text = '', bad = false;
       if(a.pen){
         if(!owned) continue;
-        const A = a.pen !== 'slime' && RANCH.animal(a.pen), P = A && RANCH.pen(a.pen);
+        const A = a.pen !== 'slime' && a.pen !== 'yard' && RANCH.animal(a.pen), P = A && RANCH.pen(a.pen);
         if(P && P.list.length && !RANCH.nextFood(A, P)){ pic = this.pic(itemOf(A.likes[0]).icon); text = '!'; bad = true; }
         else if(RANCH.worthCollecting(a.pen)){ pic = this.pic(itemOf(A ? A.product : 'slimeGel').icon); text = String(RANCH.ready(a.pen)); }
       } else if(this.areaOpen(a.k)){
-        const n = {ready: 0, dry: 0, empty: 0};
+        const n = {ready: 0, dry: 0, empty: 0, giant: 0};
         for(let i = 0; i < F.cols; i++) for(let j = 0; j < F.rows; j++){ const key = `${a.k}:${i}:${j}`, st = this.state(key); if(st === 'growing') n.dry += !this.plots()[key].water; else n[st]++; }
         const what = ['ready', 'dry', 'empty'].find(k => n[k]);
-        if(what){ pic = this.pic(this.TOOL_PICS[{ready: 'hand', dry: 'water', empty: 'seed'}[what]]); text = this.W < 150 ? '' : String(n[what]); }   // (a narrow screen: no room for how many)
+        if(n.giant){ pic = this.pic(itemOf(GIANT.at(a.k).crop).icon); text = '!'; }
+        else if(what){ pic = this.pic(this.TOOL_PICS[{ready: 'hand', dry: 'water', empty: 'seed'}[what]]); text = this.W < 150 ? '' : String(n[what]); }   // (a narrow screen: no room for how many)
       }
       if(!pic) continue;
       const b = this.penBox(a), p = this.proj(b.ix + b.iw / 2, b.iy + b.ih / 2); if(!p) continue;
@@ -15226,7 +15323,7 @@ const FARMING = {
   // ----- The season's window (tap the season at the top): the time left, its crops, and what comes next -----
   seasonLeft(){ const ms = 86400000 * WORLD.C().seasonDays, left = ms - Date.now() % ms, h = Math.floor(left / 3600000); return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h ? `${h}h` : `${Math.ceil(left / 60000)}m`; },
   openSeason(){
-    const L = WORLD.C().seasons, s = WORLD.season(), next = L[(L.findIndex(x => x.id === s.id) + 1) % L.length], pics = id => CFG.crops.filter(c => c.seasons?.includes(id)).map(c => itemPic(c.id)).join(' ');
+    const L = WORLD.C().seasons, s = WORLD.season(), next = L[(L.findIndex(x => x.id === s.id) + 1) % L.length], pics = id => CROSS.crops().filter(c => c.seasons?.includes(id)).map(c => itemPic(c.id)).join(' ');
     const [x, y, w, h] = this.seasonBox, box = this.canvas.getBoundingClientRect(), k = box.width / this.W, rect = {left: box.left + x * k, top: box.top + y * k, width: w * k, height: h * k}; rect.right = rect.left + rect.width; rect.bottom = rect.top + rect.height;
     SLOTPOP.custom({getBoundingClientRect: () => rect, contains: () => false, closest: () => null}, s.name, `<div class="poplist popin"><p class="sockinfo">${this.seasonLeft()} left</p><p class="placenote">In season ${pics(s.id)}</p>
       <p class="lhead">Next: ${next.name}</p><p class="placenote">In season ${pics(next.id)}</p>${next.id === 'winter' ? '<p class="sockinfo"><small>Other crops grow half as fast in winter, and animals eat twice as much.</small></p>' : ''}</div>`);
@@ -15235,13 +15332,13 @@ const FARMING = {
   titleY(){ return this.low() && this.sel >= 0 ? 40 : 62; },
   // What the camera is on, under the season: the field or pen's name (and how to use it).
   drawTitle(g){
-    const a = this.areas[this.sel], A = a?.pen && a.pen !== 'slime' ? RANCH.animal(a.pen) : null;
+    const a = this.areas[this.sel], A = a?.pen && a.pen !== 'slime' && a.pen !== 'yard' ? RANCH.animal(a.pen) : null;
     const text = DECOR.hand ? DECOR.title() : !a ? (this.low() ? 'Pick a field' : 'Tap a field') : !a.pen ? `Field ${a.k + 1}`   /* (locked: its level is written on the field) */
-      : !RANCH.owned() ? 'Animal pens' : a.pen === 'slime' ? `Slime pen ${SLIMEPEN.pen().length} of ${CFG.slimePen.max}` : `${A.name} ${RANCH.pen(A.id).list.length} of ${A.max}`;   // ("of": the big font has no "/")
+      : !RANCH.owned() ? 'Animal pens' : a.pen === 'yard' ? 'Farmyard' : a.pen === 'slime' ? `Slime pen ${SLIMEPEN.pen().length} of ${CFG.slimePen.max}` : `${A.name} ${RANCH.pen(A.id).list.length} of ${A.max}`;   // ("of": the big font has no "/")
     const big = a && this.textPic(text, true).width <= this.W - 64;
     const t = this.textPic(big || !this.low() ? text : text.replace(/ \d+ of \d+$/, ''), big), x = Math.round((this.W - t.width) / 2), y = this.titleY();   // (one selected: in the biggest font, if it fits between Prev and Next)
     g.fillStyle = '#0008'; g.fillRect(x - 4, y - 2, t.width + 7, t.height + 3); g.drawImage(t, x, y);
-    const under = this.toast?.text || (DECOR.hand ? (this.low() ? '' : 'Tap or swipe the grass') : (a && !a.pen && this.areaOpen(a.k) && !this.low() ? this.HINTS[this.tool] : ''));   // (what just happened, or what the tool does)
+    const under = this.toast?.text || (DECOR.hand ? (this.low() ? '' : 'Tap or swipe the grass') : (a && !a.pen && this.areaOpen(a.k) && !this.low() ? (GIANT.at(a.k) ? 'Swipe or tap to chop it' : this.HINTS[this.tool]) : ''));   // (what just happened, or what the tool does)
     if(under){ const u = this.textPic(under), ux = Math.round((this.W - u.width) / 2), uy = y + t.height + 4; g.fillStyle = '#0008'; g.fillRect(ux - 3, uy - 1, u.width + 5, u.height + 1); g.drawImage(u, ux, uy); }
     if(this.barW !== this.W){ this.barW = this.W; $('farm').classList.toggle('narrow', this.W < 150); }   // (smaller tools when they wouldn't fit)
     if(this.navY !== y){ this.navY = y; $('farmNav').style.top = `calc(${y - 3}*var(--sp))`; }   // (Prev and Next beside it)
@@ -15283,7 +15380,7 @@ const FARMING = {
   },
   // The season, over the plots: its name and the crops in season now.
   drawSeason(g){
-    const s = WORLD.season(), list = CFG.crops.filter(c => c.seasons?.includes(s.id));
+    const s = WORLD.season(), list = CFG.crops.filter(c => !c.mix && c.seasons?.includes(s.id));
     const pics = list.reduce((n, c) => n + (c.iconW || 11) + 1, 0), left = this.textPic(`${s.name} ${this.seasonLeft().split(' ')[0]}:`);
     const label = left.width + pics + 8 <= this.W ? left : this.textPic(s.name + ':'), tw = label.width, y0 = 46;   // (no room for the time left: tap for it)
     const w = tw + 2 + pics, x0 = Math.round((this.W - w) / 2), hi = Math.max(12, ...list.map(c => c.iconH || 12));
@@ -15294,7 +15391,7 @@ const FARMING = {
   },
 
   // ----- The pens (see RANCH) -----
-  FACE: {chicken: -1, cow: 1, sheep: 1},                     // (which way each animal's picture looks)
+  FACE: {chicken: -1, cow: 1, sheep: 1, pig: 1},                     // (which way each animal's picture looks)
   penBox(a){ const F = CFG.farm; return {ix: a.tx * 16, iy: a.ty * 16, iw: (F.cols * 2 - 1) * 16, ih: (F.rows * 2 - 1) * 16}; },
   // Each pen's animals walking about: {x, y (their feet, inside the pen), tx, ty (where to), wait, dir}.
   // (who: which animal it is, see HERD. The slime pen's "herd" is its slimes: m.type is each one's kind.)
@@ -15344,6 +15441,7 @@ const FARMING = {
   tapPen(a, m){
     const {ix, iy} = this.penBox(a), anchor = this.anchorFor({x: ix + 32, y: iy + 8});
     if(!RANCH.owned()) return this.unlockPop(anchor);
+    if(a.pen === 'yard') return FARMYARD.open();
     if(a.pen === 'slime'){ this.penAnchor = {id: 'slime', anchor}; return this.openPen('slime'); }
     const id = a.pen;
     if(m?.who && HERD.pet(m.who)) return this.loved(id, m.who);
@@ -15364,7 +15462,7 @@ const FARMING = {
     RANCH.update();
     this.mapT = 0;                                           // (what they eat shows in the trough)
     const goods = Object.entries(P.goods).filter(([, n]) => n > 0).map(([item, n]) => itemPic(item, n)).join(' ');
-    const crops = [...CFG.crops, ...CFG.primeCrops].filter(c => S.inv[c.id] > 0);
+    const crops = [itemOf('feed'), ...CFG.crops, ...CFG.primeCrops].filter(c => S.inv[c.id] > 0);
     const feed = `<button class="sell${!P.feed ? ' sellall' : ''}" data-ranchfeed="${id}|">Auto</button>` + crops.map(c => `<button class="sell${P.feed === c.id ? ' sellall' : ''}" data-ranchfeed="${id}|${c.id}">${itemPic(c.id, S.inv[c.id])}</button>`).join('');
     const n = P.list.length, happy = RANCH.happy(P);
     SLOTPOP.custom(this.penAnchor.anchor, `${A.name} ${n}/${A.max}`, `<div class="poplist popin">
@@ -15374,14 +15472,14 @@ const FARMING = {
       ${n ? `<p class="sockinfo"><small>${itemPic(A.product)} every ${clock(A.every / RANCH.speed(P))} each · eats ${winter ? K.winterEat + ' crops (winter)' : '1 crop'}${A.id === 'sheep' && WORLD.season().id === 'spring' ? ` · ${K.springWool} wool (spring)` : ''}${happy > K.goldenFrom ? ` · sometimes ${itemPic(A.golden)}` : ''}</small></p>` : ''}
       <p class="placenote">Likes ${A.likes.map(c => itemPic(c)).join(' ')}</p>
       <p class="sockinfo"><small>Feed (favourites make them happier; happy animals are faster and give golden goods):</small></p>
-      ${RANCH.cropCount() ? '' : '<p class="sockinfo bad">No crops: grow some!</p>'}
+      ${RANCH.cropCount() || S.inv.feed > 0 ? '' : '<p class="sockinfo bad">No crops: grow some!</p>'}
       <div class="placenote">${feed}</div>
       ${UI.buy('farmkeepopen', 'Keep some back', {wide: true, note: 'crops the animals leave alone'})}</div>`);
   },
   // Keep some back: how many of each crop the animals leave alone (S.farm.keep), whichever pen it's opened from.
   openKeep(){
     const anchor = this.penAnchor?.anchor || $('farmBack'), scroll = SLOTPOP.el?.querySelector('.keeps')?.scrollTop || 0;
-    SLOTPOP.custom(anchor, 'Keep some back', `<div class="poplist popin keeps"><p class="sockinfo"><small>Animals leave this many of each crop alone.</small></p>${CFG.crops.map(c => `<div class="stallrow"><div class="poprow"><img alt="" src="${c.icon}"${iconSize(c, true)}><span class="rtext"><b>${esc(c.name)}</b><small>You have ${fmt(S.inv[c.id] || 0)}</small></span></div>${UI.buy('farmkeep', '-10', {value: c.id + '|-10', off: !RANCH.keep(c.id)})}<b>${fmt(RANCH.keep(c.id))}</b>${UI.buy('farmkeep', '+10', {value: c.id + '|10'})}</div>`).join('')}</div>`);
+    SLOTPOP.custom(anchor, 'Keep some back', `<div class="poplist popin keeps"><p class="sockinfo"><small>Animals leave this many of each crop alone.</small></p>${CROSS.crops().map(c => `<div class="stallrow"><div class="poprow"><img alt="" src="${c.icon}"${iconSize(c, true)}><span class="rtext"><b>${esc(c.name)}</b><small>You have ${fmt(S.inv[c.id] || 0)}</small></span></div>${UI.buy('farmkeep', '-10', {value: c.id + '|-10', off: !RANCH.keep(c.id)})}<b>${fmt(RANCH.keep(c.id))}</b>${UI.buy('farmkeep', '+10', {value: c.id + '|10'})}</div>`).join('')}</div>`);
     SLOTPOP.el.querySelector('.keeps').scrollTop = scroll;
   },
   // The fences: flat panels standing on the ground around an area's inside (ix, iy, iw × ih), FENCE.out from it,
@@ -15495,6 +15593,7 @@ FARMING.TOOL_PICS = {
   replant: pixelIcon(['...OOOOO..O.', '..OGGGGGOOGO', '.OGGOOOGGGGO', 'OGGO...OGGGO', 'OGO...OGGGGO', 'OGO....OOOO.', 'OGO.....OGO.', 'OGGO...OGGO.', '.OGGOOOGGO..', '..OGGGGGO...', '...OOOOO....'], {O: '#000', G: '#8fdc5e'}, true),
   collect: pixelIcon(['...OOOOOOO...', '..O.......O..', '.O..OO.OO..O.', '.O.OWWOWWO.O.', 'OOOOWWOWWOOOO', 'OBLBLBLBLBLBO', 'OLBLBLBLBLBLO', '.OBLBLBLBLBO.', '.OLBLBLBLBLO.', '..OOOOOOOOO..'], {O: '#000', W: '#fff4e0', B: '#9a6b3a', L: '#c9964f'}, true),
   sprinkler: pixelIcon(['.OOOOO.', 'OwOBOwO', '.OBLBO.', '..OSO..', '..OSO..', '..OSO..', '.OSSSO.', '.OOOOO.'], {O: '#000', w: '#8fd0ff', B: '#4aa8f0', L: '#b8e4ff', S: '#a8a8b0'}, true),
+  hive: pixelIcon(['....OOOO....', '..OOYYYYOO..', '.OYYYYYYYYO.', '.ODDDDDDDDO.', 'OYYYYYYYYYYO', 'ODDDDDDDDDDO', 'OYYYYOOYYYYO', 'OYYYYOOYYYYO', 'ODDDDDDDDDDO', '.OOOOOOOOOO.', '..OO....OO..'], {O: '#000', Y: '#f2b83a', D: '#c8861e'}, true),
   stall: pixelIcon(['.OOOOOOOOOOOO.', 'ORRWWRRWWRRWWO', 'ORRWWRRWWRRWWO', 'ORRWWRRWWRRWWO', '.OOOOOOOOOOOO.', '..OB......BO..', '..OB.GG.Y.BO..', '..OBGGGYYYBO..', '.OPPPPPPPPPPO.', '.OPPPPPPPPPPO.', '.OOOOOOOOOOOO.'], {O: '#000', R: '#e0372f', W: '#fff', B: '#8a5a2a', G: '#4fae3f', Y: '#f2c43a', P: '#b07a42'}, true),
 };
 for(const b of document.querySelectorAll('.farmtool')) b.style.backgroundImage = `url(${SPRITES.equipButton})`;
@@ -15518,9 +15617,10 @@ $('farmAll').addEventListener('click', () => DECOR.hand ? DECOR.stop() : FARMING
 new ResizeObserver(onNextFrame(() => { if(FARM.open()) FARMING.resize(); })).observe($('farm'));
 
 // ===== THE FARM IN THE LIST OF AREAS (see AREAS) =====
-AREAS.add({id: 'farm', station: 'farm', show: () => FARM.show(), step: dt => FARMING.step(dt), update(){ JOBCREW.catchUp(); FARMORDERS.tick(); }});
+AREAS.add({id: 'farm', station: 'farm', show: () => FARM.show(), step: dt => FARMING.step(dt), update(){ JOBCREW.catchUp(); GIANT.tick(); FARMORDERS.tick(); FARMWX.tick(); WOLF.tick(); FARMYARD.tick(); }});
 // ===== THE SEED STALL (on the Farm, see CFG.farm.stall) =====
-// The only place seeds come from (golden seeds: from raids). Every seed is sold for gold, crops in season cheaper.
+// The only place seeds come from (golden seeds: from raids). Every seed is sold for gold, crops in season cheaper;
+// hybrids once you've grown one (see CROSS).
 // Tap a seed to have it in hand (the seed tool), or buy some with the buttons beside it. Each day has a special:
 // one seed at a discount, or now and then a few Heirloom seeds (a big harvest of a crop in season).
 // With "Buy as you plant" on, planting something you have no seeds of buys them here, one at a time (your own
@@ -15529,19 +15629,21 @@ AREAS.add({id: 'farm', station: 'farm', show: () => FARM.show(), step: dt => FAR
 const STALL = {
   C: () => CFG.farm.stall,
   data: () => (S.farm ||= {plots: {}}),
-  sells: id => CFG.seeds.some(s => s.id === id),
+  sells: id => CROSS.seeds().some(s => s.id === id),
+  plain: () => CFG.seeds.filter(s => !itemOf(s.crop).mix),      // (all but the hybrids')
+  list: s => s.value * CFG.farm.stall.price * (s.tree ? CFG.farm.tree.price : 1),   // (a seed's usual price, out of season)
   autoBuy(){ return this.data().autoBuy !== false; },
   day(){ const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); },
   // Today's special: {id, price, left}.
   special(){
     const C = this.C(), day = this.day(), D = this.data(), heirloom = day % C.heirloom.every === 0;
-    const id = heirloom ? 'heirloomSeed' : CFG.seeds[day * 5 % CFG.seeds.length].id;
+    const id = heirloom ? 'heirloomSeed' : this.plain()[day * 5 % this.plain().length].id;
     if(D.special?.day !== day) D.special = {day, left: heirloom ? C.heirloom.left : C.specialLeft};
-    return {id, left: D.special.left, price: heirloom ? C.heirloom.price : this.floor(id, itemOf(id).value * C.price * C.special)};
+    return {id, left: D.special.left, price: heirloom ? C.heirloom.price : this.floor(id, this.list(itemOf(id)) * C.special)};
   },
   // (never less than it sells for, so buying to sell on gives nothing)
   floor: (id, price) => Math.max(Math.ceil(price), Math.ceil(itemOf(id).value * BONUS.mult('sell'))),
-  usual(id){ const s = itemOf(id); return this.floor(id, s.value * this.C().price * (FARMING.inSeason(s.crop) ? this.C().inSeason : 1)); },
+  usual(id){ const s = itemOf(id); return this.floor(id, this.list(s) * (FARMING.inSeason(s.crop) ? this.C().inSeason : 1)); },
   // What n of a seed cost now: today's special first, as many as are left (Infinity: not that many for sale).
   cost(id, n = 1){
     const T = this.special(), cheap = T.id === id ? Math.min(n, T.left) : 0;
@@ -15571,12 +15673,12 @@ const STALL = {
     const T = this.special(), cur = this.data().pick, scroll = SLOTPOP.el?.querySelector('.stall')?.scrollTop || 0;
     const row = (id, special) => {
       const s = itemOf(id), pic = s.mystery ? s : itemOf(s.crop), one = this.cost(id), ten = this.cost(id, 10), have = S.inv[id] || 0;
-      const about = s.mystery ? `A big harvest of a crop in season, in ${clock(FARMING.growMs(s) / 1000)}` : clock(FARMING.growMs(s) / 1000) + (FARMING.inSeason(s.crop) || FARMING.season() === 'winter' ? ' · ' + FARMING.seasonNote(s.crop) : '');
+      const about = s.tree ? `Tree, ${clock(FARMING.growMs(s) / 1000)}` : s.mystery ? `A big harvest of a crop in season, in ${clock(FARMING.growMs(s) / 1000)}` : clock(FARMING.growMs(s) / 1000) + (FARMING.inSeason(s.crop) || FARMING.season() === 'winter' ? ' · ' + FARMING.seasonNote(s.crop) : '');
       return `<div class="stallrow${id === cur ? ' on' : ''}"><button class="poprow" data-stallpick="${id}"${have || this.sells(id) ? '' : ' disabled'}><img alt="" src="${pic.icon}"${iconSize(pic, true)}><span class="rtext"><b>${esc(pic.name)}${have ? ' ×' + fmt(have) : ''}</b><small>${about}${special ? ` · <span class="good">${T.left} left</span>` : ''}</small></span></button>
         ${UI.buy('stallbuy', money(one < Infinity ? one : T.price) + GOLD(), {value: id + '|1', off: !(one <= S.gold), note: '×1'})}${this.sells(id) ? UI.buy('stallbuy', money(ten) + GOLD(), {value: id + '|10', off: !(ten <= S.gold), note: '×10'}) : ''}</div>`;
     };
     const golden = S.inv.goldenSeed > 0 ? `<div class="stallrow${cur === 'goldenSeed' ? ' on' : ''}"><button class="poprow" data-stallpick="goldenSeed"><img alt="" src="${itemOf('goldenSeed').icon}"${iconSize(itemOf('goldenSeed'), true)}><span class="rtext"><b>Golden seed ×${fmt(S.inv.goldenSeed)}</b><small>A crop in season, all Prime</small></span></button></div>` : '';
-    const seeds = [...CFG.seeds].sort((a, b) => FARMING.inSeason(b.crop) - FARMING.inSeason(a.crop));
+    const seeds = CROSS.seeds().sort((a, b) => FARMING.inSeason(b.crop) - FARMING.inSeason(a.crop));
     SLOTPOP.custom($('farmStall'), 'Seed stall', `<div class="poplist popin stall">
       <p class="sockinfo">Tap a seed to plant it.</p>
       <p class="lhead">Today's special</p>${T.left > 0 || S.inv[T.id] > 0 ? row(T.id, true) : '<div class="stub">Sold out. A new one comes tomorrow.</div>'}
@@ -15642,6 +15744,18 @@ const GROW = {
     this.bought();
   },
 
+  // ----- Covers, a beehive and a greenhouse for a field (see FARMWX) -----
+  hive(k){ return !!this.data().hives?.[k]; },
+  // What the next greenhouse costs.
+  glassPrice(){ const G = this.C().glass, n = Object.keys(this.data().glass || {}).length; return {cost: G.cost * G.growth ** n, items: G.items}; },
+  buyFor(what, k){                                           // ('covers', 'hives' or 'glass')
+    const p = {covers: this.C().covers, hives: this.C().hive, glass: this.glassPrice()}[what];
+    if(!this.open(k) || this.data()[what]?.[k] || !this.pay(p)) return;
+    (this.data()[what] ||= {})[k] = 1; FARMING.mapT = 0; FARMWX.button(); this.bought();
+  },
+  nextFence(){ return this.C().wolf.fences[this.data().fence || 0]; },
+  buyFence(){ const n = this.nextFence(); if(!n || !this.pay(n)) return; this.data().fence = (this.data().fence || 0) + 1; this.bought(); },
+
   // ----- Tools: how wide the watering can and the scythe (the hand) are -----
   tool(t){ return this.data().tools?.[t] || 0; },
   nextTool(t){ return this.C().tools[t]?.levels[this.tool(t)]; },
@@ -15668,8 +15782,15 @@ const GROW = {
   // A plot of a crop was harvested.
   harvested(key, crop){
     const D = this.data(), was = this.level(crop);
+    CROSS.harvested(crop); this.bees(key, crop);
     (D.grew ||= {})[key] = crop; (D.grown ||= {})[crop] = this.grown(crop) + 1;
     if(this.level(crop) > was && FARMING.at == null) FARMING.say(this.mastered(crop) ? `${itemOf(crop).name} mastered!` : `${itemOf(crop).name} mastery ${this.level(crop)}`, 4);
+  },
+  // A field with a beehive: now and then honey, and one more of the crop.
+  bees(key, crop){
+    const H = this.C().hive; if(!this.hive(key.split(':')[0]) || FARMING.season() === 'winter') return;
+    if(Math.random() < H.extra) gain(crop, 1);
+    if(Math.random() < H.honey){ gain('honey', 1); const [k, i, j] = key.split(':'), a = FARMING.areas?.[k]; if(a && FARMING.at == null){ const p = FARMING.plotAt(a, +i, +j); (FARMING.words ||= []).push({x: p.x + 8, y: p.y, text: '+1 honey', t: -0.3}); } }
   },
   masteryText(crop){
     const lv = this.level(crop), next = this.nextLevel(crop);
@@ -15689,8 +15810,8 @@ const FARMORDERS = {
   make(){
     const C = this.C(), fields = CFG.farm.areas.filter((a, k) => GROW.open(k)).length, busy = this.data().slots.filter(Boolean).map(o => o.item);
     const pool = [
-      ...CFG.crops.flatMap(c => Array(FARMING.inSeason(c.id) ? C.inSeason : 1).fill({id: c.id, n: C.crops, more: fields / 3})),
-      ...(SKILLS.level('farming') >= C.primeLevel ? CFG.crops.filter(c => FARMING.inSeason(c.id)).map(c => ({id: c.id + 'Prime', n: C.prime, more: 1})) : []),
+      ...CROSS.crops().flatMap(c => Array(FARMING.inSeason(c.id) ? C.inSeason : 1).fill({id: c.id, n: C.crops, more: fields / 3})),
+      ...(SKILLS.level('farming') >= C.primeLevel ? CROSS.crops().filter(c => FARMING.inSeason(c.id)).map(c => ({id: c.id + 'Prime', n: C.prime, more: 1})) : []),
       ...(RANCH.owned() ? CFG.ranch.animals.filter(A => RANCH.pen(A.id).list.length > 0).flatMap(A => Array(3).fill({id: A.product, n: C.goods, more: 1})) : []),
     ].filter(p => !busy.includes(p.id));
     const p = pool[randomInt(pool.length)], n = Math.max(1, Math.round((p.n[0] + randomInt(p.n[1] - p.n[0] + 1)) * p.more));
@@ -15752,20 +15873,20 @@ const FARMLOG = {
       ${r ? `<div class="stallrow"><div class="poprow"><span class="rtext"><b>Reward at ${r.at}</b><small>${this.gives(r)}</small></span></div>${UI.buy('farmlog', 'Claim', {off: !this.ready()})}</div>` : '<p class="sockinfo good">Every reward claimed!</p>'}
       <p class="lhead">Animals</p>${HERD.logHtml()}<p class="lhead">Crops</p>
       ${CFG.crops.map(c => { const P = itemOf(c.id + 'Prime'), pic = it => `<img alt="${esc(it.name)}" title="${esc(it.name)}" src="${it.icon}"${iconSize(it, true)}${this.has(it.id) ? '' : ' class="unfound"'}>`;
-        return `<div class="poprow logrow${GROW.mastered(c.id) ? ' gold' : ''}">${pic(c)}${pic(P)}<span class="rtext"><b>${this.has(c.id) ? esc(c.name) : '???'}</b><small>${GROW.masteryText(c.id)}</small></span></div>`; }).join('')}
+        return `<div class="poprow logrow${GROW.mastered(c.id) ? ' gold' : ''}">${pic(c)}${pic(P)}<span class="rtext"><b>${this.has(c.id) ? esc(c.name) : '???'}</b><small>${CROSS.known(c) ? GROW.masteryText(c.id) + (GIANT.count(c.id) ? ` · ${GIANT.count(c.id)} giant` : '') : CROSS.hint(c)}</small></span></div>`; }).join('')}
       <p class="sockinfo"><small>Mastery goes up as you harvest a crop. Each level: ${Math.round(CFG.farm.mastery.chance * 100)}% more chance of an extra one.</small></p>`;
   },
 };
 
 const FARMBOOK = {
   tab: 'orders',
-  TABS: [['orders', 'Orders'], ['fields', 'Fields'], ['log', 'Log'], ['decor', 'Decor']],
+  TABS: [['orders', 'Orders'], ['fields', 'Fields'], ['log', 'Log'], ['decor', 'Decor'], ['fair', 'Fair']],
   showing(tab){ return !!SLOTPOP.el?.querySelector('.farmbook') && this.tab === tab; },
-  ready(){ return FARMORDERS.data().slots.some(o => FARMORDERS.ready(o)) || FARMLOG.ready(); },
+  ready(){ return FARMORDERS.data().slots.some(o => FARMORDERS.ready(o)) || FARMLOG.ready() || FAIR.ready(); },
   open(tab = this.tab){
     const scroll = this.showing(tab) ? SLOTPOP.el.querySelector('.farmbook').scrollTop : 0;
     this.tab = tab;
-    const html = {orders: () => FARMORDERS.html(), fields: () => this.fields(), log: () => FARMLOG.html(), decor: () => DECOR.html()}[tab]();
+    const html = {orders: () => FARMORDERS.html(), fields: () => this.fields(), log: () => FARMLOG.html(), decor: () => DECOR.html(), fair: () => FAIR.html()}[tab]();
     const inside = `<div class="seg farmtabs">${this.TABS.map(([id, name]) => `<button data-farmbook="${id}" class="${id === tab ? 'on' : ''}">${name}</button>`).join('')}</div><div class="poplist popin farmbook">${html}</div>`;
     if(SLOTPOP.el?.querySelector('.farmbook')){              // (open already: only what's in it changes, so it doesn't pop up again)
       SLOTPOP.el.querySelector('.farmtabs').remove(); SLOTPOP.el.querySelector('.farmbook').remove(); SLOTPOP.el.insertAdjacentHTML('beforeend', inside); SLOTPOP.place();
@@ -15777,6 +15898,7 @@ const FARMBOOK = {
     const [what, k] = v.split('|');
     if(what === 'field') return GROW.buyField(+k);            // (the camera goes to the new field)
     if(what === 'soil') GROW.buySoil(+k); if(what === 'sprinkler') GROW.buySprinkler(+k); if(what === 'tool') GROW.buyTool(k);
+    if(what === 'fence') GROW.buyFence(); if(what === 'covers' || what === 'hives' || what === 'glass') GROW.buyFor(what, +k);
     this.open();
   },
   // The Fields tab: the next field, the tools, and each field's soil and sprinklers.
@@ -15786,10 +15908,15 @@ const FARMBOOK = {
     const field = !A ? '' : GROW.forSale(k) ? row(`Field ${k + 1}`, `${F.cols * F.rows} more plots`, A, `field|${k}`)
       : `<div class="stub">Field ${k + 1} is for sale from Farming Lv ${A.level}</div>`;
     const tools = Object.entries(F.tools).map(([t, T]) => row(T.name, GROW.tool(t) ? `Does ${T.does[GROW.tool(t)]}` + (GROW.nextTool(t) ? ` (next: ${T.does[GROW.tool(t) + 1]})` : '') : `Does ${T.does[0]} (next: ${T.does[1]})`, GROW.nextTool(t), `tool|${t}`)).join('');
+    const once = (name, sub, has, price, value) => has ? row(name, sub, null).replace('>Best<', '>Yours<') : row(name, sub, price, value);
+    const extras = n => (FARMWX.glass(n) ? '' : once('Covers', 'Roll out by themselves in storms and frost', S.farm?.covers?.[n], F.covers, `covers|${n}`))
+      + once('Beehive', `Honey, more crops and ${F.hive.cross}× as many hybrids`, GROW.hive(n), F.hive, `hives|${n}`)
+      + once('Greenhouse', 'Every crop in season, whatever the weather', FARMWX.glass(n), GROW.glassPrice(), `glass|${n}`);
+    const fence = !RANCH.owned() ? '' : row(`Fences ${S.farm?.fence || 0}/${F.wolf.fences.length}`, S.farm?.fence ? `Keep out ${pct(F.wolf.fences[S.farm.fence - 1].keeps)} of the wolves` : 'Keep wolves out at night', GROW.nextFence(), 'fence|');
     const own = F.areas.map((a, n) => { if(!GROW.open(n)) return '';
       const lv = GROW.soil(n), now = GROW.soilGives(lv), next = GROW.nextSoil(n), sp = GROW.sprinklers(n);
-      return `<p class="lhead">Field ${n + 1}</p>${row(`Soil ${lv}/${F.soil.length}`, lv ? `${now.speed}% faster, ${pct(now.prime)} more Prime` : `Next: ${next.speed}% faster, ${pct(next.prime)} more Prime`, next, `soil|${n}`)}${row(`Sprinklers ${sp}/${F.sprinkler.length}`, sp ? `Water${sp > 1 ? '' : 's'} ${Math.min(F.cols, sp + 1) * F.rows} plots by themselves` : 'Waters 4 plots as you plant', GROW.nextSprinkler(n), `sprinkler|${n}`)}`; }).join('');
-    return `${field}${DOG.html()}<p class="lhead">Tools</p>${tools}${own}<p class="sockinfo"><small>Crop rotation: plant another crop than last time and the plot gives one more.</small></p>`;
+      return `<p class="lhead">Field ${n + 1}</p>${row(`Soil ${lv}/${F.soil.length}`, lv ? `${now.speed}% faster, ${pct(now.prime)} more Prime` : `Next: ${next.speed}% faster, ${pct(next.prime)} more Prime`, next, `soil|${n}`)}${row(`Sprinklers ${sp}/${F.sprinkler.length}`, sp ? `Water${sp > 1 ? '' : 's'} ${Math.min(F.cols, sp + 1) * F.rows} plots by themselves` : 'Waters 4 plots as you plant', GROW.nextSprinkler(n), `sprinkler|${n}`)}${extras(n)}`; }).join('');
+    return `${field}${DOG.html()}${fence}<p class="lhead">Tools</p>${tools}${own}<p class="sockinfo"><small>Crop rotation: plant another crop than last time and the plot gives one more.</small></p>`;
   },
   // Every second or so on the Farm: the button's red blip, and the time to the next order.
   update(){
@@ -15902,6 +16029,7 @@ const DECOR = {
 const YOUNG = {                                              // the young ones' own little pictures (placeholders, same letters as the grown ones')
   chicken: ['..OOO..', '.OWWWO.', 'YOWWWWO', '.OWWWWO', '.OWWWO.', '..O.O..'],
   cow:     ['.O...O......', '.OOOOOOOOO..', 'OWWKWWWKWWO.', 'OWWWWWKKWWWO', '.OOWWWWWWWO.', '..OOOOOOOO..', '..OWO..OWO..'],
+  pig:     ['.......O.O.', '..OOOOOPOPO', 'OOPPPPPPPPO', '.OPDPPPPEPN', '.OPPPPPPPPN', '..OPOOPOPO.', '..OOOOOOOO.'],
   sheep:   ['..OOOOO...', '.OWWWWWOO.', 'OWWWWWOKKO', 'OWWWWWOKWO', '.OOOOOOOO.', '..OK.OK...'],
 };
 const STAR = pixelIcon(['...O...', '..OYO..', 'OOYWYOO', 'OYYYYYO', '.OYYYO.', 'OYYOYYO', 'OOO.OOO'], {O: '#000', Y: '#f2c43a', W: '#fff6c0'}, true);
@@ -16080,7 +16208,8 @@ const DOG = {
         }
       } else go = {x: mx, y: my};
     }
-    const dx = go.x - D.x, dy = go.y - D.y, d = Math.hypot(dx, dy), s = this.C().speed * dt;
+    const w = WOLF.at?.by === 'dog' && WOLF.at.phase === 'come' ? WOLF.at : null; if(w) go = w;   // (a wolf it noticed: after it)
+    const dx = go.x - D.x, dy = go.y - D.y, d = Math.hypot(dx, dy), s = this.C().speed * (w ? 1.6 : 1) * dt;
     D.moving = d > 1; if(Math.abs(dx) > 1) D.dir = Math.sign(dx);
     if(d <= s){ D.x = go.x; D.y = go.y; } else { D.x += dx / d * s; D.y += dy / d * s; }
   },
@@ -16132,6 +16261,132 @@ const DOG = {
   html(){
     const C = this.C(), D = this.data(); if(!RANCH.owned()) return '';
     return `<p class="lhead">Farm dog</p><div class="stallrow"><div class="poprow"><span class="rtext"><b>${D ? esc(D.name) : 'Farm dog'}</b><small>${D ? `Brought you ${fmt(D.brought || 0)} so far` : SKILLS.level('farming') < C.level ? `From Farming Lv ${C.level}` : 'Herds the animals and brings what they make'}</small></span></div>${D ? '<small class="good">Yours</small>' : UI.buy('dog', money(C.cost) + GOLD(), {value: 'buy', off: !this.can()})}</div>`;
+  },
+};
+// ===== CROSSBREEDING (hybrid crops: those in CFG.crops with a mix) =====
+// Plant a crop right beside (or above or below) its partner in the same field and it may come up as a hybrid of the
+// two (CFG.farm.cross). Its plot keeps the seed you planted, but grows and gives the hybrid (plot.crop). The first one
+// harvested makes it known (S.found): from then on the seed stall sells its seeds, the neighbours may ask for it, and
+// the Farm log shows it. Trees and golden or heirloom seeds don't cross.
+const CROSS = {
+  // Is a crop known (every normal one is; a hybrid once you've grown it)?
+  known: crop => !crop.mix || !!S.found?.[crop.id],
+  crops(){ return CFG.crops.filter(this.known); },
+  seeds(){ return CFG.seeds.filter(s => this.known(itemOf(s.crop))); },
+  of(a, b){ return a === b ? null : CFG.crops.find(c => c.mix?.includes(a) && c.mix.includes(b)) || null; },
+  // What crops grow right next to a plot.
+  beside(key){
+    const [k, i, j] = key.split(':').map(Number);
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => FARMING.plots()[`${k}:${i + x}:${j + y}`]).filter(p => p && !FARMING.isTree(p)).map(p => FARMING.cropOf(p));
+  },
+  // A seed goes in the ground: the hybrid it turns into, or null.
+  roll(key, seed){                                           // (more often with a beehive in the field)
+    if(seed.mystery || seed.tree) return null;
+    const could = this.beside(key).map(c => this.of(c, seed.crop)).filter(Boolean);
+    return could.find(() => Math.random() < CFG.farm.cross * (GROW.hive(key.split(':')[0]) ? CFG.farm.hive.cross : 1)) || null;
+  },
+  // A plot was harvested: the first of a hybrid is news.
+  harvested(crop){
+    const c = itemOf(crop); if(this.known(c)) return;
+    (S.found ||= {})[crop] = 1; STALL.data().pick ||= CFG.seeds.find(s => s.crop === crop)?.id;
+    BOSS.note(`New crop: ${c.name}!`, 'The seed stall sells its seeds now');
+  },
+  // The Farm log's line for one you don't know yet: a hint once you know both its parents.
+  hint(c){ return c.mix.every(id => S.found?.[id]) ? `Grow ${c.mix.map(id => itemOf(id).name.toLowerCase()).join(' next to ')}` : 'Not found yet'; },
+};
+// ===== GIANT CROPS (see CFG.farm.giant) =====
+// A field with every plot ripe with the same crop may merge into one giant plant (one try each time it's all ripe; not
+// trees). It holds what those plots would have given, × bonus. Chop it up with taps or swipes (a wider scythe chops
+// harder); every chop gives some of it. Until then nothing else grows there, and Farm Workers leave it to you.
+// Saved: S.farm.giants[field] = {crop, hits (chops left), of, goods: {item: how many left}, xp}, S.farm.giantTried[field] =
+// when the crops tried last were ripe, S.farm.giantCount[crop] = how many you've had.
+const GIANT = {
+  C: () => CFG.farm.giant,
+  at(k){ return S.farm?.giants?.[k] || null; },
+  keys(k){ const F = CFG.farm; return Array.from({length: F.cols * F.rows}, (_, n) => `${k}:${n % F.cols}:${Math.floor(n / F.cols)}`); },
+  count: crop => S.farm?.giantCount?.[crop] || 0,
+  // Every second or so: fields that have just become all ripe try once.
+  tick(){
+    if(!S.shop.farm || FARMING.down?.moved) return;
+    const D = STALL.data(), P = FARMING.plots();
+    CFG.farm.areas.forEach((a, k) => {
+      if(this.at(k)) return;
+      const keys = this.keys(k), crop = P[keys[0]] && FARMING.cropOf(P[keys[0]]);
+      if(!crop || !keys.every(key => FARMING.state(key) === 'ready' && FARMING.cropOf(P[key]) === crop && !FARMING.isTree(P[key]))) return;
+      const ripe = Math.max(...keys.map(key => P[key].end)), T = D.giantTried ||= {};
+      if(T[k] === ripe) return;
+      T[k] = ripe; if(Math.random() < this.C().chance) this.merge(k); else save();
+    });
+  },
+  merge(k){
+    const D = STALL.data(), P = FARMING.plots(), keys = this.keys(k), crop = FARMING.cropOf(P[keys[0]]), goods = {}; let xp = 0;
+    for(const key of keys){
+      for(let n = 0; n < this.C().bonus; n++) for(const item of FARMING.crops(P[key])) goods[item] = (goods[item] || 0) + 1;
+      xp += itemOf(P[key].seed).xp * this.C().bonus; delete P[key];
+    }
+    (D.giants ||= {})[k] = {crop, hits: this.C().hits, of: this.C().hits, goods, xp}; (D.giantCount ||= {})[crop] = this.count(crop) + 1;
+    FARMING.mapT = 0; save();
+    const name = itemOf(crop).name.toLowerCase();
+    if(FARM.open()) FARMING.say(`A giant ${name}!`, 5); else BOSS.note(`A giant ${name}!`, `Chop it up in field ${k + 1} of the Farm`);
+  },
+  // One chop: a share of what's left flies out; the last one clears the field.
+  chop(k){
+    const G = this.at(k), a = FARMING.areas[k]; if(!G) return false;
+    const hits = Math.min(G.hits, 1 + GROW.tool('hand')), b = FARMING.penBox(a), x = b.ix + b.iw / 2, y = b.iy + b.ih / 2, out = [];
+    let n = Math.ceil(Object.values(G.goods).reduce((t, v) => t + v, 0) * hits / G.hits);
+    while(n-- > 0){ const left = Object.keys(G.goods), item = left[Math.floor(Math.random() * left.length)]; out.push(item); if(!--G.goods[item]) delete G.goods[item]; }
+    // (at most this many fly out, the rest is yours at once)
+    out.forEach((item, i) => {
+      if(i >= 10) return gain(item, 1);
+      const t = Math.random() * Math.PI * 2, d = 16 + Math.random() * 14;
+      FARMING.drops.push({item, sx: x, sy: y, x: x + Math.cos(t) * d, y: y + Math.sin(t) * d * 0.7, t: -i * 0.04});
+    });
+    G.hits -= hits; this.shake = {k, t: performance.now()};
+    const col = itemOf(G.crop).colors;
+    (FARMING.bits ||= []).push(...Array.from({length: 14}, (_, i) => ({x, y, t: 0, a: i / 14 * Math.PI * 2, v: 20 + Math.random() * 24, up: 40 + Math.random() * 26, col: i % 3 ? col[1] : '#4fae3f'})));
+    if(G.hits <= 0){
+      delete S.farm.giants[k]; SKILLS.add('farming', G.xp); for(const key of this.keys(k)) GROW.harvested(key, G.crop);
+      FARMING.mapT = 0; buzz(60, 'drop');
+    } else buzz(20);
+    renderInventory(); FARMING.changed(); return true;
+  },
+
+  // ---- Drawing: these as one plant four times as big (twice doubled with its corners kept smooth); thin crops turn
+  // into blobs that way, so for those a whole plot of them, twice as big ----
+  ONE: ['cabbage', 'pumpkin', 'sunflower', 'moonOnion', 'emberPumpkin', 'starMelon'],
+  pics: new Map(),
+  pic(crop){
+    if(this.pics.has(crop.id)) return this.pics.get(crop.id);
+    if(!this.ONE.includes(crop.id)){
+      // (cut to what's drawn, so that it stands on the soil)
+      const small = CROPART.pic(crop, 3), W = small.width, H = small.height, px = small.getContext('2d').getImageData(0, 0, W, H).data, n = 2;
+      let low = H; while(low > 1 && !px.subarray((low - 1) * W * 4, low * W * 4).some(v => v)) low--;
+      const c = Object.assign(document.createElement('canvas'), {width: W * n, height: low * n}), g = c.getContext('2d');
+      g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, W, low, 0, 0, W * n, low * n);
+      this.pics.set(crop.id, c); return c;
+    }
+    const [rows] = CROPART.plan(crop.id)[3].at(-1), double = R => {
+      const at = (y, x) => R[y]?.[x] ?? '.', out = [];
+      R.forEach((row, y) => { let up = '', low = '';
+        [...row].forEach((p, x) => { const A = at(y - 1, x), B = at(y, x + 1), C = at(y, x - 1), D = at(y + 1, x);
+          up += (C === A && C !== D && A !== B ? A : p) + (A === B && A !== C && B !== D ? B : p);
+          low += (D === C && D !== B && C !== A ? C : p) + (B === D && B !== A && D !== C ? D : p); });
+        out.push(up, low); });
+      return out;
+    }, big = double(double(rows)), [dark, main, light] = crop.colors, cols = {...CROPART.GREENS, L: light, M: main, D: dark};
+    const c = Object.assign(document.createElement('canvas'), {width: big[0].length + 2, height: big.length + 2}), g = c.getContext('2d');
+    const each = f => big.forEach((row, y) => [...row].forEach((ch, x) => { if(ch !== '.') f(x + 1, y + 1, ch); }));
+    g.fillStyle = '#000'; each((x, y) => { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); });
+    each((x, y, ch) => { g.fillStyle = cols[ch]; g.fillRect(x, y, 1, 1); });
+    this.pics.set(crop.id, c); return c;
+  },
+  // Into the list of things standing up (see FARMING.draw), with how much is left in its bar.
+  draw(a, list, bars){
+    const G = this.at(a.k); if(!G) return;
+    const b = FARMING.penBox(a), p = FARMING.proj(b.ix + b.iw / 2, b.iy + b.ih / 2 + 8); if(!p) return;
+    const k = p.k > 0.8 ? Math.max(1, Math.round(p.k)) : p.k, since = this.shake?.k === a.k ? performance.now() - this.shake.t : 999;
+    list.push({p: {...p, k, x: p.x + (since < 220 ? Math.round(Math.sin(since / 18) * 2) : 0)}, pic: this.pic(itemOf(G.crop)), giant: a});
+    bars.push([{...p, k}, G.hits / G.of, false]);
   },
 };
 // ===== THE BENCH (CFG.bench) =====
@@ -16276,6 +16531,319 @@ function chatBubble(g, x, y, facing){
   BENCH.show = () => { showScreen(); BENCH.resize(); BENCH.list(); }; }
 $('benchBack').addEventListener('click', () => BENCH.hide());
 new ResizeObserver(onNextFrame(() => { if(BENCH.open()) BENCH.resize(); })).observe($('bench'));
+// ===== WEATHER ON THE FARM (see CFG.farm.weather; the weather itself: WORLD) =====
+//   Rain    waters every growing plot (not in winter: then it's snow)
+//   Storm   crops in fields that aren't covered grow slower while it lasts
+//   Frost   the same, on clear nights in autumn and winter; crops in season in winter are hardy and don't mind
+// Cover a field with the Cover button until it's over (S.farm.covered[field]), or buy it covers that roll out by
+// themselves (S.farm.covers[field]). A greenhouse (S.farm.glass[field]) never needs them. Trees don't mind any of it.
+// Only while the game is open: the weather stands still when it's closed.
+const FARMWX = {
+  C: () => CFG.farm.weather,
+  kind(){
+    const w = WORLD.weather(), s = WORLD.season().id;
+    return w === 'storm' ? 'storm' : w === 'rain' ? (s === 'winter' ? null : 'rain') : w === 'clear' && this.C().frost.includes(s) && WORLD.phase() === 'Night' ? 'frost' : null;
+  },
+  bad(){ const k = this.kind(); return k === 'storm' || k === 'frost' ? k : null; },
+  glass: k => !!S.farm?.glass?.[k],
+  covered(k){ return this.glass(k) || !!S.farm?.covers?.[k] || !!S.farm?.covered?.[k]; },
+  // Does the weather now slow this plot's crop (if nothing covers it)?
+  minds(p, kind = this.bad()){ return !!kind && !FARMING.isTree(p) && !(kind === 'frost' && itemOf(FARMING.cropOf(p))?.seasons?.includes('winter')); },
+  // Fields (of those in view, or all) that could use a cover now.
+  open(k = null){
+    const kind = this.bad(), out = new Set(); if(!kind) return [];
+    for(const [key, p] of Object.entries(FARMING.plots())){ const f = +key.split(':')[0]; if((k == null || f === k) && !this.covered(f) && FARMING.state(key) === 'growing' && this.minds(p, kind)) out.add(f); }
+    return [...out];
+  },
+  view(){ const a = FARMING.areas?.[FARMING.sel]; return !a ? this.open() : a.pen ? [] : this.open(a.k); },
+  cover(){
+    const L = this.view(); if(!L.length) return;
+    for(const k of L) (GROW.data().covered ||= {})[k] = 1;
+    FARMING.say(L.length > 1 ? `${L.length} fields covered` : 'Covered'); this.button(); FARMING.changed();
+  },
+  button(){ $('farmCover').hidden = !this.view().length; },
+  // Ten times a second or so.
+  tick(){
+    const now = Date.now(), ms = Math.min(2000, now - (this.last || now)); this.last = now; if(!S.shop.farm) return;
+    const kind = this.kind(), D = GROW.data();
+    if(kind !== this.was){
+      if(D.covered) delete D.covered;
+      if(kind && FARM.open()) FARMING.say({rain: 'Rain waters your crops', storm: 'Storm! Cover your crops', frost: 'Frost! Cover your crops'}[kind], 5);
+      this.was = kind; this.button();
+    }
+    if(!kind) return;
+    let wet = false;
+    for(const [key, p] of Object.entries(FARMING.plots())){
+      const k = key.split(':')[0]; if(FARMING.state(key) !== 'growing' || this.glass(k)) continue;
+      if(kind === 'rain'){ if(!p.water && WORLD.wx.rain > 0.5){ p.end = now + (p.end - now) * CFG.farm.waterTime; p.water = 1; wet = true; } }
+      else if(!this.covered(k) && this.minds(p, kind)) p.end += ms * (1 - this.C().slow);
+    }
+    if(wet){ FARMING.mapT = 0; FARMING.changed(); }
+  },
+  text(){ return {rain: 'Rain: it waters your crops', storm: 'Storm: uncovered crops grow at half speed', frost: 'Frost: uncovered crops grow at half speed'}[this.kind()] || {snow: 'Snow'}[WORLD.weather() === 'rain' ? 'snow' : ''] || 'Nothing to worry about'; },
+
+  // ---- Drawing: a cover over each plant (see through), and a greenhouse's glass ----
+  dome(){ return FARMING.pic(this.domeSrc ||= pixelIcon(['.......OOOOOOOO.......', '....OOOwwwwwwwwOOO....', '..OOwwWWwwwwwwwwwwOO..', '.OwwWWwwwwwwwwwwwwwwO.', '.OwWWwwwwwwwwwwwwwwwO.', 'OwwWwwwwwwwwwwwwwwwwwO', 'OwwWwwwwwwwwwwwwwwwwwO', 'OwwwwwwwwwwwwwwwwwwwwO', 'OwwwwwwwwwwwwwwwwwwwwO', 'OwwwwwwwwwwwwwwwwwwwwO', 'OwwwwwwwwwwwwwwwwwwwwO', 'OSSSSSSSSSSSSSSSSSSSSO', '.OOOOOOOOOOOOOOOOOOOO.'], {O: '#5a7a8acc', w: '#cfe8f466', W: '#ffffffcc', S: '#8a9aa4'}, true)); },
+  strip(L){
+    const kept = this.strips ||= {}; if(kept[L]) return kept[L];
+    const c = Object.assign(document.createElement('canvas'), {width: L, height: 26}), g = c.getContext('2d');
+    g.fillStyle = '#bfe8f444'; g.fillRect(0, 0, L, 26); g.fillStyle = '#ffffff55'; for(let x = 4; x < L; x += 16) for(let y = 2; y < 20; y++) g.fillRect(x + 8 - (y >> 1), y, 2, 1);
+    g.fillStyle = '#eef6f8'; g.fillRect(0, 0, L, 2); g.fillRect(0, 13, L, 1); for(let x = 0; x < L; x += 16) g.fillRect(x, 0, 1, 26); g.fillRect(L - 1, 0, 1, 26);
+    return kept[L] = c;
+  },
+  // (inside the fence; the two sides nearest the camera low, like the fence)
+  walls(list, a){
+    if(!this.glass(a.k)) return;
+    const {ix, iy, iw, ih} = FARMING.penBox(a), o = 3, x0 = ix - o, x1 = ix + iw + o, y0 = iy - o, y1 = iy + ih + o, n = 8, mid = FARMING.proj(ix + iw / 2, iy + ih / 2);
+    const side = (L, at) => { const strip = this.strip(L), m = at(L / 2, 0), H = m?.d < mid?.d ? 6 : 26;
+      for(let u0 = 0; u0 < L; u0 += n){ const p = at(u0 + n / 2, 0); if(p) list.push({p, draw: g => FARMING.panel(g, (u, h) => at(u0 + u, h), Math.min(n, L - u0), u0, strip, H)}); } };
+    for(const y of [y0, y1]) side(x1 - x0, (u, h) => FARMING.proj(x0 + u, y, h));
+    for(const x of [x0, x1]) side(y1 - y0, (u, h) => FARMING.proj(x, y0 + u, h));
+  },
+};
+$('farmCover').addEventListener('click', () => FARMWX.cover());
+// ===== WOLVES AT NIGHT (see CFG.farm.wolf) =====
+// Some nights (the game's, while it's open) a wolf comes for a pen. Better fences, the farm dog and a Farm Worker on
+// watch (S.farm.does.watch) each have their chance to keep it out. Nobody does? On the Farm you can tap it away;
+// otherwise it scares the animals of that pen, which makes them less happy. It never takes one.
+// Saved: S.farm.fence (how good the fences are), S.farm.wolves = {night (the last one that was rolled), kept, scared}.
+const WOLF = {
+  C: () => CFG.farm.wolf,
+  data: () => GROW.data().wolves ||= {night: -1, kept: 0, scared: 0},
+  night: () => WORLD.phase() === 'Night',
+  number(){ return Math.floor(WORLD.time() / WORLD.C().day); },
+  pens: () => RANCH.owned() ? CFG.ranch.animals.map(A => A.id).filter(id => RANCH.pen(id).list.length) : [],
+  // The Worker on watch tonight (the first who isn't hungry), or nothing.
+  guard(){ return this.night() && JOBCREW.does('watch') && this.pens().length ? ROSTER.list('farm').find(w => JOBCREW.fed(w)) || null : null; },
+  fence(){ return S.farm?.fence || 0; },
+  // Everything that keeps them out: [what, chance].
+  guards(){ const C = this.C(); return [['fence', this.fence() ? C.fences[this.fence() - 1].keeps : 0], ['dog', DOG.owned() ? C.dog : 0], ['watch', this.guard() ? C.watch : 0]].filter(([, n]) => n); },
+  safe(){ const C = this.C(); return 1 - [this.fence() ? C.fences[this.fence() - 1].keeps : 0, DOG.owned() ? C.dog : 0, JOBCREW.does('watch') && ROSTER.list('farm').length ? C.watch : 0].reduce((n, x) => n * (1 - x), 1); },
+
+  // Ten times a second or so: once a night it's decided whether one comes, and when.
+  tick(){
+    if(this.at && !FARM.open()){ const a = this.at; this.at = null; if(a.phase === 'come' && !a.by || a.phase === 'in') this.scare(a.pen); }   // (you left while it was there)
+    if(!this.night()){ this.due = null; return; }
+    if(!S.shop.farm || SKILLS.level('farming') < this.C().level || !this.pens().length) return;
+    const D = this.data(), n = this.number();
+    if(D.night !== n){ D.night = n; this.due = Math.random() < this.C().chance ? Date.now() + (5 + Math.random() * 60) * 1000 : null; }
+    if(this.due && Date.now() >= this.due){ this.due = null; this.come(); }
+  },
+  come(){
+    const L = this.pens(), pen = L[Math.floor(Math.random() * L.length)], by = this.guards().find(([, n]) => Math.random() < n)?.[0] || null;
+    if(!pen) return;
+    if(!FARM.open() || !FARMING.areas) return by ? void this.data().kept++ : this.scare(pen);
+    const b = FARMING.penBox(FARMING.areas.find(a => a.pen === pen)), left = b.ix + b.iw / 2 < FARMING.w / 2;
+    this.at = {pen, by, phase: 'come', x: left ? 6 : FARMING.w - 6, y: b.iy + b.ih / 2 + 10, from: left ? 6 : FARMING.w - 6, hits: 0, t: 0, dir: left ? 1 : -1};
+    FARMING.say('A wolf! Tap it away', 5); buzz(60);
+  },
+  scare(pen){
+    for(const a of RANCH.pen(pen).list) a.happy = Math.min(a.happy, Math.max(this.C().least, a.happy - this.C().scare));
+    this.data().scared++; save();
+    const name = RANCH.animal(pen).name.toLowerCase();
+    if(FARM.open()) FARMING.say(`It scared the ${name}`, 4); else BOSS.note(`A wolf scared your ${name}`, 'A fence, a dog or a Worker on watch keeps them out');
+  },
+  flee(text){ const W = this.at; if(!W || W.phase === 'flee') return; if(W.phase === 'come') this.data().kept++; W.phase = 'flee'; if(text) FARMING.say(text, 3); save(); },
+  tap(){
+    const W = this.at; if(!W || W.phase === 'flee') return;
+    (FARMING.words ||= []).push({x: W.x, y: W.y, text: 'Shoo!', t: 0}); buzz(25); W.x -= W.dir * 8;
+    if(++W.hits >= this.C().taps){ this.flee('You chased it off!'); SKILLS.add('farming', this.C().xp); }
+  },
+  // Every frame on the Farm.
+  step(dt){
+    const W = this.at; if(!W) return;
+    const go = (x, y, v) => { const dx = x - W.x, dy = y - W.y, d = Math.hypot(dx, dy); if(Math.abs(dx) > 1) W.dir = Math.sign(dx); if(d <= v * dt){ W.x = x; W.y = y; return true; } W.x += dx / d * v * dt; W.y += dy / d * v * dt; return false; };
+    if(W.phase === 'flee'){ if(go(W.from, W.y, 80)) this.at = null; return; }
+    const a = FARMING.areas.find(r => r.pen === W.pen), b = FARMING.penBox(a), mx = b.ix + b.iw / 2, my = b.iy + b.ih / 2;
+    if(W.phase === 'come'){
+      const near = go(mx, my, this.C().speed), atFence = Math.abs(W.x - mx) < b.iw / 2 + 18, other = W.by === 'dog' ? DOG.at : W.by === 'watch' ? JOBCREW.walks.get(this.guard()?.id) : null;
+      if(other && Math.hypot(other.x - W.x, other.y - W.y) < 22) return this.flee(W.by === 'dog' ? `${DOG.data().name} chased it off!` : 'Your guard chased it off!');
+      if(W.by && atFence) return this.flee({fence: 'The fence kept it out', dog: `${DOG.data()?.name} chased it off!`, watch: 'Your guard chased it off!'}[W.by]);
+      if(near){ W.phase = 'in'; W.t = 0; }
+      return;
+    }
+    W.t += dt; go(mx + Math.cos(W.t * 3) * b.iw * 0.3, my + Math.sin(W.t * 3) * b.ih * 0.25, 60);   // (in the pen: round and round after them)
+    DOG.herd({pen: W.pen, x: W.x, y: W.y}, b);
+    if(W.t > 3.5){ this.scare(W.pen); W.phase = 'flee'; }
+  },
+  // The Worker on watch walks round the pens, or at the wolf.
+  patrol(W, dt){
+    const w = this.at?.by === 'watch' && this.at.phase === 'come' ? this.at : null, L = FARMING.areas.filter(a => a.pen); if(!L.length) return;
+    const x0 = Math.min(...L.map(a => a.tx)) * 16 - 26, x1 = Math.max(...L.map(a => a.tx)) * 16 + 106, y0 = L[0].ty * 16 - 24, y1 = L.at(-1).ty * 16 + 72, spots = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    const [x, y] = w ? [w.x, w.y] : spots[W.spot = (W.spot || 0) % 4], dx = x - W.x, dy = y - W.y, d = Math.hypot(dx, dy), go = JOBCREW.C().farm.walk * (w ? 1.6 : 0.6) * dt;
+    W.job = null; W.moving = d > go;
+    if(d <= go){ W.x = x; W.y = y; if(!w) W.spot++; } else { W.x += dx / d * go; W.y += dy / d * go; }
+  },
+  // A red sign over it, so you see it from afar and in the dark.
+  sign(g){
+    const W = this.at, p = W && W.phase !== 'flee' && FARMING.proj(W.x, W.y, 14); if(!p) return;
+    const t = FARMING.textPic('!'), x = Math.round(p.x - t.width / 2), y = Math.round(p.y - t.height - 2 + Math.abs(Math.sin(performance.now() / 200)) * -3);
+    g.fillStyle = '#a01818'; g.fillRect(x - 3, y - 1, t.width + 6, t.height + 2); g.drawImage(t, x, y);
+  },
+  draw(add){
+    const W = this.at; if(!W) return;
+    add(W.x, W.y, FARMING.overFence(W.x, W.y) + Math.abs(Math.sin(performance.now() / 120)) * 1.5, FARMING.pic(CREATURE_PICS.wolf), {flip: W.dir < 0, animal: {id: 'wolf', m: W}});
+  },
+};
+// ===== THE FARMYARD (see CFG.farm.barn, mill) =====
+// The fenced yard beside the pens, with two buildings:
+//   Barn      a few levels: every pen can hold more before its animals stop (S.farm.barn = its level)
+//   Windmill  grinds wheat into flour (for baking) and any crops into feed, which every animal loves: a batch at a time,
+//             by the clock: S.farm.mill = {what (nothing: idle), left, at (when the next one started)}
+// The pictures are placeholders, drawn below.
+const FARMYARD = {
+  barn: () => S.farm?.barn || 0,
+  room(){ return 1 + (this.barn() ? CFG.farm.barn[this.barn() - 1].more : 0); },
+  mill: () => S.farm?.mill || null,
+  buyBarn(){ const n = CFG.farm.barn[this.barn()]; if(!n || !GROW.pay(n)) return; GROW.data().barn = this.barn() + 1; GROW.bought(); this.open(); },
+  buyMill(){ if(this.mill() || !GROW.pay(CFG.farm.mill)) return; GROW.data().mill = {}; GROW.bought(); this.open(); },
+  // How many of a kind the mill could make with what you have to spare.
+  can(id){ const M = CFG.farm.mill.makes[id]; return Math.floor((M.from ? RANCH.spare(M.from) : RANCH.cropCount()) / M.n) * M.gives; },
+  start(id, n){
+    const D = this.mill(), M = CFG.farm.mill.makes[id]; n = Math.min(n, this.can(id)); if(!D || D.what || n < 1) return;
+    let need = n / M.gives * M.n;
+    if(M.from) S.inv[M.from] -= need; else for(const c of RANCH.plain()){ const k = Math.min(need, RANCH.spare(c.id)); S.inv[c.id] -= k; need -= k; if(!need) break; }   // (the cheapest crops first)
+    Object.assign(D, {what: id, left: n, at: Date.now()}); renderInventory(); save(); this.open();
+  },
+  tick(){
+    const D = this.mill(); if(!D?.what) return;
+    const ms = CFG.farm.mill.makes[D.what].seconds * 1000, n = Math.min(D.left, Math.floor((Date.now() - D.at) / ms)); if(n < 1) return;
+    gain(D.what, n); D.left -= n; D.at += n * ms; if(!D.left) D.what = null;
+    renderInventory(); save(); if(SLOTPOP.el?.querySelector('.farmyard')) this.open();
+  },
+  open(){
+    const a = FARMING.areas?.find(r => r.pen === 'yard'); if(!a) return;
+    const b = FARMING.penBox(a), F = CFG.farm, n = F.barn[this.barn()], D = this.mill(), M = F.mill.makes, pct = x => Math.round(x * 100) + '%';
+    const row = (name, sub, button) => `<div class="stallrow"><div class="poprow"><span class="rtext"><b>${name}</b><small>${sub}</small></span></div>${button}</div>`;
+    SLOTPOP.custom(FARMING.anchorFor({x: b.ix + 32, y: b.iy + 8}), 'Farmyard', `<div class="poplist popin farmyard">
+      ${row(`Barn ${this.barn()}/${F.barn.length}`, this.barn() ? `Pens hold ${pct(this.room() - 1)} more${n ? `. Next: ${pct(n.more)}` : ''}` : `Pens hold ${pct(n.more)} more`, n ? UI.buy('farmyard', GROW.price(n), {value: 'barn', off: !GROW.can(n)}) : '<small class="good">Best</small>')}
+      ${!D ? row('Windmill', 'Makes flour for baking, and feed all animals love', UI.buy('farmyard', GROW.price(F.mill), {value: 'mill', off: !GROW.can(F.mill)}))
+        : D.what ? row('Windmill', `${itemOf(D.what).name}: ${fmt(D.left)} to go, ready in ${clock((D.at + D.left * M[D.what].seconds * 1000 - Date.now()) / 1000)}`, itemPic(D.what))
+        : Object.entries(M).map(([id, m]) => { const can = this.can(id); return row(itemOf(id).name, `${m.n} ${m.from ? itemOf(m.from).name.toLowerCase() : 'of any crop'} for ${m.gives} · ${m.seconds}s each`, `<div class="ordbtns">${UI.buy('farmyard', '×10', {value: id + '|10', off: !can})}${UI.buy('farmyard', '×50', {value: id + '|50', off: !can})}</div>`); }).join('')}
+      <p class="sockinfo"><small>Crops you keep back (set in a pen's window) are never used.</small></p></div>`);
+  },
+  act(v){ const [what, n] = v.split('|'); return what === 'barn' ? this.buyBarn() : what === 'mill' ? this.buyMill() : this.start(what, +n); },
+
+  // ---- Drawing ----
+  pics: {},
+  pic(id, frame = 0){
+    const key = id + frame; if(this.pics[key]) return this.pics[key];
+    const [W, H] = id === 'barn' ? [44, 36] : [38, 46], c = Object.assign(document.createElement('canvas'), {width: W, height: H}), g = c.getContext('2d');
+    const r = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    if(id === 'barn'){
+      for(let y = 0; y < 14; y++){ const h = Math.min(20, 5 + (y < 7 ? y * 2 : 12 + (y - 7) / 2)), x = Math.round(22 - h); r('#000', x - 1, y, h * 2 + 2, 1); if(y) r(y % 3 ? '#6a4038' : '#8a5a4c', x, y, h * 2, 1); }
+      r('#000', 3, 14, 38, 22); r('#b83a2c', 4, 14, 36, 21); for(let x = 8; x < 40; x += 5) r('#93281e', x, 14, 1, 21);
+      r('#000', 13, 18, 18, 18); r('#f4eee0', 14, 19, 16, 17); r('#8a4a2a', 16, 21, 12, 15); for(let k = 0; k < 12; k++){ r('#f4eee0', 16 + k, 21 + k, 1, 2); r('#f4eee0', 27 - k, 21 + k, 1, 2); }
+      r('#000', 18, 5, 8, 7); r('#ffe08a', 19, 6, 6, 5); r('#000', 21, 6, 1, 5);
+    } else {
+      for(let y = 12; y < 46; y++){ const h = 6 + Math.round((y - 12) / 7); r('#000', 18 - h, y, h * 2 + 2, 1); if(y < 45){ r('#e8dcc4', 19 - h, y, h * 2, 1); r('#c4b494', 19 + h - 3, y, 3, 1); } }
+      for(let y = 5; y < 13; y++){ const h = y - 4; r('#000', 18 - h, y, h * 2 + 2, 1); if(y > 5) r('#a8482a', 19 - h, y, h * 2, 1); }
+      r('#000', 15, 34, 8, 12); r('#7a4a28', 16, 35, 6, 11); r('#000', 16, 24, 6, 6); r('#8fd0ff', 17, 25, 4, 4);
+      const spots = new Map(); for(let k = 0; k < 4; k++){ const a = frame / 6 * Math.PI / 2 + k * Math.PI / 2, dx = Math.cos(a), dy = Math.sin(a);
+        for(let d = 1; d < 16; d += 0.5) for(let s = 0; s < (d > 4 ? 5 : 1); s += 0.5) spots.set(`${Math.round(19 + dx * d - dy * s)},${Math.round(15 + dy * d + dx * s)}`, s < 1 || d > 15 ? '#8a5a2a' : '#fff8e8'); }
+      const each = f => { for(const [p, col] of spots) f(...p.split(',').map(Number), col); };
+      each((x, y) => { r('#000', x - 1, y, 3, 1); r('#000', x, y - 1, 1, 3); }); each((x, y, col) => r(col, x, y, 1, 1)); r('#3a2a1a', 18, 14, 3, 3);
+    }
+    return this.pics[key] = c;
+  },
+  draw(a, add, labels, owned){
+    const {ix, iy, iw, ih} = FARMING.penBox(a), D = this.mill(), frame = D?.what ? Math.floor(performance.now() / 110) % 6 : 1;
+    if(!owned) return;
+    add(ix + 24, iy + ih / 2 + 8, 0, this.pic('barn'), {alpha: this.barn() ? 1 : 0.35});
+    add(ix + iw - 16, iy + ih / 2 + 8, 0, this.pic('mill', frame), {alpha: D ? 1 : 0.35});
+    if(!this.barn() && !D) labels.push([ix + iw / 2, iy + ih - 2, 'Build a barn or mill']);
+  },
+};
+// ===== THE FAIR (the Farm book's last tab): the harvest festival and the Farm show, new every season =====
+// Festival (CFG.farm.festival): each season something to do so many times (more with more fields), in three steps with
+// a reward each. What you've earned but not claimed when the season ends is given to you then.
+//   S.farm.fest = {n (which season), goal, have, got (steps claimed)}
+// Show (CFG.farm.show): once a season, enter an animal or a few Prime crops against three neighbours. The best three
+// get a ribbon; a gold one gives a lasting bonus, and makes the neighbours try harder.
+//   S.farm.show = {n (the season you last entered), name, score, place, rivals: [[who, score], ...]}, S.farm.ribbons = [gold, silver, bronze]
+const seasonNo = () => Math.floor(Date.now() / (86400000 * WORLD.C().seasonDays));
+const fairPay = r => { S.gold += r.gold || 0; for(const [id, n] of Object.entries(r.items || {})) gain(id, n); drawCounters(); renderInventory(); };
+const FARMFEST = {
+  C: () => CFG.farm.festival,
+  goalOf: n => CFG.farm.festival.goals[WORLD.C().seasons[n % WORLD.C().seasons.length].id],
+  data(){
+    const D = GROW.data(), n = seasonNo();
+    if(D.fest?.n !== n){
+      const old = D.fest, fields = CFG.farm.areas.filter((a, k) => GROW.open(k)).length;
+      D.fest = {n, goal: Math.ceil(this.goalOf(n).n * fields / 3 / 5) * 5, have: 0, got: 0};
+      let gave = 0; if(old) while(this.reached(old)){ fairPay(this.C().steps[old.got++]); gave++; }
+      if(gave) BOSS.note('The harvest festival is over', `${gave} reward${gave > 1 ? 's' : ''} you hadn't claimed yet`);
+    }
+    return D.fest;
+  },
+  need(F, k = F.got){ return Math.ceil(F.goal * this.C().steps[k].at); },
+  reached(F){ return F.got < this.C().steps.length && F.have >= this.need(F); },
+  ready(){ return !!S.shop.farm && this.reached(this.data()); },
+  // Something was done on the Farm: 'plots' or 'season' (a plot harvested; of a crop in season), 'prime', 'goods'.
+  count(kind, n = 1){ const F = this.data(); if(this.goalOf(F.n).count === kind) F.have += n; },
+  harvested(items, crop){
+    this.count('plots'); if(FARMING.inSeason(crop)) this.count('season');
+    const n = items.filter(id => itemOf(id).prime).length; if(n) this.count('prime', n);
+  },
+  claim(){ const F = this.data(); if(!this.reached(F)) return; fairPay(this.C().steps[F.got++]); save(); buzz(40, 'drop'); },
+  html(){
+    const F = this.data(), G = this.goalOf(F.n), done = F.got >= this.C().steps.length, k = Math.min(F.got, this.C().steps.length - 1);
+    return `<p class="lhead">Harvest festival</p><p class="sockinfo">${G.says}. ${FARMING.seasonLeft()} left</p>
+      <p class="wbarline">${fmt(F.have)}/${fmt(F.goal)}</p><span class="cbar offbar pantrybar"><i style="width:${Math.min(100, F.have / F.goal * 100)}%"></i></span>
+      ${done ? '<p class="sockinfo good">Every reward claimed! A new goal comes next season.</p>' : `<div class="stallrow"><div class="poprow"><span class="rtext"><b>Reward at ${fmt(this.need(F, k))}</b><small>${FARMLOG.gives(this.C().steps[k])}</small></span></div>${UI.buy('farmfair', 'Claim', {value: 'claim', off: !this.reached(F)})}</div>`}`;
+  },
+};
+const FARMSHOW = {
+  C: () => CFG.farm.show,
+  ribbons: () => S.farm?.ribbons || [0, 0, 0],
+  entered(){ return S.farm?.show?.n === seasonNo(); },
+  bonus(kind){ return kind === 'crops' ? Math.min(this.C().most, this.ribbons()[0]) * this.C().crops : 0; },   // (see BONUS)
+  // How good something is, 0 to 100 or so.
+  animal(id, a){ return Math.round(a.stars * 14 + a.happy * 0.2 + ((HERD.color(id, a).worth || 1) - 1) * 3); },
+  crop(id){ return Math.round(30 + Math.min(38, Math.log2(itemOf(id).value) * 4.4) + GROW.level(id) * 6); },
+  // What you could enter, the best first: {v (for its button), name, pic, score}.
+  entries(){
+    const animals = !RANCH.owned() ? [] : CFG.ranch.animals.flatMap(A => HERD.list(A.id).map((a, k) => ({v: `animal|${A.id}|${k}`, name: a.name, sub: `${HERD.color(A.id, a).name} ${A.one.toLowerCase()}`, pic: HERD.img(A.id, a.color, false), score: this.animal(A.id, a), ok: HERD.grown(A.id, a)})).filter(e => e.ok));
+    const crops = CFG.crops.filter(c => (S.inv[c.id + 'Prime'] || 0) >= this.C().primes).map(c => { const it = itemOf(c.id + 'Prime'); return {v: `crop|${c.id}`, name: it.name, sub: `takes ${this.C().primes}`, pic: `<img alt="" src="${it.icon}"${iconSize(it, true)}>`, score: this.crop(c.id)}; });
+    return [...animals, ...crops].sort((a, b) => b.score - a.score);
+  },
+  pick(){
+    const L = this.entries().slice(0, 10);
+    SLOTPOP.custom(document.getElementById('farmBook'), 'Enter the show', `<div class="poplist popin"><p class="sockinfo"><small>One entry each season. Stars, happiness and rare colors count for animals; for crops, what they're worth and their mastery.</small></p>
+      ${L.map(e => `<button class="poprow" data-farmfair="${e.v}">${e.pic}<span class="rtext"><b>${esc(e.name)}</b><small>${e.sub} · ${e.score} points</small></span></button>`).join('') || `<div class="stub">Nothing to enter yet: raise an animal, or grow ${this.C().primes} of a Prime crop</div>`}
+      ${UI.buy('farmfair', 'Back', {value: 'back', wide: true})}</div>`);
+  },
+  enter(v){
+    const e = this.entries().find(x => x.v === v); if(!e || this.entered()) return;
+    const [kind, id] = v.split('|'), C = this.C(), D = GROW.data(), R = [...this.ribbons()], who = [...CFG.farm.orders.who].sort(() => Math.random() - 0.5).slice(0, 3);
+    if(kind === 'crop') S.inv[id + 'Prime'] -= C.primes;
+    const rivals = who.map(w => [w, Math.round(C.rivals[0] + Math.min(5, R[0]) * C.harder + Math.random() * (C.rivals[1] - C.rivals[0]))]).sort((a, b) => b[1] - a[1]);
+    const place = rivals.filter(r => r[1] > e.score).length;
+    D.show = {n: seasonNo(), name: e.name, score: e.score, place, rivals}; if(place < 3){ R[place]++; D.ribbons = R; }
+    fairPay(C.prizes[place]); save(); buzz(place ? 30 : 80, 'drop'); FARMBOOK.open('fair');
+  },
+  html(){
+    const W = S.farm?.show, R = this.ribbons(), done = this.entered(), names = ['First place! A gold ribbon', 'Second place: a silver ribbon', 'Third place: a bronze ribbon', 'Fourth place. Better luck next season'];
+    return `<p class="lhead">Farm show</p>${done ? `<p class="sockinfo${W.place ? '' : ' good'}">${names[W.place]}</p>
+        ${[...W.rivals.map(([w, n]) => [esc(w), n]), [`<b class="good">You, with ${esc(W.name)}</b>`, W.score, 1]].sort((a, b) => b[1] - a[1] || (b[2] || 0) - (a[2] || 0)).map(([w, n], k) => `<div class="phrow"><span>${k + 1}. ${w}</span><span>${n}</span></div>`).join('')}
+        <p class="sockinfo"><small>You won ${FARMLOG.gives(this.C().prizes[W.place])}. The next show: next season.</small></p>`
+      : `<p class="sockinfo">Your best animal or Prime crop against three neighbours. First prize: ${FARMLOG.gives(this.C().prizes[0])}</p>${UI.buy('farmfair', 'Choose what to enter', {value: 'pick', wide: true})}`}
+      <p class="sockinfo"><small>Ribbons: ${R[0]} gold, ${R[1]} silver, ${R[2]} bronze. Each gold one: ${BONUS.text({crops: this.C().crops})} (${this.C().most} count).</small></p>`;
+  },
+};
+const FAIR = {
+  ready: () => !!S.shop.farm && (FARMFEST.ready() || (!FARMSHOW.entered() && FARMSHOW.entries().length > 0)),
+  html(){
+    const W = S.farm?.wolves;
+    return `${FARMFEST.html()}${FARMSHOW.html()}<p class="lhead">Weather and wolves</p><p class="sockinfo">${FARMWX.text()}</p>
+      ${RANCH.owned() ? `<p class="sockinfo"><small>${Math.round(WOLF.safe() * 100)}% of the wolves are kept out for you${W ? ` · ${fmt(W.kept)} sent off, ${fmt(W.scared)} got in` : ''}. Fences: in the Fields tab.</small></p>` : ''}`;
+  },
+  act(v){
+    if(v === 'pick') return FARMSHOW.pick();
+    if(v === 'claim') FARMFEST.claim(); else if(v !== 'back') return FARMSHOW.enter(v);
+    FARMBOOK.open('fair');
+  },
+};
 // ===== BUILDING THE BASE (CFG.base) =====
 // The Base screen: the Base's parts, one after another. The part being worked on: its levels, then what it
 // needs (Deliver puts in what you have), then its builders (Workers, paid wages by rarity) and how far along
@@ -17492,6 +18060,8 @@ const FIND = {
     const crop = CFG.crops.find(k => k.id === id); if(crop) add(`Grow it on the Farm${crop.seasons ? `, best in ${names(crop.seasons)}` : ''}`, {go: 'farm'});
     const prime = CFG.primeCrops.find(k => k.id === id); if(prime) add(`Now and then when you harvest ${itemOf(prime.prime).name.toLowerCase()}: water and manure help`, {go: 'farm'});
     for(const a of CFG.ranch.animals){ if(a.product === id) add(`From ${a.name.toLowerCase()} on the Farm`, {go: 'farm'}); if(a.golden === id) add(`Now and then from happy ${a.name.toLowerCase()} on the Farm`, {go: 'farm'}); }
+    if(CFG.farm.mill.makes[id]) add('Ground by the windmill in the farmyard', {go: 'farm'});
+    if(id === 'honey') add('From a Farm field with a beehive', {go: 'farm'});
     const prey = CFG.hunt.creatures.filter(k => k.drops?.some(([d]) => d === id)).map(k => k.name.toLowerCase()); if(prey.length) add(`Hunt for it: ${names(prey)}`, {go: 'hunting'});
     const rocks = CFG.quarry.rocks.filter(k => k.drops?.some(([d]) => d === id)).map(k => k.id), ledges = CFG.quarry.ledges.filter(l => l.rocks.some(([r]) => rocks.includes(r)));
     if(rocks.length) add(`Cut it in the quarry${ledges.length ? `: ${names(ledges.map(l => l.name))}` : ''}`, {go: 'quarry'});
@@ -17553,7 +18123,7 @@ const CHEST = {
   pool(){
     const C = CFG.chest, T = CFG.workerTicket, base = it => 1 / Math.sqrt(Math.max(it.value, C.minValue)), out = [];
     for(const it of ITEMS()){
-      if(it.socket) continue;
+      if(it.socket || it.mix) continue;   // (hybrid crops only come from the Farm)
       let w = 0;
       if(CFG.gems.includes(it)) w = SKILLS.level('mining') >= CFG.gemLevel ? C.gemWeight : 0;
       else if(it.id === 'workerTicket') w = 1;
@@ -18352,11 +18922,11 @@ const JOBCREW = {
     save(); CREWWIN.refresh();
   },
   pickSeed(anchor, k){
-    const cur = this.seed(k), rows = [...CFG.seeds].sort((a, b) => FARMING.inSeason(b.crop) - FARMING.inSeason(a.crop));
+    const cur = this.seed(k), rows = CROSS.seeds().sort((a, b) => FARMING.inSeason(b.crop) - FARMING.inSeason(a.crop));
     SLOTPOP.custom(anchor, `Field ${+k + 1}`, `<div class="poplist popin"><button class="poprow${cur ? '' : ' on'}" data-jcseed="${k}|"><span class="rtext"><b>Nothing</b><small>You plant this field yourself</small></span></button>${rows.map(s => { const c = itemOf(s.crop);
       return `<button class="poprow${cur === s.id ? ' on' : ''}" data-jcseed="${k}|${s.id}"><img alt="" src="${c.icon}"${iconSize(c, true)}><span class="rtext"><b>${esc(c.name)}${S.inv[s.id] ? ' ×' + fmt(S.inv[s.id]) : ''}</b><small>${clock(FARMING.growMs(s) / 1000)} · ${FARMING.seasonNote(s.crop)}</small></span></button>`; }).join('')}</div>`);
   },
-  does(what){ return S.farm?.does?.[what] !== false; },     // (manure, pens: on unless turned off)
+  does(what){ const on = S.farm?.does?.[what]; return what === 'watch' ? on === true : on !== false; },   // (manure, pens: on unless turned off; the night watch: off)
   toggle(what){ (this.data().does ||= {})[what] = !this.does(what); save(); CREWWIN.refresh(); },
   canHarvest(){ return SKILLS.level('farming') >= this.C().farm.harvestLevel; },
   // The top of the Workers screen's Farm or Fishing tab: what they need, the pantry, and (Farm) a crop for each field.
@@ -18371,7 +18941,7 @@ const JOBCREW = {
     const fields = FARMING.areas.filter(a => !a.pen && FARMING.areaOpen(a.k)).map(a => { const s = itemOf(this.seed(a.k)), c = s && itemOf(s.crop);
       return `<button class="buy" data-jcfield="${a.k}"><span>Field ${a.k + 1}</span><small>${c ? `<img alt="" src="${c.icon}"${iconSize(c, true)}> ${esc(c.name)}` : 'Nothing'}</small></button>`; }).join('');
     return `${feed}<p class="lhead">What they plant</p><div class="wbtns jcfields">${fields}</div>
-      <p class="lhead">They also</p><div class="wbtns jcfields">${UI.buy('jcdoes', 'Use manure', {value: 'manure', note: this.does('manure') ? 'on' : 'off'})}${UI.buy('jcdoes', 'Empty pens', {value: 'pens', note: this.does('pens') ? 'on' : 'off'})}</div>
+      <p class="lhead">They also</p><div class="wbtns jcfields">${UI.buy('jcdoes', 'Use manure', {value: 'manure', note: this.does('manure') ? 'on' : 'off'})}${UI.buy('jcdoes', 'Empty pens', {value: 'pens', note: this.does('pens') ? 'on' : 'off'})}${UI.buy('jcdoes', 'Night watch', {value: 'watch', note: this.does('watch') ? 'on: one guards the pens' : 'off'})}</div>
       <p class="sockinfo"><small>They water${this.canHarvest() ? ' and harvest' : `, and harvest from Farming Lv ${this.C().farm.harvestLevel}`}. While you're away they go on slower (a job a minute each), for up to ${AWAY.maxHours()} hours.</small></p>`;
   },
 
@@ -18384,11 +18954,12 @@ const JOBCREW = {
       if(!this.fed(w)) this.eat(w);
     }
     if(!S.shop.farm) return;
-    const every = this.C().farm.every, seen = FARM.open(), list = ROSTER.list('farm');
+    const every = this.C().farm.every, seen = FARM.open(), list = ROSTER.list('farm'), guard = WOLF.guard();
     if(!seen) this.walks.clear(); else for(const id of this.walks.keys()) if(!list.some(w => w.id === id)) this.walks.delete(id);
     list.forEach((w, k) => {
       const W = seen ? this.walk(w, k) : null;
       if(!this.fed(w)){ if(W) W.job = null; return; }
+      if(w === guard){ w.last = 'On watch for wolves'; if(W) WOLF.patrol(W, dt); return; }
       w.farmT = (w.farmT ?? k * 0.7) - dt;
       if(W?.job){                                            // (on the Farm you see them walk there first, and do it)
         if(!this.step(W, dt)) return;
@@ -18830,7 +19401,7 @@ const COLLECTION = {
   items(set){
     if(set === 'workers') return CFG.workerTicket.rarities.map(r => ({id: 'rarity:' + r.id, rarity: r.id, name: r.id[0].toUpperCase() + r.id.slice(1)}));
     return {ores: CFG.ores, gems: CFG.gems, bars: CFG.bars, fish: CFG.fishItems.filter(f => !f.winter && (f.waters || ['lake']).includes('lake')),   // (the lake's own fish: the other waters' don't reopen a finished set)
-            crops: CFG.crops, fossils: CFG.treasures.filter(t => t.fossil), relics: CFG.relics, animals: CFG.animalItems,
+            crops: CFG.crops.filter(c => !c.mix), fossils: CFG.treasures.filter(t => t.fossil), relics: CFG.relics, animals: CFG.animalItems,
             elite: CFG.eliteLoot, trophies: TROPHIES.list()}[set] || [];
   },
   // (A fish counts once you've caught one yourself: it's in your fish log. Workers' catches don't count.)
@@ -18899,6 +19470,13 @@ $('colBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;   // (a blank
   set('goldenEgg', ['....OOO....', '...OYYYO...', '..OYYYYWO..', '..OYYYYYO..', '..ODYYYYO..', '...ODDYO...', '....OOO....'], {Y: '#f2c43a', W: '#fff6c0', D: '#b07a10'});
   set('cream', ['...OOOO....', '...OWWO....', '..OPPPPO...', '..OWWWWO...', '..OWYWWO...', '..OWWWWO...', '..OOOOOO...'], {W: '#fff8ec', P: '#e8b53a', Y: '#fff0c0'});
   set('fineWool', ['...OOOOO...', '..OWWYWWO..', '.OWYWWWYWO.', '.OWWWYWWWO.', '.OWYWWWYWO.', '..OWWYWWO..', '...OOOOO...'], {W: '#fffaf0', Y: '#f2d46a'});
+  set('truffle', ['...........', '...OOOOO...', '..OBBDBBO..', '.OBDBBBDBO.', '.OBBBDBBBO.', '.ODBBBBDBO.', '..OBDBBBO..', '...OOOOO...'], {B: '#5a4238', D: '#35261f'});
+  set('goldenTruffle', ['...........', '...OOOOO...', '..OBBDWBO..', '.OBDBBBDBO.', '.OBBBDBBBO.', '.ODBBBBDBO.', '..OBDBBBO..', '...OOOOO...'], {B: '#f2c43a', D: '#b07a10', W: '#fff6c0'});
+  set('honey', ['..OOOOOOO..', '..OPPPPPO..', '...OOOOO...', '..OYYYYYO..', '.OYWYYYYDO.', '.OYWYYYYDO.', '.OYYYYYYDO.', '..OYYYYDO..', '...OOOOO...'], {Y: '#f2a81e', W: '#ffe9a0', D: '#c07810', P: '#e8d8b0'});
+  set('flour', ['...OO.OO...', '...OWOWO...', '....OOO....', '...OWWWO...', '..OWWWWWO..', '.OWWGGGWWO.', '.OWWWGWWWO.', '.OWWWWWWDO.', '..OOOOOOO..'], {W: '#f8f2e4', G: '#d9b44a', D: '#d0c4a8'});
+  set('feed', ['..Y..Y.Y...', '.OYYOYYOYO.', '.OOOOOOOOO.', '.OBBBBBBBO.', '.OBBLLLBBO.', '.OBLBBBLBO.', '.OBBLLLBBO.', '.ODBBBBBDO.', '..OOOOOOO..'], {B: '#b0834a', L: '#f2d16b', D: '#8a6030', Y: '#f2d16b'});
+  set('honeyCake', ['...........', '....YY.....', '..OOYYYOO..', '.OYYYYYYYO.', 'OCYCYYCYCCO', 'OCCCCCCCCCO', 'OWWWWWWWWWO', 'OCCCCCCCCCO', '.OOOOOOOOO.'], {Y: '#f2a81e', C: '#e0a860', W: '#fff4d8'});
+  set('trufflePasta', ['...........', '....B..B...', '..OOYYYYO..', '.OYPYBYPYO.', 'OYYYPYYYPYO', 'OWWWWWWWWWO', '.OWWWWWWWO.', '..OOOOOOO..'], {Y: '#f0d890', P: '#d0a850', B: '#5a4238', W: '#f4eee0'});
   set('goldenSeed', ['.OOOOOOOO..', '.OWWWWWWO..', '.OWYYYYWO..', '.OWYWWYWO..', '.OWWWWWWO..', '.OPPPPPPO..', '.OPPPPPPO..', '.OOOOOOOO..'], {W: '#fff6c0', Y: '#f2c43a', P: '#e8b53a'});
   set('heirloomSeed', ['.OOOOOOOO..', '.OWWWWWWO..', '.OWYYYYWO..', '.OWYWWYWO..', '.OWWWWWWO..', '.OPPPPPPO..', '.OPPPPPPO..', '.OOOOOOOO..'], {W: '#f6e8ff', Y: '#b86ad8', P: '#8a4ab0'});
   set('bread', ['...........', '...OOOOO...', '..OLLLLLO..', '.OLMLMLMMO.', '.OMMMMMMDO.', '.ODDDDDDDO.', '..OOOOOOO..'], {L: '#f0c070', M: '#c88a3a', D: '#7a4a14'});
@@ -18933,6 +19511,7 @@ const CREATURE_PICS = (() => {
     beetle: draw('beetle', ['...O.....O...', '....O...O....', '...OOOOOOO...', '..OGGGOGGGO..', '.OGLGGOGGLGO.', '.OGGGGOGGGGO.', '.OGGGGOGGGGO.', '..OGGGOGGGO..', '.O.OOOOOOO.O.', 'O..O..O..O..O'], {O: '#000', G: '#2e5a2a', L: '#6abf5a'}),
     chicken: draw('chicken', ['...OO....', '..ORRO...', '.OWWWWO..', 'OYOWWWWOO', '.OWWWWWWO', '.OWWWWWWO', '..OWWWWO.', '...O..O..', '...O..O..'], {O: '#000', W: '#fbf6ea', R: '#d42335', Y: '#f2a83a'}),
     cow: draw('cow', ['O.........O.....', '.OOOOOOOOOO.....', '.OWWKWWWKWWOOO..', 'OWWWKKWWWWWWWWO.', 'OWWKKWWWWKKWWWO.', '.OWWWWWWWWKWWPO.', '..OOOOOOOOOOOO..', '..OWO.OWO.OWO.O.', '..OO..OO..OO....'], {O: '#000', W: '#f4f0e6', K: '#2a2a2a', P: '#f0a0b0'}),
+    pig: draw('pig', ['..........OO..OO', '...OOOOOOOOPOOPO', '.OOPPPPPPPPPPPPO', 'O.OPPDDPPPPPEPPO', '.OOPDDDPPPPPPNNN', '..OPPDPPPDDPPNEN', '..OPPPPPPDDPPNNN', '...OPOOPOOPOOPO.', '...OOOOOOOOOOOO.'], {O: '#000', P: '#f4a8b4', D: '#e8909e', N: '#ffc8d0', E: '#2a1a1e'}),
     sheep: draw('sheep', ['..OOOOOOOO....', '.OWWWWWWWWOOO.', 'OWWWWWWWWWOKKO', 'OWWWWWWWWWOKWO', 'OWWWWWWWWWOKKO', '.OWWWWWWWWOO..', '..OKO.OKO.....', '..OOO.OOO.....'], {O: '#000', W: '#f0ece2', K: '#3a3430'}),
   };
 })();
@@ -19022,6 +19601,7 @@ const RANCH = {
   price(A){ return Math.ceil(A.price * A.growth ** this.pen(A.id).list.length); },
   waiting(A){ const G = this.pen(A.id).goods; return (G[A.product] || 0) + (G[A.golden] || 0); },   // (manure doesn't count towards the cap)
   happy(P){ return P.list.length ? P.list.reduce((n, a) => n + a.happy, 0) / P.list.length : 0; },   // (a pen's, on average)
+  cap: A => Math.round(A.cap * FARMYARD.room()),                // (what waits for each animal at most: more with a barn)
   grown(A, at){ return this.pen(A.id).list.filter(a => HERD.grown(A.id, a, at)); },
   speed(P){ return 1 + this.C().care.happySpeed * this.happy(P) / 100; },
   // How many of a crop you keep for yourself (S.farm.keep): the animals leave that many alone.
@@ -19032,6 +19612,7 @@ const RANCH = {
   cropCount(){ return CFG.crops.reduce((n, c) => n + this.spare(c.id), 0); },
   // What a pen eats next: its chosen crop while there is some, otherwise a favourite, otherwise the cheapest.
   nextFood(A, P){
+    if(!P.feed && S.inv.feed > 0) return 'feed';
     if(P.feed && this.spare(P.feed) > 0) return P.feed;
     const have = this.plain();
     return (have.find(c => A.likes.includes(c.id)) || have[0])?.id || null;
@@ -19039,9 +19620,9 @@ const RANCH = {
   // One animal (a) eats a crop: happiness by what it was. False: nothing to eat.
   eat(A, P, a){
     const id = this.nextFood(A, P); if(!id) return false;
-    const K = this.C().care, base = itemOf(id).prime || id, liked = A.likes.includes(base);
+    const K = this.C().care, base = itemOf(id).prime || id, liked = base === 'feed' || A.likes.includes(base);
     S.inv[id]--;
-    a.happy = Math.min(100, a.happy + (liked ? (itemOf(id).prime ? K.primeUp : K.favUp) : K.otherUp));
+    a.happy = Math.min(100, a.happy + (liked ? (itemOf(id).prime || base === 'feed' ? K.primeUp : K.favUp) : K.otherUp));
     return true;
   },
   // Time passing (also while away): each animal makes its product every "every" seconds (faster when happy),
@@ -19060,7 +19641,7 @@ const RANCH = {
       for(; cycles > 0; cycles--){
         at += ms; const list = this.grown(A, at), dog = DOG.works(at);
         for(const a of list){
-          if(this.waiting(A) >= A.cap * list.length && !(dog && DOG.fetch(A.id))){ cycles = 0; break; }   // (full: they wait, and don't eat)
+          if(this.waiting(A) >= this.cap(A) * list.length && !(dog && DOG.fetch(A.id))){ cycles = 0; break; }   // (full: they wait, and don't eat)
           let fed = true; for(let e = 0; e < eats && fed; e++) fed = this.eat(A, P, a);
           if(!fed){ a.happy = Math.max(0, a.happy - K.hungry); continue; }
           if(dog && a.happy < G.happyMax) a.happy = Math.min(G.happyMax, a.happy + G.happy);
@@ -19089,13 +19670,15 @@ const RANCH = {
   // full), and taking it (returns how many things).
   ready(id){ return id === 'slime' ? SLIMEPEN.stock() : Object.values(this.pen(id).goods).reduce((n, k) => n + k, 0); },
   worthCollecting(id){
+    if(id === 'yard') return false;
     if(id === 'slime') return SLIMEPEN.stock() > 0 && SLIMEPEN.stock() >= SLIMEPEN.pen().length * CFG.slimePen.cap / 2;
-    const A = this.animal(id), n = this.grown(A).length; return n > 0 && this.waiting(A) >= A.cap * n / 2;
+    const A = this.animal(id), n = this.grown(A).length; return n > 0 && this.waiting(A) >= this.cap(A) * n / 2;
   },
   take(id){
     const n = this.ready(id); if(!n) return 0;
     if(id === 'slime'){ for(const s of SLIMEPEN.pen()) s.stock = 0; gain('slimeGel', n); }
     else { const P = this.pen(id); for(const [item, k] of Object.entries(P.goods)) if(k > 0) gain(item, k); P.goods = {}; }
+    if(id !== 'slime') FARMFEST.count('goods', n);
     tally('ranch'); return n;
   },
   pens: () => [...CFG.ranch.animals.map(A => A.id), 'slime'],
@@ -19759,6 +20342,7 @@ const BONUS = {
     {name: 'Fish medals',     of: kind => POND.medalBonus(kind)},
     {name: 'Aquarium',        of: kind => POND.tankBonus(kind)},
     {name: 'Farm log',        of: kind => FARMLOG.bonus(kind)},
+    {name: 'Farm show',       of: kind => FARMSHOW.bonus(kind)},
     {name: 'Fishing journal', of: kind => POND.journalBonus(kind)},
   ],
   add(name, of){ this.sources.push({name, of}); },
@@ -26902,7 +27486,7 @@ const TAPS = [
   ['farmorder', v => { FARMORDERS.deliver(+v); FARMBOOK.open(); }], ['farmordergo', v => { FARMORDERS.dismiss(+v); FARMBOOK.open(); }],
   ['farmgrow', v => FARMBOOK.buy(v)], ['farmlog', () => { FARMLOG.claim(); FARMBOOK.open(); }], ['farmdecor', v => DECOR.start(v)],
   ['farmkeepopen', () => FARMING.openKeep()],                               // how many of each crop the animals leave alone
-  ['farmkeep', v => RANCH.setKeep(v)], ['herd', v => HERD.act(v)], ['dog', v => DOG.act(v)],
+  ['farmkeep', v => RANCH.setKeep(v)], ['herd', v => HERD.act(v)], ['dog', v => DOG.act(v)], ['farmyard', v => FARMYARD.act(v)], ['farmfair', v => FAIR.act(v)],
   ['faxelist', v => WORKERINFO.axePicker(+v, SLOTPOP.anchor)],                    // a forest Worker: choose their axe
   ['faxe', v => { const [i, id] = v.split(':'); WORKERINFO.setForestAxe(+i, id, SLOTPOP.anchor); }],
   ['bounty', v => BOUNTIES.claim(+v)],                                      // the bounty board: claim a reward

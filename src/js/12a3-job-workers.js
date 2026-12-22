@@ -7,6 +7,8 @@ import {POND} from './08c-pond.js';
 import {FARM} from './09-pond-tools-equipment.js';
 import {FARMING} from './09b-farm.js';
 import {STALL} from './09b2-farm-stall.js';
+import {CROSS} from './09b8-farm-hybrids.js';
+import {WOLF} from './09c2-farm-wolves.js';
 import {clock, iconSize, itemOf} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
@@ -81,11 +83,11 @@ export const JOBCREW = {
     save(); CREWWIN.refresh();
   },
   pickSeed(anchor, k){
-    const cur = this.seed(k), rows = [...CFG.seeds].sort((a, b) => FARMING.inSeason(b.crop) - FARMING.inSeason(a.crop));
+    const cur = this.seed(k), rows = CROSS.seeds().sort((a, b) => FARMING.inSeason(b.crop) - FARMING.inSeason(a.crop));
     SLOTPOP.custom(anchor, `Field ${+k + 1}`, `<div class="poplist popin"><button class="poprow${cur ? '' : ' on'}" data-jcseed="${k}|"><span class="rtext"><b>Nothing</b><small>You plant this field yourself</small></span></button>${rows.map(s => { const c = itemOf(s.crop);
       return `<button class="poprow${cur === s.id ? ' on' : ''}" data-jcseed="${k}|${s.id}"><img alt="" src="${c.icon}"${iconSize(c, true)}><span class="rtext"><b>${esc(c.name)}${S.inv[s.id] ? ' ×' + fmt(S.inv[s.id]) : ''}</b><small>${clock(FARMING.growMs(s) / 1000)} · ${FARMING.seasonNote(s.crop)}</small></span></button>`; }).join('')}</div>`);
   },
-  does(what){ return S.farm?.does?.[what] !== false; },     // (manure, pens: on unless turned off)
+  does(what){ const on = S.farm?.does?.[what]; return what === 'watch' ? on === true : on !== false; },   // (manure, pens: on unless turned off; the night watch: off)
   toggle(what){ (this.data().does ||= {})[what] = !this.does(what); save(); CREWWIN.refresh(); },
   canHarvest(){ return SKILLS.level('farming') >= this.C().farm.harvestLevel; },
   // The top of the Workers screen's Farm or Fishing tab: what they need, the pantry, and (Farm) a crop for each field.
@@ -100,7 +102,7 @@ export const JOBCREW = {
     const fields = FARMING.areas.filter(a => !a.pen && FARMING.areaOpen(a.k)).map(a => { const s = itemOf(this.seed(a.k)), c = s && itemOf(s.crop);
       return `<button class="buy" data-jcfield="${a.k}"><span>Field ${a.k + 1}</span><small>${c ? `<img alt="" src="${c.icon}"${iconSize(c, true)}> ${esc(c.name)}` : 'Nothing'}</small></button>`; }).join('');
     return `${feed}<p class="lhead">What they plant</p><div class="wbtns jcfields">${fields}</div>
-      <p class="lhead">They also</p><div class="wbtns jcfields">${UI.buy('jcdoes', 'Use manure', {value: 'manure', note: this.does('manure') ? 'on' : 'off'})}${UI.buy('jcdoes', 'Empty pens', {value: 'pens', note: this.does('pens') ? 'on' : 'off'})}</div>
+      <p class="lhead">They also</p><div class="wbtns jcfields">${UI.buy('jcdoes', 'Use manure', {value: 'manure', note: this.does('manure') ? 'on' : 'off'})}${UI.buy('jcdoes', 'Empty pens', {value: 'pens', note: this.does('pens') ? 'on' : 'off'})}${UI.buy('jcdoes', 'Night watch', {value: 'watch', note: this.does('watch') ? 'on: one guards the pens' : 'off'})}</div>
       <p class="sockinfo"><small>They water${this.canHarvest() ? ' and harvest' : `, and harvest from Farming Lv ${this.C().farm.harvestLevel}`}. While you're away they go on slower (a job a minute each), for up to ${AWAY.maxHours()} hours.</small></p>`;
   },
 
@@ -113,11 +115,12 @@ export const JOBCREW = {
       if(!this.fed(w)) this.eat(w);
     }
     if(!S.shop.farm) return;
-    const every = this.C().farm.every, seen = FARM.open(), list = ROSTER.list('farm');
+    const every = this.C().farm.every, seen = FARM.open(), list = ROSTER.list('farm'), guard = WOLF.guard();
     if(!seen) this.walks.clear(); else for(const id of this.walks.keys()) if(!list.some(w => w.id === id)) this.walks.delete(id);
     list.forEach((w, k) => {
       const W = seen ? this.walk(w, k) : null;
       if(!this.fed(w)){ if(W) W.job = null; return; }
+      if(w === guard){ w.last = 'On watch for wolves'; if(W) WOLF.patrol(W, dt); return; }
       w.farmT = (w.farmT ?? k * 0.7) - dt;
       if(W?.job){                                            // (on the Farm you see them walk there first, and do it)
         if(!this.step(W, dt)) return;

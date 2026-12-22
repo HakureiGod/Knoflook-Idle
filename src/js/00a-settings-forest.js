@@ -39,7 +39,7 @@ Object.assign(CFG, {
     fireflies: 14,
     // Weather: how often each comes (weight) and for how long ([from, to] seconds). wind.chop: Workers chop
     // this much faster in the wind.
-    weather: {clear: {weight: 5, time: [90, 200]}, rain: {weight: 2, time: [60, 140]}, wind: {weight: 2, time: [60, 140], chop: 0.1}, fog: {weight: 1, time: [50, 110]}},
+    weather: {clear: {weight: 5, time: [90, 200]}, rain: {weight: 2, time: [60, 140]}, wind: {weight: 2, time: [60, 140], chop: 0.1}, fog: {weight: 1, time: [50, 110]}, storm: {weight: 1, time: [50, 100]}},
     // Animals: at most max at once, one every [every] seconds (how likely each kind is). They run (or fly)
     // when a Worker comes within scare pixels, and are gone further than far from the camera. A golden deer
     // (golden: the chance, each time one comes) stays goldenLife seconds; a Worker within chaseFrom pixels
@@ -191,6 +191,13 @@ Object.assign(CFG, {
     {id:'apple', seasons:['autumn'],      name:'Apple',      value:30, shape:'round', colors:['#7a1010', '#d42d2d', '#ff8a8a', '#3fa34a']},
     {id:'cherry', seasons:['spring'],     name:'Cherry',     value:22, shape:'berry', colors:['#4a0418', '#b0123c', '#f0607a', '#3fa34a']},
     {id:'orange', seasons:['winter'],     name:'Orange',     value:32, shape:'round', colors:['#9a4a00', '#ff8c1a', '#ffc070', '#3fa34a']},
+    // Hybrids (see CROSS): they come from two crops grown side by side (mix), and then the seed stall sells their seeds.
+    {id:'sunwheat', seasons:['summer', 'autumn'], name:'Sunwheat', value:30, shape:'grain', colors:['#a04a08', '#ff9a1f', '#ffd85a', '#8a6a1e'], mix:['wheat', 'sunflower']},
+    {id:'pomato', seasons:['summer', 'autumn'], name:'Pomato', value:28, shape:'round', colors:['#8a3414', '#e0683a', '#ffb088', '#6a4826'], mix:['potato', 'tomato']},
+    {id:'moonOnion', seasons:['autumn', 'winter'], name:'Moon onion', value:42, shape:'round', colors:['#3a4a8a', '#9ab8f8', '#eef4ff', '#4a8ab0'], mix:['onion', 'cabbage']},
+    {id:'candyCorn', seasons:['spring', 'summer'], name:'Candy corn', value:50, shape:'grain', colors:['#b03a6a', '#ff8ac0', '#ffe6f4', '#3fa34a'], mix:['corn', 'strawberry']},
+    {id:'emberPumpkin', seasons:['autumn', 'winter'], name:'Ember pumpkin', value:150, shape:'round', colors:['#6a0a0a', '#e8401a', '#ffb03a', '#3a2a1a'], mix:['pumpkin', 'carrot']},
+    {id:'starMelon', seasons:['spring', 'summer'], name:'Star melon', value:400, shape:'round', colors:['#1a4a6a', '#3ac8c0', '#fff6a0', '#3fa34a'], mix:['emberPumpkin', 'candyCorn']},
   ],
   // The Farm: fenced areas of plots (cols × rows each, a ground tile between plots), each from Farming "level". The
   // ones with a cost are bought, in order (gold, and items: see GROW).
@@ -220,18 +227,44 @@ Object.assign(CFG, {
     // Another crop than last time on a plot: rotation more at the harvest. Mastery: levels at so many plots of a crop
     // harvested; each adds chance to get one more.
     rotation: 1, mastery: {levels: [10, 30, 80, 200, 500], chance: 0.15},
+    // Hybrids (CROSS): cross is the chance that a seed planted right beside its partner comes up as one.
+    // Trees: price × a sapling's usual price; again: how long until they fruit again (× the first time).
+    // Giant crops (GIANT): the chance that a field all ripe with one crop merges, × bonus as much, in so many hits.
+    cross: 0.12, tree: {price: 8, again: 0.7}, giant: {chance: 0.25, bonus: 2, hits: 12},
     // Orders from the neighbours (FARMORDERS): one every "every" minutes, slots at a time. n of crops (× fields / 3),
     // Prime crops (from Farming primeLevel) or animal goods [from, to]; inSeason: crops in season that much more often;
     // paid pay × their value and xp each; extraChance of one of the extras.
     orders: {every: 15, slots: 3, crops: [6, 14], prime: [2, 5], goods: [3, 8], primeLevel: 10, inSeason: 3, pay: 4, xp: 2, extraChance: 0.3,
              extras: ['heirloomSeed', 'heirloomSeed', 'workerTicket', 'fishTicket'],
              who: ['Old Marta', 'Baker Tom', 'Rosa from the inn', 'Miller Jan', 'Cook Ivy', 'Fisher Piet']},
-    // The Farm log's rewards, at so many crops found (Prime ones count apart: 26 in all). bonus: for good.
-    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}, {at: 31, gold: 60000}, {at: 36, items: {heirloomSeed: 10}, bonus: {crops: 5}}, {at: 41, gold: 250000, bonus: {crops: 10}}],
+    // The Farm log's rewards, at so many crops found (Prime ones count apart: 38 in all, and 20 animal colors). bonus: for good.
+    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}, {at: 31, gold: 60000}, {at: 36, items: {heirloomSeed: 10}, bonus: {crops: 5}}, {at: 41, gold: 250000, bonus: {crops: 10}}, {at: 47, items: {goldenSeed: 10}, bonus: {crops: 5}}, {at: 53, gold: 1000000, bonus: {crops: 15}}, {at: 58, gold: 2000000, bonus: {crops: 20}}],
     // The farm dog (DOG): cost gold, from Farming level. speed: how fast it runs; herds: seconds in a pen; round: it herds a
     // pen at least this often (seconds). happy: happiness it gives each animal each time they make something, up to happyMax.
     dog: {cost: 25000, level: 20, speed: 46, herds: 4, round: 90, happy: 1, happyMax: 80, names: ['Bram', 'Skip', 'Luna', 'Bella', 'Max', 'Fly'], coats: [
       {id: 'black', name: 'Black and white', pal: {B: '#3a3644', W: '#f4f0e6'}}, {id: 'brown', name: 'Brown and white', pal: {B: '#9a5a2c', W: '#f4f0e6'}}, {id: 'golden', name: 'Golden', pal: {B: '#e0a040', W: '#ffe2a8'}}, {id: 'grey', name: 'Grey', pal: {B: '#7c8494', W: '#dfe4ec'}}]},
+    // Weather (FARMWX): in a storm, and in frost (clear nights in these seasons), crops in uncovered fields grow slow × as fast.
+    // covers: what covers for a field that roll out by themselves cost.
+    weather: {slow: 0.5, frost: ['autumn', 'winter']}, covers: {cost: 20000, items: {wool: 5}},
+    // A greenhouse over a field (one field after another costs growth × as much): always in season, no weather. A beehive in a
+    // field: this chance of honey, and of one more crop, at each harvest (not in winter: the bees sleep), and hybrids cross × as often.
+    glass: {cost: 150000, items: {ironBar: 30}, growth: 2}, hive: {cost: 25000, items: {oakPlank: 20}, honey: 0.35, extra: 0.25, cross: 2},
+    // Wolves (WOLF), from Farming level: the chance one comes in a night; each guard's chance to keep it out (dog, watch: a Farm
+    // Worker on watch, and the fences, level by level). taps: to chase it off yourself (xp). scare: happiness lost, never under least.
+    wolf: {level: 15, chance: 0.4, dog: 0.6, watch: 0.8, speed: 17, taps: 3, xp: 15, scare: 15, least: 20,
+           fences: [{keeps: 0.25, cost: 15000, items: {oakBeam: 10}}, {keeps: 0.5, cost: 60000, items: {mapleBeam: 15}}, {keeps: 0.75, cost: 200000, items: {yewBeam: 20}}]},
+    // The farmyard (FARMYARD). barn: what the pens hold, more, level by level, in all. mill: n of a crop (from; none: any crops) make
+    // gives of something, in so many seconds each.
+    barn: [{more: 0.5, cost: 30000, items: {oakBeam: 20}}, {more: 1, cost: 120000, items: {mapleBeam: 25}}, {more: 2, cost: 400000, items: {yewBeam: 30}}],
+    mill: {cost: 50000, items: {oakPlank: 40, granite: 20}, makes: {flour: {from: 'wheat', n: 2, gives: 1, seconds: 30}, feed: {n: 1, gives: 1, seconds: 15}}},
+    // The harvest festival (FARMFEST): what each season asks (n with three fields) and its steps, at a share of the goal.
+    festival: {goals: {spring: {count: 'plots', n: 60, says: 'Harvest plots'}, summer: {count: 'season', n: 45, says: 'Harvest plots of crops in season'},
+                       autumn: {count: 'prime', n: 40, says: 'Harvest Prime crops'}, winter: {count: 'goods', n: 60, says: 'Collect what your animals make'}},
+               steps: [{at: 0.4, gold: 8000, items: {heirloomSeed: 2}}, {at: 0.7, gold: 20000, items: {goldenSeed: 2}}, {at: 1, gold: 60000, items: {goldenSeed: 4, rareTicket: 1}}]},
+    // The Farm show (FARMSHOW): primes of a Prime crop to enter it; rivals: their points [from, to], harder more for each gold
+    // ribbon you have (at most 5 count). Each gold ribbon: crops % faster, for good (at most "most" of them).
+    show: {primes: 3, rivals: [20, 55], harder: 7, crops: 2, most: 10,
+           prizes: [{gold: 30000, items: {goldenSeed: 3}}, {gold: 12000, items: {goldenSeed: 1}}, {gold: 5000, items: {heirloomSeed: 1}}, {gold: 1000}]},
     // Decorations (DECOR): flat ones lie on the ground; glow: a lamp. At most decorMax on the Farm.
     decorMax: 120,
     decor: [{id: 'stones', name: 'Stone path', price: 100, flat: true}, {id: 'planks', name: 'Wooden path', price: 100, flat: true}, {id: 'redFlowers', name: 'Red flowers', price: 250},
@@ -244,6 +277,11 @@ Object.assign(CFG, {
     {id:'goldenEgg',  name:'Golden egg',   value:400},
     {id:'cream',      name:'Cream',        value:160},
     {id:'fineWool',   name:'Fine wool',    value:450},
+    {id:'truffle',    name:'Truffle',      value:140},
+    {id:'goldenTruffle', name:'Golden truffle', value:900},
+    {id:'honey',      name:'Honey',        value:60},
+    {id:'flour',      name:'Flour',        value:12},
+    {id:'feed',       name:'Feed',         value:4, colors:['#6a4826', '#c9964f', '#f2d16b']},   // (every animal's favourite: see RANCH.eat)
     {id:'goldenSeed', name:'Golden seed',  value:300, colors:['#e8b53a', '#fff08a'], grow:900, crop:'golden', yield:[3, 5], xp:60, mystery:true, golden:true},
     {id:'heirloomSeed', name:'Heirloom seed', value:60, colors:['#b86ad8', '#f0c8ff'], grow:900, crop:'mystery', yield:[7, 11], xp:60, mystery:true},
   ],
@@ -256,7 +294,7 @@ Object.assign(CFG, {
   sawmill: [],   // (filled in below from the logs: a plank takes 2 logs, a beam 4)
 
   // Seeds, planted in the Farm's plots: grow = seconds until it can be harvested, crop = what it gives (yield:
-  // from, to of it), xp = Farming xp for the harvest. colors = [packet, the picture on it].
+  // from, to of it), xp = Farming xp for the harvest. tree: it stays after a harvest and fruits again (CFG.farm.tree). colors = [packet, the picture on it].
   seeds: [
     {id:'wheatSeed',      name:'Wheat seeds',      value:5,  colors:['#c9a35a', '#f2d16b'], grow:60, crop:'wheat', yield:[2, 4], xp:4},
     {id:'carrotSeed',     name:'Carrot seeds',     value:6,  colors:['#c9a35a', '#f0812a'], grow:90, crop:'carrot', yield:[2, 3], xp:5},
@@ -268,9 +306,15 @@ Object.assign(CFG, {
     {id:'pumpkinSeed',    name:'Pumpkin seeds',    value:14, colors:['#c9a35a', '#ff9a1f'], grow:600, crop:'pumpkin', yield:[1, 2], xp:20},
     {id:'strawberrySeed', name:'Strawberry seeds', value:16, colors:['#c9a35a', '#ff4a6e'], grow:420, crop:'strawberry', yield:[3, 6], xp:16},
     {id:'sunflowerSeed',  name:'Sunflower seeds',  value:12, colors:['#c9a35a', '#ffd21f'], grow:360, crop:'sunflower', yield:[1, 3], xp:14},
-    {id:'appleSapling',   name:'Apple sapling',    value:40, colors:['#8a6a3a', '#d42d2d'], grow:1800, crop:'apple', yield:[4, 8], xp:40},
-    {id:'cherrySapling',  name:'Cherry sapling',   value:50, colors:['#8a6a3a', '#b0123c'], grow:2400, crop:'cherry', yield:[6, 10], xp:50},
-    {id:'orangeSapling',  name:'Orange sapling',   value:50, colors:['#8a6a3a', '#ff8c1a'], grow:2400, crop:'orange', yield:[4, 8], xp:50},
+    {id:'appleSapling',   name:'Apple sapling',    value:40, colors:['#8a6a3a', '#d42d2d'], grow:1800, crop:'apple', yield:[4, 8], xp:40, tree:true},
+    {id:'cherrySapling',  name:'Cherry sapling',   value:50, colors:['#8a6a3a', '#b0123c'], grow:2400, crop:'cherry', yield:[6, 10], xp:50, tree:true},
+    {id:'orangeSapling',  name:'Orange sapling',   value:50, colors:['#8a6a3a', '#ff8c1a'], grow:2400, crop:'orange', yield:[4, 8], xp:50, tree:true},
+    {id:'sunwheatSeed', name:'Sunwheat seeds', value:20, colors:['#b8a0d8', '#ff9a1f'], grow:240, crop:'sunwheat', yield:[2, 4], xp:18},
+    {id:'pomatoSeed', name:'Pomato seeds', value:22, colors:['#b8a0d8', '#e0683a'], grow:300, crop:'pomato', yield:[3, 5], xp:22},
+    {id:'moonOnionSeed', name:'Moon onion seeds', value:28, colors:['#b8a0d8', '#9ab8f8'], grow:360, crop:'moonOnion', yield:[2, 4], xp:24},
+    {id:'candyCornSeed', name:'Candy corn seeds', value:32, colors:['#b8a0d8', '#ff8ac0'], grow:420, crop:'candyCorn', yield:[2, 4], xp:28},
+    {id:'emberPumpkinSeed', name:'Ember pumpkin seeds', value:60, colors:['#b8a0d8', '#e8401a'], grow:900, crop:'emberPumpkin', yield:[1, 3], xp:45},
+    {id:'starMelonSeed', name:'Star melon seeds', value:150, colors:['#b8a0d8', '#3ac8c0'], grow:1800, crop:'starMelon', yield:[1, 3], xp:90},
   ],
   // Stone items (from breaking rocks in the forest). colors = dark, main and highlight of its picture.
   stone: [
@@ -343,7 +387,7 @@ Object.assign(CFG, {
 });
 // A Prime one of every crop (from the Farm: see CFG.farm.prime), worth more. Its picture: the crop's with a star
 // (see 12e-finds-places.js).
-for(const crop of CFG.crops) CFG.primeCrops.push({id: crop.id + 'Prime', name: 'Prime ' + crop.name.toLowerCase(), value: crop.value * CFG.farm.prime.primeValue, prime: crop.id});
+for(const crop of CFG.crops) CFG.primeCrops.push({id: crop.id + 'Prime', name: 'Prime ' + crop.name.toLowerCase(), value: crop.value * CFG.farm.prime.primeValue, prime: crop.id, ...(crop.mix && {mix: crop.mix})});
 // Planks and beams for every kind of log, and the Sawmill's recipes for them: a plank takes 2 logs, a beam 4
 // (worth a bit more than the logs; Crafting xp). shape = which Recipes group it's in.
 for(const log of CFG.wood){

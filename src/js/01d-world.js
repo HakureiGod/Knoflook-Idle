@@ -14,7 +14,7 @@ export const WORLD = {
   },
   wx: {rain: 0, wind: 0, fog: 0},   // how strong each weather is right now (0 to 1, changing smoothly)
   time(){ return this.data().time; },
-  weather(){ return this.data().weather.kind; },   // 'clear', 'rain', 'wind' or 'fog'
+  weather(){ return this.data().weather.kind; },   // 'clear', 'rain', 'wind', 'fog' or 'storm' (rain and wind together)
 
   // ----- Day and night -----
   // Where in the day it is: 0 to 1.
@@ -49,6 +49,6 @@ export const WORLD = {
       const pick = kinds.find(([, w]) => (roll -= w.weight) < 0) || kinds[0];
       W.kind = pick[0]; W.left = pick[1].time[0] + Math.random() * (pick[1].time[1] - pick[1].time[0]);
     }
-    for(const k of ['rain', 'wind', 'fog']){ const want = W.kind === k ? 1 : 0; this.wx[k] += (want - this.wx[k]) * Math.min(1, dt / 4); }
+    for(const k of ['rain', 'wind', 'fog']){ const want = W.kind === k || (W.kind === 'storm' && k !== 'fog') ? 1 : 0; this.wx[k] += (want - this.wx[k]) * Math.min(1, dt / 4); }
   },
 };

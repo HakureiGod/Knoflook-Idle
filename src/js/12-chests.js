@@ -43,7 +43,7 @@ export const CHEST = {
   pool(){
     const C = CFG.chest, T = CFG.workerTicket, base = it => 1 / Math.sqrt(Math.max(it.value, C.minValue)), out = [];
     for(const it of ITEMS()){
-      if(it.socket) continue;
+      if(it.socket || it.mix) continue;   // (hybrid crops only come from the Farm)
       let w = 0;
       if(CFG.gems.includes(it)) w = SKILLS.level('mining') >= CFG.gemLevel ? C.gemWeight : 0;
       else if(it.id === 'workerTicket') w = 1;

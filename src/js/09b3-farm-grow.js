@@ -1,10 +1,12 @@
 import {CFG} from './00-settings.js';
-import {GOLD, S, fmt, money, save} from './01-basics.js';
+import {GOLD, S, fmt, gain, money, save} from './01-basics.js';
 import {buzz} from './02-mine.js';
 import {drawCounters} from './04-movement.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {FARMING} from './09b-farm.js';
 import {STALL} from './09b2-farm-stall.js';
+import {CROSS} from './09b8-farm-hybrids.js';
+import {FARMWX} from './09c-farm-weather.js';
 import {itemOf} from './10-items-pictures.js';
 import {itemPic} from './12e-finds-places.js';
 import {SKILLS} from './13-skills-offline.js';
@@ -65,6 +67,18 @@ export const GROW = {
     this.bought();
   },
 
+  // ----- Covers, a beehive and a greenhouse for a field (see FARMWX) -----
+  hive(k){ return !!this.data().hives?.[k]; },
+  // What the next greenhouse costs.
+  glassPrice(){ const G = this.C().glass, n = Object.keys(this.data().glass || {}).length; return {cost: G.cost * G.growth ** n, items: G.items}; },
+  buyFor(what, k){                                           // ('covers', 'hives' or 'glass')
+    const p = {covers: this.C().covers, hives: this.C().hive, glass: this.glassPrice()}[what];
+    if(!this.open(k) || this.data()[what]?.[k] || !this.pay(p)) return;
+    (this.data()[what] ||= {})[k] = 1; FARMING.mapT = 0; FARMWX.button(); this.bought();
+  },
+  nextFence(){ return this.C().wolf.fences[this.data().fence || 0]; },
+  buyFence(){ const n = this.nextFence(); if(!n || !this.pay(n)) return; this.data().fence = (this.data().fence || 0) + 1; this.bought(); },
+
   // ----- Tools: how wide the watering can and the scythe (the hand) are -----
   tool(t){ return this.data().tools?.[t] || 0; },
   nextTool(t){ return this.C().tools[t]?.levels[this.tool(t)]; },
@@ -91,8 +105,15 @@ export const GROW = {
   // A plot of a crop was harvested.
   harvested(key, crop){
     const D = this.data(), was = this.level(crop);
+    CROSS.harvested(crop); this.bees(key, crop);
     (D.grew ||= {})[key] = crop; (D.grown ||= {})[crop] = this.grown(crop) + 1;
     if(this.level(crop) > was && FARMING.at == null) FARMING.say(this.mastered(crop) ? `${itemOf(crop).name} mastered!` : `${itemOf(crop).name} mastery ${this.level(crop)}`, 4);
+  },
+  // A field with a beehive: now and then honey, and one more of the crop.
+  bees(key, crop){
+    const H = this.C().hive; if(!this.hive(key.split(':')[0]) || FARMING.season() === 'winter') return;
+    if(Math.random() < H.extra) gain(crop, 1);
+    if(Math.random() < H.honey){ gain('honey', 1); const [k, i, j] = key.split(':'), a = FARMING.areas?.[k]; if(a && FARMING.at == null){ const p = FARMING.plotAt(a, +i, +j); (FARMING.words ||= []).push({x: p.x + 8, y: p.y, text: '+1 honey', t: -0.3}); } }
   },
   masteryText(crop){
     const lv = this.level(crop), next = this.nextLevel(crop);

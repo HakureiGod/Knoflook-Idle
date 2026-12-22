@@ -44,6 +44,10 @@ const SAVE_UPGRADES = [
    run(S){ delete S.expeds; if(S.shop) delete S.shop.expeditions; }},
   {v: 12, when: 'read', what: 'Harvested plots need no clearing any more: messy ones are empty',
    run(S){ const P = S.farm?.plots; for(const k in P || {}) if(P[k]?.dirty) delete P[k]; }},
+  {v: 13, when: 'read', what: 'A third row of pens on the Farm (pigs, the farmyard): decorations below the pens move down with the edge',
+   run(S){ const D = S.farm?.decor; if(!D) return;
+     const rows = Math.ceil(Math.min(6, 4 + (S.farm.more || 0)) / 2) + 2, from = 3 + rows * 6;   // (the field rows and the two pen rows there were; each 6 tiles)
+     S.farm.decor = Object.fromEntries(Object.entries(D).map(([key, id]) => { const [c, r] = key.split(':').map(Number); return [`${c}:${r >= from ? r + 6 : r}`, id]; })); }},
 ];
 export const SAVE_VERSION = SAVE_UPGRADES.at(-1).v;   // (what a new game starts at)
 
