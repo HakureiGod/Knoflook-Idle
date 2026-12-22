@@ -1347,7 +1347,15 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .fview{position:relative;display:flex;justify-content:center}
 .fcanvas{display:block;image-rendering:pixelated;touch-action:none}
 .fview .regionbtn{left:calc(2*var(--sp));top:calc(2*var(--sp))}
-.fview .forestfood{left:calc(2*var(--sp));bottom:calc(2*var(--sp))}
+/* The forest crew's line at the bottom of the view (see FCREW): what they're doing and a button for what's in the way; over it the Trees and Pantry buttons. */
+.fview .fcrewbar{position:absolute;left:calc(2*var(--sp));right:calc(24*var(--sp));bottom:calc(2*var(--sp));z-index:3;display:flex;flex-direction:column;gap:calc(2*var(--sp))}
+.fview .fcrewbtns{display:flex;gap:calc(2*var(--sp))}
+.fview .fcrewbtns .buy{position:static;min-height:0;min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(8*var(--sp))}
+.fview .fcrewbtns .forestfood{display:flex;align-items:center;gap:calc(2*var(--sp));background:#000}
+.fview .fstatus{display:flex;align-items:center;justify-content:space-between;gap:calc(3*var(--sp));background:#000b;padding:calc(2*var(--sp)) calc(3*var(--sp));font-size:calc(8*var(--fp));line-height:1.1}
+.fview .fstatus.bad{color:#ff9a8a}
+.fview .fstatus .buy{min-height:0;min-width:0;padding:calc(1*var(--sp)) calc(4*var(--sp));font-size:calc(8*var(--sp));color:#fff;flex:none}
+.ftrees .poprow .buy{min-width:0;flex:none}
 .fview .fcrew{position:absolute;top:calc(2*var(--sp));right:calc(2*var(--sp));z-index:3;display:flex;align-items:center;gap:var(--sp);min-height:0;margin:0;
   padding:var(--sp) calc(2*var(--sp));background:#000a;border:var(--sp) solid #7a7a7a;border-radius:0;font-size:calc(8*var(--sp));color:inherit}   /* the crew button (top right of the view: floats over it) */
 .fview .fcrew img{width:calc(14*var(--sp));height:calc(14*var(--sp));image-rendering:pixelated}

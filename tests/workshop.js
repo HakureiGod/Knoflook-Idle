@@ -45,9 +45,9 @@ async function open(browser, html, storage){
     };
     const shot = name => page.screenshot({path: path.join(OUT, `workshop-${name}.png`)});
     // Empty stations, this in the Inventory, and nothing else of it.
-    const stock = inv => G(`for(const c of Object.values(CRAFTERS)) S[c.key] = []; S.opIdle = {}; S.cookFuel = 0; S.cookLast = Date.now();
+    const stock = async inv => { await G(`for(const c of Object.values(CRAFTERS)) S[c.key] = []; S.opIdle = {}; S.cookFuel = 0; S.cookLast = Date.now();
       for(const id of ['copper', 'iron', 'tin', 'silver', 'coal', 'charcoal', 'copperBar', 'ironBar', 'silverBar', 'oakLog', 'oakPlank', 'fish', 'cookedFish', 'ironSword']) S.inv[id] = 0;
-      Object.assign(S.inv, ${JSON.stringify(inv)}); save(); 1`);
+      Object.assign(S.inv, ${JSON.stringify(inv)}); save(); 1`); await page.waitForTimeout(250); };   // (the window redraws first: its buttons may move)
     // The clock moves on this many seconds (the stations catch up as after being away).
     const pass = seconds => G(`(() => { const real = Date.now; const t = real() + ${seconds} * 1000; window.__shift = (window.__shift || 0) + ${seconds} * 1000;
       Date.now = () => real() + ${seconds} * 1000; STATIONS.update(t); return 1; })()`);

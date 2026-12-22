@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.23.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.24.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -730,7 +730,7 @@ export const CFG = {
   // you come back, up to maxHours. Shorter absences than minSeconds are ignored.
   // speed: how fast things go while you're away, in % of playing (more with the Night shift perk). maxHours: the
   // most time away the offline loot stash holds the loot of (more with Long nights).
-  offline: {maxHours: 4, minSeconds: 10, forestSample: 600, speed: 0.6},
+  offline: {maxHours: 4, minSeconds: 10, speed: 0.6},
 
   // ---- Coming back (see AWAY) ----
   // Time away (counted up to the time-away limit) gives, on top of what was mined:
@@ -817,7 +817,7 @@ export const CFG = {
       {name: 'Deep dungeon',  desc: 'Dungeon slimes +30% health, +50% Dungeon gold', dgHp: 30, dgGold: 50},
     ],
     memorial: 20,   // past runs remembered
-  },   // forestSample: seconds of forest actually played out (the rest is scaled up)
+  },
 
   // ---- Workers: looks and movement ----
   workerCap: 30,                        // most workers drawn on screen (more still mine, unseen)

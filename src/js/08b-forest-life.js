@@ -3,11 +3,14 @@ import {$, S, esc, gain, money, owned, randomInt, save, setText} from './01-basi
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {FOREST} from './08-forest.js';
 import {FWORLD} from './08d-forest-world.js';
+import {FCREW} from './08e-forest-crew.js';
 import {itemOf} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
+import {JOBCREW} from './12a3-job-workers.js';
+import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {CREWWIN} from './12g-crew-window.js';
 import {OFFLINE, SKILLS} from './13-skills-offline.js';
 import {MSG} from './13a-messages.js';
@@ -21,8 +24,6 @@ export const YARD = {
   // How many of a kind of log you can have: the base cap, plus the Log piles upgrade, times the camp's Storage.
   cap(id){ const up = CFG.woodUpgrades.find(m => m.logCap); return Math.round((CFG.forestLife.logs.cap + (up ? owned(up.id) * up.logCap.perLevel : 0)) * FWORLD.storeMult()); },
   full(id){ return (S.inv[id] || 0) >= this.cap(id); },
-  // Every kind of log that can grow in this region is full: nothing to chop.
-  allFull(){ return REGION.kinds().every(k => this.full(k.log)); },
   // Gaining logs in the forest: only up to the cap (the rest is lost).
   add(id, n){ const room = Math.max(0, this.cap(id) - (S.inv[id] || 0)), k = Math.min(n, room); if(k > 0) gain(id, k); return k; },
 };
@@ -64,18 +65,24 @@ export const REGION = {
 export const STAMINA = {
   C: () => CFG.forestLife.stamina,
   of(i){ const r = WORKERINFO.rec(i, 'forest'); return r.stamina ?? this.C().max; },
-  foods: () => [...CFG.cooking, ...CFG.crops].filter(f => S.inv[f.id] > 0).sort((a, b) => a.value - b.value),
-  gives: f => Math.round(10 + f.value * 0.5),
-  meals(){ return [...CFG.cooking, ...CFG.crops].reduce((n, f) => n + (S.inv[f.id] || 0), 0); },
-  // A second of chopping by forest Worker i: their condition goes down (and their axe wears with it); under
-  // eatBelow they eat (the cheapest first). How fast they work now: 1, or "tired" with none left.
-  use(i, dt){
-    const C = this.C(), r = WORKERINFO.rec(i, 'forest');
+  // Is there anything to eat: the pantry, or cooked food in the Inventory?
+  meals(){ return JOBCREW.pantry() > 0 || HEALTH.hasFood(); },
+  // Record r eats: up to full from the pantry, or (it's empty) one cooked food, the smallest first. False: nothing left.
+  eat(r){
+    const C = this.C(), now = r.stamina ?? C.max, n = Math.min((C.max - now) / C.perFood, JOBCREW.pantry());
+    if(n > 0){ S.farm.pantry -= n; r.stamina = now + n * C.perFood; return true; }
+    const f = HEALTH.foods()[0]; if(!f) return false;
+    S.inv[f[0]]--; r.stamina = Math.min(C.max, now + f[1] * JOBCREW.C().food.perHeal * C.perFood);
+    return true;
+  },
+  // dt seconds of chopping a kind of tree by forest Worker i: their condition goes down (and their axe wears with it); under
+  // eatBelow they eat (see eat). How fast they work now: 1, or "tired" with none left.
+  use(i, dt, kind){
+    const C = this.C(), r = WORKERINFO.rec(i, 'forest'), used = kind.tire / kind.chop * dt;
     const was = r.stamina ?? C.max;
-    r.stamina = Math.max(0, was - C.drain * dt);
-    this.drained = (this.drained || 0) + (was - r.stamina);   // (counted, for the time away: see OFFLINE)
-    this.wear(i, C.drain * dt);
-    while(r.stamina < C.eatBelow){ const f = this.foods()[0]; if(!f) break; S.inv[f.id]--; r.stamina = Math.min(C.max, r.stamina + this.gives(f)); this.ate = true; }
+    r.stamina = Math.max(0, was - used);
+    this.wear(i, used);
+    while(r.stamina < C.eatBelow && this.eat(r));
     return r.stamina > 0 ? 1 : C.tired;
   },
   // Condition used by forest Worker i (n points): their axe wears that much (one tree's wear every wearEvery).
@@ -91,12 +98,12 @@ export const STAMINA = {
 // ---- Axes wearing out ----
 export const AXEWEAR = {
   // One tree's wear on forest Worker i's axe (it comes from their condition: see STAMINA). Worn out: that axe is
-  // gone from the Inventory (another of the same kind, if you have one spare, takes its place).
+  // gone from the Inventory, and they take a spare: another of the same kind, or the best there is (see FCREW.equip).
   wear(who){
     const ax = WORKERINFO.forestAxe(who), r = WORKERINFO.rec(who, 'forest'); if(!ax) return;
-    if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${WORKERINFO.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
+    if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; r.axe = null; if(!FCREW.equip(who)) this.broke(`${WORKERINFO.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
   },
-  broke(what){ if(!OFFLINE.quiet) MSG.tip(`${what} broke!`, 'Make or equip another axe'); },
+  broke(what){ if(!OFFLINE.quiet) MSG.tip(`${what} broke!`, 'No spare axes: make one at the Anvil'); },
   left(who){ const ax = WORKERINFO.forestAxe(who); return ax ? Math.ceil(ax.lasts - (WORKERINFO.rec(who, 'forest').axeWear || 0)) : 0; },   // (traits wear in parts: Clumsy, Lumberjack)
 };
 
@@ -120,10 +127,11 @@ export const FORAGE = {
   },
 };
 
-// The food count (bottom left: cooked food and crops, what forest Workers eat), and the region's name.
+// The pantry (bottom left: the food forest Workers eat, tap to fill it), the crew's status line, and the region's name.
 export function forestHud(){
   if(!FOREST.open() || !$('forestFood')) return;
-  setText($('forestFood').lastChild, money(STAMINA.meals()));
+  setText($('forestFood').lastChild, money(Math.floor(JOBCREW.pantry())));
+  FCREW.hud();
   $('forestFood').classList.toggle('none', !STAMINA.meals() && owned('woodWorker') > 0);
   REGION.label();
   const crew = $('forestCrew'); if(crew) setText(crew.lastChild, `${CREW.count('forest')}/${CREWWIN.cap('forest')}`);   // (the crew button: Workers here / room)

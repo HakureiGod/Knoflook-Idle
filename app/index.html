@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="42f378a74905">
+<meta name="build" content="f57cf20cf1b4">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1405,7 +1405,15 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .fview{position:relative;display:flex;justify-content:center}
 .fcanvas{display:block;image-rendering:pixelated;touch-action:none}
 .fview .regionbtn{left:calc(2*var(--sp));top:calc(2*var(--sp))}
-.fview .forestfood{left:calc(2*var(--sp));bottom:calc(2*var(--sp))}
+/* The forest crew's line at the bottom of the view (see FCREW): what they're doing and a button for what's in the way; over it the Trees and Pantry buttons. */
+.fview .fcrewbar{position:absolute;left:calc(2*var(--sp));right:calc(24*var(--sp));bottom:calc(2*var(--sp));z-index:3;display:flex;flex-direction:column;gap:calc(2*var(--sp))}
+.fview .fcrewbtns{display:flex;gap:calc(2*var(--sp))}
+.fview .fcrewbtns .buy{position:static;min-height:0;min-width:0;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(8*var(--sp))}
+.fview .fcrewbtns .forestfood{display:flex;align-items:center;gap:calc(2*var(--sp));background:#000}
+.fview .fstatus{display:flex;align-items:center;justify-content:space-between;gap:calc(3*var(--sp));background:#000b;padding:calc(2*var(--sp)) calc(3*var(--sp));font-size:calc(8*var(--fp));line-height:1.1}
+.fview .fstatus.bad{color:#ff9a8a}
+.fview .fstatus .buy{min-height:0;min-width:0;padding:calc(1*var(--sp)) calc(4*var(--sp));font-size:calc(8*var(--sp));color:#fff;flex:none}
+.ftrees .poprow .buy{min-width:0;flex:none}
 .fview .fcrew{position:absolute;top:calc(2*var(--sp));right:calc(2*var(--sp));z-index:3;display:flex;align-items:center;gap:var(--sp);min-height:0;margin:0;
   padding:var(--sp) calc(2*var(--sp));background:#000a;border:var(--sp) solid #7a7a7a;border-radius:0;font-size:calc(8*var(--sp));color:inherit}   /* the crew button (top right of the view: floats over it) */
 .fview .fcrew img{width:calc(14*var(--sp));height:calc(14*var(--sp));image-rendering:pixelated}
@@ -2052,7 +2060,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.23.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.24.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2762,7 +2770,7 @@ const CFG = {
   // you come back, up to maxHours. Shorter absences than minSeconds are ignored.
   // speed: how fast things go while you're away, in % of playing (more with the Night shift perk). maxHours: the
   // most time away the offline loot stash holds the loot of (more with Long nights).
-  offline: {maxHours: 4, minSeconds: 10, forestSample: 600, speed: 0.6},
+  offline: {maxHours: 4, minSeconds: 10, speed: 0.6},
 
   // ---- Coming back (see AWAY) ----
   // Time away (counted up to the time-away limit) gives, on top of what was mined:
@@ -2849,7 +2857,7 @@ const CFG = {
       {name: 'Deep dungeon',  desc: 'Dungeon slimes +30% health, +50% Dungeon gold', dgHp: 30, dgGold: 50},
     ],
     memorial: 20,   // past runs remembered
-  },   // forestSample: seconds of forest actually played out (the rest is scaled up)
+  },
 
   // ---- Workers: looks and movement ----
   workerCap: 30,                        // most workers drawn on screen (more still mine, unseen)
@@ -4350,11 +4358,11 @@ Object.assign(CFG, {
   },
 
   // Woodcutting's own upgrades (shown in the Upgrades tab while the forest is open). They're bought like
-  // the mining ones, with their own counts and prices. Worker: roams for roamSeconds, then walks to the
-  // nearest free tree and chops it, then roams again.
+  // the mining ones, with their own counts and prices. Worker: looks about for roamSeconds, then walks to a
+  // free tree nearby and chops it, then the next.
   woodUpgrades: [
-    {id:'woodWorker', name:'Worker', desc:'Roams the forest, then chops the nearest tree.', base:1500, growth:3, max:5,   // 1.5K, 4.5K, 13.5K, 40.5K, 122K
-      roamSeconds:10, forest:true, card:SPRITES.cardWorker},
+    {id:'woodWorker', name:'Worker', desc:'Chops trees in the forest and picks up the logs.', base:1500, growth:3, max:5,   // 1.5K, 4.5K, 13.5K, 40.5K, 122K
+      roamSeconds:1, forest:true, card:SPRITES.cardWorker},
     // Log piles: each level lets every kind of log pile up perLevel higher.
     {id:'logCap', name:'Log piles', label:'Piles', desc:'Every kind of log can pile up higher.', base:2000, growth:1.7, max:20, logCap:{perLevel:500}, forest:true},
   ],
@@ -4381,15 +4389,15 @@ Object.assign(CFG, {
     {id:'elderLog',  name:'Elder log',  value:160, colors:['#271a3c', '#47366a', '#7562a4', '#d4c6f0']},
   ],
   // Kinds of tree in the forest, from Woodcutting "level" on (an area mixes every kind you've reached).
-  // chop = seconds of chopping (before an axe), log = what it drops, xp = × the Woodcutting xp of an oak.
+  // chop = seconds of chopping (before an axe), tire = the condition those take (so the axe's wear too), log = what it drops, xp = × the Woodcutting xp of an oak.
   // The pictures are the oak's, recoloured: leaves = [hue, saturation ×, lightness ×] (null: as they are),
   // bark = lightness × of the trunk.
   trees: [
-    {id:'oak',    name:'Oak',    level:1,  chop:3,  log:'oakLog',    xp:1,   leaves:null,          bark:1},
-    {id:'willow', name:'Willow', level:15, chop:5,  log:'willowLog', xp:2,   leaves:[78, 0.9, 1.15], bark:1.15},
-    {id:'maple',  name:'Maple',  level:30, chop:8,  log:'mapleLog',  xp:3.5, leaves:[14, 1.2, 1],    bark:0.95},
-    {id:'yew',    name:'Yew',    level:45, chop:12, log:'yewLog',    xp:5,   leaves:[150, 0.8, 0.7], bark:0.7},
-    {id:'elder',  name:'Elder',  level:60, chop:18, log:'elderLog',  xp:8,   leaves:[275, 1, 1.05],  bark:0.85},
+    {id:'oak',    name:'Oak',    level:1,  chop:20, tire:1.5, log:'oakLog',    xp:1,   leaves:null,          bark:1},
+    {id:'willow', name:'Willow', level:15, chop:24, tire:2.5, log:'willowLog', xp:2,   leaves:[78, 0.9, 1.15], bark:1.15},
+    {id:'maple',  name:'Maple',  level:30, chop:28, tire:4, log:'mapleLog',  xp:3.5, leaves:[14, 1.2, 1],    bark:0.95},
+    {id:'yew',    name:'Yew',    level:45, chop:36, tire:6, log:'yewLog',    xp:5,   leaves:[150, 0.8, 0.7], bark:0.7},
+    {id:'elder',  name:'Elder',  level:60, chop:48, tire:9, log:'elderLog',  xp:8,   leaves:[275, 1, 1.05],  bark:0.85},
   ],
   // A felled tree may also drop a bird's nest (nestChance) or, rarely, a treasure chest (chestChance).
   // A nest opened (in the Inventory): gold (most likely), a gem, or a worker ticket; the weights are below.
@@ -4560,14 +4568,20 @@ Object.assign(CFG, {
     // seconds, idle ones within near pixels of each other (2 or more) face each other and chat for talk seconds,
     // with the bench's speech bubble; then not again for cooldown seconds.
     idle: {stroll: 48, pause: [1, 3], hopChance: 0.25, near: 22, chatEvery: [3, 7], talk: [2.5, 4], cooldown: [8, 16]},
-    // Forest Workers have one condition bar (out of max). Chopping uses drain a second; under eatBelow they eat food
-    // from the Inventory (cooked food or crops, the cheapest first: condition = 10 + its value × 0.5). With none, at
-    // 0 they're tired: they chop at "tired" × their speed. Their axe wears with the same work: every wearEvery
+    // Forest Workers have one condition bar (out of max). Chopping a tree uses its kind's tire; under eatBelow they eat from
+    // the pantry they share with the Farm and the boats (JOBCREW: a food point is perFood condition), and with that
+    // empty cooked food from the Inventory (the smallest first; never crops). With none, at 0 they're tired: they chop at "tired" × their speed. Their axe wears with the same work: every wearEvery
     // condition used (× the axe's chop speed, so every axe lasts about its "lasts" in trees) is one tree's wear.
-    stamina: {max: 100, drain: 0.5, eatBelow: 50, tired: 0.25, wearEvery: 1.7},
+    stamina: {max: 100, eatBelow: 50, tired: 0.25, wearEvery: 1.7, perFood: 2},
     // Log caps: each kind of log can pile up to "cap" (more with the Log piles upgrade, see woodUpgrades, and the
     // camp's Storage). A kind that's full: nobody chops those trees.
     logs: {cap: 1000},
+    // The crew (FCREW). near: they look for trees within this many tiles of the one the camera follows first, so they
+    // stay together. keep: the amounts to pick from in the Trees window ("stop at"; 0: no limit but the cap). spare:
+    // the status line warns when an axe with nothing to replace it has this many trees left.
+    // away: time away counts at this share of playing (more with the Night shift perk, at most awayMost), up to the
+    // time-away limit; between: the seconds of walking and picking up that come with every tree then.
+    crew: {near: 9, keep: [0, 100, 250, 500, 1000], spare: 10, away: 0.15, awayMost: 0.6, between: 14},
     // Axes wear out: each lasts a number of trees felled (40 × its chop^1.5 unless it says "lasts"). A forest
     // Worker without a working axe stands idle.
     // Forest finds: one appears every [every] seconds (at most max on screen), from the region's list. Tap to pick.
@@ -8536,7 +8550,7 @@ function renderMiners(){
         setInfo(row, `time per hit: ${now}s`, m.id === 'drill' && owned('drill') ? `${ridden}/${owned('drill')} with a rider${S.shop.furnace ? `, ${withBit} with a bit (tap a Drill)` : ''}` : '');
       } else {
         const step = nextCap(m);                              // (Workers: how many for now, and when more)
-        setInfo(row, m.pond ? `catches a fish every ${CFG.fishing.boat.catchSeconds.join('-')}s` : m.forest ? `chops after ${m.roamSeconds}s of roaming` : m.pulseEvery ? `every ${hitInterval(m)}s each` : `1 hit every ${hitInterval(m)}s each`,
+        setInfo(row, m.pond ? `catches a fish every ${CFG.fishing.boat.catchSeconds.join('-')}s` : m.forest ? 'keeps chopping, also while you\'re away' : m.pulseEvery ? `every ${hitInterval(m)}s each` : `1 hit every ${hitInterval(m)}s each`,
           m.capLevels && `${capOf(m)} at most` + (step ? ` (Mining Lv ${step[0]}: ${step[1]})` : ''));
       }
     }
@@ -9356,7 +9370,7 @@ const FOREST = {
     SCREEN.panel('Forest', ''); SCREEN.current = 'forest'; $('screen').classList.add('compact');
     upgradeList();
     this.fill(); FULL.button(); this.fit(false);
-    if(!CREW.count('forest')) MSG.tip('No Workers here yet', 'Move Workers to the Forest in the Crew window');   // (only Workers chop)
+    FCREW.report();
   },
   // View (in a forest Worker's window): the forest, following them.
   view(id){ this.viewId = id; this.pan = {x: 0, y: 0}; SLOTPOP.close(); if(this.open()) this.fill(); else this.show(); },
@@ -9370,7 +9384,8 @@ const FOREST = {
       <div class="fboss" id="forestBoss"></div>
       <button class="fsky" id="forestSky" data-info="fsky" aria-label="Time and weather"></button>
       <button class="equipbtn forestcamp" id="forestCamp" data-fcamp="1" data-info="fcamp" aria-label="Camp" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${FW_PICS.tent.toDataURL()}"></button>
-      <div class="forestfood" id="forestFood"><img alt="" id="forestFoodIcon" src="${itemOf('cookedFish').icon}"><span>${money(STAMINA.meals())}</span></div>
+      <div class="fcrewbar"><div class="fcrewbtns">${UI.buy('ftrees', 'Trees')}<button class="buy forestfood" id="forestFood" data-fpantry="1" aria-label="Pantry"><img alt="" src="${itemOf('cookedFish').icon}"><span></span></button></div>
+        <div class="fstatus" id="forestStatus"></div></div>
     </div></div>`;
     screenBody().querySelector('.fview').prepend(this.view3d());
     forestHud(); FWORLD.chip();
@@ -9616,6 +9631,7 @@ const FOREST = {
       l.x += (who.x - l.x) / best * step;
       l.y += (who.y - l.y) / best * step;
     }
+    FCREW.step(dt);
     this.stepWorkers(dt);
     FORAGE.step(dt);
     FWORLD.step(dt);
@@ -9630,9 +9646,9 @@ const FOREST = {
   // with one, no logs lying around. (Every kind here at its cap: they wait instead.)
   nothingNear(){
     const crew = this.workers.filter(w => w.placed);
-    if(!crew.length || YARD.allFull() || this.logs.length || crew.some(w => w.target || w.log || w.mode !== 'roam')) return false;
+    if(!crew.length || FCREW.nothingWanted() || this.logs.length || crew.some(w => w.target || w.log || w.mode !== 'roam')) return false;
     const map = this.reach(...this.tileOf(crew[0].x, crew[0].y));
-    return !this.trees.some(t => { if(t.stump || !(t.rock || !YARD.full(this.kindOf(t).log))) return false;
+    return !this.trees.some(t => { if(t.stump || !(t.rock || FCREW.wants(this.kindOf(t)))) return false;
       const spot = this.chopSpot(t), [r, c] = this.tileOf(spot.x, spot.y); return map.at(r, c) < Infinity; });
   },
   // Everyone walks on ahead together (away from the camera, a good stretch) to where the trees are fresh.
@@ -9994,12 +10010,17 @@ const FOREST = {
     if(Math.random() < N.chestChance) this.drop(t, [1], 'chest');
   },
 
+  // How many a tree or rock gives: 1, 2, 3 … with these chances (out of their total).
+  roll(drops){
+    let roll = Math.random() * drops.reduce((a, b) => a + b, 0);
+    for(let i = 0; i < drops.length; i++){ roll -= drops[i]; if(roll < 0) return i + 1; }
+    return 1;
+  },
   // Things fly out of t (a felled tree or a broken rock) and land nearby: 1, 2, 3 or 4 of them, with the
   // chances in "drops" (out of their total). item = what they are (the id, e.g. 'oakLog' or 'rock').
   // They're all called logs in the code, but each remembers its item.
   drop(t, drops, item){
-    let roll = Math.random() * drops.reduce((a, b) => a + b, 0), n = 1;
-    for(let i = 0; i < drops.length; i++){ roll -= drops[i]; if(roll < 0){ n = i + 1; break; } }
+    const n = this.roll(drops);
     for(let i = 0; i < n; i++){
       let spot = this.chopSpot(t);
       for(let tries = 0; tries < 12; tries++){               // somewhere 10-22 pixels away, on walkable ground
@@ -10142,8 +10163,8 @@ const FOREST = {
         if(w.t >= info.roamSeconds){                         // done roaming: off to the nearest free tree
           const map = this.reach(...this.tileOf(w.x, w.y));
           let best = null, bestD = Infinity;
-          for(const t of this.trees) if(!t.stump && (!t.by || (t.big && !t.by2 && t.by !== w)) && (t.rock || !YARD.full(this.kindOf(t).log))){
-            const spot = this.chopSpot(t, !!t.by), [r, c] = this.tileOf(spot.x, spot.y), d = map.at(r, c) - (t.big && t.by ? 8 : 0);   // (a big tree someone's on: go and help)
+          for(const t of this.trees) if(!t.stump && (!t.by || (t.big && !t.by2 && t.by !== w)) && (t.rock || FCREW.wants(this.kindOf(t)))){
+            const spot = this.chopSpot(t, !!t.by), [r, c] = this.tileOf(spot.x, spot.y), d = map.at(r, c) - (t.big && t.by ? 8 : 0) + FCREW.apart(w, t);   // (a big tree someone's on: go and help)
             if(d < bestD){ best = t; bestD = d; }
           }
           if(best && bestD < Infinity){
@@ -10163,7 +10184,7 @@ const FOREST = {
         if(!axe && !t.rock){ this.unclaim(t, w); w.target = null; w.mode = 'roam'; w.route = null; continue; }   // (their axe broke: they stop)
         // There: chop (or hit the rock): faster with a better axe, their mining power and speed, and a
         // chop boost; slower when they're tired (chopping uses up their condition, and wears their axe: see STAMINA).
-        if(this.follow(dt, w) && this.work(w, t, dt, (axe?.chop || 1) * Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') + STATS.of('forest', w.wi, 'speed')) / 100) * BOOSTS.mult('chop') * FWORLD.chopMult() * (t.rock ? 1 : STAMINA.use(w.wi, dt)))){
+        if(this.follow(dt, w) && this.work(w, t, dt, (axe?.chop || 1) * Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') + STATS.of('forest', w.wi, 'speed')) / 100) * BOOSTS.mult('chop') * FWORLD.chopMult() * (t.rock ? 1 : STAMINA.use(w.wi, dt, this.kindOf(t))))){
           if(!t.rock) WTRAITS.count(WORKERINFO.rec(w.wi, 'forest'), 'trees');   // (see Lumberjack)
           w.target = null; w.mode = 'roam'; w.t = 0; w.route = null;
         }
@@ -10297,8 +10318,6 @@ const YARD = {
   // How many of a kind of log you can have: the base cap, plus the Log piles upgrade, times the camp's Storage.
   cap(id){ const up = CFG.woodUpgrades.find(m => m.logCap); return Math.round((CFG.forestLife.logs.cap + (up ? owned(up.id) * up.logCap.perLevel : 0)) * FWORLD.storeMult()); },
   full(id){ return (S.inv[id] || 0) >= this.cap(id); },
-  // Every kind of log that can grow in this region is full: nothing to chop.
-  allFull(){ return REGION.kinds().every(k => this.full(k.log)); },
   // Gaining logs in the forest: only up to the cap (the rest is lost).
   add(id, n){ const room = Math.max(0, this.cap(id) - (S.inv[id] || 0)), k = Math.min(n, room); if(k > 0) gain(id, k); return k; },
 };
@@ -10340,18 +10359,24 @@ const REGION = {
 const STAMINA = {
   C: () => CFG.forestLife.stamina,
   of(i){ const r = WORKERINFO.rec(i, 'forest'); return r.stamina ?? this.C().max; },
-  foods: () => [...CFG.cooking, ...CFG.crops].filter(f => S.inv[f.id] > 0).sort((a, b) => a.value - b.value),
-  gives: f => Math.round(10 + f.value * 0.5),
-  meals(){ return [...CFG.cooking, ...CFG.crops].reduce((n, f) => n + (S.inv[f.id] || 0), 0); },
-  // A second of chopping by forest Worker i: their condition goes down (and their axe wears with it); under
-  // eatBelow they eat (the cheapest first). How fast they work now: 1, or "tired" with none left.
-  use(i, dt){
-    const C = this.C(), r = WORKERINFO.rec(i, 'forest');
+  // Is there anything to eat: the pantry, or cooked food in the Inventory?
+  meals(){ return JOBCREW.pantry() > 0 || HEALTH.hasFood(); },
+  // Record r eats: up to full from the pantry, or (it's empty) one cooked food, the smallest first. False: nothing left.
+  eat(r){
+    const C = this.C(), now = r.stamina ?? C.max, n = Math.min((C.max - now) / C.perFood, JOBCREW.pantry());
+    if(n > 0){ S.farm.pantry -= n; r.stamina = now + n * C.perFood; return true; }
+    const f = HEALTH.foods()[0]; if(!f) return false;
+    S.inv[f[0]]--; r.stamina = Math.min(C.max, now + f[1] * JOBCREW.C().food.perHeal * C.perFood);
+    return true;
+  },
+  // dt seconds of chopping a kind of tree by forest Worker i: their condition goes down (and their axe wears with it); under
+  // eatBelow they eat (see eat). How fast they work now: 1, or "tired" with none left.
+  use(i, dt, kind){
+    const C = this.C(), r = WORKERINFO.rec(i, 'forest'), used = kind.tire / kind.chop * dt;
     const was = r.stamina ?? C.max;
-    r.stamina = Math.max(0, was - C.drain * dt);
-    this.drained = (this.drained || 0) + (was - r.stamina);   // (counted, for the time away: see OFFLINE)
-    this.wear(i, C.drain * dt);
-    while(r.stamina < C.eatBelow){ const f = this.foods()[0]; if(!f) break; S.inv[f.id]--; r.stamina = Math.min(C.max, r.stamina + this.gives(f)); this.ate = true; }
+    r.stamina = Math.max(0, was - used);
+    this.wear(i, used);
+    while(r.stamina < C.eatBelow && this.eat(r));
     return r.stamina > 0 ? 1 : C.tired;
   },
   // Condition used by forest Worker i (n points): their axe wears that much (one tree's wear every wearEvery).
@@ -10367,12 +10392,12 @@ const STAMINA = {
 // ---- Axes wearing out ----
 const AXEWEAR = {
   // One tree's wear on forest Worker i's axe (it comes from their condition: see STAMINA). Worn out: that axe is
-  // gone from the Inventory (another of the same kind, if you have one spare, takes its place).
+  // gone from the Inventory, and they take a spare: another of the same kind, or the best there is (see FCREW.equip).
   wear(who){
     const ax = WORKERINFO.forestAxe(who), r = WORKERINFO.rec(who, 'forest'); if(!ax) return;
-    if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${WORKERINFO.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
+    if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; r.axe = null; if(!FCREW.equip(who)) this.broke(`${WORKERINFO.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
   },
-  broke(what){ if(!OFFLINE.quiet) MSG.tip(`${what} broke!`, 'Make or equip another axe'); },
+  broke(what){ if(!OFFLINE.quiet) MSG.tip(`${what} broke!`, 'No spare axes: make one at the Anvil'); },
   left(who){ const ax = WORKERINFO.forestAxe(who); return ax ? Math.ceil(ax.lasts - (WORKERINFO.rec(who, 'forest').axeWear || 0)) : 0; },   // (traits wear in parts: Clumsy, Lumberjack)
 };
 
@@ -10396,10 +10421,11 @@ const FORAGE = {
   },
 };
 
-// The food count (bottom left: cooked food and crops, what forest Workers eat), and the region's name.
+// The pantry (bottom left: the food forest Workers eat, tap to fill it), the crew's status line, and the region's name.
 function forestHud(){
   if(!FOREST.open() || !$('forestFood')) return;
-  setText($('forestFood').lastChild, money(STAMINA.meals()));
+  setText($('forestFood').lastChild, money(Math.floor(JOBCREW.pantry())));
+  FCREW.hud();
   $('forestFood').classList.toggle('none', !STAMINA.meals() && owned('woodWorker') > 0);
   REGION.label();
   const crew = $('forestCrew'); if(crew) setText(crew.lastChild, `${CREW.count('forest')}/${CREWWIN.cap('forest')}`);   // (the crew button: Workers here / room)
@@ -14106,36 +14132,134 @@ AREAS.add({
   id: 'forest', station: 'woodcutting',
   show: () => FOREST.show(),
   step: dt => FOREST.step(dt),
-  awayWork: () => woodcuttingUnlocked() && FOREST.ready && owned('woodWorker') > CREW.away('forest'),   // (forest Workers there to chop)
-  // Time away: playing out hours of walking and chopping step by step is slow on a phone, so play out up to
-  // forestSample seconds, count the logs that gave, and add the same rate for the remaining time. The rest is
-  // limited the same way as when you're there: food (forest Workers eat as they chop; with too little for the whole
-  // time, the rest is done tired), axes wearing out, and the yard's caps.
-  away(seconds){
-    if(!this.awayWork()) return;
-    const played = Math.min(seconds, CFG.offline.forestSample), before = {...S.inv}, xpBefore = S.xp.woodcutting || 0, n = owned('woodWorker');
-    STAMINA.drained = 0;
-    const crew0 = ROSTER.list('forest').slice(), trees0 = crew0.map(w => w.done?.trees || 0);   // (trees chopped: counted for the rest of the time too)
-    for(let k = 0; k < played * 4; k++) FOREST.step(0.25);
-    const scale = seconds / played - 1;
-    // Logs: the same rate for the rest of the time, as far as the yard has room (each kind its cap).
-    let could = 0, took = 0;
-    for(const l of YARD.logs()){ const got = (S.inv[l.id] || 0) - (before[l.id] || 0); if(got > 0){ could += got * scale; took += YARD.add(l.id, Math.floor(got * scale)); } }
-    const busy = could ? took / could : 0;                  // how much of the rest of the time they actually had trees to chop
-    crew0.forEach((w, k) => WTRAITS.count(w, 'trees', Math.floor(((w.done?.trees || 0) - trees0[k]) * scale * busy)));
-    // Food: the condition all that chopping takes, from what they have left and then food (the cheapest first).
-    // Too little: the rest of it they're tired (slower), which shows as fewer logs, already capped above.
-    const need = STAMINA.drained * scale * busy, crew = [...Array(n).keys()].map(i => WORKERINFO.rec(i, 'forest'));
-    let left = crew.reduce((t, r) => t + (r.stamina ?? CFG.forestLife.stamina.max), 0) - need;
-    while(left < 0){ const f = STAMINA.foods()[0]; if(!f) break; S.inv[f.id]--; left += STAMINA.gives(f); }
-    for(const r of crew) r.stamina = Math.max(0, Math.min(CFG.forestLife.stamina.max, left / Math.max(1, n)));
-    SKILLS.add('woodcutting', Math.floor(((S.xp.woodcutting || 0) - xpBefore) * scale * busy));   // the xp too
-    const rocks = (S.inv[CFG.forest.rockGives] || 0) - (before[CFG.forest.rockGives] || 0);
-    if(rocks > 0) gain(CFG.forest.rockGives, Math.floor(rocks * scale * busy));
-    // Axes: they wear with the condition that took (shared out).
-    for(let i = 0; i < n; i++) STAMINA.wear(i, Math.min(need / Math.max(1, n), 5000 * CFG.forestLife.stamina.wearEvery));
-  },
+  update: () => FCREW.catchUp(),   // (time away, by the clock)
 });
+// ===== THE FOREST CREW: WHICH TREES, SPARE AXES, THE STATUS LINE AND TIME AWAY (CFG.forestLife.crew) =====
+// What the forest Workers go by. How they walk and chop is FOREST.stepWorkers; their condition and axes are STAMINA
+// and AXEWEAR. Saved in S.forestWorld.crew: {off: {tree kind: true}, keep: {log: stop at}, at (when they last worked, by
+// the clock), got: {item: n} (what time away brought, told when the Forest opens)}.
+const FCREW = {
+  C: () => CFG.forestLife.crew,
+  data(){ const D = FWORLD.data(); return D.crew ||= {}; },
+
+  // ---- Which trees ----
+  limit(log){ const n = this.data().keep?.[log]; return n ? Math.min(n, YARD.cap(log)) : YARD.cap(log); },
+  on(kind){ return !this.data().off?.[kind.id]; },
+  wants(kind){ return this.on(kind) && (S.inv[kind.log] || 0) < this.limit(kind.log); },
+  nothingWanted(){ return !REGION.kinds().some(k => this.wants(k)); },
+  // How much less a tree suits Worker w for being far from the one the camera follows (in steps): the crew stays together.
+  apart(w, t){
+    const lead = FOREST.focus(); if(!lead || lead === w) return 0;
+    return Math.max(0, Math.hypot(t.x - lead.x, t.y - lead.y) / 16 - this.C().near) * 3;
+  },
+  // The Trees window: every kind your level has reached, switched on or off, and how many logs to stop at.
+  openTrees(anchor){
+    const here = REGION.kinds();
+    SLOTPOP.custom(anchor, 'Trees', `<div class="poplist popin ftrees">${CFG.trees.filter(k => SKILLS.level('woodcutting') >= k.level).map(k => {
+      const it = itemOf(k.log), n = this.data().keep?.[k.log] || 0, on = this.on(k);
+      return `<div class="poprow${on ? '' : ' eqoff'}"><img alt="" src="${it.icon}"${iconSize(it)}><span class="rtext"><b>${esc(k.name)}</b><small>${fmt(S.inv[k.log] || 0)}/${fmt(this.limit(k.log))}${here.includes(k) ? '' : ' · not in this region'}</small></span>
+        ${UI.buy('ftree', on ? 'On' : 'Off', {value: k.id})}${UI.buy('fkeep', n ? 'Stop at ' + fmt(n) : 'No limit', {value: k.log})}</div>`; }).join('')}
+      <p class="placenote">Workers leave a tree standing when it's off, or when you have enough of its logs.</p></div>`);
+  },
+  toggle(id){ const off = this.data().off ||= {}; if(off[id]) delete off[id]; else off[id] = true; save(); this.openTrees(SLOTPOP.anchor); this.hud(); },
+  nextKeep(log){ const K = this.C().keep, keep = this.data().keep ||= {}; keep[log] = K[(K.indexOf(keep[log] || 0) + 1) % K.length]; save(); this.openTrees(SLOTPOP.anchor); this.hud(); },
+
+  // ---- The pantry (shared with the Farm and the boats: JOBCREW) ----
+  openPantry(anchor){ SLOTPOP.custom(anchor, 'Pantry', `<div class="popin fpantry">${JOBCREW.pantryHtml()}<p class="sockinfo"><small>Shared by your Forest, Farm and Fishing Workers. When it's empty, Forest Workers eat the cooked food in your Inventory.</small></p></div>`); },
+  stocked(){ if(document.querySelector('.fpantry')) this.openPantry(SLOTPOP.anchor); this.hud(); },
+
+  // ---- Axes ----
+  // Forest Worker i without an axe takes the best spare they may use. False: there is none (or you chose No axe).
+  equip(i){
+    const r = WORKERINFO.rec(i, 'forest'); if(r.axe === 'none') return false;
+    const best = this.spare(i); if(best) r.axe = best.id;
+    return !!best;
+  },
+  spare(i){ return AXE.list().filter(t => AXE.ok(t) && WORKERINFO.axesFree(t.id, i) > (WORKERINFO.rec(i, 'forest').axe === t.id ? 1 : 0)).sort((a, b) => b.chop - a.chop)[0] || null; },
+  equipAll(){ for(const i of CREW.home('forest')){ const r = WORKERINFO.rec(i, 'forest'); if(r.axe === 'none') r.axe = null; if(!WORKERINFO.forestAxe(i)) this.equip(i); } save(); render(); this.hud(); },
+  // The axe to make when there's no spare: the best you have everything for, or else the simplest.
+  toMake(){
+    const ok = AXE.list().filter(t => AXE.ok(t)).sort((a, b) => b.chop - a.chop), anvil = CRAFTERS.anvil;
+    return ok.find(t => { const rec = anvil.recipe(t.id); return rec && !anvil.short(rec).length; }) || ok.at(-1);
+  },
+  checkIn: 0,
+  step(dt){
+    if((this.checkIn -= dt) > 0) return; this.checkIn = 1;
+    for(const i of CREW.home('forest')) if(!WORKERINFO.forestAxe(i)) this.equip(i);
+  },
+
+  // ---- What the crew is doing, or what's in the way: {id, text, button} ----
+  state(){
+    const crew = CREW.home('forest'), name = i => WORKERINFO.name('forest', i), find = (station, id) => UI.buy('wsfind', 'Find', {value: `${station}::${id}`});
+    if(!crew.length) return {id: 'nobody', bad: true, text: 'No Workers here', button: UI.buy('fcrew', 'Crew')};
+    if(FWORLD.fight) return {id: 'fight', text: 'Fighting the boss'};
+    const bare = crew.filter(i => !WORKERINFO.forestAxe(i));
+    if(bare.length){
+      const text = bare.length > 1 ? `${bare.length} Workers have no axe` : `${name(bare[0])} has no axe`;
+      return {id: 'axe', bad: true, text, button: bare.some(i => this.spare(i)) ? UI.buy('faxeall', 'Equip') : find('anvil', this.toMake().id)};
+    }
+    if(!STAMINA.meals() && crew.some(i => STAMINA.of(i) <= 0)) return {id: 'food', bad: true, text: 'Tired: no food left', button: find('cooking', 'cookedFish')};
+    if(this.nothingWanted()) return {id: 'full', bad: true, text: REGION.kinds().some(k => this.on(k)) ? 'Enough logs for now' : 'All trees are off', button: UI.buy('ftrees', 'Trees')};
+    const last = crew.find(i => AXEWEAR.left(i) <= this.C().spare && !this.spare(i));
+    if(last != null) return {id: 'last', bad: true, text: `${name(last)}: last axe, ${AXEWEAR.left(last)} trees left`, button: find('anvil', this.toMake().id)};
+    return {id: 'work', text: 'Chopping ' + REGION.kinds().filter(k => this.wants(k)).map(k => k.name.toLowerCase()).join(', ')};
+  },
+  // The line at the bottom of the view (only drawn again when it changes, so a tap never lands on a button just replaced).
+  hud(){
+    const el = $('forestStatus'); if(!el) return;
+    const st = this.state(), html = `<span>${esc(st.text)}</span>${st.button || ''}`;
+    if(el.dataset.h !== html){ el.dataset.h = html; el.dataset.state = st.id; el.classList.toggle('bad', !!st.bad); el.innerHTML = html; }
+  },
+
+  // ---- Time away ----
+  // By the clock, like the Farm Workers (JOBCREW.catchUp): after a gap (the game closed, or its tab hidden) each Worker
+  // goes on tree by tree at the away share of playing, up to the time-away limit. Food, axes, the trees you chose and
+  // the log caps count as always. Straight to your Inventory.
+  awayRate(){ return Math.min(this.C().awayMost, this.C().away * OFFLOOT.speed() * 100 / CFG.offline.speed); },
+  catchUp(){
+    if(!woodcuttingUnlocked()) return;
+    const D = this.data(), now = Date.now(), gap = (now - (D.at ?? now)) / 1000; D.at = now;
+    if(gap >= CFG.offline.minSeconds) this.work(Math.min(gap, AWAY.maxHours() * 3600) * this.awayRate());
+  },
+  // Each Worker chops for so many seconds, played out tree by tree without walking about (whoever is furthest behind goes next).
+  work(seconds){
+    const F = CFG.forest, D = this.data(), crew = CREW.home('forest').map(i => ({i, t: 0})), quiet = OFFLINE.quiet, got = D.got ||= {};
+    const take = (id, n) => { const k = CFG.wood.some(l => l.id === id) ? YARD.add(id, n) : (gain(id, n), n); if(k > 0) got[id] = (got[id] || 0) + k; };
+    const R = REGION.current().trees, forage = REGION.current().forage;
+    OFFLINE.quiet = true;
+    try{
+      while(crew.length){
+        const w = crew.reduce((a, b) => b.t < a.t ? b : a), stop = () => crew.splice(crew.indexOf(w), 1);
+        if(w.t >= seconds){ stop(); continue; }
+        if(!WORKERINFO.forestAxe(w.i)) this.equip(w.i);
+        const axe = WORKERINFO.forestAxe(w.i), kinds = REGION.kinds().filter(k => this.wants(k));
+        if(!axe || !kinds.length){ stop(); continue; }
+        let roll = Math.random() * kinds.reduce((n, k) => n + (R[k.id] || 1), 0);
+        const kind = kinds.find(k => (roll -= R[k.id] || 1) < 0) || kinds[0];
+        const speed = axe.chop * Math.max(0.2, 1 + (STATS.of('forest', w.i, 'power') + STATS.of('forest', w.i, 'speed')) / 100) * FWORLD.chopMult();
+        const chop = kind.chop / speed;
+        w.t += chop / STAMINA.use(w.i, chop, kind) + this.C().between;
+        if(w.t > seconds && Math.random() < (w.t - seconds) / (chop + this.C().between)){ stop(); continue; }   // (the tree they were at: its share of a tree)
+        SKILLS.add('woodcutting', CFG.logXp * kind.xp);
+        WTRAITS.count(WORKERINFO.rec(w.i, 'forest'), 'trees');
+        FWORLD.felled();
+        take(kind.log, FOREST.roll(F.logDrops));
+        if(Math.random() < CFG.nest.nestChance) take('birdNest', 1);
+        if(Math.random() < CFG.nest.chestChance) take('chest', 1);
+        if(Math.random() < F.rocksPerChunk / F.treesPerChunk) take(F.rockGives, FOREST.roll(F.rockDrops));
+        if(Math.random() < F.bushesPerChunk / F.treesPerChunk) take(forage[Math.floor(Math.random() * forage.length)], FOREST.roll(F.bushDrops));
+      }
+    } finally { OFFLINE.quiet = quiet; }
+    if(FOREST.open()) this.report();
+  },
+  // What time away brought, told once (and, with nobody here, that Workers have to come first).
+  report(){
+    const D = this.data(), got = Object.entries(D.got || {}); D.got = null;
+    const logs = got.filter(([id]) => CFG.wood.some(l => l.id === id));
+    if(logs.length) MSG.tip(`Away: ${fmt(logs.reduce((n, [, k]) => n + k, 0))} logs`, logs.map(([id, n]) => `${fmt(n)} ${itemOf(id).name}`).join(', '), {icon: logs[0][0], good: true});
+    else if(!CREW.count('forest')) MSG.tip('No Workers here yet', 'Move Workers to the Forest in the Crew window');   // (only Workers chop)
+  },
+};
 
 // ===== TOOLS: FISHING RODS AND DRILL BITS (and the list of axes) =====
 // Rods are bought at the fishing shop (or made at Crafting), bits and axes at the Anvil. The best rod you have is
@@ -18590,7 +18714,7 @@ const WORKERINFO = {
   },
   setForestAxe(i, id, anchor){
     const r = this.rec(i, 'forest');
-    r.axe = id === 'none' ? null : id;
+    r.axe = id;                                              // ('none': they stay without; see FCREW.equip)
     save();
     if(SCREEN.current === 'axes'){ SLOTPOP.close(); AXES.fill(); }              // (from the Axes window: back to it;
     else if(FOREST.infoFor === r.id && FOREST.open()) FOREST.workerInfo(r.id);    //  tapped in the forest: their little window;
@@ -19032,13 +19156,18 @@ const JOBCREW = {
   does(what){ const on = S.farm?.does?.[what]; return what === 'watch' ? on === true : on !== false; },   // (manure, pens: on unless turned off; the night watch: off)
   toggle(what){ (this.data().does ||= {})[what] = !this.does(what); save(); CREWWIN.refresh(); },
   canHarvest(){ return SKILLS.level('farming') >= this.C().farm.harvestLevel; },
-  // The top of the Workers screen's Farm or Fishing tab: what they need, the pantry, and (Farm) a crop for each field.
-  tabHtml(job){
+  // The pantry: how full it is, and buttons to fill it (first: a button before Stock up). The forest's Pantry window shows it too.
+  pantryHtml(first = ''){
     const F = this.C().food, full = this.pantry() >= F.pantry;
-    const feed = `<div class="wbtns crewtools">${UI.buy('jcfeedall', 'Feed all', {value: job, off: !ROSTER.list(job).length || !HEALTH.hasFood()})}${UI.buy('jcpantry', 'Stock up', {value: '', off: full || !HEALTH.hasFood()})}</div>
+    return `<div class="wbtns crewtools">${first}${UI.buy('jcpantry', 'Stock up', {value: '', off: full || !HEALTH.hasFood()})}</div>
       <p class="wbarline">Pantry ${fmt(Math.floor(this.pantry()))}/${fmt(F.pantry)}</p><span class="cbar offbar pantrybar"><i style="width:${this.pantry() / F.pantry * 100}%"></i></span>
       <div class="wbtns jcseeds">${HEALTH.foods().map(([id]) => { const it = itemOf(id); return `<button class="buy" data-jcpantry="${id}"${full ? ' disabled' : ''} aria-label="Put 10 ${esc(it.name)} in the pantry"><img alt="" src="${it.icon}"${iconSize(it, true)}><small>×${fmt(S.inv[id])}</small></button>`; }).join('')}</div>
-      <p class="sockinfo"><small>Hungry Workers here eat from the pantry. Tap a food to put 10 in. A full Worker lasts ${Math.round(F.max / F.perMinute)} minutes.</small></p>`;
+      <p class="sockinfo"><small>Tap a food to put 10 in.</small></p>`;
+  },
+  // The top of the Workers screen's Farm or Fishing tab: what they need, the pantry, and (Farm) a crop for each field.
+  tabHtml(job){
+    const feed = this.pantryHtml(UI.buy('jcfeedall', 'Feed all', {value: job, off: !ROSTER.list(job).length || !HEALTH.hasFood()}))
+      + `<p class="sockinfo"><small>Hungry Workers here eat from the pantry. A full Worker lasts ${Math.round(this.C().food.max / this.C().food.perMinute)} minutes.</small></p>`;
     if(job === 'fish') return `${feed}<p class="sockinfo"><small>Each fed Worker here crews one of the boats you've bought. Fed: ${this.fedCount('fish')}.</small></p>`;
     FARMING.layout();
     const fields = FARMING.areas.filter(a => !a.pen && FARMING.areaOpen(a.k)).map(a => { const s = itemOf(this.seed(a.k)), c = s && itemOf(s.crop);
@@ -20845,7 +20974,7 @@ const ASC = {
     // (The Dungeon's progress stays: best floor, charms, milestones, the hall of fame, curse picks. A run in
     // progress doesn't. The forest keeps its camp and animal friends.)
     const dungeon = S.dungeon ? {...S.dungeon, runBest: 0} : undefined;
-    const forestWorld = S.forestWorld ? {camp: S.forestWorld.camp || 0, friends: [...(S.forestWorld.friends || [])], tools: {...(S.forestWorld.tools || {})}} : undefined;
+    const forestWorld = S.forestWorld ? {camp: S.forestWorld.camp || 0, friends: [...(S.forestWorld.friends || [])], tools: {...(S.forestWorld.tools || {})}, crew: {...(S.forestWorld.crew || {}), at: null, got: null}} : undefined;
     // The memorial: this run, remembered.
     const history = [{n: A.count + 1, depth: S.depth, points: earned, ms: Date.now() - (S.ascendedAt || S.started || Date.now()), at: Date.now(),
                       dungeon: S.dungeon?.runBest || 0, forest: FWORLD.bossesThisRun(), twist: this.twist()?.name || null}, ...(A.history || [])].slice(0, this.C().memorial);
@@ -27583,7 +27712,9 @@ const TAPS = [
   ['jcfeedall', v => JOBCREW.feedAll(v)],
   ['jcseed', v => { const [k, id] = v.split('|'); SLOTPOP.close(); JOBCREW.setSeed(id, k); }],
   ['jcfield', (v, el) => JOBCREW.pickSeed(el, v)],                           // a field's crop for the Farm Workers
-  ['jcpantry', v => JOBCREW.stock(v)],
+  ['jcpantry', v => { JOBCREW.stock(v); FCREW.stocked(); }],
+  // The forest's crew: which trees, how many logs to stop at, the pantry, an axe for everyone (see FCREW)
+  ['ftrees', (v, el) => FCREW.openTrees(el)], ['ftree', v => FCREW.toggle(v)], ['fkeep', v => FCREW.nextKeep(v)], ['fpantry', (v, el) => FCREW.openPantry(el)], ['faxeall', () => FCREW.equipAll()],
   ['jcdoes', v => JOBCREW.toggle(v)],
   ['farmbook', v => FARMBOOK.open(v)],                                      // the Farm book: a tab; its buttons
   ['farmorder', v => { FARMORDERS.deliver(+v); FARMBOOK.open(); }], ['farmordergo', v => { FARMORDERS.dismiss(+v); FARMBOOK.open(); }],

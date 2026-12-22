@@ -338,7 +338,7 @@ export const ASC = {
     // (The Dungeon's progress stays: best floor, charms, milestones, the hall of fame, curse picks. A run in
     // progress doesn't. The forest keeps its camp and animal friends.)
     const dungeon = S.dungeon ? {...S.dungeon, runBest: 0} : undefined;
-    const forestWorld = S.forestWorld ? {camp: S.forestWorld.camp || 0, friends: [...(S.forestWorld.friends || [])], tools: {...(S.forestWorld.tools || {})}} : undefined;
+    const forestWorld = S.forestWorld ? {camp: S.forestWorld.camp || 0, friends: [...(S.forestWorld.friends || [])], tools: {...(S.forestWorld.tools || {})}, crew: {...(S.forestWorld.crew || {}), at: null, got: null}} : undefined;
     // The memorial: this run, remembered.
     const history = [{n: A.count + 1, depth: S.depth, points: earned, ms: Date.now() - (S.ascendedAt || S.started || Date.now()), at: Date.now(),
                       dungeon: S.dungeon?.runBest || 0, forest: FWORLD.bossesThisRun(), twist: this.twist()?.name || null}, ...(A.history || [])].slice(0, this.C().memorial);

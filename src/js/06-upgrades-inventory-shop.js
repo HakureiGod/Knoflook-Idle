@@ -158,7 +158,7 @@ export function renderMiners(){
         setInfo(row, `time per hit: ${now}s`, m.id === 'drill' && owned('drill') ? `${ridden}/${owned('drill')} with a rider${S.shop.furnace ? `, ${withBit} with a bit (tap a Drill)` : ''}` : '');
       } else {
         const step = nextCap(m);                              // (Workers: how many for now, and when more)
-        setInfo(row, m.pond ? `catches a fish every ${CFG.fishing.boat.catchSeconds.join('-')}s` : m.forest ? `chops after ${m.roamSeconds}s of roaming` : m.pulseEvery ? `every ${hitInterval(m)}s each` : `1 hit every ${hitInterval(m)}s each`,
+        setInfo(row, m.pond ? `catches a fish every ${CFG.fishing.boat.catchSeconds.join('-')}s` : m.forest ? 'keeps chopping, also while you\'re away' : m.pulseEvery ? `every ${hitInterval(m)}s each` : `1 hit every ${hitInterval(m)}s each`,
           m.capLevels && `${capOf(m)} at most` + (step ? ` (Mining Lv ${step[0]}: ${step[1]})` : ''));
       }
     }
