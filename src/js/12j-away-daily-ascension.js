@@ -17,6 +17,7 @@ import {CREWWIN} from './12g-crew-window.js';
 import {BONUS} from './12h-bonus.js';
 import {INBOX} from './12i-inbox.js';
 import {OFFLINE, SKILLS} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {SHEET, render} from './14-ui-loop.js';
 // ===== COMING BACK, DAILY REWARD, TREASURE MAPS, ASCENSION =====
 //   DAILY  the daily reward (a 7-day cycle; a new day at 00:00 GMT+1), claimed from the Inbox
@@ -141,7 +142,7 @@ export const AWAY = {
   // Every frame: Rested runs down while you play; a rumor reached (or gone cold).
   tick(dt){
     if(OFFLINE.quiet) return;
-    if(S.rested > 0 && document.visibilityState === 'visible'){ S.rested = Math.max(0, S.rested - dt); if(!S.rested) BOSS.note('Rested used up', 'Back to normal'); }
+    if(S.rested > 0 && document.visibilityState === 'visible'){ S.rested = Math.max(0, S.rested - dt); if(!S.rested) MSG.tip('Rested used up', 'Back to normal'); }
     const R = S.rumor;
     if(R){
       if(S.depth >= R.depth){
@@ -151,7 +152,7 @@ export const AWAY = {
         const text = Object.entries(got).map(([id, n]) => `${n} ${itemOf(id)?.name || id}`).join(', ');
         BOSS.note('The rumor was true!', text); INBOX.add('The rumor was true', `${R.text}: ${text}`);
         S.rumor = null; renderInventory(); save();
-      } else if(R.until <= Date.now()){ BOSS.note('The rumor went cold', ''); S.rumor = null; save(); }
+      } else if(R.until <= Date.now()){ MSG.tip('The rumor went cold'); S.rumor = null; save(); }
     }
     MAPS.tick();
   },
@@ -187,8 +188,8 @@ export const MAPS = {
   diveOre(open){ if(!this.diveOn()) return null; const best = [...open].sort((a, b) => b.value - a.value).slice(0, this.C().dive.best); return best[randomInt(best.length)]; },
   use(){
     if(!(S.inv.treasureMap > 0)) return;
-    if(awayFromMine()) return BOSS.note('Use it in the mine', '');
-    if(this.veinOn() || this.diveOn() || ENCOUNTER.active || BOSS.active() || LAYER.busy) return BOSS.note('Not now', 'Something else is going on');
+    if(awayFromMine()) return MSG.tip('Use it in the mine');
+    if(this.veinOn() || this.diveOn() || ENCOUNTER.active || BOSS.active() || LAYER.busy) return MSG.tip('Not now', 'Something else is going on');
     const C = this.C(), kinds = Object.keys(C), total = kinds.reduce((s, k) => s + C[k].weight, 0);
     let r = Math.random() * total, kind = kinds.find(k => (r -= C[k].weight) < 0) || kinds[0];
     S.inv.treasureMap--;
@@ -201,7 +202,7 @@ export const MAPS = {
   // An event over: gone, with a note. (The golden glow on the mine follows S.mapEvent.)
   tick(){
     const E = S.mapEvent;
-    if(E && !this.veinOn() && !this.diveOn()){ S.mapEvent = null; BOSS.note(E.kind === 'vein' ? 'The vein ran dry' : 'Bonus layer done', ''); save(); }
+    if(E && !this.veinOn() && !this.diveOn()){ S.mapEvent = null; MSG.tip(E.kind === 'vein' ? 'The vein ran dry' : 'Bonus layer done'); save(); }
     const glow = this.veinOn() ? 'vein' : this.diveOn() ? 'dive' : '';
     if(glow !== this.glow){ this.glow = glow; $('shaft').dataset.mapglow = glow; }
   },
@@ -250,7 +251,7 @@ export const ASC = {
   },
   pickFriend(id){
     const P = this.friends();
-    if(P.has(id)) P.delete(id); else if(P.size < this.friendsMax()) P.add(id); else return BOSS.note(`Only ${this.friendsMax()} can come`, 'Tap one to swap');
+    if(P.has(id)) P.delete(id); else if(P.size < this.friendsMax()) P.add(id); else return MSG.tip(`Only ${this.friendsMax()} can come`, 'Tap one to swap');
     this.armed = false; this.fill();
   },
   // A new run: the Workers who came along join (in the mine, or on the bench if it's full).
@@ -381,12 +382,12 @@ export const CREWTOOLS = {
   // Heal every hurt mine Worker with cooked food (the most hurt first), as far as the food goes.
   healAll(){
     const hurt = [...Array(CREW.count('mine')).keys()].filter(i => HEALTH.now(i) < HEALTH.full(i)).sort((a, b) => HEALTH.now(a) / HEALTH.full(a) - HEALTH.now(b) / HEALTH.full(b));
-    if(!hurt.length) return BOSS.note('Nobody is hurt', '');
-    if(!HEALTH.hasFood()) return BOSS.note('No cooked food', 'Cook fish or meat to heal');
+    if(!hurt.length) return MSG.tip('Nobody is hurt');
+    if(!HEALTH.hasFood()) return MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'});
     const was = BOSS.note; let healed = 0;
     BOSS.note = () => {};                                    // (one note at the end, not one per Worker)
     try{ for(const i of hurt){ if(!HEALTH.hasFood()) break; HEALTH.feed(i); healed++; } } finally { BOSS.note = was; }
-    BOSS.note(`Healed ${healed} Worker${healed > 1 ? 's' : ''}`, HEALTH.hasFood() ? '' : 'Out of cooked food');
+    MSG.tip(`Healed ${healed} Worker${healed > 1 ? 's' : ''}`, HEALTH.hasFood() ? '' : 'Out of cooked food', {icon: 'cookedFish', good: true});
     CREWWIN.refresh();
   },
   // Every mine Worker: the best gear you have free for each slot (most stats in all, gear the miner wears left
@@ -407,6 +408,6 @@ export const CREWTOOLS = {
       }
     }
     EQUIP.memo.clear(); save(); render(); CREWWIN.refresh();
-    BOSS.note(changed ? 'Best gear on' : 'No gear to hand out', changed ? `${changed} piece${changed > 1 ? 's' : ''} worn` : 'Make some at the Anvil');
+    MSG.tip(changed ? 'Best gear on' : 'No gear to hand out', changed ? `${changed} piece${changed > 1 ? 's' : ''} worn` : 'Make some at the Anvil', {good: !!changed});
   },
 };

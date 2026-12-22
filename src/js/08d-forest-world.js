@@ -359,7 +359,7 @@ export const FWORLD = {
   bossStart(){
     const b = this.bossOf(), crew = FOREST.workers.filter(w => w.placed);
     if(this.fight || !this.bossReady()) return;
-    if(!crew.length) return BOSS.note('No Workers here', 'Workers fight the boss');
+    if(!crew.length) return MSG.tip('No Workers here', 'Workers fight the boss');
     const f = FOREST.focusSpot(), at = FOREST.randomDry({x: f.x, y: f.y - 70}, 3 * 16) || {x: f.x, y: f.y - 70};
     this.fight = {boss: b, hp: b.hp, max: b.hp, left: this.C().bossFight.time, x: at.x, y: at.y, slamIn: this.C().bossFight.slamEvery, t: 0, flash: 0};
     crew.forEach((w, k) => { this.release(w); w.mode = 'fight'; w.ring = k / crew.length * 6.283; w.hitIn = Math.random(); w.route = null; });
@@ -483,7 +483,7 @@ export const FWORLD = {
       const q = this.C().quests[v.q]; if(!q || !Object.entries(q.give).every(([id, n]) => (S.inv[id] || 0) >= n)) return;
       for(const [id, n] of Object.entries(q.give)) S.inv[id] -= n;
       D.quest = {get: q.get, back: Date.now() + q.hours * 3600000}; v.life = v.t + 1.5;
-      BOSS.note('Quest taken', `They'll be back in ${q.hours} hours`);
+      MSG.tip('Quest taken', `They'll be back in ${q.hours} hours`, {good: true});
     }
     renderInventory(); save(); SLOTPOP.close();
   },

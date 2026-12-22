@@ -5,19 +5,21 @@ import {iconSize, itemOf, make} from './10-items-pictures.js';
 import {OFFLINE, areaSkill} from './13-skills-offline.js';
 // ===== MESSAGES OVER THE PLAY AREA (see CFG.messages) =====
 // Everything that pops up to tell you something goes through here, in a dark box so it reads over any scene. It moves
-// as it comes and as it goes, and stands still in between. Three kinds:
+// as it comes and as it goes, and stands still in between. Four kinds:
 //   band   a big moment (a new layer, a depth milestone, a boss beaten: see win): full width, a large name and a line or two
 //   plate  a level up of the skill you're looking at: the number rolls over, what it unlocks is listed under it, then it
 //          flies into the level counter (which shows the new level only then: see holds; no counter in sight: it just goes)
 //   card   everything else (BOSS.note, levels of other skills): a title and a line
+//   tip    a small notice ("No cooked food", "The party is full"): a quiet strip low on the screen (see tip)
 // Bands and plates take turns; cards never wait: they stack under them (as slim rows while a big one is up), at most
 // CFG.messages.cards of them, and the same title again just stays longer. Taps go straight through.
-// They all sit in one slot (#msgs), in a free spot of whatever is on screen (place).
+// They all sit in one slot (#msgs), in a free spot of whatever is on screen (place); the tip has its own (#msgTip).
 export const MSG = {
   el: null,            // the slot
   big: null,           // the band or plate on screen: {kind, el, at, stay, timer, skill...}
   queue: [],           // bands and plates waiting their turn
   cards: [],           // the cards on screen: {el, title, timer}
+  tipSlot: null, tipOn: null,   // the tip's own slot, and the tip on screen: {el, timer}
   slot(){ return this.el ||= make('div', 'msgs', {id: 'msgs'}, document.querySelector('.stage')); },
   letters: text => text.split(' ').map(w => `<span class="mword">${[...w].map(ch => `<i>${esc(ch)}</i>`).join('')}</span>`).join(' '),
   pic: (it, small) => it?.icon ? `<img alt="" src="${it.icon}"${iconSize(it, small)}>` : '',
@@ -45,6 +47,37 @@ export const MSG = {
   drop(c){
     clearTimeout(c.timer); this.cards = this.cards.filter(x => x !== c);
     c.el.classList.add('go'); setTimeout(() => c.el.remove(), 160);
+  },
+
+  // ---- Tips ----
+  // Why something can't be done, or a small thing that happened. A new one takes the place of the last, and it never
+  // waits. icon: an item's id, for a picture in front; good: green instead of orange at its edge (it worked).
+  tip(title, line = '', {icon = null, good = false} = {}){
+    if(OFFLINE.quiet || !title) return;
+    const C = CFG.messages, slot = this.tipSlot ||= make('div', 'msgs', {id: 'msgTip'}, document.querySelector('.stage'));
+    if(this.tipOn) this.dropTip(true);
+    const t = this.tipOn = {el: make('div', `msg mtip${good ? ' good' : ''}`, {}, slot)};
+    t.el.setAttribute('role', 'status');
+    t.el.innerHTML = `${this.pic(icon && itemOf(icon), true)}<div><b>${esc(title)}</b>${line ? `<span>${esc(line)}</span>` : ''}</div>`;
+    t.timer = setTimeout(() => this.dropTip(), (C.tip + C.perLetter * (title + line).length) * 1000);
+    this.place();
+  },
+  dropTip(now){
+    const t = this.tipOn; clearTimeout(t.timer); this.tipOn = null;
+    if(now) return t.el.remove();
+    t.el.classList.add('go'); setTimeout(() => t.el.remove(), 160);
+  },
+  // Its place: at the bottom of the play area, above the buttons there (or over them, if they go halfway up). The top of it.
+  placeTip(stage, win){
+    const px = M.px, h = this.tipOn.el.offsetHeight, w = this.tipOn.el.offsetWidth, gap = 3 * px, low = stage.height - 14 * px - gap - h;
+    const left = stage.left + (stage.width - w) / 2, full = win && win.bottom - stage.top > low;
+    const inWay = win && !full ? [] : [...document.querySelectorAll(win ? '#screen button' : '.stage button:not(#tap)')].map(b => b.getBoundingClientRect())
+      .filter(r => r.height && r.left < left + w && r.right > left).map(r => [r.top - stage.top, r.bottom - stage.top]).sort((a, b) => b[1] - a[1]);
+    let top = low;
+    for(const [a, b] of inWay) if(b > top - gap && a < top + h + gap) top = a - gap - h;
+    if(top < stage.height / 2) top = low;
+    this.tipSlot.style.top = Math.round(top / px) * px + 'px';
+    return top;
   },
 
   // ---- Bands ----
@@ -143,9 +176,10 @@ export const MSG = {
   // Under the counters in an area that fills the screen; with a window open, in the room under it (over its bottom
   // edge if that's too little), or, in a window as tall as the screen, over its lower half. Called as a message comes, and on every refresh while any is up.
   place(){
-    if(!this.el || !(this.big || this.cards.length)) return;
-    const stage = document.querySelector('.stage').getBoundingClientRect(), px = M.px, h = this.el.offsetHeight, gap = 4 * px;
-    const win = this.window(), floor = stage.height - 14 * px;   // (floor: where the bottom sheet starts)
+    const cards = this.big || this.cards.length; if(!cards && !this.tipOn) return;
+    const stage = document.querySelector('.stage').getBoundingClientRect(), px = M.px, gap = 4 * px, win = this.window();
+    const tip = this.tipOn && this.placeTip(stage, win); if(!cards) return;
+    const h = this.el.offsetHeight, floor = this.tipOn ? tip - gap : stage.height - 14 * px;   // (floor: the tip, or where the bottom sheet starts)
     let top = CFG.messages.top * px;
     if(win){
       const over = win.top - stage.top, under = win.bottom - stage.top;
@@ -153,6 +187,7 @@ export const MSG = {
     } else for(const id of CFG.messages.below[areaKey()] || []){
       const r = $(id)?.getBoundingClientRect(); if(r?.height) top = Math.max(top, r.bottom - stage.top + gap);
     }
+    if(this.tipOn) top = Math.min(top, floor - h);
     this.el.style.top = Math.round(top / px) * px + 'px';
   },
 };

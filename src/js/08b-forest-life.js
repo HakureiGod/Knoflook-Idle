@@ -1,6 +1,5 @@
 import {CFG} from './00-settings.js';
 import {$, S, esc, gain, money, owned, randomInt, save, setText} from './01-basics.js';
-import {BOSS} from './03-boss.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {FOREST} from './08-forest.js';
 import {FWORLD} from './08d-forest-world.js';
@@ -11,6 +10,7 @@ import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {CREWWIN} from './12g-crew-window.js';
 import {OFFLINE, SKILLS} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 // ===== THE FOREST: FOOD, LOG CAPS, AXES WEARING OUT, FINDS AND REGIONS (CFG.forestLife) =====
 // What keeps the forest from running by itself forever: each kind of log piles up to its cap (then those trees
 // are left standing), axes wear out, and forest Workers need food. The Region picker is top left.
@@ -96,7 +96,7 @@ export const AXEWEAR = {
     const ax = WORKERINFO.forestAxe(who), r = WORKERINFO.rec(who, 'forest'); if(!ax) return;
     if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${WORKERINFO.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
   },
-  broke(what){ if(!OFFLINE.quiet) BOSS.note(`${what} broke!`, 'Make or equip another axe'); },
+  broke(what){ if(!OFFLINE.quiet) MSG.tip(`${what} broke!`, 'Make or equip another axe'); },
   left(who){ const ax = WORKERINFO.forestAxe(who); return ax ? Math.ceil(ax.lasts - (WORKERINFO.rec(who, 'forest').axeWear || 0)) : 0; },   // (traits wear in parts: Clumsy, Lumberjack)
 };
 

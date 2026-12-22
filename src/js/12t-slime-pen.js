@@ -1,7 +1,6 @@
 import {CFG} from './00-settings.js';
 import {GOLD, S, esc, gain, money, save, tally} from './01-basics.js';
 import {buzz} from './02-mine.js';
-import {BOSS} from './03-boss.js';
 import {drawCounters} from './04-movement.js';
 import {SLIMES} from './05-mine-helpers.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
@@ -10,6 +9,7 @@ import {FARMING} from './09b-farm.js';
 import {clock, itemOf, pixelIcon} from './10-items-pictures.js';
 import {RANCH, itemPic} from './12e-finds-places.js';
 import {DUNGEON} from './12m-dungeon.js';
+import {MSG} from './13a-messages.js';
 // ===== THE SLIME PEN (one of the Farm's pens; numbers in CFG.slimePen) =====
 // Slime nets are bought at the pen. With nets in the Inventory, a fight or elite floor cleared in the Dungeon (not
 // the daily run) may leave a weakened slime behind: a net catches it and it rides in the bag. Leave with the bag and
@@ -72,8 +72,8 @@ export const SLIMEPEN = {
     const room = Math.max(0, this.C().max - this.pen().length), kept = caught.slice(0, room);
     for(const type of kept) this.pen().push({type, clock: Date.now(), stock: 0});
     const freed = caught.length - kept.length;
-    if(kept.length) BOSS.note(`${kept.length} slime${kept.length > 1 ? 's' : ''} to the Farm`, freed ? `${freed} let go: the pen is full` : 'Safe in the slime pen');
-    else BOSS.note('The slime pen is full', `${freed} slime${freed > 1 ? 's' : ''} let go`);
+    if(kept.length) MSG.tip(`${kept.length} slime${kept.length > 1 ? 's' : ''} to the Farm`, freed ? `${freed} let go: the pen is full` : 'Safe in the slime pen', {good: true});
+    else MSG.tip('The slime pen is full', `${freed} slime${freed > 1 ? 's' : ''} let go`);
   },
 
   // The pen's buttons: buy a net, collect the gel, let the weakest slime go.
