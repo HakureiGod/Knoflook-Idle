@@ -30,7 +30,7 @@
 html,body{height:100%}
 body{
   margin:0; padding-top:var(--st); background:var(--bg); color:var(--ink);
-  font:var(--f1)/1.45 SmallFont,Nunito,system-ui,sans-serif;   /* the small pixel font first, Nunito as backup */
+  font:var(--f1)/1.45 ClearFont,SmallFont,Nunito,system-ui,sans-serif;   /* the reading font first, then what it lacks */
   font-synthesis:none;                                  /* never fake a bold version of the pixel font */
   overflow:hidden; touch-action:manipulation; user-select:none; -webkit-user-select:none;
   display:flex; flex-direction:column;
@@ -206,7 +206,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
            dimmed while another tab is open
    main    the area below the tabs where the open panel shows */
 .side{display:flex;flex-direction:column;flex:1;overflow:hidden;
-  font-family:BigDigits,SmallFont,Nunito,system-ui,sans-serif}   /* in the menu: BigFont's digits, SmallFont for the rest */
+  font-family:ClearFont,SmallFont,Nunito,system-ui,sans-serif}
 .grip{display:none}                                     /* the drag handle, only on phones */
 .tabs{display:flex;flex-wrap:nowrap;justify-content:center;gap:6px;padding:8px 10px;background:var(--bg2);border-block:1px solid var(--line)}   /* always one row, centred: the tabs, then the Shop button */
 .tabs button{flex:1;background:transparent;color:var(--mute)}
@@ -255,6 +255,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 .seg{display:flex;background:var(--card);border-radius:12px;padding:3px}
 .seg button{min-height:36px;padding:0 12px;border-radius:10px;background:none;color:var(--mute)}
 .seg button.on{background:var(--cy);color:#06302a}
+#buyBar{gap:6px}#buyBar .seg{flex:none}#buyBar .seg button{flex:none;padding:0 6px}   /* (all five on one line, also on a small phone) */
 
 /* ---------- Pixel frames drawn whole (see FRAMES) ----------
    A frame drawn with border-image is 9 pieces; some browsers (Safari) leave thin lines where the pieces meet.
@@ -281,7 +282,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
   display:flex;justify-content:space-between;gap:calc(4*var(--sp));
   font-size:calc(9*var(--sp));line-height:calc(10*var(--sp));white-space:nowrap;overflow:hidden;color:#fff}   /* (in the middle of the blue title bar) */
 .mwin-title small{font-size:inherit;flex:none}          /* "Owned: X" on the right */
-.ds{color:var(--mute);line-height:1.3;white-space:pre-line}   /* description text (a line break in the text starts a new line) */
+.ds{color:var(--mute);line-height:1.35;white-space:pre-line}   /* description text (a line break in the text starts a new line) */
 
 /* ---------- Station screen (e.g. the Furnace) ----------
    Opens on top of the mine shaft. The mine keeps running behind it, seen through the dark
@@ -355,12 +356,12 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 .stcard:disabled{cursor:default;opacity:.45}
 /* Under each card: its level, and a yellow "Active" while something is being made there (the line stays empty otherwise). */
 .stinfo{display:flex;flex-direction:column;align-items:center;margin-top:calc(2*var(--sp));white-space:nowrap;
-  font-family:SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(10*var(--sp));letter-spacing:calc(-1*var(--sp));color:#fff}
+  font-family:ClearFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(10*var(--sp));color:#fff}
 .stact{visibility:hidden;font-palette:--yellow;color:#ffc94a}
 .stcard.active .stact{visibility:visible}
-.away{text-align:center;padding:calc(4*var(--sp)) 0;font-family:BigDigits,SmallFont,sans-serif}   /* the "Welcome back" summary (its digits in BigFont) */
+.away{text-align:center;padding:calc(4*var(--sp)) 0;font-family:ClearFont,SmallFont,sans-serif}   /* the "Welcome back" summary */
 .away .count,.away .slotnum{font-family:BiggerNumbers,SmallFont,sans-serif;font-size:calc(11*var(--fp))}   /* its numbers in BiggerNumbers (font size 11: one font pixel = one art pixel) */
-.away .bdother{font-family:SmallFont,sans-serif;font-size:var(--f1)}   /* (a letter in a number, like the K in 2.9K: the small letters at their own size) */
+.away .bdother{font-family:ClearFont,SmallFont,sans-serif;font-size:var(--f1)}   /* (a letter in a number, like the K in 2.9K: the small letters at their own size) */
 .away p{margin:0 0 calc(3*var(--sp))}
 .awayore{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp))}
 .awayore img{width:calc(9*var(--sp));height:calc(10*var(--sp));image-rendering:pixelated}
@@ -525,6 +526,7 @@ body.atbase .tabs > *, body.atbase main > *{visibility:hidden}
 .oslot.empty{opacity:.4;border:var(--sp) dashed var(--line)}
 .oslot img{image-rendering:pixelated}
 .oslot small{position:absolute;bottom:calc(-9*var(--sp))}
+.oslot.empty small{font-size:calc(6*var(--sp))}
 .oslot.done small{color:#7cff6b}
 .oslots{margin-bottom:calc(8*var(--sp))}
 @keyframes expready{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
@@ -557,7 +559,7 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 .screen.compact > .mwin:not(.slotpop):has(.wgrid){width:min(100%,560px)}
 .wscroll.wgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content}                   /* (as wide as the window, never wider: the rest scrolls) */
 .wbtns{display:flex;gap:calc(3*var(--sp));justify-content:center}
-.wbtns .buy{flex:1}
+.wbtns .buy{flex:1 0 auto}
 .wbtns .buy.fire{filter:hue-rotate(-50deg) saturate(1.6)}   /* (red: Fire) */
 .wcard{flex:none;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:calc(3*var(--sp));margin:0;min-height:0;
   border-radius:0;background:#122020;border:var(--sp) solid #7a7a7a;color:inherit;min-width:calc(46*var(--sp))}
@@ -674,6 +676,7 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 .farmtool[hidden]{display:none}
 .farmcrew{position:absolute;left:8px;bottom:calc(12px + 52*var(--sp));align-self:auto}
 .jcfields{flex-wrap:wrap}.jcfields .buy{flex:1 1 calc(60*var(--sp));min-width:0}
+.farmcrew.warn{filter:drop-shadow(0 0 var(--sp) #d42335)}.farmcrew.warn b{color:#ff7a7a}   /* (someone is hungry) */
 .farmcrew img{width:calc(14*var(--sp));height:calc(14*var(--sp));top:42%}
 #farm.narrow .farmtool{zoom:.7}#farm.narrow .farmcrew{bottom:calc(17px + 82*var(--sp))}   /* (a screen too narrow for all six) */
 .jcfields img,.jcseeds img{vertical-align:middle}
@@ -718,8 +721,9 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
   border-style:solid;border-width:calc(5*var(--sp));
   border-image-source:var(--img-button-on);--fsrc:var(--img-button-on);border-image-slice:5 fill;border-image-width:1;border-image-repeat:stretch;
   image-rendering:pixelated}
-.buy small{display:block;opacity:.75;font-size:inherit}
-.buy .g{font-palette:--yellow}                          /* the "g" of a gold price, in yellow (see --yellow below) */
+.buy small{display:block;opacity:.75;font-size:inherit;line-height:1.3}
+.buy.wide small{white-space:normal}                      /* (a long note goes on to a second line) */
+.buy .g{font-palette:--yellow;color:var(--gold)}                          /* the "g" of a gold price, in yellow (see --yellow below) */
 img.wicon{width:calc(14*var(--sp));height:calc(14*var(--sp));margin-left:var(--sp);vertical-align:middle;image-rendering:pixelated}   /* the Worker picture */
 img.gcoin,.slot img.gcoin{width:calc(5*var(--sp));height:calc(5*var(--sp));margin-left:var(--sp);vertical-align:middle;image-rendering:pixelated}   /* the spinning gold coin after a gold amount */
 .buy:disabled{border-image-source:var(--img-button-off);--fsrc:var(--img-button-off);cursor:default}
@@ -736,16 +740,16 @@ img.gcoin,.slot img.gcoin{width:calc(5*var(--sp));height:calc(5*var(--sp));margi
 .invgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}   /* (closed windows in a row are made equally tall by evenInvRows) */
 .slot{cursor:pointer}
 .slot.open.wide{grid-column:1 / -1}
-.version{margin:0;text-align:center;opacity:.6;font-family:SmallFont,sans-serif}   /* "Version 0.2.1" at the bottom of Settings */
+.version{margin:0;text-align:center;opacity:.6;font-family:ClearFont,SmallFont,sans-serif}   /* "Version 0.2.1" at the bottom of Settings */
 .slot .recipe{margin-top:calc(3*var(--sp));align-self:stretch;text-align:left}   /* choosing for an equipment slot: the item's row (lined up on the left) */
 .slot .recipe .rtext{flex:1}                                 /* (its button lines up on the right) */
 .slot .recipe img{flex:none}
 .invfor{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-family:BigFont,SmallFont,sans-serif}
 .furnace .buy.wide{display:block;width:100%;margin-top:calc(6*var(--sp))}   /* the Recipes button (Furnace, Anvil, Cooking) */
-/* Names: SmallFont in a small window, BigFont when opened. Long ones (set by the code): 1 or 2 pixels less between the letters. */
-.slot:not(.open) .mwin-title span,.slot .mwin-title.fitsmall span{font-family:SmallFont,sans-serif}
-.slot .mwin-title.fit1 span{letter-spacing:calc(-1*var(--sp))}
-.slot .mwin-title.fit2 span{letter-spacing:calc(-2*var(--sp))}
+/* Names: ClearFont in a small window, BigFont when opened. Long ones (set by the code): letters a little, then a lot smaller. */
+.slot:not(.open) .mwin-title span,.slot .mwin-title.fitsmall span{font-family:ClearFont,SmallFont,sans-serif}
+.slot .mwin-title.fit1 span{font-size:calc(8*var(--sp))}
+.slot .mwin-title.fit2 span{font-size:calc(5.5*var(--sp))}
 .slot{clip-path:inset(0)}                                 /* (while one opens or closes, nothing pokes out of it) */
 .slot{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.15;
   padding:calc(1*var(--sp)) 0;gap:calc(2*var(--sp));
@@ -762,8 +766,8 @@ img.gcoin,.slot img.gcoin{width:calc(5*var(--sp));height:calc(5*var(--sp));margi
 /* The value in yellow. The pixel font has its own colours (black outline, white inside),
    so plain "color" can't change it; instead a second colour set, "yellow", swaps the
    white (colour number 1) for yellow, and font-palette picks that set. */
-@font-palette-values --yellow{font-family:SmallFont,BigFont,BigDigits,BiggerNumbers;override-colors:1 #ffc94a}
-@font-palette-values --red{font-family:SmallFont,BigFont,BigDigits,BiggerNumbers;override-colors:1 #ff4a4a}
+@font-palette-values --yellow{font-family:SmallFont,BigFont,BiggerNumbers;override-colors:1 #ffc94a}
+@font-palette-values --red{font-family:SmallFont,BigFont,BiggerNumbers;override-colors:1 #ff4a4a}
 .slot .sval{color:var(--gold);font-palette:--yellow}
 .slot .btnrow{display:flex;flex-direction:column;align-items:stretch;width:100%;gap:calc(2*var(--sp))}    /* underneath each other, as wide as the window */
 /* Sell buttons: your 4-piece buttons, stretched like the buy button. Orange = Sell, red = Sell all */
@@ -775,11 +779,13 @@ img.gcoin,.slot img.gcoin{width:calc(5*var(--sp));height:calc(5*var(--sp));margi
 .sell:active{transform:translateY(var(--sp))}
 
 /* ---------- Settings window contents: stats, save code, wipe ---------- */
+#settingsScreen > .mwin > .mwin-title span{font-family:BigFont,SmallFont,sans-serif}
 /* The big pixel font (BigFont: letters and 0-9; anything else falls back to SmallFont):
    used for the names in Upgrades, Shop, Inventory and Workshop windows, window titles (like "Welcome back"), everything in Settings,
    and the Settings and Base buttons. */
 #genList .mwin-title span, #shopList .mwin-title span, .slot .mwin-title span, #workList .mwin-title span, #outList .mwin-title span, #woodList .mwin-title span,
-#screenTitle, #p-set, #p-set button, #p-set textarea, .sidebody .buy{font-family:BigFont,SmallFont,Nunito,system-ui,sans-serif}
+#screenTitle, #p-set h2, #p-set button, .sidebody .buy{font-family:BigFont,SmallFont,Nunito,system-ui,sans-serif}
+#p-set textarea{font-family:ClearFont,SmallFont,Nunito,system-ui,sans-serif}
 .slot .mwin-title{justify-content:center}               /* inventory item names centred in their title bar */
 #screenTitle{transform:translateY(calc(var(--sp) / 3))}
 /* Full screen (the forest, the Dungeon: see FULL): the window fills the play area; the button left of the title turns it on */
@@ -918,7 +924,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .stage:has(> #pond:not([hidden])) .goldc{top:calc(8px + 22*var(--sp))}
 .pondbtns b{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));font-size:calc(7*var(--sp));line-height:1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;pointer-events:none}
 .pondhint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + 30*var(--sp));z-index:3;background:#000b;color:#fff;
-  padding:var(--sp) calc(3*var(--sp));font-size:calc(8*var(--sp));line-height:1.2;pointer-events:none;width:max-content;max-width:90%;text-align:center}
+  padding:var(--sp) calc(3*var(--sp));font-size:calc(8*var(--sp));line-height:1.35;pointer-events:none;width:max-content;max-width:90%;text-align:center}
 .pondhint[hidden]{display:none}
 .pondboard{bottom:calc(8px + 96*var(--sp))!important;z-index:5}
 .pondbtns .equipbtn.on{filter:brightness(1.35) drop-shadow(0 0 calc(1*var(--sp)) #ffd84a)}   /* (the oar, while rowing is on) */
@@ -964,7 +970,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
    and how far along it is; tap for all of them. A goal that's done turns the window gold and makes it pulse. */
 .goalchip{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;z-index:6;justify-content:center;gap:var(--sp);
   min-width:0;max-width:calc(100% - 16px - 120*var(--sp));min-height:0;border-radius:0;background:none;color:#fff;
-  padding:calc(1*var(--sp)) calc(1*var(--sp));font:calc(7*var(--fp))/1.2 SmallFont,sans-serif}
+  padding:calc(1*var(--sp)) calc(1*var(--sp));font:calc(7*var(--fp))/1.2 ClearFont,SmallFont,sans-serif}
 .goalchip[hidden]{display:none}
 .goalchip b{font-weight:normal;white-space:normal}.goalchip small{font-size:inherit;color:var(--mute)}
 .goalchip.ready{animation:goalpulse 1.2s ease-in-out infinite}.goalchip.ready small{color:#ffd84a;font-palette:--yellow}
@@ -1087,9 +1093,9 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 /* ===== Combat (see 12f-combat.js) ===== */
 /* Damage numbers and words, in BigFont: white = damage to an enemy, yellow = a critical hit, red = damage taken,
    green = healing, cyan = a parry, grey = a block or a Guard stepping in. They rise in whole art pixels and fade. */
-@font-palette-values --green{font-family:SmallFont,BigFont,BigDigits,BiggerNumbers;override-colors:1 #5ee05a}
-@font-palette-values --cyan{font-family:SmallFont,BigFont,BigDigits,BiggerNumbers;override-colors:1 #5ce8f0}
-@font-palette-values --grey{font-family:SmallFont,BigFont,BigDigits,BiggerNumbers;override-colors:1 #b8bcc6}
+@font-palette-values --green{font-family:SmallFont,BigFont,BiggerNumbers;override-colors:1 #5ee05a}
+@font-palette-values --cyan{font-family:SmallFont,BigFont,BiggerNumbers;override-colors:1 #5ce8f0}
+@font-palette-values --grey{font-family:SmallFont,BigFont,BiggerNumbers;override-colors:1 #b8bcc6}
 .fxnum{position:fixed;z-index:9;pointer-events:none;white-space:nowrap;transform:translateX(-50%);color:#fff;
   font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));
   animation:fxup .85s steps(12, end) forwards}
@@ -1148,7 +1154,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 /* ===== The Crew window (see 12g-crew-window.js) ===== */
 /* Tabs: All / Mine / Forest / Bench, with how many in each. A card's last line: role picture and what they're
    doing (cut short with "..." when long). */
-.crewtabs button{white-space:nowrap}
+.crewtabs{flex-wrap:wrap}.crewtabs button{white-space:nowrap;flex:1 0 30%}   /* (two rows of three) */
 .wcard .wjob{display:flex;align-items:center;gap:var(--sp);max-width:calc(44*var(--sp));color:var(--mute)}
 .wcard .wjob em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cwlabel{margin:calc(3*var(--sp)) 0 calc(1*var(--sp))}
@@ -1162,6 +1168,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 /* A Worker's window: tabs on top; the Worker tab is their picture with gear under it | level, bar, buffs, button */
 .wwin{display:flex;flex-direction:column;align-items:stretch;gap:calc(3*var(--sp))}
 .wtabs{align-self:stretch;gap:2px}.wtabs button{flex:1;min-height:30px;padding:0 2px;font-size:.85em}
+.slotpop .wtabs button{font-size:.75em}
 .wmain{display:flex;align-items:flex-start;gap:calc(6*var(--sp));padding:calc(2*var(--sp))}
 .wleft{display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp))}
 .wmain .wtext{flex:1;gap:calc(2*var(--sp))}
@@ -1288,16 +1295,16 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .rview .rhorn{position:absolute;top:calc(6*var(--sp));left:calc(16*var(--sp));right:calc(16*var(--sp));z-index:3;text-align:center;background:rgba(0,0,0,.55);padding:calc(3*var(--sp));font-size:calc(5*var(--sp));line-height:1.3;display:flex;flex-direction:column;gap:calc(2*var(--sp))}
 .rview .rhorn .cbar{height:calc(4*var(--sp))}
 .rview .rhorn .buy{font-size:calc(7*var(--sp))}
-.rview .rcrews{position:absolute;left:calc(2*var(--sp));right:calc(28*var(--sp));bottom:calc(2*var(--sp));z-index:3;display:grid;grid-template-columns:repeat(4,1fr);gap:calc(1*var(--sp))}
-.rview .rcrew{background:rgba(0,0,0,.55);font-size:calc(4*var(--sp));padding:calc(1*var(--sp));display:flex;flex-direction:column;gap:calc(1*var(--sp));min-width:0}
+.rview .rcrews{position:absolute;left:calc(2*var(--sp));right:calc(34*var(--sp));bottom:calc(2*var(--sp));z-index:3;display:grid;grid-template-columns:repeat(4,1fr);gap:calc(1*var(--sp))}
+.rview .rcrew{background:rgba(0,0,0,.55);font-size:calc(5*var(--sp));padding:calc(1*var(--sp));display:flex;flex-direction:column;gap:calc(1*var(--sp));min-width:0}
 .rview .rcrew b{white-space:nowrap;overflow:hidden;text-overflow:clip;font-weight:normal}
 .rview .rcrew .cbar{height:calc(2*var(--sp))}
 .rview .rcrew .rheal{font:inherit;color:#7dff8a;background:rgba(0,0,0,.4);border:0;padding:0;margin:0;min-height:0;min-width:0;height:auto;width:auto;line-height:1.2;border-image:none;box-shadow:none;cursor:pointer;text-shadow:0 1px 0 #000}
 .rview .rcrew .rheal:disabled{color:#888}
 .rview .rcrew.down b{color:#ff8a8a}
-.rview .rbtns{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));z-index:3;display:flex;flex-direction:column;gap:calc(1*var(--sp));width:calc(25*var(--sp))}
-.rview .rshop{min-width:0;width:100%;font-size:calc(5*var(--sp));padding:calc(1*var(--sp)) calc(1*var(--sp))}
-.rview .rshop small{font-size:calc(4*var(--sp))}
+.rview .rbtns{position:absolute;right:calc(2*var(--sp));bottom:calc(2*var(--sp));z-index:3;display:flex;flex-direction:column;gap:calc(1*var(--sp));width:calc(31*var(--sp))}
+.rview .rshop{min-width:0;width:100%;line-height:1.2;font-size:calc(5*var(--sp));padding:calc(1*var(--sp)) calc(1*var(--sp))}
+.rview .rshop small{font-size:calc(5*var(--sp));line-height:1.2}
 .rview .rcrew .rroles{display:flex;gap:calc(1*var(--sp));align-items:center;min-height:calc(7*var(--sp))}
 /* The raid's supply chest and crews windows */
 .rsup{align-items:center}
@@ -1392,7 +1399,7 @@ span.rmember{cursor:default;color:#ffd84a}
 .ledger .brow > img,.ledger .brow > .lico img{image-rendering:pixelated;justify-self:center}
 .ledger .lico{display:grid;place-items:center;width:calc(11*var(--sp))}
 .ledger .rtext b{display:block;font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(11*var(--sp));font-weight:normal;color:#fff}
-.ledger .rtext small{display:block;white-space:normal;font-palette:--grey;color:var(--mute);line-height:calc(10*var(--sp))}
+.ledger .rtext small{display:block;white-space:normal;font-palette:--grey;color:var(--mute);line-height:calc(12*var(--sp))}
 .ledger .bbtns{grid-column:auto;justify-content:flex-end}
 .ledger .lright{justify-self:end;white-space:nowrap;font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));color:#fff}
 .ledger .lright.g{font-palette:--yellow;color:var(--gold)}
@@ -1411,7 +1418,7 @@ span.rmember{cursor:default;color:#ffd84a}
   font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;
   border:calc(5*var(--sp)) solid;border-image:var(--img-roll-window) 6 fill/calc(5*var(--sp)) stretch}
 .lchip img{image-rendering:pixelated}
-.lchip.wide{flex:1;min-width:0;white-space:normal}.lchip small{font-family:SmallFont,sans-serif;line-height:1.3}
+.lchip.wide{flex:1;min-width:0;white-space:normal}.lchip small{font-family:ClearFont,SmallFont,sans-serif;line-height:1.3}
 .lhelpbtn{flex:none;width:calc(16*var(--sp));height:calc(16*var(--sp));min-height:0;padding:0;border-radius:0;color:#fff;
   font-family:BigFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:1;background:none;
   border:calc(4*var(--sp)) solid;border-image:var(--img-roll-window) 6 fill/calc(4*var(--sp)) stretch}
@@ -1429,7 +1436,7 @@ span.rmember{cursor:default;color:#ffd84a}
 .updatebody .buy{min-width:calc(50*var(--sp))}
 /* The Leaderboard window (12u-online.js) */
 .lbwin .lbtabs{margin:0 0 8px}
-.lbwin .lbtabs button{flex:1;padding:0 6px}
+.lbwin .lbtabs button{flex:1 0 auto;padding:0 5px}
 .lbwin .lbjoin{display:flex;gap:8px;align-items:center;width:100%}
 .lbwin .lbjoin input{flex:1;min-width:0;min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit}
 .lbwin .brow.lbme{background:rgba(242,194,48,.18)}
@@ -1468,7 +1475,7 @@ span.rmember{cursor:default;color:#ffd84a}
 /* Cards of play areas still being made (CFG.stations: incomplete) */
 .stcard{position:relative}
 .stcard .stwip{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-8deg);z-index:2;pointer-events:none;line-height:1;max-width:96%;overflow:hidden;
-  font-family:SmallFont,sans-serif;font-size:calc(5*var(--fp));color:#fff;background:#c8281e;border:calc(1*var(--sp)) solid #4a0a06;padding:calc(1*var(--sp));white-space:nowrap}
+  font-family:ClearFont,SmallFont,sans-serif;font-size:calc(4*var(--sp));color:#fff;background:#c8281e;border:calc(1*var(--sp)) solid #4a0a06;padding:calc(1*var(--sp)) 0;white-space:nowrap}
 /* Orders & bounties: wide enough for its title and both tabs */
 .screen.compact > .mwin:not(.slotpop):has(.jobtabs){min-width:min(100%,320px)}
 /* The Inbox's Recent Loot button and window: wide and not too tall, the list scrolling inside it */
@@ -1594,3 +1601,7 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 #pond .pondjoy{position:absolute;z-index:4;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff4d;pointer-events:none;display:flex;align-items:center;justify-content:center}
 #pond .pondjoy[hidden]{display:none}
 #pond .pondjoy i{display:block;width:38px;height:38px;border-radius:50%;background:#ffffff59;border:2px solid #ffffff8c}
+
+/* ClearFont has no outline of its own: text right on top of a scene gets a dark one, 1 art pixel round. */
+.pondsky,.pondboss,.fview .fboss .fbname,.hview .hhp,.hview .htrapbtn b,.qview .qboss,.qview .qpick,.qview .qcombo,.dhead,.dmile,.dbottom .dlog,.farmtool b,.bossinfo,#bossInfo{
+  text-shadow:var(--sp) 0 0 #000,calc(-1*var(--sp)) 0 0 #000,0 var(--sp) 0 #000,0 calc(-1*var(--sp)) 0 #000,var(--sp) var(--sp) 0 #000,calc(-1*var(--sp)) calc(-1*var(--sp)) 0 #000,var(--sp) calc(-1*var(--sp)) 0 #000,calc(-1*var(--sp)) var(--sp) 0 #000!important}

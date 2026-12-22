@@ -101,7 +101,7 @@ export const FRIENDS = {
   html(){
     const off = ONLINE.busy, D = this.D(), here = LAKE.friendsHere();
     const add = UI.list('Add a friend', [`<div class="brow noico"><div class="lbjoin"><input id="frCode" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="Their code">${UI.buy('fradd', 'Add', {off})}</div></div>`,
-      D.code ? `<div class="brow noico">${UI.buy('frshare', `Share your code: ${esc(D.code)}`, {off, wide: true})}</div>` : '']);
+      D.code ? `<div class="brow noico">${UI.buy('frshare', `Share code: ${esc(D.code)}`, {off, wide: true})}</div>` : '']);
     const reqs = (this.requests || []).map(r => UI.row({name: esc(r.name || '?'), sub: 'Wants to be friends', right: UI.buy('fryes', 'Accept', {value: r.id, off}) + UI.buy('frno', 'No', {value: r.id, off})}));
     const rows = (this.list || []).map(f => UI.row({name: esc(f.name), sub: !f.mutual ? 'Waiting for them to accept' : here.has(f.uid) ? 'Fishing right now' : 'Friends',
       right: UI.buy('frdel', this.sure === f.uid ? 'Sure?' : 'Remove', {value: f.uid, off}), cls: f.mutual && here.has(f.uid) ? 'lbme' : ''}));

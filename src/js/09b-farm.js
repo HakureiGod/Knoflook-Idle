@@ -279,7 +279,7 @@ export const FARMING = {
     for(const b of document.querySelectorAll('[data-farmtool]')) b.hidden = !field;
     $('farmCollect').hidden = field || !RANCH.owned(); $('farmCollectCount').textContent = ready ? fmt(ready) : '';
     const crew = ROSTER.list('farm'); $('farmCrewCount').textContent = `${crew.length}/${JOBCREW.cap('farm')}`;
-    $('farmCrew').classList.toggle('blip', crew.some(w => !JOBCREW.fed(w)));
+    $('farmCrew').classList.toggle('warn', crew.some(w => !JOBCREW.fed(w)));
     const id = STALL.data().pick, seed = id && itemOf(id), shown = seed && (seed.mystery ? seed : itemOf(seed.crop)), n = S.inv[id] || 0;
     for(const b of document.querySelectorAll('[data-farmtool]')) b.classList.toggle('on', b.dataset.farmtool === this.tool);
     const pic = (img, src, it) => { img.src = src; const [w, h] = it?.iconW ? [it.iconW, it.iconH] : [img.naturalWidth || 12, img.naturalHeight || 12], k = Math.min(1, 16 / w, 15 / h); Object.assign(img.style, {width: `calc(${Math.round(w * k)}*var(--sp))`, height: `calc(${Math.round(h * k)}*var(--sp))`}); };
@@ -491,7 +491,7 @@ export const FARMING = {
       const at = JOBCREW.walk(w, n), p = this.proj(at.x, at.y, at.moving ? Math.abs(Math.sin(now / 90 + n)) * 3 + this.overFence(at.x, at.y) : at.job ? Math.abs(Math.sin(now / 70)) * 2 : 0); if(!p) return;
       const k = p.k > 0.8 ? Math.max(1, Math.round(p.k)) : p.k;
       list.push({p: {...p, k}, pic: this.workerPic(w)});
-      if(!JOBCREW.fed(w)) labels.push([at.x, at.y, 'Hungry', 27]);
+      if(this.sel >= 0 && !JOBCREW.fed(w)) labels.push([at.x, at.y, 'Hungry', 27]);
     });
     this.hits = []; this.cropHits = []; const wants = {};
     VIEW3D.sprites(g, list, {fog: 1e5, each: (o, box) => {
@@ -596,7 +596,7 @@ export const FARMING = {
   // What the camera is on, under the season: the field or pen's name (and how to use it).
   drawTitle(g){
     const a = this.areas[this.sel], A = a?.pen && a.pen !== 'slime' ? RANCH.animal(a.pen) : null;
-    const text = !a ? (this.low() ? 'Pick a field' : 'Tap a field or pen') : !a.pen ? `Field ${a.k + 1}` + (this.areaOpen(a.k) ? '' : `: Farming Lv ${CFG.farm.areas[a.k].level}`)
+    const text = !a ? (this.low() ? 'Pick a field' : 'Tap a field') : !a.pen ? `Field ${a.k + 1}`   /* (locked: its level is written on the field) */
       : !RANCH.owned() ? 'Animal pens' : a.pen === 'slime' ? `Slime pen ${SLIMEPEN.pen().length} of ${CFG.slimePen.max}` : `${A.name} ${RANCH.pen(A.id).n} of ${A.max}`;   // ("of": the big font has no "/")
     const big = a && this.textPic(text, true).width <= this.W - 64;
     const t = this.textPic(big || !this.low() ? text : text.replace(/ \d+ of \d+$/, ''), big), x = Math.round((this.W - t.width) / 2), y = this.titleY();   // (one selected: in the biggest font, if it fits between Prev and Next)
@@ -607,9 +607,9 @@ export const FARMING = {
     if(this.navY !== y){ this.navY = y; $('farmNav').style.top = `calc(${y - 3}*var(--sp))`; }   // (Prev and Next beside it)
   },
   // Words as a sharp pixel picture (kept): the game's pixel fonts (their own colours and outline), each at its
-  // own size (SmallFont 9 px; big: BiggerNumbers 11 px, the biggest; a letter it lacks in SmallFont), with any
+  // own size (ClearFont 9 px; big: BiggerNumbers 11 px, the biggest; a letter it lacks in ClearFont), with any
   // half-covered pixel made fully on or off, so nothing is blurred.
-  TEXT: {small: {font: '9px SmallFont', base: 10, has: ' !+-./0123456789:?'}, big: {font: '11px BiggerNumbers', base: 12, has: ' !+,-.0123456789?'}},
+  TEXT: {small: {font: '9px ClearFont', base: 10, has: ' !+-./0123456789:?'}, big: {font: '11px BiggerNumbers', base: 12, has: ' !+,-.0123456789?'}},
   textPic(text, big = false){
     const cache = this.texts ||= new Map(), key = (big ? 'B' : 's') + text; let c = cache.get(key); if(c) return c;
     const T = this.TEXT, fits = (f, ch) => /[A-Za-z]/.test(ch) || f.has.includes(ch);
@@ -622,7 +622,11 @@ export const FARMING = {
     for(const r of runs){ o.font = r.f.font + ', monospace'; o.fillText(r.s, r.x, base); }
     const id = o.getImageData(0, 0, one.width, h), d = id.data;
     for(let i = 3; i < d.length; i += 4) if(d[i] < 255){ const a = d[i] / 255; d[i] = a >= 0.45 ? 255 : 0; if(a) for(let k = 1; k <= 3; k++) d[i - k] = Math.min(255, Math.round(d[i - k] / a)); }
-    o.putImageData(id, 0, 0); c = one;
+    o.putImageData(id, 0, 0);
+    // ClearFont has no outline of its own (the big one does): a dark one, 1 pixel round, so it reads on any ground.
+    c = Object.assign(document.createElement('canvas'), {width: one.width + 2, height: h + 1}); const q = c.getContext('2d');
+    if(!big){ for(let y = 0; y <= 2; y++) for(let x = 0; x <= 2; x++) q.drawImage(one, x, y); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#12201c'; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'source-over'; }
+    q.drawImage(one, 1, 1);
     if(runs.every(r => document.fonts.check(r.f.font))) cache.set(key, c);   // (kept once the fonts have loaded)
     return c;
   },
