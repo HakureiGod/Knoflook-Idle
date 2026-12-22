@@ -407,7 +407,7 @@ export const DUNGEON = {
       const loot = [{gold: R.bag.gold}, ...Object.entries(R.bag.items).map(([id, n]) => ({id, n})), ...R.bag.relics.map(relic => ({relic})), ...(R.bag.charms || []).map(charm => ({charm})), ...(R.bag.gear || []).map(gear => ({gear}))];
       const chests = people.map(() => []);
       loot.forEach((x, i) => chests[i % chests.length].push(x));
-      this.home = {floor: R.floor, people, chests, started: false};
+      this.home = {floor: R.floor, daily: !!R.daily, people, chests, started: false};
     }
     this.finish(); renderInventory(); save();
   },
@@ -618,7 +618,7 @@ export const DUNGEON = {
       const day = this.today(), done = D.daily === day.key, up = HEALTH.now('miner') > 0, again = DGPREP.lastLine();
       put(`<div class="furnace dungeonwin">
         <div class="dhall">${fame}<button class="dfame${DGHALL.fame ? ' on' : ''}" data-dungeon="fame" aria-label="Hall of fame">FAME</button></div>
-        ${up ? again || '<p class="sockinfo dsynline">Tap Enter to get ready: pick who comes, charms, gear and food.</p>' : DGPREP.note({text: 'The miner is knocked out', heal: 'miner'})}
+        ${up ? again || '<p class="sockinfo dsynline">Tap Enter to get ready: pick who comes, charms, gear and food.</p>' : DGPREP.note('The miner is knocked out', 'miner')}
         <div class="ddoors">${again ? UI.buy('dungeon', 'Go again', {value: 'again', off: !up}) + UI.buy('dungeon', 'Get ready', {value: 'enter', off: !up}) : UI.buy('dungeon', 'Enter', {value: 'enter', off: !up})}
         <button class="buy${again ? ' dwide' : ''}" data-dungeon="daily" data-info="dgdaily"${up && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
       return;
@@ -658,7 +658,7 @@ export const DUNGEON = {
           <button class="dbag" data-dgbag="1" data-info="dgbag" aria-label="Loot"><img alt="" src="${SPRITES.chestClosed}"></button></div>
       </div>
       ${foods ? `<div class="dfoods">${foods}</div>` : ''}
-      ${R.phase === 'lost' ? UI.buy('dungeon', 'Back out', {value: 'out', wide: true}) : between}</div>`);
+      ${R.phase === 'lost' ? `<div class="ddoors">${UI.buy('dungeon', 'Back out', {value: 'out', wide: !!R.daily})}${R.daily ? '' : UI.buy('dungeon', 'Go again', {value: 'again'})}</div>` : between}</div>`);
   },
   // The chest on the room: what's in the bag so far (and this run's blessings), in a little window.
   openBag(anchor){
@@ -691,7 +691,7 @@ export const DUNGEON = {
         <div class="dloot">${H.chests[i].map(x => `<span class="dl">${lootPic(x)}</span>`).join('')}</div></div>`;
     put(`<div class="furnace dungeonwin"><p class="sockinfo wcap"><b>Back from floor ${H.floor}</b></p>
       <div class="dhome" style="height:calc(${62 + Math.max(...H.chests.map(c => c.length), 1) * 15}*var(--sp))">${H.people.map(person).join('')}</div>
-      ${UI.buy('dungeon', 'Done', {value: 'done', wide: true})}</div>`);
+      <div class="ddoors">${UI.buy('dungeon', 'Done', {value: 'done', wide: H.daily})}${H.daily ? '' : UI.buy('dungeon', 'Go again', {value: 'again'})}</div></div>`);
     const box = screenBody().querySelector('.dhome');
     if(!box || box.dataset.on) return;
     box.dataset.on = 1;

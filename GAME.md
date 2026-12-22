@@ -605,6 +605,12 @@ Resets the run for ascension points, which are spent in a perk tree.
   On the stage a tap moves someone to the front / back row (`DUNGEON.swapRow`); the food is five slots (`choose`,
   `fillUp`). The start screen's Go again (`again`) starts at once with the last setup, unless `setup()` has notes: then
   this screen opens to show them. `row()` redraws only what changed, so lists keep their scroll and pictures don't blink.
+  Go again is also on the loot and defeat screens (not after a Daily run). `mending()` works out what healing the whole
+  party would take (smallest helpings first, packed food last; a picked Worker who's injured comes back if there's
+  enough), the screen shows that and `mend()` does exactly it.
+- **Loadouts** (`DGSETS`, `12m5-dungeon-loadouts.js`; `prep.loadouts` of them): whole setups in `S.dungeon.loadouts`
+  ({name, party, back, charms, food, curses, barricade}, null when empty). A tap on an empty one saves the setup, on a
+  filled one uses it; missing Workers or food are handled by `setup()` as always. The Daily keeps your curses as they are.
 - **Room layouts:**
   - Random regular rooms; some have two exits, where you choose the next room.
   - A lead-up room before each boss, and a boss room with a carpet.

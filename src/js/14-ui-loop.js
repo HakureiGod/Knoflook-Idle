@@ -39,6 +39,7 @@ import {DUNGEON} from './12m-dungeon.js';
 import {DGEVENT} from './12m2-dungeon-events.js';
 import {DGMOVES} from './12m3-dungeon-moves.js';
 import {DGPREP} from './12m4-dungeon-prep.js';
+import {DGSETS} from './12m5-dungeon-loadouts.js';
 import {HUNT} from './12p-hunt.js';
 import {RAID} from './12q-raid.js';
 import {QUARRY} from './12s-quarry.js';
@@ -349,6 +350,9 @@ const TAPS = [
   ['dgeat', v => DUNGEON.eat(v)],
   ['dgpick', v => DGPREP.pick(v)],
   ['dgslot', (v, el) => DGPREP.choose(el)],                      // getting ready: an empty food slot
+  ['dgmend', () => DGPREP.mend()],                               //   heal the whole party
+  ['dgset', v => DGSETS.use(+v)], ['dgsetedit', (v, el) => DGSETS.edit(el)],   // loadouts: use one (or save in an empty one); the Edit window
+  ['dgsetsave', v => DGSETS.save(+v)], ['dgsetclear', v => DGSETS.clear(+v)],
   ['dgfill', () => DGPREP.fillUp()],                             //   fill every food slot
   ['dgbest', () => DGPREP.best()],                               // getting ready: the strongest Workers
   ['dgheal', v => DGPREP.heal(v)],                               //   heal someone with cooked food
