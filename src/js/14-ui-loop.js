@@ -348,12 +348,13 @@ const TAPS = [
   ['dgrow', v => DUNGEON.swapRow(v)],
   ['dgeat', v => DUNGEON.eat(v)],
   ['dgpick', v => DGPREP.pick(v)],
+  ['dgslot', (v, el) => DGPREP.choose(el)],                      // getting ready: an empty food slot
+  ['dgfill', () => DGPREP.fillUp()],                             //   fill every food slot
   ['dgbest', () => DGPREP.best()],                               // getting ready: the strongest Workers
   ['dgheal', v => DGPREP.heal(v)],                               //   heal someone with cooked food
   ['dgfood', v => DGPREP.feed(v)],
   ['dgbless', v => DUNGEON.bless(v === 'yes')],
   ['dgbuy', v => DUNGEON.buy(v)],
-  ['dgcharmset', v => DUNGEON.setCharm(v)],
   ['dgcurse', v => DUNGEON.toggleCurse(v)],
   ['dgfame', v => DUNGEON.fameStep(v)],
   ['dggear', (v, el) => DUNGEON.openGear(el)],                    // the boss gear row: the pieces and set bonuses
@@ -363,9 +364,9 @@ const TAPS = [
   ['dgsecret', () => DUNGEON.openSecret()],                       // a cracked wall: the miner breaks it open                          // the hall of fame's arrows: next / previous banner
   ['dgbarr', () => DUNGEON.toggleBarricade()],                   // the barricade (forest logs) for the next run                     // a curse on the Dungeon's start screen: picked / not
   ['dgmiles', (v, el) => DUNGEON.openMiles(el)],                 // the next milestone: the list of them all
-  ['dgcharm', (v, el) => DUNGEON.pickCharm(DUNGEON.tileEl('charms') || el, +v)],   // (shown from the Charms tile)
+  ['dgcharm', v => DUNGEON.toggleCharm(v)],                        // the Charms window: wear one / take it off
   ['dgcharms', (v, el) => DUNGEON.openCharms(el)], ['dgcurses', (v, el) => DUNGEON.openCurses(el)],   // the start screen's Charms / Curses tiles
-  ['dungeon', (v, el) => v === 'enter' ? DGPREP.open() : v === 'daily' ? DGPREP.open(true) : v === 'start' ? DGPREP.start() : v === 'back' ? DGPREP.back() : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
+  ['dungeon', (v, el) => v === 'enter' ? DGPREP.open() : v === 'again' ? DGPREP.again() : v === 'daily' ? DGPREP.open(true) : v === 'start' ? DGPREP.start() : v === 'back' ? DGPREP.back() : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
   ['heal', v => HEALTH.feed(v === 'miner' ? 'miner' : +v)],                // a Heal button (cooked food): the miner, or a Worker
   ['wequip', v => { SLOTPOP.close(); EQUIP.tab = 'workers'; EQUIP.wi = +v; EQUIP.open(); }],   // a Worker's window: their equipment, tapped
   ['lvup', v => LEVELUP.spend(v)],                                         // Level up: a token on a stat ("mine:hp")

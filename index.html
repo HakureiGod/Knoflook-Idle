@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="b7d3d1484327">
+<meta name="build" content="873400789794">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1107,10 +1107,8 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .offer .oside{display:inline-flex;gap:calc(3*var(--sp));align-items:center}
 .dminer{display:block;width:calc(14*var(--sp));height:calc(14*var(--sp));background:var(--gold)}
 /* The Dungeon's choices and extras (see DUNGEON.fill) */
-.dcharms,.dfoods{display:flex;justify-content:center;gap:calc(3*var(--sp));flex-wrap:wrap}
-.dcharm{width:calc(20*var(--sp));height:calc(20*var(--sp));min-height:0;min-width:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0;
-  background:rgba(0,0,0,.45);border:var(--sp) solid #fff;border-radius:0}
-.dcharm img,.dshop img,.dbag img{image-rendering:pixelated}
+.dfoods{display:flex;justify-content:center;gap:calc(3*var(--sp));flex-wrap:wrap}
+.dshop img,.dbag img{image-rendering:pixelated}
 .dfood{background:none;border:0;padding:0;color:inherit;font:inherit}
 /* Curses (run modifiers) on the start screen: tap to pick; picked ones light up red */
 .dcurses{display:flex;justify-content:center;gap:calc(2*var(--sp));flex-wrap:wrap}
@@ -1634,8 +1632,11 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .fishwaters .wsays{text-align:center;margin:calc(1*var(--sp)) 0}
 .fishwaters .wgo{align-self:center;margin-top:calc(2*var(--sp))}
 /* The dungeon's getting-ready screen: the party hopping on a little stage, Workers to pick, food to take */
-.dprep{position:relative;align-self:center;width:calc(160*var(--sp));height:calc(44*var(--sp));background:linear-gradient(#141224 0 70%,#2a2238 70% 100%);border:var(--sp) solid #000;box-shadow:0 0 0 var(--sp) #4a3a60;overflow:hidden;margin:calc(2*var(--sp)) 0}
-.dpf{position:absolute;bottom:calc(5*var(--sp));left:var(--x);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.dprep{position:relative;align-self:center;width:calc(160*var(--sp));height:calc(54*var(--sp));background:linear-gradient(#141224 0 44%,#1f1a2e 44% 72%,#2a2238 72% 100%);border:var(--sp) solid #000;box-shadow:0 0 0 var(--sp) #4a3a60;overflow:hidden;margin:calc(2*var(--sp)) 0}
+.dpf{position:absolute;bottom:4%;padding:0;min-height:0;min-width:calc(24*var(--sp));background:none;border:0;border-radius:0;z-index:2;left:var(--x);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.dpf.back{bottom:36%;z-index:1}
+.dprep::before,.dprep::after{position:absolute;left:calc(2*var(--sp));font-size:.6em;line-height:1;color:#8a80a8}
+.dprep::before{content:'Back';top:46%}.dprep::after{content:'Front';top:75%}
 .dpf>img,.dpf>.dminer{animation:dprephop 1.3s ease-in-out var(--d) infinite;image-rendering:pixelated;position:relative;z-index:1}
 .dpshadow{display:block;width:calc(12*var(--sp));height:calc(2*var(--sp));background:#0006;margin-top:calc(-1*var(--sp));animation:dprepshadow 1.3s ease-in-out var(--d) infinite}
 @keyframes dprephop{0%,55%,100%{transform:translateY(0)}68%{transform:translateY(calc(-6*var(--sp)))}80%{transform:translateY(0)}88%{transform:translateY(calc(-2*var(--sp)))}}
@@ -1643,22 +1644,31 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 @media (prefers-reduced-motion:reduce){.dpf>img,.dpf>.dminer,.dpshadow{animation:none}}
 .dpicks{display:flex;gap:calc(2*var(--sp));overflow-x:auto;align-self:stretch;padding-bottom:var(--sp);scrollbar-width:none}
 .dpicks::-webkit-scrollbar{display:none}
-.dpick{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp);width:calc(34*var(--sp));min-height:0;padding:calc(2*var(--sp)) var(--sp);border:var(--sp) solid #3a3550;background:#15131f;color:#aaa}
+.dpick{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp);width:calc(46*var(--sp));min-height:0;padding:calc(2*var(--sp)) var(--sp);border:var(--sp) solid #3a3550;background:#15131f;color:#aaa}
 .dpick.on{border-color:var(--gold);color:#fff;background:#2a2412}
-.dpick small{font-size:.6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dpick b{font-weight:normal;font-size:.7em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dpick small i{font-style:normal;color:var(--gold)}
+.dpick .dpmove{color:#9fd8ff}
+.dpick small{font-size:.6em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .dpick .cbar{width:90%}
 .dpick:disabled{opacity:.4}
-.dpfoods{display:flex;gap:calc(2*var(--sp));overflow-x:auto;align-self:stretch;scrollbar-width:none}
-.dpfoods::-webkit-scrollbar{display:none}
-.dpfood{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:var(--sp);border:var(--sp) solid #3a3550;background:#15131f}
-.dpfood.on{border-color:#6fbf5a}
-.dpfood small{font-size:.55em;white-space:nowrap}
-.dpfbtns{display:flex;gap:var(--sp)}.dpfbtns .buy{min-width:24px;min-height:22px;padding:0}
+.dpslots:empty{display:none}
+.dpslots{display:flex;justify-content:center;gap:calc(3*var(--sp));margin:var(--sp) 0 calc(2*var(--sp))}
+.dpslot{position:relative;width:calc(26*var(--sp));height:calc(24*var(--sp));min-height:0;padding:0;border-radius:0;border:var(--sp) solid #3a3550;background:#15131f;color:#8a80a8;display:flex;align-items:center;justify-content:center}
+.dpslot.on{border-color:#6fbf5a;color:#fff}
+.dpslot small{position:absolute;right:var(--sp);bottom:0;font-size:.6em;line-height:1.1}
 .dprepwin .lhead{align-self:flex-start;margin:calc(2*var(--sp)) 0 var(--sp)}
 .dprow{display:flex;align-items:center;justify-content:space-between;align-self:stretch;margin-top:calc(2*var(--sp))}
 .dprow .lhead{align-self:center;margin:0}
 .dpart{align-self:stretch}.dpart:empty{display:none}
-.dpart.ddoors{align-self:center}
+.dprepwin>.ddoors{align-self:stretch;justify-content:center;grid-template-columns:auto auto;position:sticky;bottom:0;z-index:3;background:#000;padding:var(--sp) 0}   /* (Start stays in reach when the rest scrolls) */
+.dagain{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp));margin:calc(2*var(--sp)) 0;font-size:.8em}
+.ddoors .dwide{grid-column:1 / -1}
+.dcharmrow .dworn{margin-left:auto;color:var(--gold);font-weight:normal}
+.screen.stagefull #screenBody:has(> .dprepwin){display:flex;flex-direction:column}
+.screen.stagefull .dprepwin{flex:1 0 auto}
+.screen.stagefull .dprep{flex:1 1 auto;width:auto;align-self:stretch;max-height:calc(150*var(--sp))}
+.screen.stagefull .dprepwin>.ddoors{margin-top:auto;padding-bottom:max(14px,calc(6*var(--sp)))}
 .dpday{font-size:.8em}.dpday .bad{color:#ff8a7a}
 .dpnote{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp));margin:0 0 var(--sp);color:#ffb04a;line-height:1.2;text-align:center}
 .dpnote .buy{flex:0 0 auto}
@@ -1973,7 +1983,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.18.3',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.18.4',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -19136,18 +19146,18 @@ const INFO = {
     if(kind === 'fboss') return FWORLD.bossInfo();
     if(kind === 'fcamp'){ const L = CFG.forestWorld.camp.levels, lv = FWORLD.level(); return ['Camp', lv ? `${L.slice(0, lv).map(l => l.name).join(', ')} built. Tap to build more.` : 'Tap to build a camp for your forest Workers.']; }
     if(kind === 'dgmark'){
-      const m = DUNGEON.run?.party.find(x => String(x.who) === id) || {who: id === 'miner' ? 'miner' : +id}, Mk = CFG.dungeon.marks, md = DUNGEON.medals(m), sc = DUNGEON.scars(m);
-      return [m.name || 'Party', `Tap between floors: front row (hits harder, gets hit most) or back row.${DGMOVES.line(m)}${md ? ` Medals ${md}: +${Math.round(md * Mk.medalAtk * 100)}% damage.` : ''}${sc ? ` Scars ${sc}: +${Math.round(sc * Mk.scarCrit * 100)}% crit, ${Math.round(sc * Mk.scarHurt * 100)}% more damage taken.` : ''}${md || sc ? '' : ` Get out alive from floor ${Mk.medalFloor}+ for a medal.`}`];
+      const m = DUNGEON.run?.party.find(x => String(x.who) === id) || {who: id === 'miner' ? 'miner' : +id, name: id === 'miner' ? 'Miner' : ROSTER.byId(+id)?.name}, Mk = CFG.dungeon.marks, md = DUNGEON.medals(m), sc = DUNGEON.scars(m);
+      return [m.name || 'Party', `${DUNGEON.run ? 'Tap between floors' : 'On the stage, tap'}: front row (hits harder, gets hit most) or back row.${DGMOVES.line(m)}${md ? ` Medals ${md}: +${Math.round(md * Mk.medalAtk * 100)}% damage.` : ''}${sc ? ` Scars ${sc}: +${Math.round(sc * Mk.scarCrit * 100)}% crit, ${Math.round(sc * Mk.scarHurt * 100)}% more damage taken.` : ''}${md || sc ? '' : ` Get out alive from floor ${Mk.medalFloor}+ for a medal.`}`];
     }
     if(kind === 'hazard'){ const h = CFG.dungeon.hazards.kinds[id]; return h ? [h.name, h.desc + '.'] : null; }
     if(kind === 'dgsecret') return ['Cracked wall', `The miner breaks it open (${Math.round(CFG.dungeon.secret.cost * 100)}% of his health) for a hidden treasure room.`];
-    if(kind === 'syn'){ const s = CFG.dungeon.synergies.find(x => x.id === id); return s ? [s.name, s.desc + '. Change rows by tapping the party in a run.'] : null; }
+    if(kind === 'syn'){ const s = CFG.dungeon.synergies.find(x => x.id === id); return s ? [s.name, s.desc + '. Change rows by tapping the party.'] : null; }
     if(kind === 'trait'){ const t = CFG.dungeon.traits[id]; return t ? [t.name + ' slimes', t.desc + '.'] : null; }
     if(kind === 'dgbarr'){ const B = CFG.dungeon.links.barricade; return ['Barricade', `${B.logs} logs from the forest's yard: ${Math.round(B.def * 100)}% less damage taken for the next run. The logs go when you enter.`]; }
     if(kind === 'dgdaily'){ const d = DUNGEON.today(); return ['Daily challenge', `One floor a day: floor ${d.floor} with ${d.curses.map(c => DUNGEON.curse(c).name).join(' and ')}. Clear it for an epic ticket, 2 chests and gold.`]; }
     if(kind === 'curse'){ const c = DUNGEON.curse(id); return c ? [c.name, `${c.desc}. Loot +${Math.round(c.loot * 100)}%. Tap to pick it for the next run.`] : null; }
     if(kind === 'bless'){ const b = DUNGEON.blessing(id); return b ? [b.name, `${b.desc}, for the rest of this run`] : null; }
-    if(kind === 'item'){ const it = itemOf(id); return it ? [it.name, CFG.boss.heal[id] ? `Tap to heal whoever of the party is worst off (+${CFG.boss.heal[id]} health).` : it.desc || ''] : null; }
+    if(kind === 'item'){ const it = itemOf(id); return it ? [it.name, CFG.boss.heal[id] && !DUNGEON.run ? `Heals ${CFG.boss.heal[id]} health.` : CFG.boss.heal[id] ? `Tap to heal whoever of the party is worst off (+${CFG.boss.heal[id]} health).` : it.desc || ''] : null; }
     if(kind === 'rarity') return [id[0].toUpperCase() + id.slice(1), 'How rare this is. Rarer Workers and gems have stronger buffs.'];
     return {
       rested: ['Rested', `From time away. While it lasts, coins from blocks and all xp ×${C.rested.mult}. Only runs down while you play.`],
@@ -19862,13 +19872,13 @@ const DUNGEON = {
 
   // ----- The start screen's tiles: charms and curses in little windows (gear: openGear) -----
   tileEl(kind){ return screenBody()?.querySelector(`[data-dg${kind}]`); },
+  // Every charm you have, with what it does: tap one to wear it or take it off.
   openCharms(anchor = this.tileEl('charms')){
     if(!anchor) return;
-    const D = this.data(), slots = Array.from({length: this.slots()}, (_, k) => { const c = this.charm(D.worn[k]);
-      return `<button class="dcharm" data-dgcharm="${k}"${c ? ` data-info="charm:${c.id}"` : ''}>${c ? `<img alt="${esc(c.name)}" src="${c.icon}"${iconSize(c)}>` : ''}</button>`; }).join('');
-    const owned = Object.keys(D.charms).length;
-    SLOTPOP.custom(anchor, 'Charms', `<div class="poplist popin"><div class="dcharms">${slots}</div>
-      <p class="placenote">${owned ? 'Tap a slot to wear a charm (Dungeon only).' : 'Find charms in treasure rooms, from bosses and at merchants.'}</p></div>`);
+    const D = this.data(), worn = D.worn.slice(0, this.slots()).filter(Boolean), owned = this.C().charms.filter(c => D.charms[c.id]);
+    SLOTPOP.custom(anchor, `Charms ${worn.length}/${this.slots()}`, `<div class="poplist popin">${owned.map(c => { const on = worn.includes(c.id);
+      return `<button class="poprow dcharmrow${on ? ' on' : ''}" data-dgcharm="${c.id}"${!on && worn.length >= this.slots() ? ' disabled' : ''}><img alt="" src="${c.icon}"${iconSize(c)}><span class="rtext"><b>${esc(c.name)}</b><small>${esc(c.desc)}</small></span>${on ? '<b class="dworn">ON</b>' : ''}</button>`; }).join('')}
+      <p class="placenote">${!owned.length ? 'Find charms in treasure rooms, from bosses and at merchants.' : worn.length >= this.slots() ? 'All slots are full: take one off first' : 'Tap a charm to wear it (Dungeon only)'}</p></div>`);
   },
   openCurses(anchor = this.tileEl('curses')){
     if(!anchor) return;
@@ -20145,14 +20155,12 @@ const DUNGEON = {
   },
 
   // ----- Charms (worn outside a run) -----
-  pickCharm(anchor, slot){
-    const D = this.data(), now = D.worn[slot] || null;
-    const owned = this.C().charms.filter(c => D.charms[c.id] && (c.id === now || !D.worn.includes(c.id)));
-    const row = (c) => `<button class="poprow${(c?.id || null) === now ? ' on' : ''}" data-dgcharmset="${slot}:${c ? c.id : ''}"${(c?.id || null) === now ? ' disabled' : ''}>${c ? `<img alt="" src="${c.icon}"${iconSize(c)}>` : '<span class="noimg"></span>'}<span class="rtext"><b>${c ? esc(c.name) : 'No charm'}</b><small>${c ? esc(c.desc) : 'An empty slot'}</small></span></button>`;
-    SLOTPOP.custom(anchor, 'Charm', `<div class="poplist popin">${row(null)}${owned.map(row).join('')}
-      ${owned.length ? '' : '<div class="stub">Find charms in treasure rooms, from bosses and at merchants.</div>'}</div>`);
+  toggleCharm(id){
+    const D = this.data(); if(this.run || !D.charms[id]) return;
+    const worn = D.worn.slice(0, this.slots()).filter(Boolean);
+    if(worn.includes(id)) D.worn = worn.filter(x => x !== id); else if(worn.length < this.slots()) D.worn = [...worn, id];
+    save(); this.fill(); this.openCharms();   // (its window stays open, redrawn)
   },
-  setCharm(v){ const [slot, id] = v.split(':'); if(this.run) return; this.data().worn[+slot] = id || null; SLOTPOP.close(); save(); this.fill(); this.openCharms(); },   // (back to the charm slots)
 
   // ----- The fight -----
   // A fight goes on only while the window is open (closed: paused, right where it was). One attack at a time,
@@ -20293,12 +20301,12 @@ const DUNGEON = {
           <p class="dfameinfo">${esc(FR.names.join(', '))}${FR.curses ? `<br>${FR.curses} curse${FR.curses > 1 ? 's' : ''}` : ''}</p>
           <button class="darrow left" data-dgfame="-1" aria-label="Previous">&lt;</button><button class="darrow right" data-dgfame="1" aria-label="Next">&gt;</button>`
         : `<p class="dhead">Best floor ${D.best}</p><button class="dmile" data-dgmiles="1">${next ? `Next: F${next.floor} ${esc(next.name)}` : 'Every milestone reached'}</button>`;
-      const day = this.today(), done = D.daily === day.key, up = HEALTH.now('miner') > 0;
+      const day = this.today(), done = D.daily === day.key, up = HEALTH.now('miner') > 0, again = DGPREP.lastLine();
       put(`<div class="furnace dungeonwin">
         <div class="dhall">${fame}<button class="dfame${DGHALL.fame ? ' on' : ''}" data-dungeon="fame" aria-label="Hall of fame">FAME</button></div>
-        ${up ? '<p class="sockinfo dsynline">Tap Enter to get ready: pick who comes, charms, gear and food.</p>' : DGPREP.note({text: 'The miner is knocked out', heal: 'miner'})}
-        <div class="ddoors">${UI.buy('dungeon', 'Enter', {value: 'enter', off: !up})}
-        <button class="buy" data-dungeon="daily" data-info="dgdaily"${up && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
+        ${up ? again || '<p class="sockinfo dsynline">Tap Enter to get ready: pick who comes, charms, gear and food.</p>' : DGPREP.note({text: 'The miner is knocked out', heal: 'miner'})}
+        <div class="ddoors">${again ? UI.buy('dungeon', 'Go again', {value: 'again', off: !up}) + UI.buy('dungeon', 'Get ready', {value: 'enter', off: !up}) : UI.buy('dungeon', 'Enter', {value: 'enter', off: !up})}
+        <button class="buy${again ? ' dwide' : ''}" data-dungeon="daily" data-info="dgdaily"${up && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
       return;
     }
     const coin = `<img class="coin" alt="gold" src="${CFG.coins.at(-1).icon || CFG.coins.at(-1).img}">`;
@@ -20778,10 +20786,11 @@ const DGPREP = {
   C(){ return CFG.dungeon.prep; },
 
   // ----- What you can have -----
+  // How hard mine Worker i hits (medals count).
+  hits(i){ return EQUIP.attack(i) * (1 + (CREW.at('mine', i).medals || 0) * CFG.dungeon.marks.medalAtk); },
   // The free mine Workers still standing (ids), strongest first: how hard they hit × how much they can take.
   strongest(){
-    const hits = i => EQUIP.attack(i) * (1 + (CREW.at('mine', i).medals || 0) * CFG.dungeon.marks.medalAtk);
-    const score = i => hits(i) * HEALTH.now(i) / (1 - EQUIP.defence(i));
+    const score = i => this.hits(i) * HEALTH.now(i) / (1 - EQUIP.defence(i));
     return CREW.free('mine').filter(i => HEALTH.now(i) > 0).map(i => ({id: CREW.at('mine', i).id, n: score(i)}))
       .sort((a, b) => b.n - a.n).map(x => x.id);
   },
@@ -20799,8 +20808,8 @@ const DGPREP = {
   curses(daily){ return daily ? DUNGEON.today().curses : DUNGEON.data().curses; },
 
   // The run as it would start now: {daily, party, food, curses, noFood, stop (why it can't start), notes: [{text, heal: who}]}.
-  setup(){
-    const P = this.plan; if(!P) return null;
+  setup(P = this.plan){
+    if(!P) return null;
     const name = id => { const w = ROSTER.byId(id); return w && CREW.index(w) >= 0 ? WORKERINFO.name(w.job, CREW.index(w)) : w?.name || ''; };
     const notes = [], able = this.strongest(), want = P.party.slice(0, this.room());
     const spare = able.filter(id => !want.includes(id)), party = [];
@@ -20825,14 +20834,35 @@ const DGPREP = {
   // What the run takes along, to see if it's still what the screen shows.
   key(U){ return JSON.stringify([U.party, U.food, U.curses, !U.daily && DUNGEON.barricadeOn() && DUNGEON.canBarricade()]); },
 
+  // What to ask for to start with: your last picks (nothing picked yet: the strongest Workers, the best food).
+  first(daily){
+    const last = DUNGEON.data().last;
+    return {daily, party: [...(last?.party || this.strongest().slice(0, this.room()))], food: {...(last?.food || this.pack({}, this.C().food))}};
+  },
+
   // ----- What you do on it -----
   open(daily = false){
     if(DUNGEON.run) return;
     SLOTPOP.close(); DGHALL.look(null);
     if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
-    const D = DUNGEON.data(), last = D.last; if(daily && D.daily === DUNGEON.today().key) return;
-    this.plan = {daily, party: [...(last?.party || this.strongest().slice(0, this.room()))], food: {...(last?.food || this.pack({}, this.C().food))}};
+    if(daily && DUNGEON.data().daily === DUNGEON.today().key) return;
+    this.plan = this.first(daily);
     DUNGEON.fill();
+  },
+  // Go again (the start screen): straight into a run with your last setup. Something to know first (someone is hurt,
+  // food is used up ...)? Then the getting-ready screen opens, which says what.
+  again(){
+    if(DUNGEON.run || !DUNGEON.data().last?.party) return;
+    SLOTPOP.close(); this.plan = this.first(false);
+    const U = this.setup(); if(U.notes.length) return DUNGEON.fill();
+    this.shown = this.key(U); this.start();
+  },
+  // The start screen's line about it: who and what would come along ('' before your first run).
+  lastLine(){
+    if(!DUNGEON.data().last?.party) return '';
+    const U = this.setup(this.first(false)), D = DUNGEON.data(), worn = D.worn.slice(0, DUNGEON.slots()).filter(Boolean).length;
+    return `<div class="dagain"><span class="dminer small"></span>${U.party.map(id => WORKERINFO.icon(CREW.index(ROSTER.byId(id)))).join('')}
+      <span>Food ${this.count(U.food)}/${this.C().food} · Charms ${worn}/${DUNGEON.slots()}${U.curses.length ? ` · Curses ${U.curses.length}` : ''}</span></div>`;
   },
   // Your new pick ('party' or 'food'), remembered for next time.
   set(what, v){ this.plan[what] = v; (DUNGEON.data().last ||= {})[what] = Array.isArray(v) ? [...v] : {...v}; save(); DUNGEON.fill(); },
@@ -20851,12 +20881,23 @@ const DGPREP = {
     if(n > 0 && (full || have >= (S.inv[id] || 0))) return BOSS.note(full ? `Only ${this.C().food} bits of food` : 'No more of that', '');
     const food = {...U.food, [id]: Math.max(0, have + n)}; if(!food[id]) delete food[id];
     this.set('food', food);
+    if(n > 0 && SLOTPOP.el) this.count(food) < this.C().food ? this.choose() : SLOTPOP.close();   // (its window stays open until every slot is full)
+  },
+  // Every slot filled: what's in them stays, the best food in the empty ones.
+  fillUp(){ const U = this.setup(); if(U && !U.noFood) this.set('food', this.pack(U.food, this.C().food)); },
+  // An empty food slot: the cooked food you have left, to put in it.
+  choose(anchor = screenBody().querySelector('[data-dgslot]')){
+    const U = this.setup(); if(!U || !anchor) return;
+    const left = this.foods().filter(id => S.inv[id] > (U.food[id] || 0));
+    SLOTPOP.custom(anchor, 'Food', `<div class="poplist popin">${left.map(id => `<button class="poprow" data-dgfood="${id}:1">${itemPic(id, S.inv[id] - (U.food[id] || 0))}<span class="rtext"><b>${esc(itemOf(id)?.name || id)}</b><small>Heals ${CFG.boss.heal[id]}</small></span></button>`).join('')
+      || '<p class="placenote">No more cooked food</p>'}</div>`);
   },
   // Heal someone with cooked food ('miner' or a Worker's id), from here or the start screen.
   heal(who){ const i = DUNGEON.at({who}); if(i === -1) return; HEALTH.feed(i); DUNGEON.fill(); },
   start(){
     const U = this.setup(); if(!U || U.stop) return;
     if(this.key(U) !== this.shown){ DUNGEON.fill(); return BOSS.note('Something changed', 'Check your party and food'); }   // (since it was last drawn)
+    (DUNGEON.data().last ||= {}).party ||= [...this.plan.party];   // (so Go again has someone to take, also if you never picked)
     DUNGEON.enter(U.daily, 1, U);
   },
   back(){ this.plan = null; DUNGEON.fill(); },
@@ -20882,7 +20923,7 @@ const DGPREP = {
       if(box.children[k] !== el) box.insertBefore(el, box.children[k] || null);
     });
   },
-  // A stage with the party on it (hopping), the Workers to pick from, the loadout tiles, the food, and Start.
+  // A stage with the party on it (hopping; tap one to move them to the front or back row), the Workers to pick from, the loadout tiles, the food, and Start.
   fill(){
     const U = this.setup(), D = DUNGEON.data(), C = CFG.dungeon, body = screenBody(), party = DUNGEON.partyFor(U.party);
     if(!body.querySelector('.dprepwin')){
@@ -20890,7 +20931,7 @@ const DGPREP = {
         <div class="dpart" data-part="title"></div><div class="dprep"></div><div class="dpart" data-part="notes"></div>
         <div class="dprow"><p class="lhead" data-part="workers"></p>${UI.buy('dgbest', 'Pick best')}</div><div class="dpicks"></div>
         <p class="lhead">Gear</p><div class="dtiles"></div>
-        <p class="lhead" data-part="foodhead"></p><div class="dpfoods"></div><div class="dpart" data-part="nofood"></div>
+        <div class="dprow"><p class="lhead" data-part="foodhead"></p><div data-part="fill"></div></div><div class="dpslots"></div><div class="dpart" data-part="nofood"></div>
         <div class="dpart" data-part="syn"></div><div class="ddoors" data-part="go"></div></div>`;
       DUNGEON.shown = null;   // (the other screens draw themselves again after this one)
     }
@@ -20909,13 +20950,15 @@ const DGPREP = {
     part('notes', U.notes.map(n => this.note(n)).join(''));
 
     row('.dprep', party.map((m, i) => { const w = m.who === 'miner' ? null : ROSTER.byId(m.who);
-      return {key: m.who, x: (i + 1) / (party.length + 1) * 100, html: `<div class="dpf" style="--d:${(i * 0.37) % 1.3}s">${w ? `<img class="dworker" alt="" data-look="${w.look ?? 0}" data-face="${faceOf(w)}">` : '<span class="dminer small"></span>'}<i class="dpshadow"></i></div>`}; }));
+      const back = m.row === 'back', name = esc(m.name);
+      return {key: m.who, x: (i + 1) / (party.length + 1) * 100, html: `<button class="dpf${back ? ' back' : ''}" data-dgrow="${m.who}" data-info="dgmark:${m.who}" aria-label="${name}: ${back ? 'back' : 'front'} row" style="--d:${(i * 0.37) % 1.3}s">${w ? `<img class="dworker" alt="" data-look="${w.look ?? 0}" data-face="${faceOf(w)}">` : '<span class="dminer small"></span>'}<i class="dpshadow"></i></button>`}; }));
     for(const img of body.querySelectorAll('.dprep .dworker:not([src])')) workerPicture(+img.dataset.look, +img.dataset.face || 0).then(src => { img.src = src; });
 
     const all = CREW.free('mine');
     part('workers', `Workers ${U.party.length}/${this.room()}`);
-    row('.dpicks', all.length ? all.map(i => { const w = CREW.at('mine', i), name = esc(WORKERINFO.name('mine', i));
-      return {key: w.id, html: `<button class="dpick${U.party.includes(w.id) ? ' on' : ''}" data-dgpick="${w.id}"${HEALTH.now(i) <= 0 ? ' disabled' : ''} aria-label="${name}">${WORKERINFO.icon(i)}<small>${name}</small>${bar(HEALTH.now(i), HEALTH.full(i))}</button>`}; })
+    row('.dpicks', all.length ? all.map(i => { const w = CREW.at('mine', i), name = esc(WORKERINFO.name('mine', i)), mv = DGMOVES.of({who: w.id});
+      return {key: w.id, html: `<button class="dpick${U.party.includes(w.id) ? ' on' : ''}" data-dgpick="${w.id}" data-info="dgmark:${w.id}"${HEALTH.now(i) <= 0 ? ' disabled' : ''} aria-label="${name}">${WORKERINFO.icon(i)}<b>${name}</b>
+        <small><i>Atk ${this.hits(i).toFixed(1)}</i> ${fmt(HEALTH.now(i))}/${fmt(HEALTH.full(i))}</small>${bar(HEALTH.now(i), HEALTH.full(i))}<small class="dpmove">${esc(mv?.name || '')}</small></button>`}; })
       : [{key: 'none', html: '<p class="placenote">No free mine Workers: the miner goes alone</p>'}]);
 
     // The loadout tiles. (The Daily has its own curses and no barricade, so those two aren't there.)
@@ -20933,9 +20976,12 @@ const DGPREP = {
 
     const taken = this.count(U.food), foods = U.noFood ? [] : this.foods();
     part('foodhead', `Food ${taken}/${U.noFood ? 0 : this.C().food}`);
-    row('.dpfoods', foods.map(id => { const n = U.food[id] || 0;
-      return {key: id, html: `<span class="dpfood${n ? ' on' : ''}"><span data-info="item:${id}">${itemPic(id, n)}</span><small>+${CFG.boss.heal[id]} hp · ${fmt(S.inv[id])}</small>
-        <span class="dpfbtns"><button class="buy" data-dgfood="${id}:-1"${n ? '' : ' disabled'} aria-label="One less">-</button><button class="buy" data-dgfood="${id}:1"${n < S.inv[id] && taken < this.C().food ? '' : ' disabled'} aria-label="One more">+</button></span></span>`}; }));
+    part('fill', foods.length ? UI.buy('dgfill', 'Fill', {off: taken >= this.C().food || !foods.some(id => S.inv[id] > (U.food[id] || 0))}) : '');
+    // The food slots: tap a full one to empty it, an empty one to choose what goes in.
+    const packed = foods.flatMap(id => Array(U.food[id] || 0).fill(id));
+    row('.dpslots', foods.length ? Array.from({length: this.C().food}, (_, k) => { const id = packed[k];
+      return {key: k, html: id ? `<button class="dpslot on" data-dgfood="${id}:-1" data-info="item:${id}" aria-label="${esc(itemOf(id)?.name || id)}: take it out">${itemPic(id)}<small>+${CFG.boss.heal[id]}</small></button>`
+        : '<button class="dpslot" data-dgslot="1" aria-label="Empty food slot">+</button>'}; }) : []);
     part('nofood', U.noFood ? '<p class="placenote">Hungry curse: no eating, food stays home</p>' : foods.length ? '' : '<p class="placenote">No cooked food: cook some to heal in the dungeon</p>');
     part('syn', `<p class="sockinfo dsynline">Synergies: ${DUNGEON.synLine(party)}</p>`);
     part('go', UI.buy('dungeon', 'Start', {value: 'start', off: !!U.stop}) + UI.buy('dungeon', 'Back', {value: 'back'}));
@@ -25554,12 +25600,13 @@ const TAPS = [
   ['dgrow', v => DUNGEON.swapRow(v)],
   ['dgeat', v => DUNGEON.eat(v)],
   ['dgpick', v => DGPREP.pick(v)],
+  ['dgslot', (v, el) => DGPREP.choose(el)],                      // getting ready: an empty food slot
+  ['dgfill', () => DGPREP.fillUp()],                             //   fill every food slot
   ['dgbest', () => DGPREP.best()],                               // getting ready: the strongest Workers
   ['dgheal', v => DGPREP.heal(v)],                               //   heal someone with cooked food
   ['dgfood', v => DGPREP.feed(v)],
   ['dgbless', v => DUNGEON.bless(v === 'yes')],
   ['dgbuy', v => DUNGEON.buy(v)],
-  ['dgcharmset', v => DUNGEON.setCharm(v)],
   ['dgcurse', v => DUNGEON.toggleCurse(v)],
   ['dgfame', v => DUNGEON.fameStep(v)],
   ['dggear', (v, el) => DUNGEON.openGear(el)],                    // the boss gear row: the pieces and set bonuses
@@ -25569,9 +25616,9 @@ const TAPS = [
   ['dgsecret', () => DUNGEON.openSecret()],                       // a cracked wall: the miner breaks it open                          // the hall of fame's arrows: next / previous banner
   ['dgbarr', () => DUNGEON.toggleBarricade()],                   // the barricade (forest logs) for the next run                     // a curse on the Dungeon's start screen: picked / not
   ['dgmiles', (v, el) => DUNGEON.openMiles(el)],                 // the next milestone: the list of them all
-  ['dgcharm', (v, el) => DUNGEON.pickCharm(DUNGEON.tileEl('charms') || el, +v)],   // (shown from the Charms tile)
+  ['dgcharm', v => DUNGEON.toggleCharm(v)],                        // the Charms window: wear one / take it off
   ['dgcharms', (v, el) => DUNGEON.openCharms(el)], ['dgcurses', (v, el) => DUNGEON.openCurses(el)],   // the start screen's Charms / Curses tiles
-  ['dungeon', (v, el) => v === 'enter' ? DGPREP.open() : v === 'daily' ? DGPREP.open(true) : v === 'start' ? DGPREP.start() : v === 'back' ? DGPREP.back() : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
+  ['dungeon', (v, el) => v === 'enter' ? DGPREP.open() : v === 'again' ? DGPREP.again() : v === 'daily' ? DGPREP.open(true) : v === 'start' ? DGPREP.start() : v === 'back' ? DGPREP.back() : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
   ['heal', v => HEALTH.feed(v === 'miner' ? 'miner' : +v)],                // a Heal button (cooked food): the miner, or a Worker
   ['wequip', v => { SLOTPOP.close(); EQUIP.tab = 'workers'; EQUIP.wi = +v; EQUIP.open(); }],   // a Worker's window: their equipment, tapped
   ['lvup', v => LEVELUP.spend(v)],                                         // Level up: a token on a stat ("mine:hp")

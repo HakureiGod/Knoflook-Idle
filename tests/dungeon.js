@@ -91,7 +91,7 @@ const BOSSES = [  // floor, the boss, what its special move leaves behind
     expect(pr.started && pr.out && pr.back, 'Start: the food goes along, and what is left comes back');
     expect(await G(`(() => { DGPREP.open(); DUNGEON.fill(); const b = screenBody(); if(b.querySelectorAll('.dtile').length !== 4) return false;
       DUNGEON.openCurses(); DUNGEON.toggleCurse('tough'); const on = DUNGEON.data().curses.includes('tough') && !!SLOTPOP.el?.querySelector('.dcurse.on');
-      DUNGEON.toggleCurse('tough'); SLOTPOP.close(); DUNGEON.openCharms(); const ok = !!SLOTPOP.el?.querySelector('.dcharm'); SLOTPOP.close(); DGPREP.back(); return on && ok; })()`), 'the loadout tiles, while getting ready');
+      DUNGEON.toggleCurse('tough'); SLOTPOP.close(); DUNGEON.openCharms(); const ok = !!SLOTPOP.el?.querySelector('.poplist'); SLOTPOP.close(); DGPREP.back(); return on && ok; })()`), 'the loadout tiles, while getting ready');
     flush();
 
     // ----- Getting ready remembers your picks and shows what the run really takes -----
@@ -121,6 +121,27 @@ const BOSSES = [  // floor, the boss, what its special move leaves behind
     await check(`DGPREP.open(); const p = screenBody().querySelector('.dpicks'), fig = screenBody().querySelector('.dprep .dpf'); p.scrollLeft = 150; const at = p.scrollLeft; DGPREP.pick(P.party()[0]); DGPREP.pick(P.ids().at(-1)); DGPREP.feed('cookedFish:-1');
       const ok = at > 0 && screenBody().querySelector('.dpicks').scrollLeft === at && screenBody().querySelector('.dprep .dpf') === fig; return ok || [at, screenBody().querySelector('.dpicks').scrollLeft];`, 'the Worker list stays where it was scrolled');
     await check(`const id = P.party()[0]; ROSTER.byId(id).injured = Date.now() + 1e6; CREW.memo.clear(); DGPREP.start(); const held = !DUNGEON.run; ROSTER.byId(id).injured = 0; CREW.memo.clear(); DGPREP.back(); return held;`, 'Start never takes a party the screen did not show');
+    flush();
+
+    // ----- Getting ready, part 2: Go again, rows, food slots, charms, Start in reach -----
+    current = 'prep, part 2'; console.log('Getting ready: Go again, rows, food slots, charms');
+    await G(`P.fit = () => { for(const w of ROSTER.list('mine')){ w.hp = null; w.injured = 0; } BOSS.hpMiner = null; CREW.memo.clear(); }; P.end = () => { const R = DUNGEON.run; if(R){ R.phase = 'lost'; P.fit(); DUNGEON.finish(); } }; P.q = s => screenBody().querySelector(s);
+      P.fit(); S.inv.cookedFish = 9; S.inv.bread = 2; 1`);
+    await check(`DUNGEON.data().last = null; DUNGEON.fill(); const none = !P.q('[data-dungeon=again]'); P.q('[data-dungeon=enter]').click(); const was = P.party().join(); DGPREP.start(); P.end();
+      const b = P.q('[data-dungeon=again]'); if(!b) return 'no Go again'; b.click(); const R = DUNGEON.run, got = R?.party.slice(1).map(m => m.who).join(), n = R && DGPREP.count(R.food); P.end(); return none && got === was && n === 5 || [none, got, was, n];`, 'Go again starts the last setup in one tap, after a first run');
+    await check(`BOSS.hpMiner = 1; DUNGEON.fill(); P.q('[data-dungeon=again]').click(); const ok = !DUNGEON.run && P.text().includes('The miner is hurt'); P.end(); P.fit(); DGPREP.back(); return ok;`, 'Go again shows the warnings first');
+    await check(`DGPREP.open(); const D = DUNGEON.data(); D.rows = {}; DUNGEON.fill(); const ids = P.party(); for(const id of ids) P.q('.dpf[data-dgrow="' + id + '"]').click(); const back = screenBody().querySelectorAll('.dpf.back').length, syn = /Guard/.test(P.text()) && !/Vanguard/.test(P.text());
+      DGPREP.start(); const rows = DUNGEON.run.party.map(m => m.row).join(); P.end(); D.rows = {}; return back === 2 && syn && rows === 'front,back,back' || [back, syn, rows];`, 'the stage moves people between the rows, and the run uses them');
+    await check(`DGPREP.open(); const n = () => DGPREP.count(DGPREP.setup().food), slots = screenBody().querySelectorAll('.dpslot').length; while(P.q('.dpslot.on')) P.q('.dpslot.on').click(); const zero = n(); P.q('[data-dgslot]').click();
+      for(let k = 0; k < 5; k++) SLOTPOP.el.querySelector('[data-dgfood="cookedFish:1"]').click(); const five = n(), shut = !SLOTPOP.el, fish = DGPREP.setup().food.cookedFish; P.q('.dpslot.on').click(); P.q('[data-dgfill]').click(); return slots === 5 && zero === 0 && five === 5 && shut && fish === 5 && n() === 5 || [slots, zero, five, shut, fish, n()];`, 'five food slots: empty, choose, Fill');
+    await check(`const D = DUNGEON.data(), all = DUNGEON.C().charms.map(c => c.id), n = DUNGEON.slots(); all.forEach(id => D.charms[id] = true); D.worn = [null, all[5]]; P.q('[data-dgcharms]').click(); const tap = id => SLOTPOP.el.querySelector('[data-dgcharm="' + id + '"]').click();
+      all.slice(0, 5).forEach(tap); const full = D.worn.length === n && D.worn[0] === all[5]; tap(all[5]); const off = !D.worn.includes(all[5]) && D.worn.length === n - 1; SLOTPOP.close(); D.worn = []; return full && off || [D.worn, full, off];`, 'charms in one list: never more than the slots');
+    await check(`const w = P.ids()[0], t = P.q('[data-dgpick="' + w + '"]').textContent, mv = DGMOVES.of({who: w}).name; return /Atk \\d/.test(t) && /\\d+\\/\\d+/.test(t) && t.includes(mv) || t;`, 'Workers show attack, health and fight move');
+    for(const [w, h] of [[360, 640], [360, 780], [420, 860], [390, 560]]) for(const full of [false, true]){
+      await page.setViewportSize({width: w, height: h}); await G(`BOSS.hpMiner = 1; DUNGEON.data().barricade = true; S.inv.oakLog = 1; FULL.set(${full}, true); DUNGEON.fill(); 1`); await page.waitForTimeout(150);
+      await check(`const b = P.q('[data-dungeon=start]').getBoundingClientRect(), s = screenBody().getBoundingClientRect(); const seen = y => !!document.elementFromPoint(b.left + b.width / 2, y)?.closest('[data-dungeon=start]'); return b.height > 10 && b.bottom <= s.bottom + 1 && seen(b.top + 2) && seen(b.bottom - 2) || [b.top, b.bottom, s.bottom];`, 'Start in reach at ' + w + '×' + h + (full ? ', full screen' : ''));
+    }
+    await page.setViewportSize({width: 420, height: 860}); await G(`FULL.set(false, true); DUNGEON.data().barricade = false; P.fit(); DGPREP.back(); 1`);
     flush();
 
     // ----- A boss for each floor theme -----
