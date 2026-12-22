@@ -16,6 +16,7 @@ import {ONLINE} from './12u-online.js';
 import {ACCOUNT} from './12v-account.js';
 import {FRIENDS} from './12w-friends.js';
 import {OFFLINE} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 // ===== THE MINE'S EXTRAS: MYSTERY DOORS, MILESTONES, FRIENDS' FLAGS =====
 // All three watch the depth from the game loop (MINEX.step) rather than changing how digging works.
 
@@ -140,9 +141,8 @@ export const MILESTONE = {
     (S.msPending ||= []).includes(m) || S.msPending.push(m);   // (its rewards: in the Inbox, to claim)
     const layer = LAYER.name(S.layer || 1);
     if(!OFFLINE.quiet && !awayFromMine()){
-      const b = make('div', 'milestone', {innerHTML: `<div class="msband"><b>${fmt(m)} M</b><span>${esc(layer.toUpperCase())}</span></div>`}, $('tap'));
-      setTimeout(() => b.remove(), 3600);
-      buzz([40, 60, 40, 60, 160], 'drop');
+      const R = this.rewards(m);
+      MSG.band(`Milestone in ${layer}`, `${fmt(m)} m`, [{html: `<span class="mloot">${fmt(R.gold)} gold ${R.items.map(([id, k]) => MSG.pic(itemOf(id), true) + k).join(' ')}</span>`}, {text: 'Waiting in your Inbox'}]);
     }
     INBOX.render(); save();
   },

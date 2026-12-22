@@ -150,7 +150,7 @@ export const BOMBS = {
 // Something finished at a station (Furnace, Anvil, Cooking, Crafting, Sawmill): a little window in the bottom
 // left corner with just the item's picture and "+1", for a moment. More of the same while it shows: its
 // number goes up; other things stack above it.
-export const MADE = {
+const MADE = {
   shown: new Map(),    // item id -> {el, n, timer}
   add(item, station){
     if(OFFLINE.quiet) return;                                // (made while away: the Welcome back window lists it)
@@ -165,13 +165,6 @@ export const MADE = {
     t.el.querySelector('.madein span').textContent = `+${t.n}`;
     clearTimeout(t.timer);
     t.timer = setTimeout(() => { this.shown.delete(key); WIN.unpop(t.el); }, 2500);
-  },
-  // The same little window with a title and lines of text (a level reached away from its play area).
-  note(title, lines){
-    if(OFFLINE.quiet) return;
-    const el = make('div', 'row mwin made', {innerHTML: `<div class="mwin-title"><span>${esc(title)}</span></div><div class="madein madenote">${lines.map((l, i) => i ? `<small>${esc(l)}</small>` : `<span>${esc(l)}</span>`).join('')}</div>`}, $('madeBox'));
-    WIN.grow(el, true, () => {}, WIN.popMs);
-    setTimeout(() => WIN.unpop(el), 3000 + lines.length * 500);
   },
 };
 
