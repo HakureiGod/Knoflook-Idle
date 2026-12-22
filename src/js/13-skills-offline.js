@@ -1,5 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, S, WORKER, areaKey, esc, fmt, gain, money, owned, randomInt, save} from './01-basics.js';
+import {$, S, WORKER, esc, fmt, gain, money, owned, randomInt, save} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
 import {blockDamage, dropPic, freshLine, hit, resetShaft, standingBlocks, tapDamage} from './02-mine.js';
 import {BOSS} from './03-boss.js';
@@ -13,12 +13,13 @@ import {POND} from './08c-pond.js';
 import {AREATOOL, BASE, EQUIP, FARM} from './09-pond-tools-equipment.js';
 import {BENCH} from './09c-bench.js';
 import {ITEMS, iconSize, itemOf, welcomeShow} from './10-items-pictures.js';
-import {BOMBS, MADE, makeCrafter} from './11-bombs-crafting.js';
+import {BOMBS, makeCrafter} from './11-bombs-crafting.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {BONUS} from './12h-bonus.js';
 import {ASC, AWAY} from './12j-away-daily-ascension.js';
+import {MSG} from './13a-messages.js';
 import {render} from './14-ui-loop.js';
 export const CRAFTERS = {
   furnace: makeCrafter({station: 'furnace', recipes: () => CFG.bars, slots: () => CFG.smeltSlots, key: 'smelts',
@@ -144,91 +145,38 @@ $('lvupBtn').style.backgroundImage = `url(${SPRITES.equipButton})`;   // (blank 
 // shown after the name in the rewards window). Ores, block tiers, gems, more Workers, upgrades, sockets,
 // equipment tiers, and any shop item or station that needs this level.
 const workerCapAt = level => minerOf('worker').capLevels?.find(([lv]) => lv === level)?.[1] || 0;
+const PLACE_PIC = {fishing: 'fish', farm: 'wheat', quarry: 'granite', woodcutting: 'oakLog', furnace: 'copperBar', anvil: 'bronzeSword', cooking: 'bread', crafting: 'copperRod', herbalist: 'herb', hunting: 'ironSword'};   // (station -> an item that stands for it)
 function levelRewards(id, level){
-  const out = [], add = (name, desc = '', html = '') => out.push({name, desc, html});
+  const out = [], add = (name, desc = '', html = '', it = null) => out.push({name, desc, html, icon: it?.icon, iconW: it?.iconW, iconH: it?.iconH});   // (it: an item for its picture in the level-up message)
   if(id === 'mining'){
-    for(const ore of CFG.ores) if(ore.level === level && level > 1) add(ore.name, 'Starts dropping from blocks' + (ore.minDepth ? `, from depth ${fmt(ore.minDepth)} down` : ''));
+    for(const ore of CFG.ores) if(ore.level === level && level > 1) add(ore.name, 'Starts dropping from blocks' + (ore.minDepth ? `, from depth ${fmt(ore.minDepth)} down` : ''), '', itemOf(ore.id));
     CFG.tierLevels.forEach((lv, i) => { if(lv === level) add(`Tier ${i + 1} blocks`, 'Tougher blocks that drop more'); });
-    if(level === CFG.gemLevel) add('Gems', 'A rare extra drop from any block');
+    if(level === CFG.gemLevel) add('Gems', 'A rare extra drop from any block', '', itemOf('ruby'));
     const cap = workerCapAt(level);
-    if(cap && level > 1) add(`Up to ${cap} workers`, 'More workers can be bought or rolled', WORKER());
+    if(cap && level > 1) add(`Up to ${cap} workers`, 'More workers can be bought or rolled', WORKER(), {icon: SPRITES.workerIcon, iconW: 14, iconH: 14});
     for(const m of CFG.miners) if(m.minLevel === level) add(m.name, 'Can be bought in Upgrades');
     if(CFG.sockets.level === level) add('Sockets', 'Put gems into weapons (the Anvil)');
   }
-  if(id === 'farming') CFG.farm.areas.forEach((a, k) => { if(a.level === level) add(`Farm area ${k + 1}`, `${CFG.farm.cols * CFG.farm.rows} more plots`); });
+  if(id === 'farming') CFG.farm.areas.forEach((a, k) => { if(a.level === level) add(`Farm area ${k + 1}`, `${CFG.farm.cols * CFG.farm.rows} more plots`, '', itemOf('wheat')); });
   if(id === 'combat' || id === 'workerCombat') for(const t of EQUIP.tiersAt(level)) add(t.name + ' equipment', id === 'combat' ? 'The miner can wear it' : 'Workers can wear it');
   for(const x of [...CFG.shop, ...CFG.stations]) if(x.req?.levels?.[id] === level){
     const more = reqShort(x, {level: id});
-    add(x.label || x.name, (CFG.shop.includes(x) ? 'In the Shop' : x.tab === 'work' ? 'In the Workshop' : 'On the Surface') + (more.length ? ' · also needs ' + more.join(', ') : ''));
+    add(x.label || x.name, (CFG.shop.includes(x) ? 'In the Shop' : x.tab === 'work' ? 'In the Workshop' : 'On the Surface') + (more.length ? ' · also needs ' + more.join(', ') : ''), '', itemOf(PLACE_PIC[x.id]));
   }
   return out;
 }
-// Just the names (for the level-up note).
-const levelUnlocks = (id, level) => levelRewards(id, level).map(r => r.name);
-
-// Level-up notes take turns: when another one comes while one is showing, the one showing leaves early
-// (after at least CFG.levelNote.least seconds, with a quick fade) and the next one plays. The last one stays the full time.
-export const LEVEL_NOTES = {
-  queue: [],           // notes waiting their turn
-  current: null,       // the note on screen: {el, shownAt, timer, leaving}
-  add(note){ this.queue.push(note); this.next(); },
-  next(){
-    if(!this.queue.length) return;
-    if(!this.current){ this.show(this.queue.shift()); return; }
-    if(this.current.leaving) return;                         // (already on its way out; the next one follows)
-    const cur = this.current; cur.leaving = true;
-    const wait = Math.max(0, CFG.levelNote.least * 1000 - (performance.now() - cur.shownAt));
-    clearTimeout(cur.timer);
-    setTimeout(() => {
-      cur.el.classList.add('leaving');                       // the quick fade (see .levelup.leaving in the CSS)
-      setTimeout(() => this.done(cur), CFG.levelNote.leave * 1000);
-    }, wait);
-  },
-  show(el){
-    const cur = {el, shownAt: performance.now(), leaving: false};
-    this.current = cur;
-    document.querySelector('.stage').appendChild(el);
-    cur.timer = setTimeout(() => this.done(cur), (+el.dataset.dur || 4) * 1000);   // (matches the .levelup CSS: 4s, longer with several unlocks)
-    if(this.queue.length) this.next();
-  },
-  done(cur){
-    cur.el.remove();
-    if(this.current === cur){ this.current = null; this.next(); }
-  },
-};
 
 function levelUp(id, level){
   if(OFFLINE.quiet) return;                                  // while catching up, the Welcome back window lists it instead
-  const unlocks = levelUnlocks(id, level), name = CFG.skills[id].name;
-  // Not the activity of the play area you're looking at (or a window is open over it): a small window at the
-  // bottom left instead, like the stations' "+1" ones: "Mining Lv. 12", and what it unlocks under it.
-  const here = id === areaSkill() && $('screen').hidden && $('settingsScreen').hidden;
-  if(!here) return MADE.note('Level up!', [`${name} Lv. ${level}`, ...unlocks.map(u => u + ' unlocked')]);
-  // A short "Mining level 3!" note at the top of the play area, each letter in its own span, a little later than
-  // the one before, so the wave runs along the text. What it unlocks shows underneath, one thing after another
-  // (each for unlockEach seconds; the note stays up long enough for all of them).
-  const note = document.createElement('div');
-  note.className = 'levelup'; note.dataset.area = areaKey();   // (shown only while its area is)
-  let i = 0;
-  const wave = text => [...text].map(ch => `<span style="--i:${i++}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
-  note.innerHTML = `<div>${wave(`${name} level ${level}!`)}</div>`
-    + unlocks.map((u, k) => {
-        // Its name: a red copy with a white copy on top that fades in and out (a smooth pulse).
-        i = 0; const red = wave(u); i = 0; const white = wave(u); i = u.length;
-        return `<div class="unlocks${k ? ' later' : ''}"><b class="what"><span class="red">${red}</span><span class="white">${white}</span></b>${wave(' unlocked!')}</div>`;
-      }).join('');
-  const each = CFG.levelNote.unlockEach, lines = [...note.querySelectorAll('.unlocks')];
-  if(lines.length > 1){
-    const dur = Math.max(4, 1 + lines.length * each + 0.6);
-    note.style.animationDuration = dur + 's'; note.dataset.dur = dur;
-    lines.forEach((el, k) => setTimeout(() => { lines.forEach(x => x.classList.add('later')); el.classList.remove('later'); }, 1000 * (0.4 + k * each)));
-  }
-  LEVEL_NOTES.add(note);
+  const unlocks = levelRewards(id, level), K = CFG.skills[id], icon = K.item ? itemOf(K.item) : {icon: SPRITES.workerIcon, iconW: 14, iconH: 14};
+  // The skill of the play area you're looking at: the big plate. (The forest and the quarry are windows.) Any other: just a card.
+  if((id === areaSkill() && $('screen').hidden && $('settingsScreen').hidden) || {forest: 'woodcutting', quarry: 'quarrying'}[SCREEN.current] === id) MSG.level(id, level, unlocks, icon);
+  else MSG.card(`${K.name} level ${level}`, unlocks.length ? 'New: ' + unlocks.map(u => u.name).join(', ') : '', icon);
 }
 
 // Which skill belongs to the play area on screen (null on the Base screen).
 // Tapping the level at the top of the play area: a window listing every level of that skill that unlocks
-// something (from levelUnlocks), with the ones you've reached bright and the rest dimmed.
+// something (from levelRewards), with the ones you've reached bright and the rest dimmed.
 function showLevelRewards(id){
   if(!id) return;
   const now = SKILLS.level(id), rows = [];

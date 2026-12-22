@@ -72,7 +72,7 @@ function hooked(){
     await G('S.depth = 501; S.line = freshLine(501); layout(true)');   // (just past the boss at 500)
     await page.waitForFunction(() => window.__G('S.milestone') === 500, null, {timeout: 3000}).catch(() => {});
     expect(await G('S.milestone') === 500, 'reaching 500 m celebrates');
-    expect(await page.$('.milestone'), 'the banner shows');
+    expect(await page.$('.mband'), 'the banner shows');
     await page.waitForTimeout(500); await shot('1-milestone');
     await page.waitForTimeout(800);
     // (a chest found while mining in the meantime is fine: the milestone's own chests aren't given yet)
@@ -86,7 +86,7 @@ function hooked(){
     await G('SCREEN.shut()'); await page.waitForTimeout(300);
     await G('MILESTONE.check()'); expect(await G('(S.msPending || []).length') === 0, 'only once');
     await page.waitForTimeout(2500);
-    expect(!(await page.$('.milestone')), 'the banner goes');
+    expect(!(await page.$('.mband')), 'the banner goes');
 
     current = 'mystery door';
     await G('MYSTERY.spawn(S.depth, 0)'); await page.waitForTimeout(400);
@@ -125,7 +125,7 @@ function hooked(){
     expect(await page.$('.fflag'), "a flag at Mira's depth"); await shot('4-flag');
     await G('S.depth += 5; S.line = freshLine(S.depth); layout(true)'); await page.waitForTimeout(300);
     expect(await G("!!S.flagsPassed.mira"), 'passing it is noticed');
-    expect(await page.evaluate(() => [...document.querySelectorAll('.levelup'), ...window.__G('LEVEL_NOTES.queue')].some(n => /Passed.Mira/i.test(n.textContent))), 'and says so');
+    expect(await page.evaluate(() => [...document.querySelectorAll('.msg')].some(n => /Passed.Mira/i.test(n.textContent))), 'and says so');
 
     current = 'dig race';
     const a = await G('JSON.stringify(RACE.line(40))'), b = await G('JSON.stringify(RACE.line(40))');

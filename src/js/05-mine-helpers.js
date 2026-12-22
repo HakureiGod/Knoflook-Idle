@@ -8,7 +8,7 @@ import {WIN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
 import {BIT, EQUIP} from './09-pond-tools-equipment.js';
 import {ITEMS, iconSize, itemOf, make} from './10-items-pictures.js';
-import {MADE, SLOTPOP} from './11-bombs-crafting.js';
+import {SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST, DROPS} from './12-chests.js';
 import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
@@ -18,6 +18,7 @@ import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {BLOCK, FX, ROLES, TRAITS} from './12f-combat.js';
 import {BONUS} from './12h-bonus.js';
 import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {render} from './14-ui-loop.js';
 // Workers or Drills on screen: as many in list as "want", each new one an element of class cls at a random spot
 // along the shaft (make(x) gives the rest of it).
@@ -668,7 +669,10 @@ export const LAYER = {
       }
       this.busy.out = out;
     }
-    BOSS.note('Entering ' + this.name(S.layer), LAYERRULE.rule().text);   // (and what's different there)
+    // Its name and what's different there, in its colours, with the gem found only there. (Not watching: just a card.)
+    const n = LAYERRULE.index(), name = this.name(S.layer), gem = CFG.gems.find(g => g.layer === n);
+    if(BOSS.watching()) MSG.band(CFG.realms.names[S.layer - 1] ? 'Layer ' + S.layer : 'New layer', name, [{text: LAYERRULE.rule().text, icon: gem && itemOf(gem.id)}], 'layer' + n);
+    else MSG.card(`Mine: ${name}`, LAYERRULE.rule().text);
     save();
   },
   // Started up: a door half gone through (the game was closed meanwhile) is finished; older saves get their layer.
@@ -839,7 +843,7 @@ export const DRILLS = {
     const L = this.levels()[k], D = CFG.drillLevel; if(!L || L.lvl >= D.max) return;
     if(++L.xp < this.need(L.lvl)) return;
     L.xp = 0; L.lvl++;
-    if(!OFFLINE.quiet) MADE.note('Drill level up!', [`Drill ${k + 1}: Lv. ${L.lvl}`, `Speed +${Math.round(this.speedOf(k) * 100 - 100)}% · Damage +${Math.round(this.damageOf(k) * 100 - 100)}%`]);
+    if(!OFFLINE.quiet) MSG.card(`Drill ${k + 1} level ${L.lvl}`, [ `Speed +${Math.round(this.speedOf(k) * 100 - 100)}% · Damage +${Math.round(this.damageOf(k) * 100 - 100)}%`]);
   },
 
   // How Drill k's rider makes it work: sooner with their speed, harder (and crits) in a boss fight. Its level adds a little.
