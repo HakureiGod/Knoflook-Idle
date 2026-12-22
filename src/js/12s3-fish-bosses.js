@@ -1,5 +1,5 @@
 import {CFG} from './00-settings.js';
-import {$, S, esc, fmt, gain} from './01-basics.js';
+import {$, S, esc, gain} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
 import {buzz} from './02-mine.js';
 import {drawCounters} from './04-movement.js';
@@ -8,6 +8,7 @@ import {POND} from './08c-pond.js';
 import {BONUS} from './12h-bonus.js';
 import {INBOX} from './12i-inbox.js';
 import {SKILLS} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 // ===== BOSS FISH: ONE FOR EACH WATER (CFG.fishing.waters[].boss) =====
 // Fishing's path from water to water, like the forest's regions and the quarry's ledges: your catches at a water fill
 // its boss bar (each fish's xp ÷ the boss's barXp). Full, the BOSS button (top of the lake's screen) calls the boss: a
@@ -58,10 +59,11 @@ export const FISHBOSS = {
     st.beaten[id] = Math.max(st.beaten[id] || 0, kg); st.bar[id] = 0;
     const gold = Math.round(R.gold * m), tickets = Math.max(1, Math.round(R.tickets * m)), chests = Math.max(first ? 1 : 0, Math.round((R.chest || 0) * m));
     S.gold += gold; if(chests) gain('chest', chests); POND.giveTickets(tickets, 'boss');
-    lines.push(`Boss! ${B.name}`, `+${fmt(gold)} gold${chests ? `, ${chests} treasure chest${chests > 1 ? 's' : ''}` : ''}` + (first && R.bonus ? `, ${BONUS.text(R.bonus)}` : ''));
+    const more = [first && R.bonus && `${BONUS.text(R.bonus)}, for good`];
     const next = this.waters()[this.waters().indexOf(POND.water_()) + 1];
-    if(first && next){ const ok = POND.waterOpen(next); lines.push(ok ? `${next.name} is open: go there from the fish log` : `${next.name} opens at Fishing Lv ${next.unlock?.level || 1}`); }
+    if(first && next){ const ok = POND.waterOpen(next); more.push(ok ? `${next.name} is open: go there from the fish log` : `${next.name} opens at Fishing Lv ${next.unlock?.level || 1}`); }
     if(first) INBOX.add(`Boss fish: ${B.name}`, `${kg} kg · ${next ? next.name + ' is next' : 'every water beaten!'}`, f.kind);
+    f.win = () => MSG.win('Boss landed', B.name, {gold, chest: chests, fishTicket: tickets}, more, POND.open());   // (once it's been shown off, with the catch card)
     drawCounters(); this.hud();
   },
   // Lasting bonuses: each boss's bonus, the first time it was landed.

@@ -1,12 +1,12 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, areaKey, esc} from './01-basics.js';
+import {$, areaKey, esc, fmt} from './01-basics.js';
 import {M, buzz} from './02-mine.js';
-import {iconSize, make} from './10-items-pictures.js';
+import {iconSize, itemOf, make} from './10-items-pictures.js';
 import {OFFLINE, areaSkill} from './13-skills-offline.js';
 // ===== MESSAGES OVER THE PLAY AREA (see CFG.messages) =====
 // Everything that pops up to tell you something goes through here, in a dark box so it reads over any scene. It moves
 // as it comes and as it goes, and stands still in between. Three kinds:
-//   band   a big moment (a new layer, a depth milestone): full width, a large name and a line or two
+//   band   a big moment (a new layer, a depth milestone, a boss beaten: see win): full width, a large name and a line or two
 //   plate  a level up of the skill you're looking at: the number rolls over, what it unlocks is listed under it, then it
 //          flies into the level counter (which shows the new level only then: see holds; no counter in sight: it just goes)
 //   card   everything else (BOSS.note, levels of other skills): a title and a line
@@ -25,7 +25,7 @@ export const MSG = {
   // An item's picture at twice the size (as big as the plate's letters, which are twice the size too).
   big2: it => it?.icon ? `<img alt="" src="${it.icon}" style="width:calc(${2 * (it.iconW || 11)}*var(--sp));height:calc(${2 * (it.iconH || 12)}*var(--sp))">` : '',
   // The window that's open over the play area, if any (its place on screen).
-  win: () => [...document.querySelectorAll('.screen:not([hidden]) > .mwin:not(.slotpop)')].map(w => w.getBoundingClientRect()).find(r => r.height),
+  window: () => [...document.querySelectorAll('.screen:not([hidden]) > .mwin:not(.slotpop)')].map(w => w.getBoundingClientRect()).find(r => r.height),
 
   // ---- Cards ----
   // lines: a line of text, or several. icon: an item (or {icon, iconW, iconH}) to show in front.
@@ -36,7 +36,7 @@ export const MSG = {
     if(!c){
       c = {title, el: make('div', 'msg mcard', {}, this.slot())}; c.el.setAttribute('role', 'status');
       this.cards.push(c);
-      while(this.cards.length > (this.win() ? C.cardsInWindow : C.cards)) this.drop(this.cards[0]);
+      while(this.cards.length > (this.window() ? C.cardsInWindow : C.cards)) this.drop(this.cards[0]);
     }
     c.el.innerHTML = `${this.pic(icon, true)}<div><b>${esc(title)}</b>${text.map(t => ` <span>${esc(t)}</span>`).join('')}</div>`;
     clearTimeout(c.timer); c.timer = setTimeout(() => this.drop(c), stay * 1000);
@@ -50,6 +50,22 @@ export const MSG = {
   // ---- Bands ----
   // small: the line over the name; lines: [{text, icon}] (html: ready-made instead of text); look: its colours (a class: see .mband in the CSS).
   band(small, name, lines, look = ''){ if(!OFFLINE.quiet) this.add({kind: 'band', small, name, lines, look, stay: CFG.messages.band}); },
+
+  // A victory (a boss beaten, a raid won, a collection finished): a gold band with sparks. loot: {item id: how many}
+  // ("gold" too), shown as pictures; lines: what else it brings. here: false when you're not looking at it: just a card.
+  win(small, name, loot, lines = [], here = true){
+    if(OFFLINE.quiet) return;
+    lines = [].concat(lines).filter(Boolean);
+    if(!here) return this.card(`${small}: ${name}`, lines);
+    this.add({kind: 'band', small, name, lines: [...this.loot(loot), ...lines.map(text => ({text}))], look: 'win', stay: CFG.messages.band + CFG.messages.perLine * lines.length});
+  },
+  // The line of pictures for some loot (none for no loot). They pop up one after another.
+  loot(map){
+    const all = Object.entries(map || {}).map(([id, n]) => [itemOf(id), Math.round(n), id]).filter(([it, n, id]) => n > 0 && (id === 'gold' || it)), C = CFG.messages.loot;
+    if(!all.length) return [];
+    const chip = (html, k) => `<span class="mchip" style="--k:${k}">${html}</span>`;
+    return [{html: `<span class="mloot">${all.slice(0, C).map(([it, n, id], k) => chip(id === 'gold' ? `${fmt(n)} gold` : `${this.pic(it, true)}${fmt(n)}`, k)).join('')}${all.length > C ? chip(`and ${all.length - C} more`, C) : ''}</span>`}];
+  },
 
   // ---- Plates ----
   // Skill id went up a level; unlocks: [{name, icon}]. More levels of the same skill before it shows: one plate for all.
@@ -91,17 +107,18 @@ export const MSG = {
     }
     m.el.setAttribute('role', 'status');
     slot.prepend(m.el); slot.classList.add('busy');
-    if(m.kind === 'plate') this.sparks(m.el);
+    if(m.kind === 'plate' || m.look === 'win') this.sparks(m.el, m.kind === 'band');
     this.place();
     m.timer = setTimeout(() => this.leave(m), m.stay * 1000);
     if(this.queue.length) this.next();
   },
-  // A handful of sparks flying out from behind a plate.
-  sparks(el){
+  // A handful of sparks flying out from behind a plate (wide: a band, more of them and further).
+  sparks(el, wide){
     const box = make('div', 'msparks'); el.before(box);
-    for(let k = 0; k < 18; k++){
-      const a = k / 18 * Math.PI * 2;
-      make('i', '', {style: {}}, box).style.cssText = `--x:${Math.round(Math.cos(a) * (76 + k % 3 * 12))};--y:${Math.round(Math.sin(a) * (34 + k % 4 * 7))}`;
+    const N = wide ? 30 : 18, w = wide ? 1.15 : 1, tall = wide ? 1.9 : 1; if(wide) box.style.top = el.offsetHeight / 2 + 'px';
+    for(let k = 0; k < N; k++){
+      const a = k / N * Math.PI * 2;
+      make('i', '', {style: {}}, box).style.cssText = `--x:${Math.round(Math.cos(a) * w * (76 + k % 3 * 12))};--y:${Math.round(Math.sin(a) * tall * (34 + k % 4 * 7))}`;
     }
     setTimeout(() => box.remove(), 800);
   },
@@ -128,7 +145,7 @@ export const MSG = {
   place(){
     if(!this.el || !(this.big || this.cards.length)) return;
     const stage = document.querySelector('.stage').getBoundingClientRect(), px = M.px, h = this.el.offsetHeight, gap = 4 * px;
-    const win = this.win(), floor = stage.height - 14 * px;   // (floor: where the bottom sheet starts)
+    const win = this.window(), floor = stage.height - 14 * px;   // (floor: where the bottom sheet starts)
     let top = CFG.messages.top * px;
     if(win){
       const over = win.top - stage.top, under = win.bottom - stage.top;

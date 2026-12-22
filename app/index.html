@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="b7d3d1484327">
+<meta name="build" content="623212fec22a">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -281,7 +281,9 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 .mband p{display:flex;justify-content:center;align-items:center;gap:calc(4*var(--sp));margin:calc(2*var(--sp)) 0 0;animation:msgup .2s .75s steps(4,end) both}
 .mband p > span{max-width:calc(150*var(--sp));text-wrap:balance}
 .mband p + p{animation-delay:.95s;color:#d9c3ab;margin:0}
-.mband .mloot{display:flex;align-items:center;gap:calc(4*var(--sp))}
+.mband .mloot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 calc(6*var(--sp));max-width:none}
+.mchip{display:inline-flex;align-items:center;gap:calc(2*var(--sp));min-height:calc(14*var(--sp));animation:msgchip .24s steps(5,end) both;animation-delay:calc(.8s + var(--k)*.09s)}
+@keyframes msgchip{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:none}}
 .mband.layer1{--c:#e8a98c;--p:--caverns}.mband.layer2{--c:#8ff0f4;--p:--crystal}.mband.layer3{--c:#b8bcc6;--p:--grey}
 .mband.layer4{--c:#ff8a5a;--p:--magma}.mband.layer5{--c:#c79bff;--p:--abyss}
 @font-palette-values --caverns{font-family:BigFont;override-colors:1 #e8a98c}
@@ -2526,12 +2528,13 @@ const CFG = {
   levels: {firstXp: 20, growth: 1.12, max: 99},
   // ---- Messages over the play area (see MSG) ----
   // Seconds on screen: band (a new layer, a milestone), plate (a level up, plus perUnlock for each thing it unlocks),
+  // a victory's band stays perLine longer for each line of text and shows at most loot kinds of loot,
   // card (the small ones, plus perLetter for each letter to read). least: at least this long when another band or plate
   // is waiting. unlocks: at most this many listed on a plate; cards: at most this many at once (cardsInWindow: with a window open).
   // Where: top art pixels down in an area that fills the screen, and always under the parts of it named in below;
   // inWindow: this far down a window that fills the screen.
-  messages: {band: 3.4, plate: 1.9, perUnlock: 0.6, card: 2.2, perLetter: 0.025, least: 1.5, unlocks: 3, cards: 3, cardsInWindow: 2,
-    top: 103, below: {mine: ['threatC', 'bossHud'], farm: ['farmNav'], pond: ['pondBoss']}, inWindow: 0.6},
+  messages: {band: 3.4, plate: 1.9, perUnlock: 0.6, perLine: 0.4, loot: 8, card: 2.2, perLetter: 0.025, least: 1.5, unlocks: 3, cards: 3, cardsInWindow: 2,
+    top: 103, below: {mine: ['threatC', 'bossHud'], farm: ['farmNav'], pond: ['pondBoss', 'pondCard']}, inWindow: 0.6},
   // ---- Combat (see 12f-combat.js) ----
   // Everyone (the miner and every Worker) has the same five stats, from their gear, ticket buffs, upgrades, Level
   // up tokens (the miner), their role (Workers) and boss trophies:
@@ -6475,7 +6478,7 @@ const BOSS = {
     const T = CFG.workerTicket.boss;
     const bonus = {[best.id]: Math.round(R.ore * Math.sqrt(n)), [gem]: 1, chest: 1, workerTicket: T[0] + randomInt(T[1] - T[0] + 1)};   // (and always a treasure chest and worker tickets)
     S.bossBeaten = S.depth; S.bossesBeaten = (S.bossesBeaten || 0) + 1; S.boss = null; tally('bosses');
-    TROPHIES.give(n);                                        // (its trophy, the first time: see TROPHIES)
+    const trophy = TROPHIES.give(n);                                        // (its trophy, the first time: see TROPHIES)
     SKILLS.add('mining', xp);
     if(OFFLINE.quiet){
       S.gold += gold;
@@ -6485,7 +6488,7 @@ const BOSS = {
       giveOres(this.el || M.miner, bonus, rollCoins(25));    // the ore and gem pop out, and a shower of coins (on top)
       const stage = document.querySelector('.stage');        // the screen shakes
       stage.classList.add('bossshake'); setTimeout(() => stage.classList.remove('bossshake'), 450);
-      this.note('Boss defeated!', `+${fmt(gold)} gold · +${fmt(xp)} Mining xp`);
+      MSG.win('Boss beaten', `Mine boss ${n}`, {gold, ...bonus}, [`+${fmt(xp)} Mining xp`, trophy && `${trophy.name}: ${trophy.text}`], this.watching());
       this.clearAttacks();
       if(this.face && !this.face.hidden){                    // its face stays a moment and fades out
         for(const a of this.face.getAnimations()) a.cancel();   // (not mid-nudge)
@@ -11059,7 +11062,7 @@ const POND = {
       const tl = this.ticketLine(); if(tl) lines.push(tl);
       // Show it off: the camera comes in, you turn round and hold it up; the card comes after.
       this.pending = f.trophy ? null : {id: k.id, kg, medal: !!after};   // (Keep or Release on the card: not for a trophy)
-      const card = () => this.card(this.variantItem(k, look), `${look ? this.variants()[look].name + ' ' : ''}${f.trophy ? f.trophy.name : k.name}, ${kg} kg`, lines.join('\n'), after !== before ? after : null, !f.trophy);   // (a medal only when it's new)
+      const card = () => this.card(this.variantItem(k, look), `${look ? this.variants()[look].name + ' ' : ''}${f.trophy ? f.trophy.name : k.name}, ${kg} kg`, lines.join('\n'), after !== before ? after : null, !f.trophy) || f.win?.();   // (a medal only when it's new)
       this.showcase = {t: 0, kind: k, name: f.trophy ? f.trophy.name : k.name, kg, isNew: news === 'new', record: news === 'record', trophy: !!f.trophy, look, medal: after !== before ? after : null, yaw: this.yaw, from: Math.PI - (this.me.heading - this.yaw), card};
       this.rowTo = null; this.route = null; this.steer = null; this.me.v = 0;
     }
@@ -13505,8 +13508,8 @@ const FWORLD = {
       const D = this.data(), L = CFG.forestLife.regions, next = L[L.findIndex(r => r.id === F.boss.id) + 1];
       D.bosses[F.boss.id] = true; D.bossBar[F.boss.id] = 0;
       for(const [id, n] of Object.entries(this.C().bossFight.loot)) FOREST.drop({x: F.x, y: F.y}, [...Array(n).fill(0), 1], id);
-      FOREST.drop({x: F.x, y: F.y}, [0, 1], FINDS.gem().id);
-      BOSS.note(`${F.boss.name} beaten!`, next ? `${next.name} is open (Woodcutting ${next.level})` : 'The whole forest is yours');
+      const gem = FINDS.gem().id; FOREST.drop({x: F.x, y: F.y}, [0, 1], gem);
+      MSG.win('Boss beaten', F.boss.name, {...this.C().bossFight.loot, [gem]: 1}, next ? `${next.name} is open (Woodcutting ${next.level})` : 'The whole forest is yours', FOREST.open());
     } else BOSS.note(`The ${F.boss.name} got away`, 'Tap BOSS to try again');
     save();
   },
@@ -17723,7 +17726,7 @@ const COLLECTION = {
     for(const k of Object.keys(S.tally || {})) if(k.startsWith('item:')) F[k.slice(5)] = 1;
     for(const id of Object.keys(S.fishLog || {})) F[id] = 1;
     for(const w of ROSTER.all()) if(w.perks?.rarity) F['rarity:' + w.perks.rarity] = 1;
-    this.done = CFG.collection.sets.filter(st => this.complete(st.id)).length;
+    this.done = new Set(CFG.collection.sets.filter(st => this.complete(st.id)).map(st => st.id));
   },
   open(){ SCREEN.panel('Collection', ''); SCREEN.current = 'collection'; this.fill(); },
   fill(){
@@ -17747,8 +17750,8 @@ const COLLECTION = {
   // (on every refresh) A set just finished: a note; the open window follows new finds.
   update(){
     const done = CFG.collection.sets.filter(st => this.complete(st.id));
-    if(this.done != null && done.length > this.done){ BOSS.note('Collection: ' + done.at(-1).name + ' complete!', BONUS.text(done.at(-1).bonus)); }
-    this.done = done.length;
+    if(this.done) for(const st of done) if(!this.done.has(st.id)) MSG.win('Collection complete', st.name, null, `${BONUS.text(st.bonus)}, for good`);
+    this.done = new Set(done.map(st => st.id));
     if(SCREEN.current === 'collection' && this.shown !== this.key()) this.fill();
   },
 };
@@ -18391,14 +18394,14 @@ const TROPHIES = {
   },
   has(n){ return !!S.found?.['trophy' + n]; },
   bonus(stat){ let v = 0; for(const t of this.list()) if(t.stat === stat && S.found?.[t.id]) v += t.amount; return v; },
-  // Boss number n beaten: its trophy, the first time.
+  // Boss number n beaten: its trophy, the first time (returned, for the message).
   give(n){
     const t = this.list()[n - 1];
     if(!t || this.has(n)) return;
     (S.found ||= {})[t.id] = 1;
     EQUIP.memo.clear();
-    if(!OFFLINE.quiet) setTimeout(() => BOSS.note('Trophy: ' + t.name, t.text), 1600);
     INBOX.add('Trophy: ' + t.name, t.text, t);
+    return t;
   },
   // Saves from before trophies: every boss already beaten has its trophy.
   init(){ for(let n = 1; n <= Math.min(S.bossesBeaten || 0, COMBAT().trophies.count); n++) (S.found ||= {})['trophy' + n] = 1; },
@@ -19853,7 +19856,7 @@ const DUNGEON = {
   milestone(R){
     const D = this.data(), m = this.C().milestones.find(x => x.floor === R.floor && !D.miles[x.floor]); if(!m) return;
     D.miles[m.floor] = true; R.bag.items.epicTicket = (R.bag.items.epicTicket || 0) + 1;
-    R.log = `Milestone! ${m.name}`; BOSS.note(`Floor ${m.floor} milestone!`, m.name); DGHALL.tiles = null;
+    R.log = `Milestone! ${m.name}`; MSG.win('Dungeon milestone', `Floor ${m.floor}`, {epicTicket: 1}, m.name, this.open()); DGHALL.tiles = null;
   },
   openMiles(anchor){
     const D = this.data();
@@ -20491,6 +20494,7 @@ const DGBOSS = {
   beaten(R){
     if(R.bossDone) return; R.bossDone = true;
     const B = this.of(R.floor), [a, b] = this.C().bossDrops, n = a + randomInt(b - a + 1) + Math.floor(R.floor / 50);
+    MSG.win(`Boss of floor ${R.floor}`, B.name, B.drop ? {[B.drop]: n} : null, R.stolen ? 'It drops the gold it stole, twice over' : '', DUNGEON.open());
     if(B.drop) R.bag.items[B.drop] = (R.bag.items[B.drop] || 0) + n;
     if(R.stolen){ R.bag.gold += R.stolen * 2; R.stolen = 0; }
     (DUNGEON.data().bosses ||= {})[B.id] = (DUNGEON.data().bosses[B.id] || 0) + 1;   // (how often each was beaten)
@@ -21816,9 +21820,9 @@ const RAID = {
   },
   endPhase(){ const B = this.boss(); if(B){ B.phase = null; B.phaseUntil = 0; } },
   win(){
-    const R = this.data(), B = R.boss, W = this.C().rewards, f = W.growth ** (B.tier - 1), got = [];
+    const R = this.data(), B = R.boss, W = this.C().rewards, f = W.growth ** (B.tier - 1), got = [], loot = {}, extra = [];   // (loot, extra: for the message)
     const total = Object.values(B.dmg).reduce((a, b) => a + b, 0) || 1, share = id => (B.dmg[id] || 0) / total;
-    const give = (id, n) => { n = Math.round(n); if(n > 0){ gain(id, n); got.push(`${fmt(n)} ${itemOf(id)?.name || id}`); } };
+    const give = (id, n) => { n = Math.round(n); if(n > 0){ gain(id, n); loot[id] = (loot[id] || 0) + n; got.push(`${fmt(n)} ${itemOf(id)?.name || id}`); } };
     // The Mine crew: your best ore; the Forest crew: your best logs; the Hunter: hides, meat and bone; the
     // Dungeon party: boss gear (a piece, more likely the more they did); everyone: gold.
     const lvM = SKILLS.level('mining'), ore = [...CFG.ores].filter(o => (o.level || 1) <= lvM).pop();
@@ -21827,18 +21831,18 @@ const RAID = {
     if(tree && share('forest')) give(tree.log, W.logs * f * share('forest'));
     if(share('hunt')) for(const id of ['leather', 'meat', 'bone']) give(id, W.hide * f * share('hunt'));
     if(share('dungeon') && Math.random() < Math.min(1, share('dungeon') * 2 + 0.25)){
-      const P = DUNGEON.C().gear.pieces, p = P[randomInt(P.length)], D = DUNGEON.data(); (D.gear ||= {})[p.id] = (D.gear[p.id] || 0) + W.gear; got.push(p.name);
+      const P = DUNGEON.C().gear.pieces, p = P[randomInt(P.length)], D = DUNGEON.data(); (D.gear ||= {})[p.id] = (D.gear[p.id] || 0) + W.gear; got.push(p.name); extra.push(`Boss gear: ${p.name}`);
     }
-    const gold = Math.round(W.gold * f); S.gold += gold; got.push(`${fmt(gold)} gold`);
+    const gold = Math.round(W.gold * f); S.gold += gold; loot.gold = gold; got.push(`${fmt(gold)} gold`);
     const [g0, g1] = this.C().goldenSeeds; give('goldenSeed', (g0 + randomInt(g1 - g0 + 1)) * f);   // (for the Farm)
-    const tokens = W.tokens * B.tier; R.tokens += tokens; got.push(`${tokens} raid token${tokens > 1 ? 's' : ''}`);
+    const tokens = W.tokens * B.tier; R.tokens += tokens; got.push(`${tokens} raid token${tokens > 1 ? 's' : ''}`); extra.push(got.at(-1));
     let first = false;
-    if(B.tier > (R.best || 0)){ first = true; R.best = B.tier; R.kills.push({tier: B.tier, name: B.name, t: Date.now()}); const A = S.asc ||= {count: 0, points: 0, perks: {}}; A.points = (A.points || 0) + W.ascPoints; got.push(`${W.ascPoints} ascension points`); DGHALL.raidBanners = null; }
+    if(B.tier > (R.best || 0)){ first = true; R.best = B.tier; R.kills.push({tier: B.tier, name: B.name, t: Date.now()}); const A = S.asc ||= {count: 0, points: 0, perks: {}}; A.points = (A.points || 0) + W.ascPoints; got.push(`${W.ascPoints} ascension points`); extra[extra.length - 1] += `, ${got.at(-1)}`; DGHALL.raidBanners = null; }
     R.last = {won: true, name: B.name, tier: B.tier, got, first, t: Date.now()};
     if(this.open()){ const S2 = this.C().show; this.stop = S2.hitStop; this.outro = {t: 0, pic: RAID_PICS.cracked[3]}; this.shake = 0.7; buzz?.(120, 'drop'); }   // (the final blow: a freeze, then it falls)
     R.tier = B.tier + 1; R.boss = null; tally('raids');
     INBOX.add?.(`Raid won: ${B.name}`, got.join(', '));
-    BOSS.note(`${B.name} defeated!`, first ? 'First win of this tier' : `Tier ${B.tier}`);
+    MSG.win(first ? `First win, tier ${B.tier}` : `Raid won, tier ${B.tier}`, B.name, loot, extra, this.open());
     drawCounters(); renderInventory(); save(); if(!this.outro) this.fill();   // (falling: the results once it's down, see draw)
   },
   lose(){
@@ -23126,16 +23130,16 @@ const QUARRY = {
     const L = this.ledge(), D = this.data(), first = !D.beaten.includes(L.id), B = this.boss;
     this.boss = null; this.target = null; D.bar[L.id] = 0; D.hpAt = Date.now();
     SKILLS.add('quarrying', Math.round(L.boss.hp / 8)); tally('quarryBoss');
-    const share = first ? 1 : 0.2, got = [];
+    const share = first ? 1 : 0.2, got = [], loot = {};
     for(const [id, n] of Object.entries(L.reward)){
-      const m = Math.max(1, Math.round(n * share));
+      const m = loot[id] = Math.max(1, Math.round(n * share));
       if(id === 'gold'){ S.gold += m; got.push(money(m) + ' gold'); } else { gain(id, m); got.push(`${m} ${itemOf(id).name}`); }
     }
     if(first) D.beaten.push(L.id);
     for(let k = 0; k < 4; k++) this.drops.push({id: L.rocks.map(([id]) => this.rockKind(id)).find(R => R.vein)?.vein || 'rock', n: 1, x: B.x + (Math.random() - 0.5) * 20, y: B.y + (Math.random() - 0.5) * 10, t: -k * 0.1, vz: 50, z: 8});
     const next = this.ledges()[this.ledges().indexOf(L) + 1];
-    const sub = first && next ? (this.ledgeOpen(next) ? `${next.name} is open!` : `${next.name} opens at Quarrying ${next.level}`) : got.join(', ');
-    BOSS.note(`${L.boss.name} beaten!`, sub);
+    const sub = first && next ? (this.ledgeOpen(next) ? `${next.name} is open!` : `${next.name} opens at Quarrying ${next.level}`) : '';
+    MSG.win('Boss beaten', L.boss.name, loot, sub, this.open());
     INBOX.add(`${L.boss.name} beaten`, got.join(', '));
     buzz(60, 'drop'); drawCounters(); renderInventory(); save(); this.hud();
     if(first && next && this.ledgeOpen(next)) setTimeout(() => this.open() && !this.boss && this.fill(), 50);
@@ -23592,10 +23596,11 @@ const FISHBOSS = {
     st.beaten[id] = Math.max(st.beaten[id] || 0, kg); st.bar[id] = 0;
     const gold = Math.round(R.gold * m), tickets = Math.max(1, Math.round(R.tickets * m)), chests = Math.max(first ? 1 : 0, Math.round((R.chest || 0) * m));
     S.gold += gold; if(chests) gain('chest', chests); POND.giveTickets(tickets, 'boss');
-    lines.push(`Boss! ${B.name}`, `+${fmt(gold)} gold${chests ? `, ${chests} treasure chest${chests > 1 ? 's' : ''}` : ''}` + (first && R.bonus ? `, ${BONUS.text(R.bonus)}` : ''));
+    const more = [first && R.bonus && `${BONUS.text(R.bonus)}, for good`];
     const next = this.waters()[this.waters().indexOf(POND.water_()) + 1];
-    if(first && next){ const ok = POND.waterOpen(next); lines.push(ok ? `${next.name} is open: go there from the fish log` : `${next.name} opens at Fishing Lv ${next.unlock?.level || 1}`); }
+    if(first && next){ const ok = POND.waterOpen(next); more.push(ok ? `${next.name} is open: go there from the fish log` : `${next.name} opens at Fishing Lv ${next.unlock?.level || 1}`); }
     if(first) INBOX.add(`Boss fish: ${B.name}`, `${kg} kg · ${next ? next.name + ' is next' : 'every water beaten!'}`, f.kind);
+    f.win = () => MSG.win('Boss landed', B.name, {gold, chest: chests, fishTicket: tickets}, more, POND.open());   // (once it's been shown off, with the catch card)
     drawCounters(); this.hud();
   },
   // Lasting bonuses: each boss's bonus, the first time it was landed.
@@ -24538,7 +24543,7 @@ const MILESTONE = {
     const layer = LAYER.name(S.layer || 1);
     if(!OFFLINE.quiet && !awayFromMine()){
       const R = this.rewards(m);
-      MSG.band(`Milestone in ${layer}`, `${fmt(m)} m`, [{html: `<span class="mloot">${fmt(R.gold)} gold ${R.items.map(([id, k]) => MSG.pic(itemOf(id), true) + k).join(' ')}</span>`}, {text: 'Waiting in your Inbox'}]);
+      MSG.band(`Milestone in ${layer}`, `${fmt(m)} m`, [...MSG.loot({gold: R.gold, ...Object.fromEntries(R.items)}), {text: 'Waiting in your Inbox'}]);
     }
     INBOX.render(); save();
   },
@@ -25125,7 +25130,7 @@ const OFFLOOT = {
 // ===== MESSAGES OVER THE PLAY AREA (see CFG.messages) =====
 // Everything that pops up to tell you something goes through here, in a dark box so it reads over any scene. It moves
 // as it comes and as it goes, and stands still in between. Three kinds:
-//   band   a big moment (a new layer, a depth milestone): full width, a large name and a line or two
+//   band   a big moment (a new layer, a depth milestone, a boss beaten: see win): full width, a large name and a line or two
 //   plate  a level up of the skill you're looking at: the number rolls over, what it unlocks is listed under it, then it
 //          flies into the level counter (which shows the new level only then: see holds; no counter in sight: it just goes)
 //   card   everything else (BOSS.note, levels of other skills): a title and a line
@@ -25144,7 +25149,7 @@ const MSG = {
   // An item's picture at twice the size (as big as the plate's letters, which are twice the size too).
   big2: it => it?.icon ? `<img alt="" src="${it.icon}" style="width:calc(${2 * (it.iconW || 11)}*var(--sp));height:calc(${2 * (it.iconH || 12)}*var(--sp))">` : '',
   // The window that's open over the play area, if any (its place on screen).
-  win: () => [...document.querySelectorAll('.screen:not([hidden]) > .mwin:not(.slotpop)')].map(w => w.getBoundingClientRect()).find(r => r.height),
+  window: () => [...document.querySelectorAll('.screen:not([hidden]) > .mwin:not(.slotpop)')].map(w => w.getBoundingClientRect()).find(r => r.height),
 
   // ---- Cards ----
   // lines: a line of text, or several. icon: an item (or {icon, iconW, iconH}) to show in front.
@@ -25155,7 +25160,7 @@ const MSG = {
     if(!c){
       c = {title, el: make('div', 'msg mcard', {}, this.slot())}; c.el.setAttribute('role', 'status');
       this.cards.push(c);
-      while(this.cards.length > (this.win() ? C.cardsInWindow : C.cards)) this.drop(this.cards[0]);
+      while(this.cards.length > (this.window() ? C.cardsInWindow : C.cards)) this.drop(this.cards[0]);
     }
     c.el.innerHTML = `${this.pic(icon, true)}<div><b>${esc(title)}</b>${text.map(t => ` <span>${esc(t)}</span>`).join('')}</div>`;
     clearTimeout(c.timer); c.timer = setTimeout(() => this.drop(c), stay * 1000);
@@ -25169,6 +25174,22 @@ const MSG = {
   // ---- Bands ----
   // small: the line over the name; lines: [{text, icon}] (html: ready-made instead of text); look: its colours (a class: see .mband in the CSS).
   band(small, name, lines, look = ''){ if(!OFFLINE.quiet) this.add({kind: 'band', small, name, lines, look, stay: CFG.messages.band}); },
+
+  // A victory (a boss beaten, a raid won, a collection finished): a gold band with sparks. loot: {item id: how many}
+  // ("gold" too), shown as pictures; lines: what else it brings. here: false when you're not looking at it: just a card.
+  win(small, name, loot, lines = [], here = true){
+    if(OFFLINE.quiet) return;
+    lines = [].concat(lines).filter(Boolean);
+    if(!here) return this.card(`${small}: ${name}`, lines);
+    this.add({kind: 'band', small, name, lines: [...this.loot(loot), ...lines.map(text => ({text}))], look: 'win', stay: CFG.messages.band + CFG.messages.perLine * lines.length});
+  },
+  // The line of pictures for some loot (none for no loot). They pop up one after another.
+  loot(map){
+    const all = Object.entries(map || {}).map(([id, n]) => [itemOf(id), Math.round(n), id]).filter(([it, n, id]) => n > 0 && (id === 'gold' || it)), C = CFG.messages.loot;
+    if(!all.length) return [];
+    const chip = (html, k) => `<span class="mchip" style="--k:${k}">${html}</span>`;
+    return [{html: `<span class="mloot">${all.slice(0, C).map(([it, n, id], k) => chip(id === 'gold' ? `${fmt(n)} gold` : `${this.pic(it, true)}${fmt(n)}`, k)).join('')}${all.length > C ? chip(`and ${all.length - C} more`, C) : ''}</span>`}];
+  },
 
   // ---- Plates ----
   // Skill id went up a level; unlocks: [{name, icon}]. More levels of the same skill before it shows: one plate for all.
@@ -25210,17 +25231,18 @@ const MSG = {
     }
     m.el.setAttribute('role', 'status');
     slot.prepend(m.el); slot.classList.add('busy');
-    if(m.kind === 'plate') this.sparks(m.el);
+    if(m.kind === 'plate' || m.look === 'win') this.sparks(m.el, m.kind === 'band');
     this.place();
     m.timer = setTimeout(() => this.leave(m), m.stay * 1000);
     if(this.queue.length) this.next();
   },
-  // A handful of sparks flying out from behind a plate.
-  sparks(el){
+  // A handful of sparks flying out from behind a plate (wide: a band, more of them and further).
+  sparks(el, wide){
     const box = make('div', 'msparks'); el.before(box);
-    for(let k = 0; k < 18; k++){
-      const a = k / 18 * Math.PI * 2;
-      make('i', '', {style: {}}, box).style.cssText = `--x:${Math.round(Math.cos(a) * (76 + k % 3 * 12))};--y:${Math.round(Math.sin(a) * (34 + k % 4 * 7))}`;
+    const N = wide ? 30 : 18, w = wide ? 1.15 : 1, tall = wide ? 1.9 : 1; if(wide) box.style.top = el.offsetHeight / 2 + 'px';
+    for(let k = 0; k < N; k++){
+      const a = k / N * Math.PI * 2;
+      make('i', '', {style: {}}, box).style.cssText = `--x:${Math.round(Math.cos(a) * w * (76 + k % 3 * 12))};--y:${Math.round(Math.sin(a) * tall * (34 + k % 4 * 7))}`;
     }
     setTimeout(() => box.remove(), 800);
   },
@@ -25247,7 +25269,7 @@ const MSG = {
   place(){
     if(!this.el || !(this.big || this.cards.length)) return;
     const stage = document.querySelector('.stage').getBoundingClientRect(), px = M.px, h = this.el.offsetHeight, gap = 4 * px;
-    const win = this.win(), floor = stage.height - 14 * px;   // (floor: where the bottom sheet starts)
+    const win = this.window(), floor = stage.height - 14 * px;   // (floor: where the bottom sheet starts)
     let top = CFG.messages.top * px;
     if(win){
       const over = win.top - stage.top, under = win.bottom - stage.top;

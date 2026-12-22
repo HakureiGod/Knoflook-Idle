@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Messages check (MSG): a level up's plate (several levels at once as one, what it unlocks, the counter that waits for
-// it), a new layer's band, cards (stacking, the same one again), and that nothing runs off the screen or over the
+// it), a new layer's band, the big moments' bands (bosses, raid, collection), cards (stacking, the same one again), and that nothing runs off the screen or over the
 // counters, in every play area, on a large and a small phone. Screenshots: tests/out/msg-*.png.
 //   node tests/messages.js [--no-build]
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -85,8 +85,28 @@ const AREAS = {forest: "SCREEN.open('woodcutting')", lake: "SCREEN.open('fishing
       await page.close();
     }
   };
+  // Big moments: a gold band with what you won, in the place it happens; a card when you're elsewhere
+  const WINS = {
+    mine: ['0', "S.depth = 100; BOSS.defeat()", /Mine boss.*gold.*Mining xp.*trophy/is], forest: [AREAS.forest, "FWORLD.fight = {boss: {id: 'greenwood', name: 'Ancient treant'}, x: 100, y: 100}; FWORLD.bossEnd(true)", /Ancient treant/i],
+    quarry: [AREAS.quarry, 'QUARRY.boss = {x: 50, y: 50}; QUARRY.win()', /golem.*gold/is], raid: [AREAS.raid, 'RAID.data().horn = 1e9; RAID.summon(); RAID.boss().dmg = {mine: 5, forest: 5, hunt: 5, dungeon: 9}; RAID.win()', /First win.*gold.*raid token/is],
+    dungeon: ["SCREEN.open('dungeon'); DUNGEON.enter(false, 10)", 'DGBOSS.beaten(DUNGEON.run)', /Boss of floor 10/i], milestone: ["SCREEN.open('dungeon'); DUNGEON.enter(false, 25)", 'DUNGEON.milestone(DUNGEON.run)', /Floor 25.*charm slot/is],
+    lake: [AREAS.lake, "const w = POND.water_(), f = {trophy: {boss: w.id}, kind: itemOf('fish')}, l = []; FISHBOSS.landed(f, 42, l); POND.card(itemOf('fish'), 'A fish', 'A new record!', null, false); f.win()", /Boss landed.*gold/is],
+    collection: ['0', "S.found = {}; COLLECTION.update(); for(const it of COLLECTION.items('ores')) S.found[it.id] = 1; COLLECTION.update()", /Collection complete.*Ores/is]};
+  const wins = async (size, viewport) => {
+    await Promise.all([0, 1].map(async part => { for(const id of Object.keys(WINS).filter((_, i) => i % 2 === part)){
+      const [go, code, want] = WINS[id], {page, G} = await open(viewport);
+      await G(`S.depth = 800; S.layerTop = 790; for(const st of [...CFG.stations, ...CFG.shop]) S.shop[st.id] = true; for(const k of Object.keys(CFG.skills)) (S.xp ||= {})[k] = 1e6; SKILLS.memo = {}; COLLECTION.update(); 0`);
+      await G(go + '; 0'); await page.waitForTimeout(700); await G(quiet); await page.waitForTimeout(250);
+      await G(`(() => { ${code}; })()`); await page.waitForTimeout(1500);
+      const text = await page.evaluate(() => document.querySelector('.mband.win')?.innerText || ''), bad = await fits(page);
+      expect(want.test(text) && !bad, `${size}: big moment, ${id}: ${text.replace(/\s+/g, ' ')} ${bad}`);
+      await page.screenshot({path: path.join(OUT, `msg-win-${id}-${size}.png`)});
+      if(id === 'mine'){ await G(quiet); await G(`MSG.win('Boss beaten', 'Far away', {gold: 5}, 'x', false)`); await page.waitForTimeout(200); expect(await page.locator('.mband').count() === 0 && /Far away/.test(await page.locator('.mcard').first().textContent()), `${size}: a win elsewhere is a card`); }
+      await page.close();
+    } }));
+  };
   const L = {width: 420, height: 860}, s = {width: 360, height: 640}, ids = Object.keys(AREAS);
-  try{ await Promise.all([mine('large', L), mine('small', s), areas('large', L, ids), areas('small', s, ids)]); } finally { await browser.close(); }
+  try{ await Promise.all([mine('large', L), mine('small', s), areas('large', L, ids), areas('small', s, ids)]); await Promise.all([wins('large', L), wins('small', s)]); } finally { await browser.close(); }
   for(const e of errors) expect(false, e);
   console.log(failures ? `\n${failures} problem(s).` : '\nMessages work.');
   process.exit(failures ? 1 : 0);
