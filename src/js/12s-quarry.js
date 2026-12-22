@@ -27,6 +27,7 @@ import {RAID} from './12q-raid.js';
 import {BLOB3D} from './12r-lowpoly-blob.js';
 import {VIEW3D} from './12r0-view3d.js';
 import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {SHEET, render} from './14-ui-loop.js';
 // ===== THE MOUNTAIN QUARRY (CFG.quarry): A 3D LEDGE IN A WINDOW =====
 // Like the Hunting grounds: the miner (the low-poly blob) on a ledge of the mountain, seen from behind and above,
@@ -412,16 +413,16 @@ export const QUARRY = {
     const L = this.ledge(), D = this.data(), first = !D.beaten.includes(L.id), B = this.boss;
     this.boss = null; this.target = null; D.bar[L.id] = 0; D.hpAt = Date.now();
     SKILLS.add('quarrying', Math.round(L.boss.hp / 8)); tally('quarryBoss');
-    const share = first ? 1 : 0.2, got = [];
+    const share = first ? 1 : 0.2, got = [], loot = {};
     for(const [id, n] of Object.entries(L.reward)){
-      const m = Math.max(1, Math.round(n * share));
+      const m = loot[id] = Math.max(1, Math.round(n * share));
       if(id === 'gold'){ S.gold += m; got.push(money(m) + ' gold'); } else { gain(id, m); got.push(`${m} ${itemOf(id).name}`); }
     }
     if(first) D.beaten.push(L.id);
     for(let k = 0; k < 4; k++) this.drops.push({id: L.rocks.map(([id]) => this.rockKind(id)).find(R => R.vein)?.vein || 'rock', n: 1, x: B.x + (Math.random() - 0.5) * 20, y: B.y + (Math.random() - 0.5) * 10, t: -k * 0.1, vz: 50, z: 8});
     const next = this.ledges()[this.ledges().indexOf(L) + 1];
-    const sub = first && next ? (this.ledgeOpen(next) ? `${next.name} is open!` : `${next.name} opens at Quarrying ${next.level}`) : got.join(', ');
-    BOSS.note(`${L.boss.name} beaten!`, sub);
+    const sub = first && next ? (this.ledgeOpen(next) ? `${next.name} is open!` : `${next.name} opens at Quarrying ${next.level}`) : '';
+    MSG.win('Boss beaten', L.boss.name, loot, sub, this.open());
     INBOX.add(`${L.boss.name} beaten`, got.join(', '));
     buzz(60, 'drop'); drawCounters(); renderInventory(); save(); this.hud();
     if(first && next && this.ledgeOpen(next)) setTimeout(() => this.open() && !this.boss && this.fill(), 50);

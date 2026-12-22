@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.18.5',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.19.2',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -573,12 +573,13 @@ export const CFG = {
   levels: {firstXp: 20, growth: 1.12, max: 99},
   // ---- Messages over the play area (see MSG) ----
   // Seconds on screen: band (a new layer, a milestone), plate (a level up, plus perUnlock for each thing it unlocks),
+  // a victory's band stays perLine longer for each line of text and shows at most loot kinds of loot,
   // card (the small ones, plus perLetter for each letter to read). least: at least this long when another band or plate
   // is waiting. unlocks: at most this many listed on a plate; cards: at most this many at once (cardsInWindow: with a window open).
   // Where: top art pixels down in an area that fills the screen, and always under the parts of it named in below;
   // inWindow: this far down a window that fills the screen.
-  messages: {band: 3.4, plate: 1.9, perUnlock: 0.6, card: 2.2, perLetter: 0.025, least: 1.5, unlocks: 3, cards: 3, cardsInWindow: 2,
-    top: 103, below: {mine: ['threatC', 'bossHud'], farm: ['farmNav'], pond: ['pondBoss']}, inWindow: 0.6},
+  messages: {band: 3.4, plate: 1.9, perUnlock: 0.6, perLine: 0.4, loot: 8, card: 2.2, perLetter: 0.025, least: 1.5, unlocks: 3, cards: 3, cardsInWindow: 2,
+    top: 103, below: {mine: ['threatC', 'bossHud'], farm: ['farmNav'], pond: ['pondBoss', 'pondCard']}, inWindow: 0.6},
   // ---- Combat (see 12f-combat.js) ----
   // Everyone (the miner and every Worker) has the same five stats, from their gear, ticket buffs, upgrades, Level
   // up tokens (the miner), their role (Workers) and boss trophies:

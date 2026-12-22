@@ -891,7 +891,7 @@ export const POND = {
       const tl = this.ticketLine(); if(tl) lines.push(tl);
       // Show it off: the camera comes in, you turn round and hold it up; the card comes after.
       this.pending = f.trophy ? null : {id: k.id, kg, medal: !!after};   // (Keep or Release on the card: not for a trophy)
-      const card = () => this.card(this.variantItem(k, look), `${look ? this.variants()[look].name + ' ' : ''}${f.trophy ? f.trophy.name : k.name}, ${kg} kg`, lines.join('\n'), after !== before ? after : null, !f.trophy);   // (a medal only when it's new)
+      const card = () => this.card(this.variantItem(k, look), `${look ? this.variants()[look].name + ' ' : ''}${f.trophy ? f.trophy.name : k.name}, ${kg} kg`, lines.join('\n'), after !== before ? after : null, !f.trophy) || f.win?.();   // (a medal only when it's new)
       this.showcase = {t: 0, kind: k, name: f.trophy ? f.trophy.name : k.name, kg, isNew: news === 'new', record: news === 'record', trophy: !!f.trophy, look, medal: after !== before ? after : null, yaw: this.yaw, from: Math.PI - (this.me.heading - this.yaw), card};
       this.rowTo = null; this.route = null; this.steer = null; this.me.v = 0;
     }

@@ -420,14 +420,14 @@ export const TROPHIES = {
   },
   has(n){ return !!S.found?.['trophy' + n]; },
   bonus(stat){ let v = 0; for(const t of this.list()) if(t.stat === stat && S.found?.[t.id]) v += t.amount; return v; },
-  // Boss number n beaten: its trophy, the first time.
+  // Boss number n beaten: its trophy, the first time (returned, for the message).
   give(n){
     const t = this.list()[n - 1];
     if(!t || this.has(n)) return;
     (S.found ||= {})[t.id] = 1;
     EQUIP.memo.clear();
-    if(!OFFLINE.quiet) setTimeout(() => BOSS.note('Trophy: ' + t.name, t.text), 1600);
     INBOX.add('Trophy: ' + t.name, t.text, t);
+    return t;
   },
   // Saves from before trophies: every boss already beaten has its trophy.
   init(){ for(let n = 1; n <= Math.min(S.bossesBeaten || 0, COMBAT().trophies.count); n++) (S.found ||= {})['trophy' + n] = 1; },

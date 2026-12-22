@@ -18,6 +18,8 @@ import {FWORLD} from './08d-forest-world.js';
 import {AREATOOL, AXES, BASE, BIT, EQUIP, PLACES, ROD, TOOLS} from './09-pond-tools-equipment.js';
 import {FARMING} from './09b-farm.js';
 import {STALL} from './09b2-farm-stall.js';
+import {FARMBOOK, FARMLOG, FARMORDERS} from './09b4-farm-book.js';
+import {DECOR} from './09b5-farm-decor.js';
 import {BENCH} from './09c-bench.js';
 import {BOMBS, SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST, openNest} from './12-chests.js';
@@ -395,6 +397,9 @@ const TAPS = [
   ['jcfield', (v, el) => JOBCREW.pickSeed(el, v)],                           // a field's crop for the Farm Workers
   ['jcpantry', v => JOBCREW.stock(v)],
   ['jcdoes', v => JOBCREW.toggle(v)],
+  ['farmbook', v => FARMBOOK.open(v)],                                      // the Farm book: a tab; its buttons
+  ['farmorder', v => { FARMORDERS.deliver(+v); FARMBOOK.open(); }], ['farmordergo', v => { FARMORDERS.dismiss(+v); FARMBOOK.open(); }],
+  ['farmgrow', v => FARMBOOK.buy(v)], ['farmlog', () => { FARMLOG.claim(); FARMBOOK.open(); }], ['farmdecor', v => DECOR.start(v)],
   ['farmkeepopen', () => FARMING.openKeep()],                               // how many of each crop the animals leave alone
   ['farmkeep', v => RANCH.setKeep(v)],
   ['faxelist', v => WORKERINFO.axePicker(+v, SLOTPOP.anchor)],                    // a forest Worker: choose their axe

@@ -157,7 +157,7 @@ function levelRewards(id, level){
     for(const m of CFG.miners) if(m.minLevel === level) add(m.name, 'Can be bought in Upgrades');
     if(CFG.sockets.level === level) add('Sockets', 'Put gems into weapons (the Anvil)');
   }
-  if(id === 'farming') CFG.farm.areas.forEach((a, k) => { if(a.level === level) add(`Farm area ${k + 1}`, `${CFG.farm.cols * CFG.farm.rows} more plots`, '', itemOf('wheat')); });
+  if(id === 'farming') CFG.farm.areas.forEach((a, k) => { if(a.level === level) add(`Farm field ${k + 1}`, a.cost ? 'For sale in the Farm book' : `${CFG.farm.cols * CFG.farm.rows} more plots`, '', itemOf('wheat')); });
   if(id === 'combat' || id === 'workerCombat') for(const t of EQUIP.tiersAt(level)) add(t.name + ' equipment', id === 'combat' ? 'The miner can wear it' : 'Workers can wear it');
   for(const x of [...CFG.shop, ...CFG.stations]) if(x.req?.levels?.[id] === level){
     const more = reqShort(x, {level: id});

@@ -26,6 +26,7 @@ import {DGMOVES} from './12m3-dungeon-moves.js';
 import {DGPREP} from './12m4-dungeon-prep.js';
 import {DGMAP} from './12n-dungeon-map.js';
 import {DGHALL} from './12o-dungeon-hall.js';
+import {MSG} from './13a-messages.js';
 // ----- DUNGEON (see CFG.dungeon; the room itself is drawn by DGROOM) -----
 // A window (not a place of its own). A run is saved (S.dungeonRun): closing the window only pauses it, and it waits
 // there, even when the game is closed, until everyone is down (the bag is lost) or you leave with the loot.
@@ -177,7 +178,7 @@ export const DUNGEON = {
   milestone(R){
     const D = this.data(), m = this.C().milestones.find(x => x.floor === R.floor && !D.miles[x.floor]); if(!m) return;
     D.miles[m.floor] = true; R.bag.items.epicTicket = (R.bag.items.epicTicket || 0) + 1;
-    R.log = `Milestone! ${m.name}`; BOSS.note(`Floor ${m.floor} milestone!`, m.name); DGHALL.tiles = null;
+    R.log = `Milestone! ${m.name}`; MSG.win('Dungeon milestone', `Floor ${m.floor}`, {epicTicket: 1}, m.name, this.open()); DGHALL.tiles = null;
   },
   openMiles(anchor){
     const D = this.data();

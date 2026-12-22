@@ -1,6 +1,7 @@
 import {CFG} from './00-settings.js';
 import {POND} from './08c-pond.js';
 import {BASE} from './09-pond-tools-equipment.js';
+import {FARMLOG} from './09b4-farm-book.js';
 import {COLLECTION} from './12d-health-layers-goals-collection.js';
 import {RELICS} from './12e-finds-places.js';
 import {TROPHIES} from './12f-combat.js';
@@ -20,6 +21,7 @@ export const BONUS = {
     {name: 'Ascension',       of: kind => ASC.bonus(kind)},
     {name: 'Fish medals',     of: kind => POND.medalBonus(kind)},
     {name: 'Aquarium',        of: kind => POND.tankBonus(kind)},
+    {name: 'Farm log',        of: kind => FARMLOG.bonus(kind)},
     {name: 'Fishing journal', of: kind => POND.journalBonus(kind)},
   ],
   add(name, of){ this.sources.push({name, of}); },
