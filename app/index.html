@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="be719070a48c">
+<meta name="build" content="c35516dc2dce">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1671,7 +1671,7 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .dpart{align-self:stretch}.dpart:empty{display:none}
 .dprepwin>.ddoors{align-self:stretch;justify-content:center;grid-template-columns:auto auto;position:sticky;bottom:0;z-index:3;background:#000;padding:var(--sp) 0}   /* (Start stays in reach when the rest scrolls) */
 .dagain{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp));margin:calc(2*var(--sp)) 0;font-size:.8em}
-.ddoors .dwide{grid-column:1 / -1}
+.ddoors .dwide,.ddoors .buy.wide{grid-column:1 / -1}
 .dcharmrow .dworn{margin-left:auto;color:var(--gold);font-weight:normal}
 .screen.stagefull #screenBody:has(> .dprepwin){display:flex;flex-direction:column}
 .screen.stagefull .dprepwin{flex:1 0 auto}
@@ -1680,6 +1680,19 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .dpday{font-size:.8em}.dpday .bad{color:#ff8a7a}
 .dpnote{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp));margin:0 0 var(--sp);color:#ffb04a;line-height:1.2;text-align:center}
 .dpnote .buy{flex:0 0 auto}
+.dpmend{color:#8fe08a;flex-wrap:wrap}
+/* The loadouts (see DGSETS): the row of them, and the Edit window */
+.dsets{display:flex;justify-content:center;align-self:stretch;gap:calc(2*var(--sp));margin:var(--sp) 0}
+.dset{flex:0 1 calc(46*var(--sp));min-width:0;min-height:calc(16*var(--sp));padding:var(--sp);border-radius:0;border:var(--sp) solid #4a4560;background:#15131f;color:#ccc;font-size:.75em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dset.on{border-color:var(--gold);color:#fff;background:#2a2412}
+.dset.empty{color:#8a80a8;border-style:dashed}
+.dset.edit{flex:0 0 auto;border-color:transparent;background:none;color:#9fd8ff}
+.dsetrow{display:flex;flex-direction:column;gap:var(--sp);padding:calc(2*var(--sp)) 0;border-bottom:var(--sp) solid #ffffff1c}
+.dsetrow:last-child{border-bottom:0}
+.dsetrow b{font-weight:normal}
+.dsetrow small{color:#aab}
+.dsetrow input{width:100%;box-sizing:border-box;font:inherit;color:#fff;background:#000;border:var(--sp) solid #777;border-radius:0;padding:var(--sp) calc(2*var(--sp))}
+.dsetbtns{display:flex;gap:calc(3*var(--sp))}
 .dpnote>span,.dprepwin .placenote,.dprepwin .dsynline{font-size:.8em;line-height:1.2}
 .dprepwin .dtile span:last-child{font-size:.88em}
 /* Emotes at the lake: the button left of Orders, the picker above it, and the speech bubble over you */
@@ -1992,7 +2005,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.19.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.19.2',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2849,8 +2862,9 @@ Object.assign(CFG, {
   // lost, and the Workers who fell are injured (see CFG.health). From relicFloor, a relicChance per floor of an
   // ancient relic; from meteoriteFloor, meteorite pieces.
   // prep: the getting-ready screen before a run; food: how many bits of food you may take along (in all);
-  // hurt: it warns about anyone in the party with less than this share of their health.
-  dungeon: {party: 3, prep: {food: 5, hurt: 0.5}, tick: 0.4, enemies: [1, 3], hp: 6, hpGrowth: 1.22, damage: 1, damageGrowth: 1.12,
+  // hurt: it warns about anyone in the party with less than this share of their health;
+  // loadouts: how many setups you can save, each with a name of at most nameMax letters.
+  dungeon: {party: 3, prep: {food: 5, hurt: 0.5, loadouts: 3, nameMax: 8}, tick: 0.4, enemies: [1, 3], hp: 6, hpGrowth: 1.22, damage: 1, damageGrowth: 1.12,
     // The rooms (your layouts, top row first; the party comes in at the bottom, leaves at the top): # = wall,
     // . = floor, T = floor with a torch, R = red carpet, a space = nothing (open sides). An opening in the top row
     // has your mine door with its gate (not on carpet: the way into the boss's room is open). Regular floors are
@@ -20512,7 +20526,7 @@ const DUNGEON = {
       const loot = [{gold: R.bag.gold}, ...Object.entries(R.bag.items).map(([id, n]) => ({id, n})), ...R.bag.relics.map(relic => ({relic})), ...(R.bag.charms || []).map(charm => ({charm})), ...(R.bag.gear || []).map(gear => ({gear}))];
       const chests = people.map(() => []);
       loot.forEach((x, i) => chests[i % chests.length].push(x));
-      this.home = {floor: R.floor, people, chests, started: false};
+      this.home = {floor: R.floor, daily: !!R.daily, people, chests, started: false};
     }
     this.finish(); renderInventory(); save();
   },
@@ -20723,7 +20737,7 @@ const DUNGEON = {
       const day = this.today(), done = D.daily === day.key, up = HEALTH.now('miner') > 0, again = DGPREP.lastLine();
       put(`<div class="furnace dungeonwin">
         <div class="dhall">${fame}<button class="dfame${DGHALL.fame ? ' on' : ''}" data-dungeon="fame" aria-label="Hall of fame">FAME</button></div>
-        ${up ? again || '<p class="sockinfo dsynline">Tap Enter to get ready: pick who comes, charms, gear and food.</p>' : DGPREP.note({text: 'The miner is knocked out', heal: 'miner'})}
+        ${up ? again || '<p class="sockinfo dsynline">Tap Enter to get ready: pick who comes, charms, gear and food.</p>' : DGPREP.note('The miner is knocked out', 'miner')}
         <div class="ddoors">${again ? UI.buy('dungeon', 'Go again', {value: 'again', off: !up}) + UI.buy('dungeon', 'Get ready', {value: 'enter', off: !up}) : UI.buy('dungeon', 'Enter', {value: 'enter', off: !up})}
         <button class="buy${again ? ' dwide' : ''}" data-dungeon="daily" data-info="dgdaily"${up && !done ? '' : ' disabled'}><span>${done ? 'Daily done' : `Daily: F${day.floor}`}</span></button></div></div>`);
       return;
@@ -20763,7 +20777,7 @@ const DUNGEON = {
           <button class="dbag" data-dgbag="1" data-info="dgbag" aria-label="Loot"><img alt="" src="${SPRITES.chestClosed}"></button></div>
       </div>
       ${foods ? `<div class="dfoods">${foods}</div>` : ''}
-      ${R.phase === 'lost' ? UI.buy('dungeon', 'Back out', {value: 'out', wide: true}) : between}</div>`);
+      ${R.phase === 'lost' ? `<div class="ddoors">${UI.buy('dungeon', 'Back out', {value: 'out', wide: !!R.daily})}${R.daily ? '' : UI.buy('dungeon', 'Go again', {value: 'again'})}</div>` : between}</div>`);
   },
   // The chest on the room: what's in the bag so far (and this run's blessings), in a little window.
   openBag(anchor){
@@ -20796,7 +20810,7 @@ const DUNGEON = {
         <div class="dloot">${H.chests[i].map(x => `<span class="dl">${lootPic(x)}</span>`).join('')}</div></div>`;
     put(`<div class="furnace dungeonwin"><p class="sockinfo wcap"><b>Back from floor ${H.floor}</b></p>
       <div class="dhome" style="height:calc(${62 + Math.max(...H.chests.map(c => c.length), 1) * 15}*var(--sp))">${H.people.map(person).join('')}</div>
-      ${UI.buy('dungeon', 'Done', {value: 'done', wide: true})}</div>`);
+      <div class="ddoors">${UI.buy('dungeon', 'Done', {value: 'done', wide: H.daily})}${H.daily ? '' : UI.buy('dungeon', 'Go again', {value: 'again'})}</div></div>`);
     const box = screenBody().querySelector('.dhome');
     if(!box || box.dataset.on) return;
     box.dataset.on = 1;
@@ -21227,7 +21241,7 @@ const DGPREP = {
   // The curses this run will have: the day's own for the Daily, else the ones you picked.
   curses(daily){ return daily ? DUNGEON.today().curses : DUNGEON.data().curses; },
 
-  // The run as it would start now: {daily, party, food, curses, noFood, stop (why it can't start), notes: [{text, heal: who}]}.
+  // The run as it would start now: {daily, party, food, curses, noFood, stop (why it can't start), notes: [text]}.
   setup(P = this.plan){
     if(!P) return null;
     const name = id => { const w = ROSTER.byId(id); return w && CREW.index(w) >= 0 ? WORKERINFO.name(w.job, CREW.index(w)) : w?.name || ''; };
@@ -21236,18 +21250,18 @@ const DGPREP = {
     for(const id of want){
       if(able.includes(id)){ party.push(id); continue; }
       const other = spare.shift(); if(other != null) party.push(other);
-      if(name(id)) notes.push({text: `${name(id)} can't come${other != null ? `: ${name(other)} goes instead` : ''}`});
+      if(name(id)) notes.push(`${name(id)} can't come${other != null ? `: ${name(other)} goes instead` : ''}`);
     }
     const curses = this.curses(P.daily), noFood = curses.some(id => DUNGEON.curse(id)?.noFood);
     const food = noFood ? {} : this.pack(P.food);
-    if(!noFood && Object.entries(P.food).some(([id, n]) => (food[id] || 0) < n)) notes.push({text: 'Some of your food is used up'});
+    if(!noFood && Object.entries(P.food).some(([id, n]) => (food[id] || 0) < n)) notes.push('Some of your food is used up');
     const D = DUNGEON.data(), B = CFG.dungeon.links.barricade;
-    if(!P.daily && D.barricade && !DUNGEON.canBarricade()) notes.push({text: `No barricade: ${fmt(S.inv[B.log] || 0)}/${B.logs} oak logs`});
+    if(!P.daily && D.barricade && !DUNGEON.canBarricade()) notes.push(`No barricade: ${fmt(S.inv[B.log] || 0)}/${B.logs} oak logs`);
     const stop = HEALTH.now('miner') <= 0 ? 'The miner is knocked out' : '';
-    if(stop) notes.unshift({text: stop, heal: 'miner'});
+    if(stop) notes.unshift(stop);
     for(const m of DUNGEON.partyFor(party)){
       const hp = DUNGEON.hp(m), full = DUNGEON.full(m);
-      if(hp > 0 && hp < full * this.C().hurt) notes.push({text: `${m.who === 'miner' ? 'The miner' : m.name} is hurt: ${fmt(hp)}/${fmt(full)} health`, heal: m.who});
+      if(hp > 0 && hp < full * this.C().hurt) notes.push(`${m.who === 'miner' ? 'The miner' : m.name} is hurt: ${fmt(hp)}/${fmt(full)} health`);
     }
     return {daily: P.daily, party, food, curses, noFood, stop, notes};
   },
@@ -21271,7 +21285,10 @@ const DGPREP = {
   },
   // Go again (the start screen): straight into a run with your last setup. Something to know first (someone is hurt,
   // food is used up ...)? Then the getting-ready screen opens, which says what.
+  // (Also on the loot and defeat screens: those are closed first.)
   again(){
+    if(DUNGEON.run?.phase === 'lost') DUNGEON.finish();
+    DUNGEON.home = null;
     if(DUNGEON.run || !DUNGEON.data().last?.party) return;
     SLOTPOP.close(); this.plan = this.first(false);
     const U = this.setup(); if(U.notes.length) return DUNGEON.fill();
@@ -21285,7 +21302,12 @@ const DGPREP = {
       <span>Food ${this.count(U.food)}/${this.C().food} · Charms ${worn}/${DUNGEON.slots()}${U.curses.length ? ` · Curses ${U.curses.length}` : ''}</span></div>`;
   },
   // Your new pick ('party' or 'food'), remembered for next time.
-  set(what, v){ this.plan[what] = v; (DUNGEON.data().last ||= {})[what] = Array.isArray(v) ? [...v] : {...v}; save(); DUNGEON.fill(); },
+  // (also: another one that was changed along with it, see DGSETS.use)
+  set(what, v, also){
+    this.plan[what] = v; const last = DUNGEON.data().last ||= {};
+    for(const k of [what, also]) if(k) last[k] = Array.isArray(this.plan[k]) ? [...this.plan[k]] : {...this.plan[k]};
+    save(); DUNGEON.fill();
+  },
   // A Worker in or out of the party (only as many as there's room for).
   pick(id){
     const U = this.setup(); if(!U) return;
@@ -21312,7 +21334,42 @@ const DGPREP = {
     SLOTPOP.custom(anchor, 'Food', `<div class="poplist popin">${left.map(id => `<button class="poprow" data-dgfood="${id}:1">${itemPic(id, S.inv[id] - (U.food[id] || 0))}<span class="rtext"><b>${esc(itemOf(id)?.name || id)}</b><small>Heals ${CFG.boss.heal[id]}</small></span></button>`).join('')
       || '<p class="placenote">No more cooked food</p>'}</div>`);
   },
-  // Heal someone with cooked food ('miner' or a Worker's id), from here or the start screen.
+  // Healing the whole party with cooked food: who (the miner, everyone going, and anyone you picked who's injured: a
+  // full meal gets them back at once) and what it takes: {hurt (how many aren't at full health), food: {id: n}, hp:
+  // {who: health after it}}. The smallest helpings go first, and food packed for the run is only used when the rest
+  // runs out.
+  mending(){
+    const U = this.setup(); if(!U) return null;
+    const down = this.plan.party.filter(id => { const w = ROSTER.byId(id); return !U.party.includes(id) && w?.job === 'mine' && (w.injured > Date.now() || HEALTH.now(CREW.index(w)) <= 0); });
+    const mine = U.party.filter(id => this.plan.party.includes(id)), others = U.party.filter(id => !mine.includes(id)).slice(down.length);   // (whoever stands in for them stays home then)
+    const small = this.foods().reverse(), helpings = [...small.map(id => [id, S.inv[id] - (U.food[id] || 0)]), ...small.map(id => [id, U.food[id] || 0])];
+    const out = {hurt: 0, food: {}, hp: {}};
+    for(const who of ['miner', ...mine, ...down, ...others]){
+      const m = {who}, full = DUNGEON.full(m), start = down.includes(who) ? 0 : DUNGEON.hp(m); if(start >= full) continue;
+      out.hurt++; let hp = start; const ate = [];
+      for(const h of helpings) while(h[1] > 0 && hp < full){ h[1]--; hp += CFG.boss.heal[h[0]]; ate.push(h); }
+      if(down.includes(who) && hp < full){ for(const h of ate) h[1]++; continue; }   // (not enough to get them up: don't waste it)
+      if(!ate.length) continue;
+      out.hp[who] = Math.min(full, hp); for(const [id] of ate) out.food[id] = (out.food[id] || 0) + 1;
+    }
+    return out;
+  },
+  mend(){
+    const X = this.mending(); if(!X || !Object.keys(X.hp).length) return;
+    for(const [id, n] of Object.entries(X.food)) S.inv[id] -= n;
+    for(const [key, hp] of Object.entries(X.hp)){
+      const m = {who: key === 'miner' ? key : +key}, done = hp >= DUNGEON.full(m);
+      DUNGEON.setHp(m, done ? null : hp); if(done && m.who !== 'miner') ROSTER.byId(m.who).injured = 0;
+    }
+    CREW.memo.clear(); WORKERS.colorKey = null; buzz(20, 'drop'); renderInventory(); save(); DUNGEON.fill();
+  },
+  // The line for it: what it would use, or nothing when everyone's fine.
+  mendLine(){
+    const X = this.mending(); if(!X.hurt) return '';
+    const uses = Object.entries(X.food).map(([id, n]) => itemPic(id, n)).join('');
+    return `<p class="dpnote dpmend"><span>${uses ? 'Heal the party' : 'No cooked food to heal with'}</span>${uses}${uses ? UI.buy('dgmend', 'Heal') : ''}</p>`;
+  },
+  // Heal just the miner, from the start screen.
   heal(who){ const i = DUNGEON.at({who}); if(i === -1) return; HEALTH.feed(i); DUNGEON.fill(); },
   start(){
     const U = this.setup(); if(!U || U.stop) return;
@@ -21326,7 +21383,7 @@ const DGPREP = {
   step(dt){ if(DUNGEON.run || DUNGEON.home || (this.timer += dt) < 1) return; this.timer = 0; DUNGEON.fill(); },
 
   // ----- The screen -----
-  note(n){ return `<p class="dpnote"><span>${esc(n.text)}</span>${n.heal ? UI.buy('dgheal', 'Heal', {value: n.heal, off: !HEALTH.hasFood()}) : ''}</p>`; },
+  note(text, heal = ''){ return `<p class="dpnote"><span>${esc(text)}</span>${heal ? UI.buy('dgheal', 'Heal', {value: heal, off: !HEALTH.hasFood()}) : ''}</p>`; },
   // Keeps a row of things up to date ([{key, html, x}]): only what changed is drawn again, so a row stays where
   // you scrolled it and the pictures don't blink. (x: where along the stage it stands.)
   row(box, items){
@@ -21348,7 +21405,7 @@ const DGPREP = {
     const U = this.setup(), D = DUNGEON.data(), C = CFG.dungeon, body = screenBody(), party = DUNGEON.partyFor(U.party);
     if(!body.querySelector('.dprepwin')){
       body.innerHTML = `<div class="furnace dungeonwin dprepwin">
-        <div class="dpart" data-part="title"></div><div class="dprep"></div><div class="dpart" data-part="notes"></div>
+        <div class="dpart" data-part="title"></div><div class="dsets"></div><div class="dprep"></div><div class="dpart" data-part="notes"></div>
         <div class="dprow"><p class="lhead" data-part="workers"></p>${UI.buy('dgbest', 'Pick best')}</div><div class="dpicks"></div>
         <p class="lhead">Gear</p><div class="dtiles"></div>
         <div class="dprow"><p class="lhead" data-part="foodhead"></p><div data-part="fill"></div></div><div class="dpslots"></div><div class="dpart" data-part="nofood"></div>
@@ -21367,7 +21424,8 @@ const DGPREP = {
         <p class="sockinfo dpday">${esc(DUNGEON.theme(f).name)}${t ? ` (<span data-info="trait:${t.id}">${esc(t.name)}</span>)` : ''}<br>
         Curses: ${U.curses.map(id => `<span class="bad" data-info="curse:${id}">${esc(DUNGEON.curse(id).name)}</span>`).join(', ')} (loot +${Math.round(loot * 100)}%)</p>`);
     } else part('title', '<p class="sockinfo wcap"><b>Get ready</b></p>');
-    part('notes', U.notes.map(n => this.note(n)).join(''));
+    row('.dsets', DGSETS.items());
+    part('notes', U.notes.map(n => this.note(n)).join('') + this.mendLine());
 
     row('.dprep', party.map((m, i) => { const w = m.who === 'miner' ? null : ROSTER.byId(m.who);
       const back = m.row === 'back', name = esc(m.name);
@@ -21407,6 +21465,58 @@ const DGPREP = {
     part('go', UI.buy('dungeon', 'Start', {value: 'start', off: !!U.stop}) + UI.buy('dungeon', 'Back', {value: 'back'}));
   },
 };
+// ----- DUNGEON LOADOUTS (on the getting-ready screen, see DGPREP) -----
+// A few whole setups you can save and switch between with one tap: S.dungeon.loadouts = [{name, party: [Worker ids],
+// back: [who stands at the back], charms, food: {id: n}, curses, barricade}] (null: an empty place).
+// The Daily has its own curses and no barricade, so using a loadout there leaves yours as they are.
+const DGSETS = {
+  C(){ return CFG.dungeon.prep; },
+  list(){ const L = DUNGEON.data().loadouts ||= []; return Array.from({length: this.C().loadouts}, (_, k) => L[k] || null); },
+  // Your setup right now, as a loadout.
+  now(){
+    const P = DGPREP.plan, D = DUNGEON.data();
+    return {party: [...P.party], back: ['miner', ...P.party].filter(who => D.rows[who] === 'back'), charms: D.worn.slice(0, DUNGEON.slots()).filter(Boolean), food: {...P.food}, curses: [...D.curses], barricade: !!D.barricade};
+  },
+  // The same setup? (The order you picked things in doesn't matter.)
+  same(a, b, daily){
+    const key = x => JSON.stringify([[...x.party].sort(), [...x.back].sort(), [...x.charms].sort(), Object.entries(x.food).filter(([, n]) => n > 0).sort(), ...(daily ? [] : [[...x.curses].sort(), x.barricade])]);
+    return key(a) === key(b);
+  },
+  on(k){ const L = this.list()[k]; return !!L && this.same(L, this.now(), DGPREP.plan.daily); },
+  save(k){
+    if(!DGPREP.plan) return; const D = DUNGEON.data(), had = this.list()[k];
+    this.list().forEach((x, i) => { D.loadouts[i] = x; });   // (no holes before it)
+    D.loadouts[k] = {name: had?.name || `Set ${k + 1}`, ...this.now()};
+    save(); DUNGEON.fill(); if(SLOTPOP.el) this.edit();
+  },
+  use(k){
+    const L = this.list()[k], P = DGPREP.plan; if(!P) return; if(!L) return this.save(k);
+    const D = DUNGEON.data();
+    for(const who of ['miner', ...L.party]) D.rows[who] = L.back.includes(who) ? 'back' : 'front';
+    D.worn = L.charms.filter(id => D.charms[id]).slice(0, DUNGEON.slots());
+    if(!P.daily){ D.curses = L.curses.filter(id => DUNGEON.curse(id)); D.barricade = L.barricade; }
+    P.party = [...L.party]; DGPREP.set('food', {...L.food}, 'party');
+  },
+  clear(k){ DUNGEON.data().loadouts[k] = null; save(); DUNGEON.fill(); this.edit(); },
+  rename(k, name){ const L = this.list()[k]; if(!L) return; L.name = name.trim().slice(0, this.C().nameMax) || `Set ${k + 1}`; save(); DUNGEON.fill(); },
+
+  // The row of them on the screen: tap one to use it, an empty one to save your setup in it.
+  items(){
+    return [...this.list().map((L, k) => ({key: k, html: `<button class="dset${this.on(k) ? ' on' : ''}${L ? '' : ' empty'}" data-dgset="${k}" aria-label="${L ? `Use ${esc(L.name)}` : 'Save this setup here'}">${L ? esc(L.name) : '+ Save'}</button>`})),
+      ...(this.list().some(Boolean) ? [{key: 'edit', html: '<button class="dset edit" data-dgsetedit="1">Edit</button>'}] : [])];
+  },
+  // The Edit window: a name, what's in it, save your setup over it, or empty it.
+  edit(anchor = screenBody().querySelector('[data-dgsetedit]')){
+    if(!anchor) return SLOTPOP.close();
+    const what = L => { const names = L.party.map(id => ROSTER.byId(id)).filter(Boolean).map(w => w.name).filter(Boolean);
+      return [names.join(', ') || 'Miner alone', `${DGPREP.count(L.food)} food`, `${L.charms.length} charm${L.charms.length === 1 ? '' : 's'}`, L.curses.length && `${L.curses.length} curse${L.curses.length === 1 ? '' : 's'}`, L.barricade && 'barricade'].filter(Boolean).join(' · '); };
+    SLOTPOP.custom(anchor, 'Loadouts', `<div class="poplist popin">${this.list().map((L, k) => `<div class="dsetrow">
+      ${L ? `<input type="text" data-dgsetname="${k}" maxlength="${this.C().nameMax}" value="${esc(L.name)}" aria-label="Name"><small>${esc(what(L))}</small>` : `<b>Set ${k + 1}</b><small>Empty</small>`}
+      <div class="dsetbtns">${UI.buy('dgsetsave', L ? 'Save over' : 'Save here', {value: k, off: !!L && this.on(k)})}${L ? UI.buy('dgsetclear', 'Clear', {value: k}) : ''}</div></div>`).join('')}</div>`);
+  },
+};
+document.addEventListener('change', e => { const k = e.target.dataset?.dgsetname; if(k != null) DGSETS.rename(+k, e.target.value); });
+document.addEventListener('keydown', e => { if(e.target.dataset?.dgsetname != null && e.key === 'Enter') e.target.blur(); });
 // ----- THE DUNGEON MAP (the Map button in a run opens it) -----
 // A row for each set of 5 floors (ending in a boss) so far: floors behind you show what room they were, the one
 // you're on has your party marker, the ones ahead a "?", and the boss floor (bigger, red frame) its crown. "2 to
@@ -26039,6 +26149,9 @@ const TAPS = [
   ['dgeat', v => DUNGEON.eat(v)],
   ['dgpick', v => DGPREP.pick(v)],
   ['dgslot', (v, el) => DGPREP.choose(el)],                      // getting ready: an empty food slot
+  ['dgmend', () => DGPREP.mend()],                               //   heal the whole party
+  ['dgset', v => DGSETS.use(+v)], ['dgsetedit', (v, el) => DGSETS.edit(el)],   // loadouts: use one (or save in an empty one); the Edit window
+  ['dgsetsave', v => DGSETS.save(+v)], ['dgsetclear', v => DGSETS.clear(+v)],
   ['dgfill', () => DGPREP.fillUp()],                             //   fill every food slot
   ['dgbest', () => DGPREP.best()],                               // getting ready: the strongest Workers
   ['dgheal', v => DGPREP.heal(v)],                               //   heal someone with cooked food

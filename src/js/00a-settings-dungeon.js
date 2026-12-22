@@ -11,8 +11,9 @@ Object.assign(CFG, {
   // lost, and the Workers who fell are injured (see CFG.health). From relicFloor, a relicChance per floor of an
   // ancient relic; from meteoriteFloor, meteorite pieces.
   // prep: the getting-ready screen before a run; food: how many bits of food you may take along (in all);
-  // hurt: it warns about anyone in the party with less than this share of their health.
-  dungeon: {party: 3, prep: {food: 5, hurt: 0.5}, tick: 0.4, enemies: [1, 3], hp: 6, hpGrowth: 1.22, damage: 1, damageGrowth: 1.12,
+  // hurt: it warns about anyone in the party with less than this share of their health;
+  // loadouts: how many setups you can save, each with a name of at most nameMax letters.
+  dungeon: {party: 3, prep: {food: 5, hurt: 0.5, loadouts: 3, nameMax: 8}, tick: 0.4, enemies: [1, 3], hp: 6, hpGrowth: 1.22, damage: 1, damageGrowth: 1.12,
     // The rooms (your layouts, top row first; the party comes in at the bottom, leaves at the top): # = wall,
     // . = floor, T = floor with a torch, R = red carpet, a space = nothing (open sides). An opening in the top row
     // has your mine door with its gate (not on carpet: the way into the boss's room is open). Regular floors are
