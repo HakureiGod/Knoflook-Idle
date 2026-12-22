@@ -335,9 +335,9 @@ export const OFFLOOT = {
       ${D.gold > 0 ? `<p class="awayore awayline"><img class="coin" alt="" src="${SPRITES.coin}"> <span class="awayname">Gold</span> <b>+${fmt(D.gold)}</b></p>` : ''}
       ${list.map(o => `<p class="awayore awayline"><img alt="" src="${dropPic(o)[0]}" style="width:calc(${dropPic(o)[1]}*var(--sp));height:calc(${dropPic(o)[2]}*var(--sp))"> <span class="awayname">${esc(o.name)}</span> <b>+${fmt(D.items[o.id])}</b></p>`).join('')
         || '<p class="awayline">Nothing yet. Loot dug while you\'re away gathers here.</p>'}
-      <div class="wbtns">${UI.buy('offcollect', 'Collect', {off: !this.any()})}</div></div>`;
+      <div class="wbtns offbtns">${UI.buy('offcollect', 'Collect', {off: !this.any()})}</div></div>`;
   },
-  open(){ SCREEN.show('Offline loot', this.html()); },
+  open(){ SCREEN.panel('Offline loot', this.html()); },
   // Full: the Welcome back window, with the stash in it (once, until it's collected).
   welcome(){
     const D = this.data(); this.update();
