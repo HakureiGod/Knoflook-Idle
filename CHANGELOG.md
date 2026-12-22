@@ -26,6 +26,16 @@ The Workshop, part 1: stations never lose work.
 - Auto fuel at Cooking: charcoal or logs go on the fire by themselves. You choose how many to leave; it starts at 20.
 - A busy slot's window shows what it's making again; its title was blank.
 
+## 0.19.2 (alpha)
+
+Getting ready for the Dungeon, part 3: loadouts.
+
+- Three loadouts: save your whole setup (party, rows, charms, food, curses and barricade) and switch with one tap. Edit
+  gives them a name, saves over them or clears them.
+- Go again is also on the screen after a run, and when everyone is down.
+- Heal the party: one tap heals everyone who's going with cooked food, and shows first what it will use. Workers who
+  were knocked out last run come back this way too.
+
 ## 0.19.1 (alpha)
 
 New on-screen messages, part 2: the big moments.
