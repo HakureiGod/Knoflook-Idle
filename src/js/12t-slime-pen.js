@@ -36,8 +36,8 @@ export const SLIMEPEN = {
   ranchOwned(){ return !!S.shop?.ranch; },
 
   // Time passing (also while away): each slime adds gel to its own stock, up to cap.
-  update(){
-    const now = Date.now(), cap = this.C().cap;
+  update(now = Date.now()){
+    const cap = this.C().cap;
     for(const s of this.pen()){
       const ms = this.every(s.type) * 1000;
       if(s.stock >= cap){ s.clock = now; continue; }
@@ -117,4 +117,4 @@ DUNGEON.leave = function(){
 };
 // Around the pens: the slime pen's time passes with the animals'.
 const ranchUpdate = RANCH.update;
-RANCH.update = function(){ ranchUpdate.call(this); SLIMEPEN.update(); };
+RANCH.update = function(now){ ranchUpdate.call(this, now); SLIMEPEN.update(now); };

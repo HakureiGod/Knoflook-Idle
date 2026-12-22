@@ -15,7 +15,7 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
-## 0.17.2 (alpha)
+## 0.18.1 (alpha)
 
 Getting ready for the Dungeon, part 1: it remembers, and shows what's really going on.
 
@@ -27,6 +27,21 @@ Getting ready for the Dungeon, part 1: it remembers, and shows what's really goi
   the party is badly hurt or the miner is knocked out, with a Heal button.
 - What you see is what you take: food and Workers are checked again while you look and when you press Start.
 - The list of Workers stays where you scrolled it, and the pictures don't blink any more.
+
+## 0.18.0 (alpha)
+
+The Farm, part 2: a Farm that runs itself.
+
+- Pick a crop for each field for your Farm Workers (Workers, Farm tab, or the Worker button on the Farm).
+- You can see the Farm Workers: they walk to a plot and do the job there.
+- They go on while the game is closed, slower than when you play and up to your time-away limit. What they harvest goes
+  straight to your Inventory.
+- The pantry: put cooked food by, and hungry Farm and Fishing Workers eat from it.
+- Farm Workers also use manure and empty the pens. Both can be turned off.
+- Collect: one button on the Farm empties every pen.
+- Keep some back: set how many of each crop the animals must leave alone.
+- The whole-farm view shows which fields are ripe, dry or empty, and which pens are hungry or filling up.
+- The season shows how long it lasts. Tap it for the crops in season now and next.
 
 ## 0.17.1 (alpha)
 

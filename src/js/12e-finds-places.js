@@ -12,6 +12,7 @@ import {SLOTPOP} from './11-bombs-crafting.js';
 import {LAYERRULE} from './12d-health-layers-goals-collection.js';
 import {BONUS} from './12h-bonus.js';
 import {INBOX} from './12i-inbox.js';
+import {SLIMEPEN} from './12t-slime-pen.js';
 import {render} from './14-ui-loop.js';
 // ===== PLACEHOLDER PICTURES (until there are sprites) =====
 // Drawn here, one letter per pixel (see pixelIcon): geodes, fossils, meteorite pieces, the ancient relics, animal
@@ -158,11 +159,15 @@ export const RANCH = {
   waiting(A){ const G = this.pen(A.id).goods; return (G[A.product] || 0) + (G[A.golden] || 0); },   // (manure doesn't count towards the cap)
   speed(P){ return 1 + this.C().care.happySpeed * P.happy / 100; },
   canPet(P){ return Date.now() - (P.pet || 0) >= this.C().care.petHours * 3600000; },
-  plain: () => CFG.crops.filter(c => S.inv[c.id] > 0).sort((a, b) => a.value - b.value),
-  cropCount(){ return CFG.crops.reduce((n, c) => n + (S.inv[c.id] || 0), 0); },
+  // How many of a crop you keep for yourself (S.farm.keep): the animals leave that many alone.
+  keep: id => S.farm?.keep?.[id] || 0,
+  spare(id){ return Math.max(0, (S.inv[id] || 0) - this.keep(id)); },
+  setKeep(v){ const [id, by] = v.split('|'), K = (S.farm ||= {plots: {}}).keep ||= {}; K[id] = Math.max(0, (K[id] || 0) + +by); save(); FARMING.openKeep(); },
+  plain(){ return CFG.crops.filter(c => this.spare(c.id) > 0).sort((a, b) => a.value - b.value); },
+  cropCount(){ return CFG.crops.reduce((n, c) => n + this.spare(c.id), 0); },
   // What a pen eats next: its chosen crop while there is some, otherwise a favourite, otherwise the cheapest.
   nextFood(A, P){
-    if(P.feed && S.inv[P.feed] > 0) return P.feed;
+    if(P.feed && this.spare(P.feed) > 0) return P.feed;
     const have = this.plain();
     return (have.find(c => A.likes.includes(c.id)) || have[0])?.id || null;
   },
@@ -176,8 +181,8 @@ export const RANCH = {
   },
   // Time passing (also while away): each animal makes its product every "every" seconds (faster when happy),
   // eating a crop each time (more in winter); golden products and manure now and then.
-  update(){
-    const now = Date.now(), K = this.C().care, season = WORLD.season().id;
+  update(now = Date.now()){
+    const K = this.C().care, season = WORLD.season().id;
     for(const A of this.C().animals){
       const P = this.pen(A.id);
       if(!P.n || !this.owned()){ P.clock = now; continue; }
@@ -210,11 +215,28 @@ export const RANCH = {
     S.gold -= price; if(!P.n) P.clock = Date.now(); P.n++;
     drawCounters(); save(); FARMING.herdChanged(id); FARMING.reopenPen(id);
   },
+  // What's waiting in a pen ('slime': the slime pen's gel): how much, whether it's worth a Farm Worker's trip (half
+  // full), and taking it (returns how many things).
+  ready(id){ return id === 'slime' ? SLIMEPEN.stock() : Object.values(this.pen(id).goods).reduce((n, k) => n + k, 0); },
+  worthCollecting(id){
+    if(id === 'slime') return SLIMEPEN.stock() > 0 && SLIMEPEN.stock() >= SLIMEPEN.pen().length * CFG.slimePen.cap / 2;
+    const A = this.animal(id), n = this.pen(id).n; return n > 0 && this.waiting(A) >= A.cap * n / 2;
+  },
+  take(id){
+    const n = this.ready(id); if(!n) return 0;
+    if(id === 'slime'){ for(const s of SLIMEPEN.pen()) s.stock = 0; gain('slimeGel', n); }
+    else { const P = this.pen(id); for(const [item, k] of Object.entries(P.goods)) if(k > 0) gain(item, k); P.goods = {}; }
+    tally('ranch'); return n;
+  },
+  pens: () => [...CFG.ranch.animals.map(A => A.id), 'slime'],
+  readyAll(){ return this.owned() ? this.pens().reduce((n, id) => n + this.ready(id), 0) : 0; },
+  collectAll(){
+    const n = this.owned() ? this.pens().reduce((t, id) => t + this.take(id), 0) : 0;
+    if(n){ renderInventory(); save(); buzz(25, 'drop'); }
+    return n;
+  },
   collect(id){
-    const P = this.pen(id), got = Object.entries(P.goods).filter(([, n]) => n > 0);
-    if(!got.length) return;
-    for(const [item, n] of got) gain(item, n);
-    P.goods = {}; tally('ranch');
+    if(!this.take(id)) return;
     renderInventory(); save(); buzz(25, 'drop'); FARMING.reopenPen(id);
   },
   setFeed(v){ const [id, crop] = v.split('|'), P = this.pen(id); P.feed = crop || null; save(); FARMING.reopenPen(id); },

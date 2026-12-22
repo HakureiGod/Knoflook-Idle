@@ -386,7 +386,12 @@ const TAPS = [
   ['offcollect', () => OFFLOOT.collect()],
   ['coltab', v => COLLECTION.showTab(v)],
   ['jcfeedall', v => JOBCREW.feedAll(v)],
-  ['jcseed', v => JOBCREW.setSeed(v)],
+  ['jcseed', v => { const [k, id] = v.split('|'); SLOTPOP.close(); JOBCREW.setSeed(id, k); }],
+  ['jcfield', (v, el) => JOBCREW.pickSeed(el, v)],                           // a field's crop for the Farm Workers
+  ['jcpantry', v => JOBCREW.stock(v)],
+  ['jcdoes', v => JOBCREW.toggle(v)],
+  ['farmkeepopen', () => FARMING.openKeep()],                               // how many of each crop the animals leave alone
+  ['farmkeep', v => RANCH.setKeep(v)],
   ['faxelist', v => WORKERINFO.axePicker(+v, SLOTPOP.anchor)],                    // a forest Worker: choose their axe
   ['faxe', v => { const [i, id] = v.split(':'); WORKERINFO.setForestAxe(+i, id, SLOTPOP.anchor); }],
   ['bounty', v => BOUNTIES.claim(+v)],                                      // the bounty board: claim a reward
