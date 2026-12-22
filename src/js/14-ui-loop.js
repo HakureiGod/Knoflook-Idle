@@ -23,6 +23,7 @@ import {DECOR} from './09b5-farm-decor.js';
 import {BENCH} from './09c-bench.js';
 import {BOMBS, SLOTPOP} from './11-bombs-crafting.js';
 import {STATIONS} from './11b-stations.js';
+import {FIND, WORKSHOP} from './11d-workshop-tab.js';
 import {CHEST, openNest} from './12-chests.js';
 import {GACHA} from './12-gacha.js';
 import {SOCKET} from './12-sockets.js';
@@ -95,25 +96,14 @@ export function render(){
     const label = sale ? `<span>${fmt(st.cost)}${GOLD()}</span><small>buy</small>` : '<span>Open</span>';   // (for sale: a Buy button)
     if(!row.matches('[data-station]') && button.dataset.label !== label){ button.dataset.label = label; button.innerHTML = label; }
   }
-  // The Furnace's and Cooking's Workshop entries say when something is on.
-  for(const crafter of Object.values(CRAFTERS)){
-    const row = $('w-' + crafter.station);
-    if(!row) continue;
-    const busy = crafter.running().filter(j => !j.waiting).length;   // (waiting for ingredients isn't busy)
-    row.classList.toggle('active', busy > 0);
-    const title = row.querySelector('.mwin-title small'), info = row.querySelector('.ds span');
-    if(!title) continue;                                     // a card in a grid: its level is filled in below
-    setText(title, (busy ? 'Active · ' : '') + 'Lv ' + SKILLS.level(crafter.skill));
-    const cold = crafter.fuel && S.cookFuel <= 0;
-    setText(info, busy ? `· ${crafter.activeWord} ${busy}/${crafter.slots()}${cold ? ' (no fire)' : ''}` : '');
-  }
-  // Cards in a grid (the Workshop and Surface tabs): their level ("Active" shows by itself while busy, see the CSS).
+  WORKSHOP.update();                                         // the Workshop's cards and board
+  // Cards in a grid (the Workshop and Surface tabs): their level.
   for(const st of CFG.stations){
     const lv = $('w-' + st.id)?.querySelector('.stlv'); if(!lv) continue;
     setText(lv, stationReady(st) ? (st.skill ? 'Lv ' + SKILLS.level(st.skill) : '') : stationForSale(st) ? 'For sale' : 'Locked');   // (locked: e.g. needs Surface)
   }
   // Woodcutting's and Fishing's entries show their level.
-  for(const st of CFG.stations) if(st.skill && !CRAFTERS[st.id] && $('w-' + st.id)?.querySelector('.mwin-title small'))
+  for(const st of CFG.stations) if(st.skill && $('w-' + st.id)?.querySelector('.mwin-title small'))
     setText($('w-' + st.id).querySelector('.mwin-title small'), 'Lv ' + SKILLS.level(st.skill));
   if(!$('settingsScreen').hidden){                               // the stats, only while the Settings window is open
     const minutes = Math.floor((Date.now() - S.started) / 60000);
@@ -414,6 +404,8 @@ const TAPS = [
   ['sockchoose', v => { const [kind, id] = v.split(':'); SOCKET.pick(kind, id); }],
   ['sockconfirm', () => SOCKET.confirm()],
   ['cslot', (v, el) => { const [k, i] = v.split(':'); CRAFTERS[k].tapSlot(+i, el); }],   // a station's slot: its little window, or (free) the one to use next
+  ['wsbest', v => CREW.pickBest(v)], ['wsagain', v => { CRAFTERS[v].restart(); render(); }], ['wsall', () => WORKSHOP.restartAll()], ['wsfuel', v => { CRAFTERS[v].addFuel(10); render(); }],   // the Workshop tab's board
+  ['wsfind', (v, el) => FIND.from(v, el)], ['crfind', (v, el) => FIND.from(v, el)], ['findgo', v => FIND.go(v)], ['findmine', () => FIND.mine()], ['makethis', v => FIND.make(v)],   // where an ingredient comes from, and making something for an order (crfind before crpick: it sits inside it)
   ['crvar', v => { const [k, id] = v.split(':'); CRAFTERS[k].variant(id); }],   // a station's window: what to make it from (before crpick: it sits inside it)
   ['crpick', v => { const [k, id] = v.split(':'); CRAFTERS[k].pick(id); }], ['crfilter', v => { const [k, f] = v.split(':'); CRAFTERS[k].setFilter(f); }], ['crcan', v => CRAFTERS[v].toggleCan()],
   ['cramount', v => { const [k, a] = v.split(':'); CRAFTERS[k].setAmount(a); }], ['crall', v => CRAFTERS[v].toggleAll()], ['crstart', v => CRAFTERS[v].startPicked()],

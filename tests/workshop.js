@@ -3,7 +3,8 @@
 // station loses work: a repeat (and Make more) waits for ingredients and says what it needs, each job keeps its own
 // slot, Cancel gives the ingredients back, the fire feeds itself, stations feed each other over hours away, and an
 // older save's jobs carry on. And the station's one screen: have and need, amounts, all slots, filters, Cooked fish, what
-// things are for, and that it remembers. Buttons are pressed with real taps. Screenshots go to tests/out/ (workshop-*.png).
+// things are for, and that it remembers. And the Workshop tab: what each card says, Restart all, Pick best, making things
+// for an order, and where every ingredient comes from. Buttons are pressed with real taps. Screenshots go to tests/out/ (workshop-*.png).
 //
 //   node tests/workshop.js            build, then check
 //   node tests/workshop.js --no-build check the index.html that is already there
@@ -166,6 +167,53 @@ async function open(browser, html, storage){
     await page.setViewportSize({width: 360, height: 600}); await G("SCREEN.open('anvil'); 1"); await page.waitForTimeout(700);
     expect(await page.evaluate(() => { const b = document.querySelector('[data-crstart]').getBoundingClientRect(), el = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!el?.closest('[data-crstart]'); }), 'the start button is in view on a small phone');
     await page.setViewportSize({width: 420, height: 860});
+
+    console.log('The Workshop tab');
+    const card = id => text(`#w-${id} .stact`), row = id => text(`[data-wsrow="${id}"]`).then(t => t.replace(/\s+/g, ' '));
+    const openTab = async () => { await G("SCREEN.close(); SLOTPOP.close(); SHEET.setOpen(false); 1"); await page.waitForTimeout(400); await tap('[data-t=work]'); await page.waitForTimeout(500); };
+    await stock({copper: 100, coal: 500, ironBar: 100, oakPlank: 0, fish: 50, oakLog: 0});
+    await G(`S.stationPicks = {}; S.cookAuto = {on: true, leave: 20}; window.__saw = CREW.operator('sawmill'); CREW.setOperator('sawmill', null);
+      CRAFTERS.furnace.start('copperBar', {repeat: true}); S.smiths = [{id: 'ironSword', slot: 0, start: 0, end: 0, repeat: true, waiting: true, since: Date.now()}]; CRAFTERS.cooking.start('cookedFish', {n: 5}); 1`);
+    await openTab();
+    const words = []; for(const id of ['furnace', 'anvil', 'cooking', 'sawmill', 'crafting']) words.push(await card(id));
+    expect(words.join() === 'Running,Waiting,No fire,Nobody,Idle', `the cards say how each station is doing (${words.join(', ')})`);
+    expect(await page.locator('[data-wsrow="furnace"]').count() === 0 && /Iron sword needs .*oak plank.*Find/i.test(await row('anvil')) && /no fuel.*Find/i.test(await row('cooking')) && /Nobody.*Pick best/i.test(await row('sawmill')), 'the board says what each one needs, and leaves out the running one');
+    await shot('tab');
+    // Pick best: the fastest free Worker, someone on the bench too.
+    await G("window.__ace = ROSTER.make('bench', {look: 2, perks: {rarity: 'epic', mods: {speed: 90}}}); ROSTER.touch(); CREW.memo.clear(); 1");
+    const fastest = await G("(() => { const b = CREW.best(), at = CREW.at(b.area, b.i); return at.id === window.__ace.id || JSON.stringify([b, CREW.speedAt(b), CREW.speedAt(CREW.where(window.__ace.id))]); })()");
+    await tap('[data-wsrow="sawmill"] [data-wsbest]');
+    expect(fastest === true && await G("S.operators.sawmill === window.__ace.id && CREW.doing('bench', CREW.where(window.__ace.id).i) === 'Running the Sawmill'") && await card('sawmill') === 'Idle', `Pick best takes the fastest free Worker, from the bench too (${fastest})`);
+    expect(await G("CREW.best() && CREW.at(CREW.best().area, CREW.best().i).id !== window.__ace.id"), 'and somebody running a station is not free');
+    await G("S.inv.oakLog = 60; S.cookAuto.on = false; 1"); await page.waitForTimeout(400); await tap('[data-wsfuel]');
+    expect(await G('S.inv.oakLog === 50 && S.cookFuel > 0') && await card('cooking') === 'Running', 'Add fuel lights the fire');
+    // Restart all: the last thing started, as it was, in every idle station.
+    await stock({copper: 45, coal: 500, oakLog: 60, fish: 10}); await G("S.stationPicks = {}; S.cookFuel = 0; S.cookAuto = {on: true, leave: 0}; SHEET.setOpen(false); SCREEN.open('furnace'); 1"); await page.waitForTimeout(700);
+    await tap('[data-crpick="furnace:copperBar"]'); await tap('[data-cramount="furnace:10"]'); await tap('[data-crall]'); await tap('[data-crstart]');
+    await G("SCREEN.close(); SCREEN.open('cooking'); 1"); await page.waitForTimeout(600); await tap('[data-crpick="cooking:cookedFish"]'); await tap('[data-cramount="cooking:repeat"]'); await tap('[data-crstart]');
+    await G("CRAFTERS.furnace.pick('silverBar'); for(const c of Object.values(CRAFTERS)) S[c.key] = []; S.inv.copper = 45; S.inv.fish = 10; 1"); await openTab();
+    expect(/Last: Copper bar ×10.*Again/i.test(await row('furnace')) && /on repeat.*Again/i.test(await row('cooking')), `idle ones say what was made last ("${await row('furnace')}")`);
+    await shot('restart'); await tap('[data-wsall]');
+    expect(await jobs('furnace') === '0 copperBar 4,1 copperBar 3,2 copperBar 3' && /^0 \w+ r$/.test(await jobs('cooking')) && await page.locator('[data-wsall]').count() === 0, 'Restart all starts both again, as they were');
+    await G('S.smelts = []; S.inv.copper = 20; 1'); await page.waitForTimeout(300); await tap('[data-wsrow="furnace"] [data-wsagain]');
+    expect(await G('CRAFTERS.furnace.running().length > 0'), 'Again does it for one');
+
+    console.log('Orders and ingredients');
+    await stock({ironBar: 9, oakPlank: 1, ironSword: 1});
+    await G(`SHEET.setOpen(false); S.orders = {all: {slots: [{item: 'ironSword', n: 5, rewards: [{id: 'coal', n: 1}]}, null, null], next: Date.now() + 9e6}}; S.stationPicks.anvil = {filter: 'boss', can: true}; ORDERS.show(); 1`); await page.waitForTimeout(700);
+    await tap('[data-order="0"]'); expect(/Make 4 at the Anvil/i.test(await text('[data-makethis]')), 'an order says how many are still to make'); await shot('order');
+    await tap('[data-makethis]'); await page.waitForTimeout(500);
+    expect(await G("SCREEN.current === 'anvil' && CRAFTERS.anvil.current().id === 'ironSword'") && /4/.test(await text('[data-cramount="anvil:n"].on')), 'and opens the Anvil with the sword and the 4 filled in');
+    await tap('.crec.on [data-crfind]'); expect(/Oak plank/i.test(await text('.slotpop')) && /Made at the Sawmill/i.test(await text('.slotpop')), 'a missing ingredient: where it comes from'); await shot('find');
+    await tap('.slotpop [data-makethis]'); await page.waitForTimeout(500);
+    expect(await G("SCREEN.current === 'sawmill' && outOf(CRAFTERS.sawmill.current()) === 'oakPlank'"), 'and Make goes to the station that makes it');
+    await tap('.crec.on [data-crfind]'); await tap('.slotpop [data-findgo]'); await page.waitForTimeout(900);
+    expect(await G("SCREEN.current === 'forest'"), 'and on to the forest for the logs');
+    await stock({oakPlank: 50, ironBar: 500}); await G("SCREEN.close(); CRAFTERS.anvil.prepare('ironSword', 4); SCREEN.open('anvil'); 1"); await page.waitForTimeout(700); await tap('[data-crstart]');
+    expect(await G("CRAFTERS.anvil.running().length === 1 && CRAFTERS.anvil.at(0).more === 3 && CRAFTERS.anvil.amount() === '1' && ORDERS.coming('ironSword') === 4"), 'starting makes exactly those, and the number is not left on');
+    const lost = await G(`[...new Set(Object.values(CRAFTERS).flatMap(c => c.recipes().flatMap(r => Object.keys(c.needs(r)))))].filter(id => { const p = FIND.places(id); return !p.length || p.some(x => /undefined|NaN/.test(x.text) || !(x.mine || CFG.stations.some(s => s.id === (x.make || x.go)))); }).join()`);
+    expect(lost === '', `every ingredient has a place it comes from${lost ? ` (not: ${lost})` : ''}`);
+    await G("SCREEN.close(); SHEET.setOpen(false); 1");
 
     console.log('Saves');
     // An older save: jobs without a slot, the middle one long finished.

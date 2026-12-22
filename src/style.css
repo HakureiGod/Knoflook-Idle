@@ -425,11 +425,18 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 .stcard{padding:0;margin:0;background:none;min-height:0;border-radius:0;line-height:0}
 .stcard:active:not(:disabled){transform:translateY(var(--sp))}
 .stcard:disabled{cursor:default;opacity:.45}
-/* Under each card: its level, and a yellow "Active" while something is being made there (the line stays empty otherwise). */
+/* Under each card: its level, how it's doing in a word (see WORKSHOP), and a bar for what finishes first. */
 .stinfo{display:flex;flex-direction:column;align-items:center;margin-top:calc(2*var(--sp));white-space:nowrap;
   font-family:ClearFont,SmallFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(10*var(--sp));color:#fff}
-.stact{visibility:hidden;font-palette:--yellow;color:#ffc94a}
-.stcard.active .stact{visibility:visible}
+.stact{min-height:calc(10*var(--sp));font-size:calc(7*var(--sp));font-palette:normal;color:#9aa4ad}
+.stcard[data-state=running] .stact{color:#5ee05a}.stcard[data-state=waiting] .stact{color:#ffb08a}
+.stcard[data-state=fire] .stact,.stcard[data-state=worker] .stact,.stcard[data-state=resting] .stact{color:#ff8a7a}
+.stbar{display:block;margin:calc(1*var(--sp)) auto 0}
+/* Under the cards: Restart all, and what each station needs (see WORKSHOP). */
+#workBoard{max-width:420px;margin:calc(4*var(--sp)) auto;font-family:ClearFont,SmallFont,sans-serif}
+#workBoard .buy.wide{display:block;width:100%;margin:0 0 calc(4*var(--sp))}#workBoard .buy.wide small{white-space:normal}#workBoard .brow .buy{margin:0}
+#workBoard .sockinfo{text-align:center}
+.findwin .brow b{white-space:normal}.findwin .brow .buy{margin:0}
 .away{text-align:center;padding:calc(4*var(--sp)) 0;font-family:ClearFont,SmallFont,sans-serif}   /* the "Welcome back" summary */
 .away .count,.away .slotnum{font-family:BiggerNumbers,SmallFont,sans-serif;font-size:calc(11*var(--fp))}   /* its numbers in BiggerNumbers (font size 11: one font pixel = one art pixel) */
 .away .bdother{font-family:ClearFont,SmallFont,sans-serif;font-size:var(--f1)}   /* (a letter in a number, like the K in 2.9K: the small letters at their own size) */

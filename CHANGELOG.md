@@ -15,6 +15,17 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.20.1 (alpha)
+
+The Workshop, part 3: the whole Workshop at a glance.
+
+- Each station's card says Running, Waiting, No fire, Nobody, Resting or Idle, with a bar for what finishes first.
+- Under the cards: what each station needs, with one button that fixes it.
+- Restart all: starts the last thing again in every idle station.
+- Pick best: gives a station the fastest free Worker. Workers on the bench can run stations too.
+- Orders: an order you can't fill yet has a button that opens the right station, with the recipe and number filled in.
+- Short of something? Find shows where it comes from, and takes you there.
+
 ## 0.19.5 (alpha)
 
 The Workshop, part 2: one clear screen per station.

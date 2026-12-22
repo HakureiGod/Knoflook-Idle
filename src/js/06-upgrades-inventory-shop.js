@@ -617,16 +617,18 @@ export function buildWorkshop(){
     const stations = CFG.stations.filter(st => st.tab === tab);
     if(setup.grid){                                          // just the cards, in a grid
       // (details: its level on top, and a tap opens its window with Go!; otherwise a tap opens it straight away)
-      const info = '<span class="stinfo"><span class="stlv"></span><span class="stact">Active</span></span>';   // its level, and "Active" while busy
+      const info = '<span class="stinfo"><span class="stlv"></span><span class="stact"></span></span>';   // its level, and how it's doing (see WORKSHOP)
+      const bar = setup.board ? '<span class="cbar stbar off"><i></i></span>' : '';
       const wip = st => st.incomplete ? '<span class="stwip">INCOMPLETE</span>' : '';   // (still being made: a label on top)
       const cards = stations.map(st => setup.details
         ? `<button class="stcard top" id="w-${st.id}" data-stinfo="${st.id}" aria-label="${esc(st.name)}">${info}${pictureBox(st)}${wip(st)}</button>`
-        : `<button class="stcard" id="w-${st.id}" data-station="${st.id}" aria-label="${esc(st.name)}">${pictureBox(st)}${info}${wip(st)}</button>`);
-      while(cards.length < setup.slots){
-        const name = setup.locked[cards.length - stations.length] || '???';
-        cards.push(`<button class="stcard locked" disabled aria-label="${esc(name)}">${pictureBox({name})}</button>`);
+        : `<button class="stcard" id="w-${st.id}" data-station="${st.id}" aria-label="${esc(st.name)}">${pictureBox(st)}${info}${bar}${wip(st)}</button>`), soon = [];
+      while(cards.length + soon.length < setup.slots){
+        const name = setup.locked[soon.length] || '???';
+        soon.push(`<button class="stcard locked" disabled aria-label="${esc(name)}">${pictureBox({name})}</button>`);
       }
-      $(tab + 'List').innerHTML = `<div class="stgrid">${cards.join('')}</div>`;
+      $(tab + 'List').innerHTML = setup.board ? `<div class="stgrid">${cards.join('')}</div><div id="workBoard"></div><div class="stgrid">${soon.join('')}</div>`   // (the board: between the stations and what's still to come)
+        : `<div class="stgrid">${cards.join('')}${soon.join('')}</div>`;
       continue;
     }
     const rows = stations.map(st => `

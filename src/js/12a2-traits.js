@@ -154,7 +154,8 @@ export const WTRAITS = {
     if((this.tickT += dt) < 1) return; this.tickT = 0;
     const now = Date.now(), sec = Math.min(86400, Math.max(0, (now - (S.traitClock || now)) / 1000)); S.traitClock = now;
     if(!sec) return;
-    for(const w of ROSTER.list('bench')) this.count(w, 'benchSec', sec);
+    const running = Object.values(S.operators || {});
+    for(const w of ROSTER.list('bench')) if(!running.includes(w.id)) this.count(w, 'benchSec', sec);   // (running a station isn't resting)
     for(const id of Object.values(S.operators || {})) this.count(ROSTER.byId(id), 'stationSec', sec);
   },
   // A Worker leaves the bench for work: Well rested counts from now.

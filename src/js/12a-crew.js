@@ -102,18 +102,31 @@ export const CREW = {
     if(!who) return 0;
     return Math.max(0, who.area === 'mine' ? EQUIP.total(who.i, 'speed') : STATS.of(who.area, who.i, 'speed')) / 100;
   },
-  // The window to pick who runs a station: every Worker, by area (busy ones can't; the one running it is lit).
+  name(who){ return who.area === 'mine' ? WORKERINFO.label(who.i) : WORKERINFO.name(who.area, who.i); },
+  // Who can run a station: Workers in the mine, the forest and on the bench. (On the Farm and the boats they have a job.)
+  posts: ['mine', 'forest', 'bench'],
+  // How fast they'd run a station (their traits as if they were already there).
+  speedAt(who){ return WTRAITS.as('station', 1, () => this.speed(who)); },
+  // The fastest free Worker for a station ({area, i}, or null). As fast: someone on the bench first (nobody leaves the mine for it).
+  best(){
+    let top = null, most = -1;
+    for(const area of ['bench', 'mine', 'forest']) for(const i of this.free(area)){ const n = this.speedAt({area, i}); if(n > most){ most = n; top = {area, i}; } }
+    return top;
+  },
+  pickBest(station){ const who = this.best(); if(who) this.choose(station, `${who.area}:${who.i}`); },
+  // The window to pick who runs a station: Pick best, then every Worker who could, by area (busy ones can't; the one running it is lit).
   pick(station, anchor){
     const cur = this.operator(station), st = CFG.stations.find(s => s.id === station);
     const area = a => { const n = this.count(a); if(!n) return '';
-      return `<p class="sockinfo">${esc({mine: 'Mine', forest: 'Forest'}[a] || a)}</p>` + WORKERINFO.byBuffs(a, n).map(i => {
-        const on = cur && cur.area === a && cur.i === i, doing = this.doing(a, i), sp = Math.round(WTRAITS.as('station', 1, () => this.speed({area: a, i})) * 100);
+      return `<p class="sockinfo">${esc({mine: 'Mine', forest: 'Forest', bench: 'Bench'}[a] || a)}</p>` + WORKERINFO.byBuffs(a, n).map(i => {
+        const on = cur && cur.area === a && cur.i === i, doing = this.doing(a, i), sp = Math.round(this.speedAt({area: a, i}) * 100);
         const note = doing && !on ? doing : sp ? `+${sp}% speed` : 'No buffs';
-        return `<button class="poprow${on ? ' on' : ''}${WORKERINFO.rarityClass(i, a)}" data-opset="${station}|${a}:${i}"${doing && !on ? ' disabled' : ''}>${WORKERINFO.icon(i, a)}<span class="rtext"><b>${esc(a === 'mine' ? WORKERINFO.label(i) : WORKERINFO.name(a, i))}</b><small>${note}</small></span></button>`;
+        return `<button class="poprow${on ? ' on' : ''}${WORKERINFO.rarityClass(i, a)}" data-opset="${station}|${a}:${i}"${doing && !on ? ' disabled' : ''}>${WORKERINFO.icon(i, a)}<span class="rtext"><b>${esc(this.name({area: a, i}))}</b><small>${note}</small></span></button>`;
       }).join(''); };
     SLOTPOP.custom(anchor, (st?.name || station) + ': worker', `<div class="poplist popin">
       ${cur ? `<button class="poprow" data-opset="${station}|none"><span class="noimg"></span><span class="rtext"><b>Nobody</b><small>The station stops</small></span></button>` : ''}
-      ${area('mine')}${area('forest')}${this.count('mine') + this.count('forest') ? '' : '<div class="stub">No workers yet.</div>'}</div>`);
+      ${this.best() ? `<button class="poprow" data-wsbest="${station}"><span class="noimg"></span><span class="rtext"><b>Pick best</b><small>The fastest one who is free</small></span></button>` : ''}
+      ${this.posts.map(area).join('')}${this.posts.some(a => this.count(a)) ? '' : '<div class="stub">No workers yet.</div>'}</div>`);
   },
   choose(station, v){
     SLOTPOP.close();
