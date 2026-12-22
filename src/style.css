@@ -1616,7 +1616,7 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .dpart{align-self:stretch}.dpart:empty{display:none}
 .dprepwin>.ddoors{align-self:stretch;justify-content:center;grid-template-columns:auto auto;position:sticky;bottom:0;z-index:3;background:#000;padding:var(--sp) 0}   /* (Start stays in reach when the rest scrolls) */
 .dagain{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp));margin:calc(2*var(--sp)) 0;font-size:.8em}
-.ddoors .dwide{grid-column:1 / -1}
+.ddoors .dwide,.ddoors .buy.wide{grid-column:1 / -1}
 .dcharmrow .dworn{margin-left:auto;color:var(--gold);font-weight:normal}
 .screen.stagefull #screenBody:has(> .dprepwin){display:flex;flex-direction:column}
 .screen.stagefull .dprepwin{flex:1 0 auto}
@@ -1625,6 +1625,19 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .dpday{font-size:.8em}.dpday .bad{color:#ff8a7a}
 .dpnote{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp));margin:0 0 var(--sp);color:#ffb04a;line-height:1.2;text-align:center}
 .dpnote .buy{flex:0 0 auto}
+.dpmend{color:#8fe08a;flex-wrap:wrap}
+/* The loadouts (see DGSETS): the row of them, and the Edit window */
+.dsets{display:flex;justify-content:center;align-self:stretch;gap:calc(2*var(--sp));margin:var(--sp) 0}
+.dset{flex:0 1 calc(46*var(--sp));min-width:0;min-height:calc(16*var(--sp));padding:var(--sp);border-radius:0;border:var(--sp) solid #4a4560;background:#15131f;color:#ccc;font-size:.75em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dset.on{border-color:var(--gold);color:#fff;background:#2a2412}
+.dset.empty{color:#8a80a8;border-style:dashed}
+.dset.edit{flex:0 0 auto;border-color:transparent;background:none;color:#9fd8ff}
+.dsetrow{display:flex;flex-direction:column;gap:var(--sp);padding:calc(2*var(--sp)) 0;border-bottom:var(--sp) solid #ffffff1c}
+.dsetrow:last-child{border-bottom:0}
+.dsetrow b{font-weight:normal}
+.dsetrow small{color:#aab}
+.dsetrow input{width:100%;box-sizing:border-box;font:inherit;color:#fff;background:#000;border:var(--sp) solid #777;border-radius:0;padding:var(--sp) calc(2*var(--sp))}
+.dsetbtns{display:flex;gap:calc(3*var(--sp))}
 .dpnote>span,.dprepwin .placenote,.dprepwin .dsynline{font-size:.8em;line-height:1.2}
 .dprepwin .dtile span:last-child{font-size:.88em}
 /* Emotes at the lake: the button left of Orders, the picker above it, and the speech bubble over you */
