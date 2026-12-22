@@ -38,6 +38,7 @@ import {ASC, AWAY, CREWTOOLS, DAILY, MAPS} from './12j-away-daily-ascension.js';
 import {DUNGEON} from './12m-dungeon.js';
 import {DGEVENT} from './12m2-dungeon-events.js';
 import {DGMOVES} from './12m3-dungeon-moves.js';
+import {DGPREP} from './12m4-dungeon-prep.js';
 import {HUNT} from './12p-hunt.js';
 import {RAID} from './12q-raid.js';
 import {QUARRY} from './12s-quarry.js';
@@ -346,8 +347,10 @@ const TAPS = [
   ['dgbag', (v, el) => DUNGEON.openBag(el)],
   ['dgrow', v => DUNGEON.swapRow(v)],
   ['dgeat', v => DUNGEON.eat(v)],
-  ['dgpick', v => DUNGEON.prepPick(v)],
-  ['dgfood', v => DUNGEON.prepFood(v)],
+  ['dgpick', v => DGPREP.pick(v)],
+  ['dgbest', () => DGPREP.best()],                               // getting ready: the strongest Workers
+  ['dgheal', v => DGPREP.heal(v)],                               //   heal someone with cooked food
+  ['dgfood', v => DGPREP.feed(v)],
   ['dgbless', v => DUNGEON.bless(v === 'yes')],
   ['dgbuy', v => DUNGEON.buy(v)],
   ['dgcharmset', v => DUNGEON.setCharm(v)],
@@ -362,7 +365,7 @@ const TAPS = [
   ['dgmiles', (v, el) => DUNGEON.openMiles(el)],                 // the next milestone: the list of them all
   ['dgcharm', (v, el) => DUNGEON.pickCharm(DUNGEON.tileEl('charms') || el, +v)],   // (shown from the Charms tile)
   ['dgcharms', (v, el) => DUNGEON.openCharms(el)], ['dgcurses', (v, el) => DUNGEON.openCurses(el)],   // the start screen's Charms / Curses tiles
-  ['dungeon', (v, el) => v === 'enter' ? DUNGEON.prepare() : v === 'daily' ? DUNGEON.prepare(true) : v === 'start' ? DUNGEON.prepStart() : v === 'back' ? DUNGEON.prepBack() : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
+  ['dungeon', (v, el) => v === 'enter' ? DGPREP.open() : v === 'daily' ? DGPREP.open(true) : v === 'start' ? DGPREP.start() : v === 'back' ? DGPREP.back() : v === 'fame' ? DUNGEON.toggleFame(el) : v === 'leave' ? DUNGEON.leave() : v === 'done' ? DUNGEON.done() : DUNGEON.finish()],                                      // the Goals window: claim a finished one
   ['heal', v => HEALTH.feed(v === 'miner' ? 'miner' : +v)],                // a Heal button (cooked food): the miner, or a Worker
   ['wequip', v => { SLOTPOP.close(); EQUIP.tab = 'workers'; EQUIP.wi = +v; EQUIP.open(); }],   // a Worker's window: their equipment, tapped
   ['lvup', v => LEVELUP.spend(v)],                                         // Level up: a token on a stat ("mine:hp")

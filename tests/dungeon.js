@@ -75,23 +75,52 @@ const BOSSES = [  // floor, the boss, what its special move leaves behind
 
     // ----- The start screen: four loadout tiles; the Curses tile's window picks curses -----
     current = 'start screen'; console.log('Start screen tiles');
-    expect(await G(`(() => { DUNGEON.prepBack(); DUNGEON.fill(); return !screenBody().querySelector('.dtile') && !!screenBody().querySelector('[data-dungeon=enter]'); })()`), 'the start screen: the hallway and Enter');
+    expect(await G(`(() => { DGPREP.back(); DUNGEON.fill(); return !screenBody().querySelector('.dtile') && !!screenBody().querySelector('[data-dungeon=enter]'); })()`), 'the start screen: the hallway and Enter');
     // ----- Getting ready: Enter opens it; pick Workers, take food (capped), Start takes the food along -----
     current = 'prep'; console.log('Getting ready');
-    const pr = JSON.parse(await G(`(() => { S.inv.cookedFish = 9; S.inv.bread = 2; DUNGEON.prepare(); const P = DUNGEON.prep, b = screenBody();
-      const r = {open: !!P && !!b.querySelector('.dprep'), figs: b.querySelectorAll('.dprep .dpf').length, party: P.party.length, taken: DUNGEON.foodTaken(), cap: DUNGEON.foodCap()};
-      for(let i = 0; i < 10; i++) DUNGEON.prepFood('cookedFish:1'); r.capped = DUNGEON.foodTaken();
-      const id = P.party[0]; if(id != null){ DUNGEON.prepPick(id); r.dropped = !DUNGEON.prep.party.includes(id) && screenBody().querySelectorAll('.dprep .dpf').length === r.figs - 1; DUNGEON.prepPick(id); }
-      const fish = S.inv.cookedFish, take = P.food.cookedFish || 0; DUNGEON.prepStart(); const R = DUNGEON.run;
+    const pr = JSON.parse(await G(`(() => { S.inv.cookedFish = 9; S.inv.bread = 2; DGPREP.open(); const P = DGPREP.plan, b = screenBody();
+      const r = {open: !!P && !!b.querySelector('.dprep'), figs: b.querySelectorAll('.dprep .dpf').length, party: P.party.length, taken: DGPREP.count(DGPREP.setup().food), cap: DGPREP.C().food};
+      for(let i = 0; i < 10; i++) DGPREP.feed('cookedFish:1'); r.capped = DGPREP.count(DGPREP.setup().food);
+      const id = P.party[0]; if(id != null){ DGPREP.pick(id); r.dropped = !DGPREP.plan.party.includes(id) && screenBody().querySelectorAll('.dprep .dpf').length === r.figs - 1; DGPREP.pick(id); }
+      const fish = S.inv.cookedFish, take = P.food.cookedFish || 0; DGPREP.start(); const R = DUNGEON.run;
       r.started = !!R && R.party.length === r.party + 1; r.out = fish - S.inv.cookedFish === take && (R.food.cookedFish || 0) === take;
       R.phase = 'cleared'; R.enemies = []; DUNGEON.leave(); DUNGEON.home = null; r.back = S.inv.cookedFish === fish; return JSON.stringify(r); })()`));
     expect(pr.open && pr.figs === pr.party + 1, 'Enter opens getting ready, with the party on its stage ' + JSON.stringify(pr));
     expect(pr.taken <= pr.cap && pr.capped === pr.cap, 'food is capped at ' + pr.cap);
     expect(pr.dropped !== false, 'a Worker can be left home');
     expect(pr.started && pr.out && pr.back, 'Start: the food goes along, and what is left comes back');
-    expect(await G(`(() => { DUNGEON.prepare(); DUNGEON.fill(); const b = screenBody(); if(b.querySelectorAll('.dtile').length !== 4) return false;
+    expect(await G(`(() => { DGPREP.open(); DUNGEON.fill(); const b = screenBody(); if(b.querySelectorAll('.dtile').length !== 4) return false;
       DUNGEON.openCurses(); DUNGEON.toggleCurse('tough'); const on = DUNGEON.data().curses.includes('tough') && !!SLOTPOP.el?.querySelector('.dcurse.on');
-      DUNGEON.toggleCurse('tough'); SLOTPOP.close(); DUNGEON.openCharms(); const ok = !!SLOTPOP.el?.querySelector('.dcharm'); SLOTPOP.close(); DUNGEON.prepBack(); return on && ok; })()`), 'the loadout tiles, while getting ready');
+      DUNGEON.toggleCurse('tough'); SLOTPOP.close(); DUNGEON.openCharms(); const ok = !!SLOTPOP.el?.querySelector('.dcharm'); SLOTPOP.close(); DGPREP.back(); return on && ok; })()`), 'the loadout tiles, while getting ready');
+    flush();
+
+    // ----- Getting ready remembers your picks and shows what the run really takes -----
+    current = 'prep, honest'; console.log('Getting ready: remembers, warns, stays put');
+    await G(`while(CREW.count('mine') < 9) CREW.add('mine', {}); for(const w of ROSTER.list('mine')){ w.hp = null; w.injured = 0; } CREW.memo.clear();
+      window.P = {text: () => screenBody().textContent.replace(/\\s+/g, ' '), ids: () => CREW.free('mine').map(i => CREW.at('mine', i).id), party: () => DGPREP.setup().party}; 1`);
+    const check = async (code, why) => { const got = await G(`(() => { ${code} })()`); expect(got === true, why + ' (' + JSON.stringify(got) + ')'); };
+    await check(`DGPREP.open(); const ids = P.ids(), pick = ids.slice(-2); for(const id of P.party()) DGPREP.pick(id); pick.forEach(id => DGPREP.pick(id));
+      DGPREP.back(); DGPREP.open(); return P.party().join() === pick.join() && P.party().every(id => screenBody().querySelector('[data-dgpick="' + id + '"].on')) || P.party();`, 'the party is remembered after Back');
+    await check(`const was = P.party().join(); DGPREP.start(); const got = DUNGEON.run.party.slice(1).map(m => m.who).join(); DUNGEON.run.phase = 'lost'; for(const m of DUNGEON.run.party) DUNGEON.setHp(m, DUNGEON.full(m)); DUNGEON.finish();
+      DGPREP.open(); return got === was && P.party().join() === was || [was, got, P.party()];`, 'and after a run');
+    await check(`const [a, b] = P.party(); ROSTER.byId(a).injured = Date.now() + 1e6; CREW.memo.clear(); DUNGEON.fill(); const during = P.party(), said = /can't come: .+ goes instead/.test(P.text());
+      ROSTER.byId(a).injured = 0; CREW.memo.clear(); DUNGEON.fill(); return !during.includes(a) && during.length === 2 && said && P.party().includes(a) || [during, said];`, 'someone who is hurt is swapped, and comes back');
+    await check(`const w = ROSTER.byId(P.ids().at(-1)); w.equip ||= {}; w.medals = 500; DGPREP.best(); const ok = DGPREP.strongest(), top = P.party(); w.medals = 0; return top.join() === ok.slice(0, 2).join() && top.includes(w.id) || [top, ok];`, 'Pick best takes the strongest');
+    await check(`S.inv.cookedFish = 9; S.inv.bread = 2; DGPREP.plan.food = {cookedFish: 5}; DUNGEON.fill(); SCREEN.close(); S.inv.cookedFish = 1; for(const id of DGPREP.foods()) if(id !== 'cookedFish') S.inv[id] = 0; SCREEN.open('dungeon');
+      const n = DGPREP.count(DGPREP.setup().food), ok = n === 1 && P.text().includes('Food 1/5') && P.text().includes('used up'); S.inv.cookedFish = 9; S.inv.bread = 2; DUNGEON.fill(); return ok || [n, P.text()];`, 'food used up elsewhere is not shown as packed');
+    await check(`const D = DUNGEON.data(); D.barricade = true; S.inv.oakLog = 30; DUNGEON.fill(); const t = screenBody().querySelector('[data-dgbarr]'), ok = !t.classList.contains('on') && P.text().includes('No barricade: 30/60'); S.inv.oakLog = 60; DUNGEON.fill();
+      const on = screenBody().querySelector('[data-dgbarr]').classList.contains('on'); D.barricade = false; return ok && on || [ok, on];`, 'the barricade is only ON with enough logs');
+    await check(`const D = DUNGEON.data(); DGPREP.feed('cookedFish:-1'); const want = JSON.stringify(DGPREP.plan.food); D.curses = ['hungry']; DUNGEON.fill(); const t = P.text(), ok = t.includes('no eating') && t.includes('Food 0/0'), fish = S.inv.cookedFish;
+      DGPREP.start(); const R = DUNGEON.run, none = !Object.keys(R.food).length && S.inv.cookedFish === fish; R.phase = 'lost'; DUNGEON.finish(); D.curses = []; DGPREP.open(); return ok && none && JSON.stringify(DGPREP.plan.food) === want || [t, R.food];`, 'the Hungry curse packs no food, and the food pick is kept');
+    await check(`const D = DUNGEON.data(); D.curses = ['swarm']; D.barricade = true; D.daily = null; DGPREP.back(); DGPREP.open(true); const day = DUNGEON.today(), t = P.text(), b = screenBody();
+      const ok = day.curses.every(id => t.includes(DUNGEON.curse(id).name)) && t.includes(DUNGEON.theme(day.floor).name) && !b.querySelector('[data-dgcurses]') && !b.querySelector('[data-dgbarr]');
+      DGPREP.start(); const R = DUNGEON.run, same = R.curses.join() === day.curses.join() && !R.barricade; R.phase = 'lost'; DUNGEON.finish(); D.curses = []; D.barricade = false; return ok && same || [t, R.curses];`, 'the Daily shows its own setup');
+    await check(`DGPREP.open(); BOSS.hpMiner = 1; DUNGEON.fill(); const warn = /The miner is hurt: 1\\//.test(P.text()); screenBody().querySelector('[data-dgheal=miner]').click(); const healed = HEALTH.now('miner') === HEALTH.full('miner') && !/is hurt/.test(P.text());
+      DGPREP.back(); BOSS.hpMiner = 0; DUNGEON.fill(); const down = P.text().includes('knocked out') && screenBody().querySelector('[data-dungeon=enter]').disabled; screenBody().querySelector('[data-dgheal=miner]').click();
+      return warn && healed && down && !screenBody().querySelector('[data-dungeon=enter]').disabled || [warn, healed, down, P.text()];`, 'low health warns, with a Heal button');
+    await check(`DGPREP.open(); const p = screenBody().querySelector('.dpicks'), fig = screenBody().querySelector('.dprep .dpf'); p.scrollLeft = 150; const at = p.scrollLeft; DGPREP.pick(P.party()[0]); DGPREP.pick(P.ids().at(-1)); DGPREP.feed('cookedFish:-1');
+      const ok = at > 0 && screenBody().querySelector('.dpicks').scrollLeft === at && screenBody().querySelector('.dprep .dpf') === fig; return ok || [at, screenBody().querySelector('.dpicks').scrollLeft];`, 'the Worker list stays where it was scrolled');
+    await check(`const id = P.party()[0]; ROSTER.byId(id).injured = Date.now() + 1e6; CREW.memo.clear(); DGPREP.start(); const held = !DUNGEON.run; ROSTER.byId(id).injured = 0; CREW.memo.clear(); DGPREP.back(); return held;`, 'Start never takes a party the screen did not show');
     flush();
 
     // ----- A boss for each floor theme -----
