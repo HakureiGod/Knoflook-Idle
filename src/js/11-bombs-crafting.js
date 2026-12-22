@@ -181,8 +181,8 @@ export const SLOTPOP = {
           <img alt="" src="${r.icon}"${iconSize(r)}><span class="rtext"><b>${esc(r.name)}</b><small class="needs">${needsHtml(crafter, r)}<span class="needplus">·</span>${clock(crafter.ms(r) / 1000)}</small></span>
         </button>`).join('')}</div>`;
     }
+    this.live();                                             // (its texts first: they count for its size)
     this.place();
-    this.live();
   },
   // Just under the slot (or button), kept on screen; above it if there's little room below. No taller than the
   // room there (a long list scrolls inside, with no bar). As wide as its contents need.

@@ -82,7 +82,8 @@ async function open(browser, html, storage){
     expect(await G('S.inv.copperBar === 2 && CRAFTERS.furnace.at(0)?.waiting === true'), 'a repeat that runs out waits in its slot');
     const says = await page.locator('#furnace-wait').textContent();
     expect(/^Copper bar: needs 5 copper/.test(says), `and says what it needs ("${says}")`);
-    await tap('[data-cslot="furnace:0"]'); await shot('waiting'); await G('SLOTPOP.close(); 1');
+    await tap('[data-cslot="furnace:0"]'); expect(await page.evaluate(() => { const l = document.querySelector('.slotpop .popin'); return l.scrollHeight <= l.clientHeight + 1; }), 'its window shows everything, down to Cancel');
+    await shot('waiting'); await G('SLOTPOP.close(); 1');
     expect(await G("render(), !document.getElementById('w-furnace').classList.contains('active')"), 'its Workshop card is not Active then');
     await G('S.inv.copper += 10; 1'); await page.waitForTimeout(300);
     expect(await G('!CRAFTERS.furnace.at(0).waiting && S.inv.copper === 5'), 'it carries on by itself once there is enough');
