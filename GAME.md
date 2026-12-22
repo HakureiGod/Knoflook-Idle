@@ -518,18 +518,29 @@ Resets the run for ascension points, which are spent in a perk tree.
   `VIEW3D.ground`'s `map` option); crops, animals, slimes and goods stand up on it. The fences are flat panels fixed
   on the ground (`FARMING.fences`, `FARMING.FENCE`), not turned to the camera and seen from both sides; they go in
   `VIEW3D.sprites`' list as `{p, draw}` items so animals sort in front of or behind them. It opens on the whole farm (a
-  longer lens, so it looks almost flat); Prev / Next, a swipe sideways or a tap on a field or pen snaps the camera to
+  longer lens, so it looks almost flat); Prev / Next or a tap on a field or pen snaps the camera to
   it, looking down at a slight angle with its fence across the screen; All goes back. Taps act on the one in view
   (`FARMING.sel`). Labels at the top: the season and its crops, and what's in view.
-- **Plots:** tap an empty plot to plant a seed, a growing one for its window (time left, Water, Manure), a ready one
-  to harvest, then once more to clear it.
+- **Tools** (`FARMING.tool`, the bar at the bottom): hand (harvest), seed, water, manure. Slide a finger over the plots
+  of the field in view (`FARMING.stroke`, `useTool`) or tap one. A tap on a ripe plot harvests it whatever's in hand; with
+  the hand, an empty plot lists your seeds and a growing one shows its little window. Harvested plots are empty at once
+  (no clearing). A swipe that touches no plot moves to the next field or pen. What a swipe changes is saved when it ends
+  (`FARMING.changed`).
+- **Replant** (`FARMING.replant`): sows the empty plots in view again with what grew there last (`S.farm.last`), or the
+  seed in hand; from afar or at a pen, every field.
+- **Combo** (`CFG.farm.combo`): each ripe plot after the first in one swipe has a better chance of Prime crops.
+- **Growth** (`CROPART`, `09a-farm-crops.js`): 4 stages for every crop, made from small letter pictures (placeholders
+  until there are sprites) into one picture per plot. The two fence sides nearest the camera are low (`FENCE.low`).
+- **Seed stall** (`STALL`, `09b2-farm-stall.js`, `CFG.farm.stall`): the only place seeds come from (golden seeds: raids).
+  Gold, cheaper in season, never less than a seed sells for. A daily special: a seed at a discount, or every third day
+  a few Heirloom seeds (a big harvest of a random crop in season). "Buy as you plant" (`S.farm.autoBuy`, on unless
+  false) buys what's missing while planting, for swipes, Replant and Farm Workers.
 - **Seasons** (`WORLD.season()`): each crop has `seasons`. In season it grows faster and comes out Prime more often;
   in winter crops that aren't hardy (in season in winter) take twice as long. The ground changes with the season.
 - **Prime crops** (`CFG.primeCrops`, made from the crops: `<crop>Prime`, picture with a star): worth more, liked more
   by the animals, needed for the Prize pie. Chance from Farming level, the season, watering and manure
   (`CFG.farm.prime`).
-- **Care:** water once a planting (less time left); manure from the pens once a planting (more crops). A harvest
-  sometimes gives a seed back.
+- **Care:** water once a planting (less time left); manure from the pens once a planting (more crops).
 - **Golden seeds** (from raid wins, in `CFG.farmGoods`): grow a random crop in season, all Prime.
 - **Pens** (`RANCH`, `12e-finds-places.js`): bought once on the Farm (`CFG.ranch.unlock`, saved as `S.shop.ranch`;
   kept on ascension). Chickens, cows and sheep walk about in their pens. Each pen has a happiness (0-100): their
@@ -537,7 +548,8 @@ Resets the run for ascension points, which are spent in a perk tree.
   raises it. Happy animals produce faster and sometimes give their golden product (golden egg, cream, fine wool).
   Cows and chickens leave manure. In winter they eat twice as much; in spring sheep give double wool. Tap a pen for
   its window: what they eat (or Auto), Collect, buy another. Time passes while away.
-- **Saved:** `S.farm.plots[key] = {seed, crop, end, ms, water, manure}`; `S.ranch[animal] = {n, clock, goods, happy,
+- **Saved:** `S.farm.plots[key] = {seed, crop, end, ms, water, manure}`, `S.farm.pick` (the seed in hand), `last`, `autoBuy`,
+  `special`; `S.ranch[animal] = {n, clock, goods, happy,
   feed, pet}` (older saves' `stock` moves into `goods` when loaded).
 - **Farm meals** (Cooking, several things each): Bread, Cheese, Veggie stew, Berries and cream, Pumpkin pie, Apple
   pie, Farmhouse breakfast, Prize pie. They heal more (`CFG.boss.heal`); the last two make raid crews Well fed.
@@ -673,7 +685,7 @@ Resets the run for ascension points, which are spent in a perk tree.
 - `JOBCREW` (`12a3-job-workers.js`, `CFG.jobCrew`): the jobs `farm` and `fish` (in `CREW.areas` and
   `CREWWIN.jobs()`). Each Worker there has `w.food` (0 to `food.max`), drained `perMinute`; Feed uses the cooked
   foods of `CFG.boss.heal` (× `perHeal`). Farm Workers do one job every `farm.every` seconds (`JOBCREW.farmJob`:
-  harvest from `harvestLevel`, clear, plant `S.farm.seed`, water). `POND.crew()` = boats bought at that water,
+  harvest from `harvestLevel`, plant `S.farm.seed` (bought as they go, see `STALL`), water). `POND.crew()` = boats bought at that water,
   at most the fed Fishing Workers. `JOBCREW.cropReady()` drives the Surface tab's blip.
 - The Farm's camera is isometric (`FARMING.ISO`: yaw π/4, a long lens); `VIEW3D` takes an optional `camYaw`.
   Fences are drawn in short slanted pieces (`FARMING.panel`).
@@ -715,7 +727,7 @@ For the developer: look at any part of the game without playing up to it. `14b-d
 | Numbers / balance | `00-settings.js` and `00a-settings-*.js` (`CFG`) |
 | Save upgrades | `00b-save-upgrades.js` |
 | Play areas list, world clock | `01c-areas.js`, `01d-world.js` |
-| Farm and its pens | `09b-farm.js` (`FARMING`), `12e-finds-places.js` (`RANCH`), `12t-slime-pen.js` |
+| Farm and its pens | `09b-farm.js` (`FARMING`), `09a-farm-crops.js` (`CROPART`), `09b2-farm-stall.js` (`STALL`), `12e-finds-places.js` (`RANCH`), `12t-slime-pen.js` |
 | Shared 3D view | `12r0-view3d.js` |
 | Game state & saving | `01-basics.js` |
 | Mine, blocks, ores | `01-basics.js`, `02-mine.js`, `05-mine-helpers.js` |

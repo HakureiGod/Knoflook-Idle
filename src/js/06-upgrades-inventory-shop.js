@@ -342,7 +342,7 @@ tintFrames();
 function invGroups(){
   const gear = GEAR().filter(it => EQUIP.isGear(it)), tools = [...CFG.smithing.filter(it => !EQUIP.isGear(it)), ...CFG.crafting];
   return [['Treasure', [...CFG.specials, ...CFG.treasures, ...CFG.eliteLoot], 'treasure'], ['Gems', CFG.gems, 'treasure'], ['Animal goods', [...CFG.animalItems, ...CFG.slimeItems, ...CFG.farmGoods.filter(g => !g.golden)]], ['Boosts', CFG.boosts, 'treasure'], ['Ores', CFG.ores, 'ore'], ['Bars', CFG.bars, 'bar'],
-          ['Equipment', gear, 'gear'], ['Tools', tools, 'gear'], ['Food', [...CFG.fishItems, ...CFG.meatItems, ...CFG.cooking, ...CFG.crops, ...CFG.primeCrops]], ['Seeds', [...CFG.seeds, ...CFG.farmGoods.filter(g => g.golden)]], ['Forest finds', CFG.forage], ['Odd catches', CFG.oddItems], ['Logs', CFG.wood], ['Materials', [...CFG.lumber, ...CFG.stone, ...CFG.fuels]]];
+          ['Equipment', gear, 'gear'], ['Tools', tools, 'gear'], ['Food', [...CFG.fishItems, ...CFG.meatItems, ...CFG.cooking, ...CFG.crops, ...CFG.primeCrops]], ['Seeds', [...CFG.seeds, ...CFG.farmGoods.filter(g => g.mystery)]], ['Forest finds', CFG.forage], ['Odd catches', CFG.oddItems], ['Logs', CFG.wood], ['Materials', [...CFG.lumber, ...CFG.stone, ...CFG.fuels]]];
 }
 function invCategories(items){
   const placed = new Set(), out = [];

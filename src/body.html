@@ -49,7 +49,15 @@
   <!-- The Farm screen: a 3D view of the fields and pens (the mine keeps going underneath). -->
   <div class="forest" id="farm" hidden>
     <div class="farmscroll"><canvas id="farmCanvas"></canvas></div>
-    <div class="farmnav"><button class="buy" id="farmPrev">Prev</button><button class="buy" id="farmAll">All</button><button class="buy" id="farmNext">Next</button></div>
+    <div class="farmnav" id="farmNav"><button class="buy" id="farmPrev">Prev</button><button class="buy" id="farmNext">Next</button></div>
+    <!-- The tools: one in hand (lit), then Replant and the seed stall (see FARMING) -->
+    <div class="farmbar"><button class="equipbtn farmtool" data-farmtool="hand" aria-label="Hand: harvest"><img alt="" id="farmHandIcon"></button>
+      <button class="equipbtn farmtool" data-farmtool="seed" aria-label="Plant seeds"><img alt="" id="farmSeedIcon"><b id="farmSeedCount"></b></button>
+      <button class="equipbtn farmtool" data-farmtool="water" aria-label="Water"><img alt="" id="farmWaterIcon"></button>
+      <button class="equipbtn farmtool" data-farmtool="manure" aria-label="Manure"><img alt="" id="farmManureIcon"><b id="farmManureCount"></b></button>
+      <button class="equipbtn farmtool" id="farmReplant" aria-label="Replant"><img alt="" id="farmReplantIcon"></button>
+      <button class="equipbtn farmtool" id="farmStall" aria-label="Seed stall"><img alt="" id="farmStallIcon"></button></div>
+    <button class="buy farmall" id="farmAll">All</button>
     <button class="buy forestback" id="farmBack">Back to mine</button>
   </div>
 

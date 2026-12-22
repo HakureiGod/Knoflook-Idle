@@ -40,6 +40,7 @@ import {render} from './14-ui-loop.js';
   set('cream', ['...OOOO....', '...OWWO....', '..OPPPPO...', '..OWWWWO...', '..OWYWWO...', '..OWWWWO...', '..OOOOOO...'], {W: '#fff8ec', P: '#e8b53a', Y: '#fff0c0'});
   set('fineWool', ['...OOOOO...', '..OWWYWWO..', '.OWYWWWYWO.', '.OWWWYWWWO.', '.OWYWWWYWO.', '..OWWYWWO..', '...OOOOO...'], {W: '#fffaf0', Y: '#f2d46a'});
   set('goldenSeed', ['.OOOOOOOO..', '.OWWWWWWO..', '.OWYYYYWO..', '.OWYWWYWO..', '.OWWWWWWO..', '.OPPPPPPO..', '.OPPPPPPO..', '.OOOOOOOO..'], {W: '#fff6c0', Y: '#f2c43a', P: '#e8b53a'});
+  set('heirloomSeed', ['.OOOOOOOO..', '.OWWWWWWO..', '.OWYYYYWO..', '.OWYWWYWO..', '.OWWWWWWO..', '.OPPPPPPO..', '.OPPPPPPO..', '.OOOOOOOO..'], {W: '#f6e8ff', Y: '#b86ad8', P: '#8a4ab0'});
   set('bread', ['...........', '...OOOOO...', '..OLLLLLO..', '.OLMLMLMMO.', '.OMMMMMMDO.', '.ODDDDDDDO.', '..OOOOOOO..'], {L: '#f0c070', M: '#c88a3a', D: '#7a4a14'});
   set('cheese', ['...........', '......OO...', '....OOYYO..', '..OOYYYYYO.', '.OYYDYYYYO.', '.OYYYYYDYO.', '.OYDYYYYYO.', '.OOOOOOOOO.'], {Y: '#f2d04a', D: '#c8a020'});
   const bowl = (id, M, L) => set(id, ['...........', '..L.L.L....', '...L.L.L...', '.OOOOOOOOO.', 'OMMLMMMLMMO', 'OWWWWWWWWWO', '.OWWWWWWWO.', '..OOOOOOO..'], {M, L, W: '#f4eee0'});

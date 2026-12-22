@@ -42,6 +42,7 @@ const SAVES = [
     expect(S.ranch.cow.goods?.milk >= 1, 'the waiting milk was lost');
     expect(S.ranch.chicken.happy >= 0 && S.ranch.chicken.happy <= 100, 'no happiness');
     expect(S.farm.plots['0:0:0']?.seed === 'wheatSeed', 'the growing plot was lost');
+    expect(Object.values(saved.farm.plots).some(p => p.dirty) && !Object.values(S.farm.plots).some(p => p.dirty), 'a harvested plot is still messy');
   }},
   {file: 'crystal-idle-legacy.json', key: 'crystal-idle-v1', check(S, saved){
     expect(S.depth >= saved.depth, `depth went down: ${S.depth} < ${saved.depth}`);   // (time away can dig deeper)

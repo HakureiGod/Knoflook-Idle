@@ -17,6 +17,7 @@ import {PONDGL} from './08c5-pond-gl.js';
 import {FWORLD} from './08d-forest-world.js';
 import {AREATOOL, AXES, BASE, BIT, EQUIP, PLACES, ROD, TOOLS} from './09-pond-tools-equipment.js';
 import {FARMING} from './09b-farm.js';
+import {STALL} from './09b2-farm-stall.js';
 import {BENCH} from './09c-bench.js';
 import {BOMBS, SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST, openNest} from './12-chests.js';
@@ -333,6 +334,10 @@ const TAPS = [
   ['raidwho', v => { CREWWIN.armed = null; CREWWIN.tab = 'main'; CREWWIN.detail(+v, RAID.crewAnchor); }],   //     a Worker: their window                                          //   heal a knocked-out crew                                   //   sneaking on / off                                        // the Hunting grounds: another trap
   ['ranchbuy', v => RANCH.buy(v)], ['ranchcollect', v => RANCH.collect(v)], // the Farm's pens: an animal; its products
   ['ranchfeed', v => RANCH.setFeed(v)], ['ranchunlock', () => RANCH.unlock()],   //   what a pen eats; buying the pens
+  ['stallopen', () => STALL.open()],                                        // the Farm's seed stall
+  ['stallbuy', v => { const [id, n] = v.split('|'); STALL.buy(id, +n); }],
+  ['stallpick', v => STALL.pick(v)],
+  ['stallauto', () => STALL.toggleAuto()],
   ['farmcare', v => FARMING.care(v)],                                       // the Farm: water or manure a growing plot
   ['slimepen', v => SLIMEPEN.tap(v)],                                       //   the slime pen: a net, collect gel, let one go
   ['dgspeed', () => DUNGEON.faster()],

@@ -1,5 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, S, esc, gain, money, owned, randomInt, save} from './01-basics.js';
+import {$, GOLD, S, esc, gain, money, owned, randomInt, save} from './01-basics.js';
 import {M, buzz} from './02-mine.js';
 import {drawCounters} from './04-movement.js';
 import {renderInventory, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
@@ -50,7 +50,6 @@ export const CHEST = {
       else if(T.tiers[it.id]) w = T.tiers[it.id].chestWeight;
       else if(CFG.boosts.includes(it)) w = C.boostWeight;
       else if(DROPS.chest(it.id)) w = DROPS.chest(it.id).weight;   // (bombs, fish tickets: see CFG.drops)
-      else if(CFG.seeds.includes(it)) w = C.seedWeight;
       else if(it.value >= C.minValue && !CFG.specials.includes(it) && this.tierOpen(it)) w = this.isTool(it) ? (this.toolOpen(it) ? C.toolWeight : 0) : 1;
       if(w > 0) out.push([it, base(it) * w]);
     }
@@ -68,7 +67,6 @@ export const CHEST = {
       return {gold, n: 1, item: {id: 'gold$', name: money(gold) + ' gold', icon: coin.icon || coin.img, iconW: 9, iconH: 9}};
     }
     const single = this.isTool(it) || CFG.workerTicket.tiers[it.id];
-    if(CFG.seeds.includes(it)) return {item: it, n: C.seeds[0] + randomInt(C.seeds[1] - C.seeds[0] + 1)};   // (seeds: a handful)
     if(DROPS.chest(it.id)) return {item: it, n: DROPS.count(DROPS.chest(it.id).n)};   // (bombs, fish tickets: a few)
     return {item: it, n: single ? 1 : C.multiples[randomInt(C.multiples.length)]};
   },
@@ -179,25 +177,27 @@ export const SPARKLE = {
   },
 };
 
-// Bird's nests opened (CFG.nest): each gives seeds (1 to 3 of one kind), a gem, or a worker ticket. One (Open)
+// Bird's nests opened (CFG.nest): each gives gold, a gem, or a worker ticket. One (Open)
 // or all of them (Open all); what came out is added up and shown in a little window by the buttons.
 export function openNest(anchor, all = false){
   const count = all ? S.inv.birdNest || 0 : Math.min(1, S.inv.birdNest || 0);
   if(!count) return;
   const rect = anchor.getBoundingClientRect();               // (where the button was, before the Inventory changes)
   S.inv.birdNest -= count;
-  const N = CFG.nest, W = N.weights, total = Object.values(W).reduce((a, b) => a + b, 0), got = {};
+  const N = CFG.nest, W = N.weights, total = Object.values(W).reduce((a, b) => a + b, 0), got = {}; let gold = 0;
   for(let k = 0; k < count; k++){
-    let roll = Math.random() * total, kind = 'seeds';
+    let roll = Math.random() * total, kind = 'gold';
     for(const [id, w] of Object.entries(W)) if((roll -= w) < 0){ kind = id; break; }
-    const item = kind === 'seeds' ? CFG.seeds[randomInt(CFG.seeds.length)] : kind === 'gem' ? CFG.gems[randomInt(CFG.gems.length)] : itemOf(kind);
-    got[item.id] = (got[item.id] || 0) + (kind === 'seeds' ? N.seeds[0] + randomInt(N.seeds[1] - N.seeds[0] + 1) : kind === 'bomb' ? 1 + randomInt(2) : 1);
+    if(kind === 'gold'){ gold += N.gold[0] + randomInt(N.gold[1] - N.gold[0] + 1); continue; }
+    const item = kind === 'gem' ? CFG.gems[randomInt(CFG.gems.length)] : itemOf(kind);
+    got[item.id] = (got[item.id] || 0) + (kind === 'bomb' ? 1 + randomInt(2) : 1);
   }
   for(const [id, n] of Object.entries(got)) gain(id, n);
+  S.gold += gold; drawCounters();
   save(); renderInventory();
   // Next to the buttons (drawn again with the Inventory); the last nest gone: where the button was.
   const button = document.querySelector('[data-opennest]') || {getBoundingClientRect: () => rect, contains: () => false, closest: () => null};
-  const rows = Object.entries(got).sort((a, b) => b[1] - a[1]).map(([id, n]) => { const item = itemOf(id);
+  const rows = (gold ? `<div class="poprow"><span class="rtext"><b>${money(gold)}${GOLD()}</b></span></div>` : '') + Object.entries(got).sort((a, b) => b[1] - a[1]).map(([id, n]) => { const item = itemOf(id);
     return `<div class="poprow"><img alt="" src="${item.icon}"${iconSize(item)}><span class="rtext"><b>${n > 1 ? n + '× ' : ''}${esc(item.name)}</b></span></div>`; }).join('');
   SLOTPOP.custom(button, count > 1 ? `${count} bird's nests` : "Bird's nest", `<div class="poplist popin">${rows}</div>`);
   buzz(25, 'drop');

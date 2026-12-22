@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Farm check (the 3D view: the camera on a field or pen, taps on it): the plots (seasons, watering, manure, Prime crops, seeds back, a Golden seed), the animal pens on the
+// Farm check (the 3D view: the camera on a field or pen, taps on it): the tools (swipes that plant, water, manure and harvest a field), Replant, the seed stall, the plots (seasons, watering, manure, Prime crops, a Golden seed), the animal pens on the
 // Farm (buying them, animals, feed, petting, happiness, golden goods, manure, winter), the farm meals at Cooking and
 // the raid's Well fed. Screenshots: tests/out/farm-*.png.
 //   node tests/farm.js [--no-build]
@@ -75,7 +75,56 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     await page.waitForTimeout(2500);
     expect(await G(`S.inv.wheatPrime || 0`) - before >= 3, 'a manured harvest gives Prime wheat, more of it');
     expect(await G(`S.inv['${goldCrop}Prime'] || 0`) >= 3, `the Golden seed gives Prime ${goldCrop}`);
-    expect(await G(`S.farm.plots['0:0:0'].dirty`), 'the plot is left to clear');
+    expect(await G(`!S.farm.plots['0:0:0'] && FARMING.state('0:0:0') === 'empty'`), 'the plot is ready for the next seed (no clearing)');
+
+    // The tools: real swipes over the first field (all 6 plots, in one go)
+    await G(`FARMING.select(0, true); FARMING.draw(0.45, 0.2)`);
+    const at = (i, j) => G(`(() => { const p = FARMING.proj(${a0.tx * 16 + 8} + ${i} * 32, ${a0.ty * 16 + 8} + ${j} * 32), c = FARMING.canvas.getBoundingClientRect(), s = c.width / FARMING.W; return [c.left + p.x * s, c.top + p.y * s]; })()`);
+    const swipe = async (steps = 3) => { const path = []; for(const [i, j] of [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1]]) path.push(await at(i, j));
+      await page.mouse.move(...path[0]); await page.mouse.down(); for(const [x, y] of path.slice(1)) await page.mouse.move(x, y, {steps}); await page.mouse.up(); };
+    const plots = what => G(`Object.values(S.farm.plots).filter(p => ${what}).length`);
+    await G(`S.farm.plots = {}; S.farm.last = {}; S.farm.pick = null; S.inv.wheatSeed = 2; S.inv.manure = 4; S.gold = 1000; FARMING.drawBar()`);
+    await page.locator('[data-farmtool="seed"]').click(); await page.waitForTimeout(400);
+    expect(await page.locator('.stall [data-stallpick]').count() >= 13, 'no seed in hand yet: the seed tool opens the stall, with every seed');
+    await page.screenshot({path: path.join(OUT, 'farm-stall.png')});
+    await page.locator('[data-stallpick="wheatSeed"]').last().click(); await page.waitForTimeout(400);
+    const price = await G(`STALL.cost('wheatSeed', 4)`);
+    await swipe(1);
+    expect(await plots(`p.crop === 'wheat'`) === 6, 'one swipe plants the whole field');
+    expect(await G('S.inv.wheatSeed') === 0 && await G('S.gold') === 1000 - price, 'the 4 seeds it was short of were bought at the stall');
+    await page.locator('[data-farmtool="water"]').click(); await swipe();
+    expect(await plots('p.water') === 6, 'one swipe waters it');
+    await page.locator('[data-farmtool="manure"]').click(); await swipe();
+    expect(await plots('p.manure') === 4 && await G('S.inv.manure') === 0, 'manure goes on as many plots as there is');
+    await page.locator('[data-farmtool="hand"]').click(); await swipe();
+    expect(await plots('true') === 6, 'a harvest swipe leaves growing crops alone');
+    await G('for(const p of Object.values(S.farm.plots)) p.end = Date.now() - 1'); await page.waitForTimeout(150);
+    await page.screenshot({path: path.join(OUT, 'farm-ripe.png')});
+    const wheat = await G('(S.inv.wheat || 0) + (S.inv.wheatPrime || 0)');
+    await swipe(); expect(await plots('true') === 0 && await G(`FARMING.words.some(w => w.text === 'Combo 6')`), 'one swipe harvests it all, with a combo of 6');
+    expect(await G('FARMING.sel') === 0, 'a swipe over plots doesn\'t move the camera');
+    await page.waitForTimeout(1800); expect(await G('(S.inv.wheat || 0) + (S.inv.wheatPrime || 0)') >= wheat + 12, 'the crops are picked up');
+    await page.locator('#farmReplant').click(); expect(await plots(`p.crop === 'wheat'`) === 6, 'Replant sows the field again');
+    // Not buying as you plant, no seeds: nothing is planted and no gold is spent
+    await G(`S.farm.plots = {}; S.farm.autoBuy = false; S.inv.wheatSeed = 0`); const gold = await G('S.gold');
+    await page.locator('[data-farmtool="seed"]').click(); await swipe();
+    expect(await plots('true') === 0 && await G('S.gold') === gold, 'Buy as you plant off: no seeds, nothing planted');
+    await G(`S.farm.autoBuy = true; S.gold = 3`); await swipe();
+    expect(await plots('true') === 0 && await G('S.gold') === 3, 'not enough gold: nothing planted');
+    // The stall: prices, the special
+    await G(`S.gold = 1e6; FARMING.setTool('hand')`);
+    expect(await G(`STALL.usual('wheatSeed') < STALL.usual('carrotSeed') && CFG.seeds.every(s => STALL.usual(s.id) >= s.value * BONUS.mult('sell'))`), 'in season is cheaper, and no seed costs less than it sells for');
+    for(const [day, kind] of [[1, 'a seed at a discount'], [3, 'Heirloom seeds']]){
+      await G(`STALL.day = () => ${day}`);
+      expect(await G(`(() => { const T = STALL.special(), n = T.left, had = S.inv[T.id] || 0; if(${day} === 1 && !(T.price <= STALL.usual(T.id))) return false; for(let k = 0; k < n; k++) if(!STALL.buy(T.id, 1, true)) return false;
+        return S.inv[T.id] === had + n && STALL.special().left === 0 && (STALL.sells(T.id) || !STALL.buy(T.id, 1, true)); })()`), `the special: ${kind}, only so many a day`);
+    }
+    expect(await G(`(() => { S.farm.plots = {}; return FARMING.plantAt('0:0:0', 'heirloomSeed') && FARMING.inSeason(S.farm.plots['0:0:0'].crop) && FARMING.crops(S.farm.plots['0:0:0']).length >= 7; })()`), 'an Heirloom seed: a big harvest of a crop in season');
+    // Seeds come from nowhere else
+    expect(await G(`(() => { const ids = CFG.seeds.map(s => s.id), n = () => ids.reduce((t, id) => t + (S.inv[id] || 0), 0), had = n(), g = S.gold; S.inv.birdNest = 200; openNest(document.body, true); SLOTPOP.close();
+      return n() === had && S.gold > g && !CHEST.pool().some(([it]) => it && ids.includes(it.id)); })()`), 'nests give gold and no seeds; chests have none either');
+    expect(await G(`CFG.crops.every(c => [0, 1, 2, 3].every(k => CROPART.pic(c, k).width === CROPART.W))`), 'every crop has its 4 stages');
+    await G(`S.farm.plots = {}; S.gold = 1e9; Object.assign(S.inv, {wheat: 40, wheatPrime: 0, carrot: 10, birdNest: 0})`);
     await G(`CFG.farm.prime.chance = 0.03`);
 
     // The pens: locked until bought on the Farm

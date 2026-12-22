@@ -172,8 +172,8 @@ Object.assign(CFG, {
     {id:'elder',  name:'Elder',  level:60, chop:18, log:'elderLog',  xp:8,   leaves:[275, 1, 1.05],  bark:0.85},
   ],
   // A felled tree may also drop a bird's nest (nestChance) or, rarely, a treasure chest (chestChance).
-  // A nest opened (in the Inventory): seeds (most likely), a gem, or a worker ticket; the weights are below.
-  nest: {nestChance: 0.04, chestChance: 0.004, seeds: [1, 3], weights: {seeds: 75, gem: 20, workerTicket: 5, bomb: 8, fishTicket: 8}},   // (bomb: a bomb or two)
+  // A nest opened (in the Inventory): gold (most likely), a gem, or a worker ticket; the weights are below.
+  nest: {nestChance: 0.04, chestChance: 0.004, gold: [20, 80], weights: {gold: 75, gem: 20, workerTicket: 5, bomb: 8, fishTicket: 8}},   // (bomb: a bomb or two)
 
   // Crops (from the Farm): colors = [dark, main, light, leaf]; shape = which little picture. seasons = when it's in
   // season (faster, more Prime: see farm.season). A crop in season in winter is hardy: it grows at normal speed then.
@@ -204,16 +204,21 @@ Object.assign(CFG, {
     // Looking after a growing plot (tap it): water once a planting (the time left × waterTime); manure (from the
     // pens) once a planting: manureYield more crops (at least one more).
     waterTime: 0.8, manureYield: 0.5,
-    // A harvest gives one of its seeds back this often (more in season).
-    seedBack: 0.2, seedBackInSeason: 0.35},
+    // Ripe plots harvested in one swipe: each after the first adds prime to the chance of Prime crops, max at most.
+    combo: {prime: 0.03, max: 0.3},
+    // The seed stall (see STALL): a seed costs its value × price (× inSeason in season). Each day a special: a seed at
+    // × special, specialLeft of them; every heirloom.every days instead heirloom.left Heirloom seeds.
+    stall: {price: 2, inSeason: 0.75, special: 0.6, specialLeft: 12, heirloom: {every: 3, price: 400, left: 3}}},
   // Things only the Farm and its pens make (kept out of the collection book's sets). goldenSeed (from raids):
-  // planted like a seed, it grows a random crop in season, all Prime.
+  // planted like a seed, it grows a random crop in season, all Prime. heirloomSeed (some days at the seed stall): a big
+  // harvest of one. (mystery: which crop it is shows once it's planted)
   farmGoods: [
     {id:'manure',     name:'Manure',       value:3},
     {id:'goldenEgg',  name:'Golden egg',   value:400},
     {id:'cream',      name:'Cream',        value:160},
     {id:'fineWool',   name:'Fine wool',    value:450},
-    {id:'goldenSeed', name:'Golden seed',  value:300, colors:['#e8b53a', '#fff08a'], grow:900, crop:'golden', yield:[3, 5], xp:60, golden:true},
+    {id:'goldenSeed', name:'Golden seed',  value:300, colors:['#e8b53a', '#fff08a'], grow:900, crop:'golden', yield:[3, 5], xp:60, mystery:true, golden:true},
+    {id:'heirloomSeed', name:'Heirloom seed', value:60, colors:['#b86ad8', '#f0c8ff'], grow:900, crop:'mystery', yield:[7, 11], xp:60, mystery:true},
   ],
   primeCrops: [],   // (filled in below: a Prime one of every crop)
 
