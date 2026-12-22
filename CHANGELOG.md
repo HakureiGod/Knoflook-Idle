@@ -15,6 +15,12 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.18.3 (alpha)
+
+- Collect works again in the Welcome back and Offline loot windows. Tapping it only closed the window, and the loot
+  stayed in the stash. Nothing was lost: it's still there to collect.
+- Those two windows have an X now, and a long list of loot scrolls, with Collect always in view.
+
 ## 0.18.2 (alpha)
 
 New on-screen messages, part 1: easier to read, and nicer to watch.
