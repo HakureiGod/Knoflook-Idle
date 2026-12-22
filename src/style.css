@@ -717,9 +717,15 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 .farmtool[hidden]{display:none}
 .farmcrew{position:absolute;left:8px;bottom:calc(12px + 52*var(--sp));align-self:auto}
 .jcfields{flex-wrap:wrap}.jcfields .buy{flex:1 1 calc(60*var(--sp));min-width:0}
+.farmnav [hidden]{display:none}
+.farmbookbtn{left:calc(8px + 27*var(--sp))}
+.farmtool.blip .iblip{display:block;animation:goalpulse 1.2s ease-in-out infinite}
+.farmtabs{margin:calc(2*var(--sp)) 0}.farmtabs button{flex:1 1 auto;min-width:0;min-height:0;padding:calc(3*var(--sp)) calc(1*var(--sp))}
+.ordbtns{display:flex;flex-direction:column;gap:calc(2*var(--sp));flex:none}
+.unfound{filter:grayscale(1) brightness(.35)}.logrow.gold{background:#ffd84a26;outline:var(--sp) solid var(--gold);outline-offset:calc(-1*var(--sp))}
 .farmcrew.warn{filter:drop-shadow(0 0 var(--sp) #d42335)}.farmcrew.warn b{color:#ff7a7a}   /* (someone is hungry) */
 .farmcrew img{width:calc(14*var(--sp));height:calc(14*var(--sp));top:42%}
-#farm.narrow .farmtool{zoom:.7}#farm.narrow .farmcrew{bottom:calc(17px + 82*var(--sp))}   /* (a screen too narrow for all six) */
+#farm.narrow .farmtool{zoom:.7}#farm.narrow .farmcrew{bottom:calc(17px + 82*var(--sp))}#farm.narrow .farmbookbtn{bottom:calc(17px + 108*var(--sp));left:auto;right:11px}   /* (a screen too narrow for all six) */
 .jcfields img,.jcseeds img{vertical-align:middle}
 .poprow.on{background:#ffffff1c}
 .popin>.buy{flex:none}
