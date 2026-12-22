@@ -192,8 +192,9 @@ Object.assign(CFG, {
     {id:'cherry', seasons:['spring'],     name:'Cherry',     value:22, shape:'berry', colors:['#4a0418', '#b0123c', '#f0607a', '#3fa34a']},
     {id:'orange', seasons:['winter'],     name:'Orange',     value:32, shape:'round', colors:['#9a4a00', '#ff8c1a', '#ffc070', '#3fa34a']},
   ],
-  // The Farm: fenced areas of plots (cols × rows each, a ground tile between plots), each from Farming "level".
-  farm: {areas: [{level: 1}, {level: 10}, {level: 20}], cols: 3, rows: 2,
+  // The Farm: fenced areas of plots (cols × rows each, a ground tile between plots), each from Farming "level". The
+  // ones with a cost are bought, in order (gold, and items: see GROW).
+  farm: {areas: [{level: 1}, {level: 10}, {level: 20}, {level: 25, cost: 60000}, {level: 35, cost: 200000}, {level: 45, cost: 600000}], cols: 3, rows: 2,
          plot: SPRITES.farmPlot, fence: SPRITES.fence, ground: SPRITES.farmGround,
     // Seasons (the game's clock, WORLD.season): in season a crop grows "fast" times as fast; in winter one that
     // isn't hardy takes winterSlow times as long.
@@ -208,7 +209,29 @@ Object.assign(CFG, {
     combo: {prime: 0.03, max: 0.3},
     // The seed stall (see STALL): a seed costs its value × price (× inSeason in season). Each day a special: a seed at
     // × special, specialLeft of them; every heirloom.every days instead heirloom.left Heirloom seeds.
-    stall: {price: 2, inSeason: 0.75, special: 0.6, specialLeft: 12, heirloom: {every: 3, price: 400, left: 3}}},
+    stall: {price: 2, inSeason: 0.75, special: 0.6, specialLeft: 12, heirloom: {every: 3, price: 400, left: 3}},
+    // Better soil for a field, level by level: speed (% faster) and prime (more chance of Prime crops), in all.
+    soil: [{cost: 8000, items: {manure: 10}, speed: 10, prime: 0.03}, {cost: 40000, items: {manure: 25}, speed: 20, prime: 0.06}, {cost: 150000, items: {manure: 50}, speed: 35, prime: 0.1}],
+    // Sprinklers for a field: each waters the 4 plots around it (two for all 6).
+    sprinkler: [{cost: 15000, items: {ironBar: 5}}, {cost: 30000, items: {ironBar: 10}}],
+    // Wider tools: does = the plots each level does at a time (the first: what you start with).
+    tools: {water: {name: 'Watering can', does: ['1 plot', '2 plots', 'the plots around too'], levels: [{cost: 15000, items: {ironBar: 5}}, {cost: 90000, items: {ironBar: 20}}]},
+            hand:  {name: 'Scythe', does: ['1 plot', '2 plots', 'the plots around too'], levels: [{cost: 15000, items: {ironBar: 5}}, {cost: 90000, items: {ironBar: 20}}]}},
+    // Another crop than last time on a plot: rotation more at the harvest. Mastery: levels at so many plots of a crop
+    // harvested; each adds chance to get one more.
+    rotation: 1, mastery: {levels: [10, 30, 80, 200, 500], chance: 0.15},
+    // Orders from the neighbours (FARMORDERS): one every "every" minutes, slots at a time. n of crops (× fields / 3),
+    // Prime crops (from Farming primeLevel) or animal goods [from, to]; inSeason: crops in season that much more often;
+    // paid pay × their value and xp each; extraChance of one of the extras.
+    orders: {every: 15, slots: 3, crops: [6, 14], prime: [2, 5], goods: [3, 8], primeLevel: 10, inSeason: 3, pay: 4, xp: 2, extraChance: 0.3,
+             extras: ['heirloomSeed', 'heirloomSeed', 'workerTicket', 'fishTicket'],
+             who: ['Old Marta', 'Baker Tom', 'Rosa from the inn', 'Miller Jan', 'Cook Ivy', 'Fisher Piet']},
+    // The Farm log's rewards, at so many crops found (Prime ones count apart: 26 in all). bonus: for good.
+    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}],
+    // Decorations (DECOR): flat ones lie on the ground; glow: a lamp. At most decorMax on the Farm.
+    decorMax: 120,
+    decor: [{id: 'stones', name: 'Stone path', price: 100, flat: true}, {id: 'planks', name: 'Wooden path', price: 100, flat: true}, {id: 'redFlowers', name: 'Red flowers', price: 250},
+            {id: 'blueFlowers', name: 'Blue flowers', price: 250}, {id: 'bush', name: 'Bush', price: 400}, {id: 'bench', name: 'Bench', price: 1000}, {id: 'lamp', name: 'Lamp', price: 2500, glow: true}, {id: 'fountain', name: 'Fountain', price: 25000}]},
   // Things only the Farm and its pens make (kept out of the collection book's sets). goldenSeed (from raids):
   // planted like a seed, it grows a random crop in season, all Prime. heirloomSeed (some days at the seed stall): a big
   // harvest of one. (mystery: which crop it is shows once it's planted)
