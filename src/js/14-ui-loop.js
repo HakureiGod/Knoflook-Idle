@@ -1,6 +1,6 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {DEVMODE} from './00c-dev-mode.js';
-import {$, GOLD, MOTION, S, areaKey, fmt, freshState, load, money, onNextFrame, save, setHTML, setState, setText} from './01-basics.js';
+import {$, GOLD, MOTION, S, fmt, freshState, load, money, onNextFrame, save, setHTML, setState, setText} from './01-basics.js';
 import {AREAS} from './01c-areas.js';
 import {WORLD} from './01d-world.js';
 import {BARS, COINS, M, ORE_FLY, buzz, dig, resetShaft, stepBars, tierCache} from './02-mine.js';
@@ -51,9 +51,9 @@ import {FRIENDS} from './12w-friends.js';
 import {MILESTONE, MINEX, MYSTERY} from './12y-mine-extras.js';
 import {RACE} from './12z-dig-race.js';
 import {CRAFTERS, LEVELUP, OFFLINE, OFFLOOT, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 export function render(){
-  // A note from another play area (the mine's, with the pond on screen, say) waits hidden until you're back there.
-  const here = areaKey(); for(const n of document.querySelectorAll('.stage > .levelup')) n.hidden = !!n.dataset.area && n.dataset.area !== here;
+  MSG.place();
   EQUIP.memo.clear(); CREW.memo.clear();                    // (something may have changed: work them out afresh)
   WORKERINFO.render();
   ORDERS.tick(); ORDERS.update(); LEVELUP.update(); GOALS.update(); COLLECTION.update(); AREAS.update(); INBOX.render(); OFFLOOT.update(); CREWCHIP.update(); document.querySelector('.tabs [data-t="out"]')?.classList.toggle('blip', JOBCREW.cropReady());   // (a crop ready: the Surface tab's red blip)
@@ -71,8 +71,8 @@ export function render(){
   hud.classList.toggle('topleft', skill === 'mining');
   // Centred, but on narrow screens nudged left so it never runs into the side menu's tab. (Measured only when
   // its text or the screen size changed: measuring forces the page to lay itself out again.)
-  // (In the mine just "Lvl 30" with the bar under it, without the activity's name.)
-  if(skill){ const html = skill === 'mining' ? SKILLS.html(skill).replace(/^<b>.*?<\/b>/, '').replace('Lv ', 'Lvl ') : SKILLS.html(skill), key = html + innerWidth; if(hud.dataset.key !== key){ hud.dataset.key = key;
+  // (In the mine just "Lvl 30" with the bar under it, without the activity's name.) (A level-up message on its way there: it waits for it.)
+  if(skill && !MSG.holds(skill)){ const html = skill === 'mining' ? SKILLS.html(skill).replace(/^<b>.*?<\/b>/, '').replace('Lv ', 'Lvl ') : SKILLS.html(skill), key = html + innerWidth; if(hud.dataset.key !== key){ hud.dataset.key = key;
     if(hud.innerHTML !== html) hud.innerHTML = html;
     hud.style.marginLeft = '';
     const overlap = skill === 'mining' ? 0 : hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;

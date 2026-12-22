@@ -73,6 +73,10 @@ APK builder exists in `android/`.
   the game fetches `version.json` (no-cache) every few minutes and on tab focus; a different id shows the NEW VERSION
   DETECTED window (Reload saves, refreshes the cached page, then reloads; Later skips that id until the next one).
   Silent as a plain file, in the Android app, offline or with no `version.json`. The service worker never caches it.
+- **Messages** (`MSG`, `13a-messages.js`; `CFG.messages`): everything that pops up over play. `BOSS.note(title, line)` (or
+  `MSG.card`, with a picture) for anything small, `MSG.level` for a level up of the skill on screen, `MSG.band` for a big
+  moment. They share one slot that finds a free spot itself (`place`): a new full-screen area with things at its top adds
+  their ids to `CFG.messages.below`. A new layer's colours: `.mband.layerN` in the CSS. Check: `tests/messages.js`.
 - **Hold for details:** holding a button with `data-info="kind:id"` shows details (`12k-info.js`).
 - **Pixel art rules:**
   - Every art pixel is the same size: `--sp` / `M.px`.
@@ -125,7 +129,7 @@ APK builder exists in `android/`.
 - **The mine's extras** (`12y-mine-extras.js`, numbers in `00a-settings-mine-extras.js`; run from the game loop by
   `MINEX.step`): **mystery doors** (`MYSTERY`: the mine door's sprites standing in the shaft now and then; tap before
   it scrolls away; a room with a choice: treasure vault, cursed shrine, abandoned camp), **milestones** (`MILESTONE`:
-  every 500 m once a run, a banner, then its loot waits in the Inbox with a Claim button: `S.msPending`, `MILESTONE.claim`; `S.milestone`), **friends' flags** (`FLAGS`: friends' deepest depths from
+  every 500 m once a run, a band (`MSG`), then its loot waits in the Inbox with a Claim button: `S.msPending`, `MILESTONE.claim`; `S.milestone`), **friends' flags** (`FLAGS`: friends' deepest depths from
   their profiles, as flags in the shaft; passing one says so). **Weekly dig race** (`RACE`, `12z-dig-race.js`, side
   menu): a shaft seeded by the week number, the same for everyone; 1 damage a tap; best run to
   `races/w<week>/runs/<uid>`. `node tests/mine-extras.js` checks them.
