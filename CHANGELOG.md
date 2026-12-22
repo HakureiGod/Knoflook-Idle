@@ -23,6 +23,16 @@ New on-screen messages, part 3: quiet tips.
 - An orange edge tells you why something can't be done, a green edge that it worked. A new tip takes the place of the last.
 - The gold messages higher up are now only for real news.
 
+## 0.19.2 (alpha)
+
+Getting ready for the Dungeon, part 3: loadouts.
+
+- Three loadouts: save your whole setup (party, rows, charms, food, curses and barricade) and switch with one tap. Edit
+  gives them a name, saves over them or clears them.
+- Go again is also on the screen after a run, and when everyone is down.
+- Heal the party: one tap heals everyone who's going with cooked food, and shows first what it will use. Workers who
+  were knocked out last run come back this way too.
+
 ## 0.19.1 (alpha)
 
 New on-screen messages, part 2: the big moments.

@@ -1,6 +1,8 @@
 import {CFG} from './00-settings.js';
 import {ROSTER, S, esc, faceOf, fmt, save} from './01-basics.js';
-import {screenBody} from './06-upgrades-inventory-shop.js';
+import {buzz} from './02-mine.js';
+import {WORKERS} from './05-mine-helpers.js';
+import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {UI} from './07a-ui-kit.js';
 import {EQUIP} from './09-pond-tools-equipment.js';
 import {itemOf} from './10-items-pictures.js';
@@ -12,6 +14,7 @@ import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {itemPic} from './12e-finds-places.js';
 import {DUNGEON} from './12m-dungeon.js';
 import {DGMOVES} from './12m3-dungeon-moves.js';
+import {DGSETS} from './12m5-dungeon-loadouts.js';
 import {DGHALL} from './12o-dungeon-hall.js';
 import {MSG} from './13a-messages.js';
 // ----- THE DUNGEON'S GETTING-READY SCREEN (Enter / Daily open it; Start begins the run) -----
@@ -47,7 +50,7 @@ export const DGPREP = {
   // The curses this run will have: the day's own for the Daily, else the ones you picked.
   curses(daily){ return daily ? DUNGEON.today().curses : DUNGEON.data().curses; },
 
-  // The run as it would start now: {daily, party, food, curses, noFood, stop (why it can't start), notes: [{text, heal: who}]}.
+  // The run as it would start now: {daily, party, food, curses, noFood, stop (why it can't start), notes: [text]}.
   setup(P = this.plan){
     if(!P) return null;
     const name = id => { const w = ROSTER.byId(id); return w && CREW.index(w) >= 0 ? WORKERINFO.name(w.job, CREW.index(w)) : w?.name || ''; };
@@ -56,18 +59,18 @@ export const DGPREP = {
     for(const id of want){
       if(able.includes(id)){ party.push(id); continue; }
       const other = spare.shift(); if(other != null) party.push(other);
-      if(name(id)) notes.push({text: `${name(id)} can't come${other != null ? `: ${name(other)} goes instead` : ''}`});
+      if(name(id)) notes.push(`${name(id)} can't come${other != null ? `: ${name(other)} goes instead` : ''}`);
     }
     const curses = this.curses(P.daily), noFood = curses.some(id => DUNGEON.curse(id)?.noFood);
     const food = noFood ? {} : this.pack(P.food);
-    if(!noFood && Object.entries(P.food).some(([id, n]) => (food[id] || 0) < n)) notes.push({text: 'Some of your food is used up'});
+    if(!noFood && Object.entries(P.food).some(([id, n]) => (food[id] || 0) < n)) notes.push('Some of your food is used up');
     const D = DUNGEON.data(), B = CFG.dungeon.links.barricade;
-    if(!P.daily && D.barricade && !DUNGEON.canBarricade()) notes.push({text: `No barricade: ${fmt(S.inv[B.log] || 0)}/${B.logs} oak logs`});
+    if(!P.daily && D.barricade && !DUNGEON.canBarricade()) notes.push(`No barricade: ${fmt(S.inv[B.log] || 0)}/${B.logs} oak logs`);
     const stop = HEALTH.now('miner') <= 0 ? 'The miner is knocked out' : '';
-    if(stop) notes.unshift({text: stop, heal: 'miner'});
+    if(stop) notes.unshift(stop);
     for(const m of DUNGEON.partyFor(party)){
       const hp = DUNGEON.hp(m), full = DUNGEON.full(m);
-      if(hp > 0 && hp < full * this.C().hurt) notes.push({text: `${m.who === 'miner' ? 'The miner' : m.name} is hurt: ${fmt(hp)}/${fmt(full)} health`, heal: m.who});
+      if(hp > 0 && hp < full * this.C().hurt) notes.push(`${m.who === 'miner' ? 'The miner' : m.name} is hurt: ${fmt(hp)}/${fmt(full)} health`);
     }
     return {daily: P.daily, party, food, curses, noFood, stop, notes};
   },
@@ -91,7 +94,10 @@ export const DGPREP = {
   },
   // Go again (the start screen): straight into a run with your last setup. Something to know first (someone is hurt,
   // food is used up ...)? Then the getting-ready screen opens, which says what.
+  // (Also on the loot and defeat screens: those are closed first.)
   again(){
+    if(DUNGEON.run?.phase === 'lost') DUNGEON.finish();
+    DUNGEON.home = null;
     if(DUNGEON.run || !DUNGEON.data().last?.party) return;
     SLOTPOP.close(); this.plan = this.first(false);
     const U = this.setup(); if(U.notes.length) return DUNGEON.fill();
@@ -105,7 +111,12 @@ export const DGPREP = {
       <span>Food ${this.count(U.food)}/${this.C().food} · Charms ${worn}/${DUNGEON.slots()}${U.curses.length ? ` · Curses ${U.curses.length}` : ''}</span></div>`;
   },
   // Your new pick ('party' or 'food'), remembered for next time.
-  set(what, v){ this.plan[what] = v; (DUNGEON.data().last ||= {})[what] = Array.isArray(v) ? [...v] : {...v}; save(); DUNGEON.fill(); },
+  // (also: another one that was changed along with it, see DGSETS.use)
+  set(what, v, also){
+    this.plan[what] = v; const last = DUNGEON.data().last ||= {};
+    for(const k of [what, also]) if(k) last[k] = Array.isArray(this.plan[k]) ? [...this.plan[k]] : {...this.plan[k]};
+    save(); DUNGEON.fill();
+  },
   // A Worker in or out of the party (only as many as there's room for).
   pick(id){
     const U = this.setup(); if(!U) return;
@@ -132,7 +143,42 @@ export const DGPREP = {
     SLOTPOP.custom(anchor, 'Food', `<div class="poplist popin">${left.map(id => `<button class="poprow" data-dgfood="${id}:1">${itemPic(id, S.inv[id] - (U.food[id] || 0))}<span class="rtext"><b>${esc(itemOf(id)?.name || id)}</b><small>Heals ${CFG.boss.heal[id]}</small></span></button>`).join('')
       || '<p class="placenote">No more cooked food</p>'}</div>`);
   },
-  // Heal someone with cooked food ('miner' or a Worker's id), from here or the start screen.
+  // Healing the whole party with cooked food: who (the miner, everyone going, and anyone you picked who's injured: a
+  // full meal gets them back at once) and what it takes: {hurt (how many aren't at full health), food: {id: n}, hp:
+  // {who: health after it}}. The smallest helpings go first, and food packed for the run is only used when the rest
+  // runs out.
+  mending(){
+    const U = this.setup(); if(!U) return null;
+    const down = this.plan.party.filter(id => { const w = ROSTER.byId(id); return !U.party.includes(id) && w?.job === 'mine' && (w.injured > Date.now() || HEALTH.now(CREW.index(w)) <= 0); });
+    const mine = U.party.filter(id => this.plan.party.includes(id)), others = U.party.filter(id => !mine.includes(id)).slice(down.length);   // (whoever stands in for them stays home then)
+    const small = this.foods().reverse(), helpings = [...small.map(id => [id, S.inv[id] - (U.food[id] || 0)]), ...small.map(id => [id, U.food[id] || 0])];
+    const out = {hurt: 0, food: {}, hp: {}};
+    for(const who of ['miner', ...mine, ...down, ...others]){
+      const m = {who}, full = DUNGEON.full(m), start = down.includes(who) ? 0 : DUNGEON.hp(m); if(start >= full) continue;
+      out.hurt++; let hp = start; const ate = [];
+      for(const h of helpings) while(h[1] > 0 && hp < full){ h[1]--; hp += CFG.boss.heal[h[0]]; ate.push(h); }
+      if(down.includes(who) && hp < full){ for(const h of ate) h[1]++; continue; }   // (not enough to get them up: don't waste it)
+      if(!ate.length) continue;
+      out.hp[who] = Math.min(full, hp); for(const [id] of ate) out.food[id] = (out.food[id] || 0) + 1;
+    }
+    return out;
+  },
+  mend(){
+    const X = this.mending(); if(!X || !Object.keys(X.hp).length) return;
+    for(const [id, n] of Object.entries(X.food)) S.inv[id] -= n;
+    for(const [key, hp] of Object.entries(X.hp)){
+      const m = {who: key === 'miner' ? key : +key}, done = hp >= DUNGEON.full(m);
+      DUNGEON.setHp(m, done ? null : hp); if(done && m.who !== 'miner') ROSTER.byId(m.who).injured = 0;
+    }
+    CREW.memo.clear(); WORKERS.colorKey = null; buzz(20, 'drop'); renderInventory(); save(); DUNGEON.fill();
+  },
+  // The line for it: what it would use, or nothing when everyone's fine.
+  mendLine(){
+    const X = this.mending(); if(!X.hurt) return '';
+    const uses = Object.entries(X.food).map(([id, n]) => itemPic(id, n)).join('');
+    return `<p class="dpnote dpmend"><span>${uses ? 'Heal the party' : 'No cooked food to heal with'}</span>${uses}${uses ? UI.buy('dgmend', 'Heal') : ''}</p>`;
+  },
+  // Heal just the miner, from the start screen.
   heal(who){ const i = DUNGEON.at({who}); if(i === -1) return; HEALTH.feed(i); DUNGEON.fill(); },
   start(){
     const U = this.setup(); if(!U || U.stop) return;
@@ -146,7 +192,7 @@ export const DGPREP = {
   step(dt){ if(DUNGEON.run || DUNGEON.home || (this.timer += dt) < 1) return; this.timer = 0; DUNGEON.fill(); },
 
   // ----- The screen -----
-  note(n){ return `<p class="dpnote"><span>${esc(n.text)}</span>${n.heal ? UI.buy('dgheal', 'Heal', {value: n.heal, off: !HEALTH.hasFood()}) : ''}</p>`; },
+  note(text, heal = ''){ return `<p class="dpnote"><span>${esc(text)}</span>${heal ? UI.buy('dgheal', 'Heal', {value: heal, off: !HEALTH.hasFood()}) : ''}</p>`; },
   // Keeps a row of things up to date ([{key, html, x}]): only what changed is drawn again, so a row stays where
   // you scrolled it and the pictures don't blink. (x: where along the stage it stands.)
   row(box, items){
@@ -168,7 +214,7 @@ export const DGPREP = {
     const U = this.setup(), D = DUNGEON.data(), C = CFG.dungeon, body = screenBody(), party = DUNGEON.partyFor(U.party);
     if(!body.querySelector('.dprepwin')){
       body.innerHTML = `<div class="furnace dungeonwin dprepwin">
-        <div class="dpart" data-part="title"></div><div class="dprep"></div><div class="dpart" data-part="notes"></div>
+        <div class="dpart" data-part="title"></div><div class="dsets"></div><div class="dprep"></div><div class="dpart" data-part="notes"></div>
         <div class="dprow"><p class="lhead" data-part="workers"></p>${UI.buy('dgbest', 'Pick best')}</div><div class="dpicks"></div>
         <p class="lhead">Gear</p><div class="dtiles"></div>
         <div class="dprow"><p class="lhead" data-part="foodhead"></p><div data-part="fill"></div></div><div class="dpslots"></div><div class="dpart" data-part="nofood"></div>
@@ -187,7 +233,8 @@ export const DGPREP = {
         <p class="sockinfo dpday">${esc(DUNGEON.theme(f).name)}${t ? ` (<span data-info="trait:${t.id}">${esc(t.name)}</span>)` : ''}<br>
         Curses: ${U.curses.map(id => `<span class="bad" data-info="curse:${id}">${esc(DUNGEON.curse(id).name)}</span>`).join(', ')} (loot +${Math.round(loot * 100)}%)</p>`);
     } else part('title', '<p class="sockinfo wcap"><b>Get ready</b></p>');
-    part('notes', U.notes.map(n => this.note(n)).join(''));
+    row('.dsets', DGSETS.items());
+    part('notes', U.notes.map(n => this.note(n)).join('') + this.mendLine());
 
     row('.dprep', party.map((m, i) => { const w = m.who === 'miner' ? null : ROSTER.byId(m.who);
       const back = m.row === 'back', name = esc(m.name);

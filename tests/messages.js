@@ -94,10 +94,10 @@ const AREAS = {forest: "SCREEN.open('woodcutting')", lake: "SCREEN.open('fishing
       const {page, G} = await open(viewport);
       await G(`S.gold = 1e9; S.depth = 800; S.layerTop = 790; for(const st of [...CFG.stations, ...CFG.shop]) S.shop[st.id] = true; for(const k of Object.keys(CFG.skills)) (S.xp ||= {})[k] = 1e6; SKILLS.memo = {}; S.inv.cookedFish = 20; 0`);
       await G(AREAS[id] + '; 0'); await page.waitForTimeout(900); await G(quiet); await page.waitForTimeout(250);
-      await G(`BOSS.note('Greenwood boss beaten!', 'Pinewood is open (Woodcutting 20)'); levelUp('smithing', 20); 0`);
-      await page.waitForFunction(() => document.querySelectorAll('.mcard:not(.go)').length === 2, null, {timeout: 4000}).catch(() => 0);
-      const n = await page.locator('.mcard:not(.go)').count(); await G(`MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'}); clearTimeout(MSG.tipOn.timer); for(const c of MSG.cards) clearTimeout(c.timer); 0`);   // (they stay: the Lake draws slowly here)
-      const bad = await low(page) + await fits(page);
+      await G(`BOSS.note('Greenwood boss beaten!', 'Pinewood is open (Woodcutting 20)'); levelUp('smithing', 20); MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'});
+        for(const c of [...MSG.cards, MSG.tipOn]) clearTimeout(c.timer); 0`);   // (they stay: the Lake draws so slowly here that they could be gone before the check looks)
+      await page.waitForTimeout(400);
+      const n = await page.locator('.mcard:not(.go)').count(), bad = await low(page) + await fits(page);
       expect(n === 2 && !bad, `${size}: ${id}: messages show and fit ${bad}`);
       await page.screenshot({path: path.join(OUT, `msg-${id}-${size}.png`)});
       await page.close();
