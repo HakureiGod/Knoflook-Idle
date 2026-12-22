@@ -50,10 +50,11 @@ export const BENCH = {
     const box = $('benchList'); if(!box || !this.open()) return;
     const n = CREW.count('bench'), forest = woodcuttingUnlocked();
     const rows = WORKERINFO.byBuffs('bench', n).map(i => { const r = WORKERINFO.rec(i, 'bench');
+      const doing = CREW.doing('bench', i), off = !!doing;   // (running a station: they stay until someone else does)
       return `<div class="brow${WORKERINFO.rarityClass(i, 'bench')}"><button class="bwho" data-cwdetail="${r.id}">${WORKERINFO.icon(i, 'bench')}</button><span class="rtext"><b>${esc(WORKERINFO.name('bench', i))}</b>
-        <small>${r.perks ? esc(r.perks.rarity) : 'Plain'}${r.role ? ' · ' + esc(CFG.combat.roles[r.role]?.name || '') : ''}${r.up ? ' · Lv ' + r.up : ''}</small></span>
-        <span class="bbtns">${UI.buy('bout', 'Mine', {value: `${i}:mine`})}${forest ? `${UI.buy('bout', 'Forest', {value: `${i}:forest`})}` : ''}
-        <button class="buy fire" data-bretire="${i}"><span>${this.armed === i ? 'Sure?' : 'Retire'}</span></button></span></div>`; }).join('');
+        <small>${r.perks ? esc(r.perks.rarity) : 'Plain'}${r.role ? ' · ' + esc(CFG.combat.roles[r.role]?.name || '') : ''}${r.up ? ' · Lv ' + r.up : ''}${doing ? ' · ' + esc(doing) : ''}</small></span>
+        <span class="bbtns">${UI.buy('bout', 'Mine', {value: `${i}:mine`, off})}${forest ? `${UI.buy('bout', 'Forest', {value: `${i}:forest`, off})}` : ''}
+        <button class="buy fire" data-bretire="${i}"${off ? ' disabled' : ''}><span>${this.armed === i ? 'Sure?' : 'Retire'}</span></button></span></div>`; }).join('');
     setHTML(box, `<p class="sockinfo wcap"><b>Bench</b> ${WORKER()} ${n}/${this.max()}</p>${rows || '<div class="stub">Nobody on the bench. Use the Bench button in a worker\'s window.</div>'}`);
   },
   // The canvas: as wide as the play area, CFG.bench.height art pixels tall.
@@ -84,10 +85,10 @@ export const BENCH = {
   // ---- Every frame (only while the Bench is showing) ----
   step(dt){
     if(!this.open() || !this.w) return;
-    const B = CFG.bench, n = CREW.count('bench'), floor = B.floorTop, range = ([a, b]) => a + Math.random() * (b - a);
+    const B = CFG.bench, home = CREW.home('bench'), n = home.length, floor = B.floorTop, range = ([a, b]) => a + Math.random() * (b - a);
     while(this.people.length < n) this.people.push({x: 10 + Math.random() * (this.w - 20), y: floor, vy: 0, tx: null, facing: 'stand', mode: 'idle', t: range([0.5, 2])});
     this.people.length = Math.min(this.people.length, n);
-    this.people.forEach((p, i) => { const rec = WORKERINFO.rec(i, 'bench'); p.look = rec.look ?? 0; p.face = faceOf(rec); });   // (their colour and face)
+    this.people.forEach((p, i) => { const rec = WORKERINFO.rec(home[i], 'bench'); p.look = rec.look ?? 0; p.face = faceOf(rec); });   // (their colour and face)
     // Now and then two who are just standing about walk up to each other for a chat.
     if((this.chatIn -= dt) <= 0){
       this.chatIn = range(B.chatEvery);

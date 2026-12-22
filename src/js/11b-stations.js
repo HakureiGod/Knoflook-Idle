@@ -157,12 +157,12 @@ export function makeCrafter(o){
     },
 
     // Start making a recipe. n: how many in all, or repeat: over and over. slot: where (or the first free one); all:
-    // spread over every free slot. A slot there isn't enough for yet starts out waiting.
+    // spread over every free slot. A slot there isn't enough for yet starts out waiting. Gives back whether it started.
     start(id, {slot = -1, n = 1, repeat = false, all = false} = {}){
       const rec = this.recipe(id);
-      if(!this.operator()){ MSG.tip('Needs a worker'); return; }
+      if(!this.operator()){ MSG.tip('Needs a worker'); return false; }
       const free = this.freeSlots();
-      if(!rec || !free.length || this.canMake(rec) < 1) return;
+      if(!rec || !free.length || this.canMake(rec) < 1) return false;
       const slots = this.spread(free.includes(slot) ? [slot, ...free.filter(k => k !== slot)] : free, n, repeat, all);
       if(o.fuel) this.burn(Date.now());
       const now = this.now();
@@ -173,6 +173,7 @@ export function makeCrafter(o){
         this.running().push(job);
       });
       renderInventory(); save(); this.render();
+      return true;
     },
     freeSlots(){ const taken = this.running().map(j => j.slot); return [...Array(o.slots()).keys()].filter(k => !taken.includes(k)); },
     spread: (free, n, repeat, all) => all ? free.slice(0, repeat ? free.length : Math.max(1, Math.min(free.length, n))) : free.slice(0, 1),
@@ -191,6 +192,21 @@ export function makeCrafter(o){
       job.repeat = !job.repeat;
       if(job.waiting && !this.goesOn(job)) this.remove(job);   // waiting and nothing more to make: gone
       save(); this.render();
+    },
+
+    // ---- How it's doing (the Workshop tab, WORKSHOP, asks this) ----
+    // 'worker' (nobody runs it), 'resting' (they're hurt), 'idle' (nothing being made), 'waiting' (every job is short of
+    // ingredients), 'fire' (Cooking: it's out, and no fuel goes on by itself) or 'running'.
+    state(){
+      if(!this.operator()) return 'worker';
+      if(!this.manned()) return 'resting';
+      const jobs = this.running();
+      return !jobs.length ? 'idle' : jobs.every(j => j.waiting) ? 'waiting' : o.fuel && S.cookFuel <= 0 && !this.autoFuel() ? 'fire' : 'running';
+    },
+    // How far the job that finishes first is (0 to 1).
+    progress(){
+      const now = this.now(), job = this.running().filter(j => !j.waiting).sort((a, b) => a.end - b.end)[0];
+      return job ? Math.max(0, Math.min(1, (now - job.start) / (job.end - job.start))) : 0;
     },
 
     // ---- Moving on (see STATIONS.update) ----

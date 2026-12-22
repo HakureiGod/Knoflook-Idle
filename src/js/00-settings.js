@@ -339,7 +339,7 @@ export const CFG = {
   // Each tab's list is padded with greyed-out entries up to "slots", as placeholders for stations
   // still to come. locked = names for those entries (the rest are called "???").
   stationTabs: {
-    work: {slots: 10, locked: [], grid: true},   // grid: just the cards, 5 to a row (tap one to open it)
+    work: {slots: 10, locked: [], grid: true, board: true},   // grid: just the cards, 5 to a row (tap one to open it); board: what needs you, under them (see WORKSHOP)
     out:  {slots: 8, locked: [], grid: true, details: true},   // details: the level on top; tap: a window with its description and Go!
   },
 

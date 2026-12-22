@@ -6,6 +6,7 @@ import {SCREEN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
 import {clock, iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
+import {makerOf} from './11c-station-screen.js';
 import {CHEST} from './12-chests.js';
 import {BOUNTIES} from './12f-combat.js';
 import {SKILLS} from './13-skills-offline.js';
@@ -100,14 +101,19 @@ export const ORDERS = {
     el.textContent = st.slots.includes(null) ? `Next order in ${clock(left)}` : 'All slots full';
     if(st.slots.some(o => o) && !$('oslots').querySelector('.oslot')) this.fill();
   },
+  // How many of an item the stations are making now (repeat: no end to it).
+  coming(id){ return makerOf(id)?.running().reduce((n, j) => n + (makerOf(id).recipe(j.id) && (makerOf(id).recipe(j.id).gives || j.id) === id ? (j.repeat ? Infinity : (j.waiting ? 0 : 1) + (j.more || 0)) : 0), 0) || 0; },
   // An order tapped: what it wants and what it gives, and Deliver.
   detail(k, anchor){
     const o = this.state().slots[k]; if(!o) return;
     const it = itemOf(o.item), have = S.inv[o.item] || 0;
     const row = (item, n, extra = '') => `<div class="poprow"><img alt="" src="${item.icon}"${iconSize(item)}><span class="rtext"><b>${n}× ${esc(item.name)}</b>${extra}</span></div>`;
-    SLOTPOP.custom(anchor, 'Order', `<div class="poplist popin"><p class="sockinfo">Wanted</p>${row(it, fmt(o.n), `<small>You have ${fmt(have)}</small>`)}
+    // Not enough yet: a button to the station that makes it, with the recipe and the number still missing filled in.
+    const maker = have < o.n && makerOf(o.item), place = maker && CFG.stations.find(s => s.id === maker.station), coming = maker ? this.coming(o.item) : 0, left = o.n - have - coming;
+    const make = !maker || !stationReady(place) ? '' : left > 0 ? UI.buy('makethis', `Make ${fmt(left)} at the ${esc(place.name)}`, {value: `${maker.station}:${o.item}:${left}`, wide: true}) : UI.buy('findgo', `Open the ${esc(place.name)}`, {value: maker.station, wide: true, note: 'on its way'});
+    SLOTPOP.custom(anchor, 'Order', `<div class="poplist popin"><p class="sockinfo">Wanted</p>${row(it, fmt(o.n), `<small>You have ${fmt(have)}${coming ? `, ${coming === Infinity ? 'more' : fmt(coming)} being made` : ''}</small>`)}
       <p class="sockinfo">Rewards</p>${o.rewards.map(r => row(itemOf(r.id), r.n)).join('')}</div>
-      ${UI.buy('orderdo', 'Deliver', {value: `${k}`, off: !(have >= o.n), wide: true})}`);
+      ${UI.buy('orderdo', 'Deliver', {value: `${k}`, off: !(have >= o.n), wide: true})}${make}`);
   },
   deliver(k){
     const st = this.state(), o = st.slots[k];
