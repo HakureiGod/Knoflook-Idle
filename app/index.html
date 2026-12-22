@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="fe7294ade860">
+<meta name="build" content="873400789794">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -660,6 +660,7 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 .wscroll.wgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content}                   /* (as wide as the window, never wider: the rest scrolls) */
 .wbtns{display:flex;gap:calc(3*var(--sp));justify-content:center}
 .wbtns .buy{flex:1 0 auto}
+.offbtns{position:sticky;bottom:0;padding:calc(2*var(--sp)) 0;background:#000}   /* (Collect stays in view under a long list of loot) */
 .wbtns .buy.fire{filter:hue-rotate(-50deg) saturate(1.6)}   /* (red: Fire) */
 .wcard{flex:none;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:calc(3*var(--sp));margin:0;min-height:0;
   border-radius:0;background:#122020;border:var(--sp) solid #7a7a7a;color:inherit;min-width:calc(46*var(--sp))}
@@ -1982,7 +1983,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.18.3',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.18.4',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -8850,8 +8851,8 @@ function showWorkshopTab(){
 //   Big windows: the main window (#screen: stations, Shop, Workers, rewards, chests ...) and Settings
 //     (#settingsScreen), in the middle of the play area over a dark backdrop. Only one at a time.
 //   Little windows (SLOTPOP, the Drill's): next to what was tapped, over everything.
-// A tap outside a window closes it (see WIN.outside). Message windows (Welcome back) grow more slowly and close
-// with a tap anywhere.
+// A tap outside a window closes it (see WIN.outside). Message windows (Welcome back) grow more slowly, and a
+// tap inside one first shows everything at once.
 const WIN = {
   growMs: 520,        // a message window (Welcome back)
   quickMs: 280,       // every big window
@@ -8931,8 +8932,13 @@ const WIN = {
   outside(e){
     const t = e.target;
     if(CHEST.spinning && !$('screen').hidden) CHEST.skip?.();          // (a treasure chest opening: skip to the end)
-    // A message window: the first tap shows everything at once, the next one closes it.
-    if(SCREEN.message && !$('screen').hidden) return void (performance.now() < welcomeEnd ? welcomeSkip() : SCREEN.dismiss());
+    // A message window: the first tap shows everything at once; after that a tap outside it closes it. Never one inside:
+    // this runs before the tap reaches its buttons, and a window that's closing doesn't take taps (Collect did nothing).
+    if(SCREEN.message && !$('screen').hidden){
+      if(performance.now() < welcomeEnd) welcomeSkip();
+      else if(!$('screen').querySelector('.mwin').contains(t)) SCREEN.dismiss();
+      return;
+    }
     // Little windows: a tap outside them (and what they belong to) closes them.
     if(SLOTPOP.el && !t.closest('.slotpop') && !SLOTPOP.anchor?.closest('.wcard')?.contains(t) && !SLOTPOP.anchor?.contains(t)){ SLOTPOP.close(); return; }
     if(DRILLPOP.el && !t.closest('.drillpop') && performance.now() - DRILLPOP.at > 300){ DRILLPOP.close(); return; }
@@ -8971,13 +8977,13 @@ addEventListener('resize', () => { if(FULL.on) FULL.fit(); });
 // rewards ...). The forest, the pond, the Base and the Farm are screens of their own.
 const SCREEN = {
   // Show it: its title, what's inside, and how it behaves. current: what's in it (a station's id, 'panel', or
-  // null for a message); message: closes with any tap (no X); compact: only as big as its contents.
+  // null for a message); message: grows slower, its lines come in one by one, a boss fight waits; compact: only as big as its contents.
   present(title, html, {current = 'panel', message = false, compact = false} = {}){
     shopHome();                                              // (the Shop's list back where it lives)
     $('screenTitle').textContent = title; $('screen').classList.remove('dgtitle');
     if(FULL.on){ FULL.on = false; $('screen').classList.remove('stagefull'); } $('screenFull').hidden = true;   // (a new window: not full screen)
     this.current = current; this.message = message;
-    $('screenClose').hidden = message;
+    $('screenClose').hidden = false;
     screenBody().innerHTML = html;
     $('screen').classList.toggle('compact', compact);
     if(message){ WIN.reset($('screen')); $('screen').hidden = false; WIN.closeBig($('settingsScreen'), true); if(SHEET.phone.matches) SHEET.setOpen(false); }   // (it grows by itself, slower)
@@ -9012,7 +9018,7 @@ const SCREEN = {
     $('screen').classList.add('fadeout');
     WIN.grow($('screen').querySelector('.mwin'), false, () => { if($('screen').classList.contains('fadeout')) this.close(); }, WIN.growMs, $('screen'));
   },
-  message: false,      // true while a message window is showing (closes on any click)
+  message: false,      // true while a message window is showing
   current: null,       // what's in the window (e.g. 'furnace'), or null
 };
 
@@ -25140,9 +25146,9 @@ const OFFLOOT = {
       ${D.gold > 0 ? `<p class="awayore awayline"><img class="coin" alt="" src="${SPRITES.coin}"> <span class="awayname">Gold</span> <b>+${fmt(D.gold)}</b></p>` : ''}
       ${list.map(o => `<p class="awayore awayline"><img alt="" src="${dropPic(o)[0]}" style="width:calc(${dropPic(o)[1]}*var(--sp));height:calc(${dropPic(o)[2]}*var(--sp))"> <span class="awayname">${esc(o.name)}</span> <b>+${fmt(D.items[o.id])}</b></p>`).join('')
         || '<p class="awayline">Nothing yet. Loot dug while you\'re away gathers here.</p>'}
-      <div class="wbtns">${UI.buy('offcollect', 'Collect', {off: !this.any()})}</div></div>`;
+      <div class="wbtns offbtns">${UI.buy('offcollect', 'Collect', {off: !this.any()})}</div></div>`;
   },
-  open(){ SCREEN.show('Offline loot', this.html()); },
+  open(){ SCREEN.panel('Offline loot', this.html()); },
   // Full: the Welcome back window, with the stash in it (once, until it's collected).
   welcome(){
     const D = this.data(); this.update();

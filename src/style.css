@@ -602,6 +602,7 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 .wscroll.wgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content}                   /* (as wide as the window, never wider: the rest scrolls) */
 .wbtns{display:flex;gap:calc(3*var(--sp));justify-content:center}
 .wbtns .buy{flex:1 0 auto}
+.offbtns{position:sticky;bottom:0;padding:calc(2*var(--sp)) 0;background:#000}   /* (Collect stays in view under a long list of loot) */
 .wbtns .buy.fire{filter:hue-rotate(-50deg) saturate(1.6)}   /* (red: Fire) */
 .wcard{flex:none;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--sp);padding:calc(3*var(--sp));margin:0;min-height:0;
   border-radius:0;background:#122020;border:var(--sp) solid #7a7a7a;color:inherit;min-width:calc(46*var(--sp))}

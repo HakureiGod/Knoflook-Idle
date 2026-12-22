@@ -119,9 +119,20 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     await G(`OFFLINE.remember(); OFFLINE.catchUp(10 * 3600)`); await page.waitForTimeout(300);
     expect(await G(`OFFLOOT.full() && /Welcome back/.test(document.body.textContent) && !!document.querySelector('[data-offcollect]')`), 'full: Welcome back shows the stash');
     await page.screenshot({path: path.join(OUT, 'jobs-offline-full.png')});
-    const g0 = await G(`S.gold`);
-    await G(`document.querySelector('[data-offcollect]').click()`);
+    // (real taps, not .click(): a window that closes on the way down never gets the tap)
+    const g0 = await G(`S.gold`), tapOn = async sel => { const b = await page.locator(sel).first().boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
+    await page.waitForFunction(() => window.__G('performance.now() > welcomeEnd && !$("screen").classList.contains("growing")'), null, {timeout: 60000});
+    await tapOn('#screen .away .awayline'); await page.waitForTimeout(700);
+    expect(await G(`!$('screen').hidden && OFFLOOT.any()`), 'a tap on the list leaves the window open');
+    await tapOn('[data-offcollect]'); await page.waitForTimeout(100);
     expect(await G(`S.gold`) >= g0 && await G(`!OFFLOOT.any() && S.offLoot.secs === 0 && !$('lootBtn').classList.contains('blip')`), 'Collect: the loot is yours and the stash is empty');
+    await G(`S.offLoot = {secs: 60, gold: 500, items: Object.fromEntries(ITEMS().slice(0, 60).map(o => [o.id, 1]))}; S.gold = 0; OFFLOOT.open()`); await page.waitForTimeout(900);
+    await tapOn('[data-offcollect]'); await page.waitForTimeout(100);
+    expect(await G(`S.gold >= 500 && !OFFLOOT.any() && $('screen').hidden`), 'Collect works from the side menu\'s window too, in view under a long list');
+    await G(`S.offLoot = {secs: OFFLOOT.cap(), gold: 500, items: {}}; OFFLOOT.welcome()`); await page.waitForTimeout(3000);
+    await tapOn('#screenClose'); await page.waitForTimeout(900);
+    expect(await G(`$('screen').hidden && !SCREEN.message && OFFLOOT.any()`), 'the X closes Welcome back and keeps the loot');
+    await G(`S.offLoot = null`);
 
     // ---- Inbox and Collection ----
     await G(`S.inv.treasureMap = 2; S.inv.chest = 0; S.inv.nightCrate = 0; S.inv.geode = 0; S.inv.birdNest = 0; S.msPending = []; INBOX.open()`); await page.waitForTimeout(200);
