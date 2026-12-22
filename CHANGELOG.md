@@ -15,6 +15,13 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.17.1 (alpha)
+
+- Easier to read: a new font, ClearFont, for all the small text (capitals and small letters, thicker strokes, proper
+  digits). Coloured words now show their colour. Titles, big buttons and the tab names keep their own letters.
+- Labels that ran out of their buttons fit now: the Workers tabs, the raid's side buttons, the dig race's Start button,
+  the ×1 / ×10 / Max switch, and a locked field's name between Prev and Next on the Farm.
+
 ## 0.17.0 (alpha)
 
 The Farm, part 1: swipe and sow.

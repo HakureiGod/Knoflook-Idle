@@ -76,6 +76,10 @@ APK builder exists in `android/`.
 - **Hold for details:** holding a button with `data-info="kind:id"` shows details (`12k-info.js`).
 - **Pixel art rules:**
   - Every art pixel is the same size: `--sp` / `M.px`.
+  - Fonts (in `data.html`): ClearFont for reading text (9 art pixels = sharp, capitals 10 tall, lines at least 12; no
+    built-in colours, so `color` is enough; never a negative letter-spacing, the letters touch), BigFont for titles and
+    big buttons, BiggerNumbers for counters, SmallFont only for tab names and symbols the others lack. The last three
+    carry their own white: a colour needs `font-palette` too. ClearFont's file and licence: `src/fonts/`.
   - Workers always keep their own pixel size, even in 3D views. Items, ground and other flat pictures may scale
     with perspective.
   - An item that uses one of the developer's sprites: `Object.assign(item, {icon: SPRITES.name, ...spriteSize('name')})`
