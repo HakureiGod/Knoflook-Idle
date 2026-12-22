@@ -15,7 +15,7 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
-## 0.18.5 (alpha)
+## 0.19.1 (alpha)
 
 New on-screen messages, part 2: the big moments.
 
@@ -23,6 +23,23 @@ New on-screen messages, part 2: the big moments.
   reach a Dungeon milestone: a gold band with its name, sparks, and pictures of what you won popping up one by one.
 - It also tells you what's new: the next region, ledge or water, a lasting bonus, your trophy or boss gear.
 - If it happens where you're not looking, you get a small message instead.
+
+## 0.19.0 (alpha)
+
+The Farm, part 3: room to grow.
+
+- The Farm book, a new button on the Farm: orders, everything you can buy for your fields, the Farm log and decorations.
+- Three more fields for sale, from Farming Lv 25, 35 and 45. That makes 36 plots.
+- Better soil: each field has 3 levels. Crops grow faster and come out Prime more often.
+- Sprinklers: they water the plots around them as soon as you plant.
+- A wider watering can and scythe, to do more plots at a time.
+- Crop rotation: plant another crop than last time and the plot gives one more. Planting the same again costs nothing.
+- Crop mastery: the more you harvest of a crop, the better your chance of an extra one. A mastered crop gets a gold row.
+- Farm orders: the neighbours ask for crops, eggs, milk and wool, for gold and Farming xp. You can skip one.
+- The Farm log: find every crop and its Prime version for rewards. Some make all crops grow faster for good.
+- Decorations: paths, flowers, a bush, a bench, a lamp and a fountain. Put them anywhere on the grass; taken away, you
+  get the gold back. Lamps glow at night.
+- Look around freely: pinch to zoom and drag with two fingers. With a mouse: the wheel, and the right button.
 
 ## 0.18.4 (alpha)
 

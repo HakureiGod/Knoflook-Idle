@@ -51,7 +51,8 @@ const AREAS = {forest: "SCREEN.open('woodcutting')", lake: "SCREEN.open('fishing
     await G(`SKILLS.add('mining', (SKILLS.info('mining').need - SKILLS.info('mining').have) / (BONUS.mult('xp') * AWAY.mult()) + 1)`); await page.waitForTimeout(700);
     const hud = () => page.evaluate(() => document.getElementById('skillHud').textContent);
     say((await hud()).includes(`Lvl ${lv} `), 'the counter waits for the plate');
-    await page.waitForFunction(() => !document.querySelector('.mplate'), null, {timeout: 8000}); await page.waitForTimeout(300);
+    await page.waitForFunction(() => !document.querySelector('.mplate'), null, {timeout: 8000});
+    await page.waitForFunction(want => document.getElementById('skillHud').textContent.includes(want), `Lvl ${lv + 1} `, {timeout: 4000}).catch(() => 0);
     say((await hud()).includes(`Lvl ${lv + 1} `), 'then shows the new level');
     // Cards
     await G(quiet); await page.waitForTimeout(250);
@@ -78,7 +79,8 @@ const AREAS = {forest: "SCREEN.open('woodcutting')", lake: "SCREEN.open('fishing
       const {page, G} = await open(viewport);
       await G(`S.gold = 1e9; S.depth = 800; S.layerTop = 790; for(const st of [...CFG.stations, ...CFG.shop]) S.shop[st.id] = true; for(const k of Object.keys(CFG.skills)) (S.xp ||= {})[k] = 1e6; SKILLS.memo = {}; S.inv.cookedFish = 20; 0`);
       await G(AREAS[id] + '; 0'); await page.waitForTimeout(900); await G(quiet); await page.waitForTimeout(250);
-      await G(`BOSS.note('Greenwood boss beaten!', 'Pinewood is open (Woodcutting 20)'); levelUp('smithing', 20); 0`); await page.waitForTimeout(500);
+      await G(`BOSS.note('Greenwood boss beaten!', 'Pinewood is open (Woodcutting 20)'); levelUp('smithing', 20); 0`);
+      await page.waitForFunction(() => document.querySelectorAll('.mcard:not(.go)').length === 2, null, {timeout: 4000}).catch(() => 0); await page.waitForTimeout(400);
       const n = await page.locator('.mcard:not(.go)').count(), bad = await fits(page);
       expect(n === 2 && !bad, `${size}: ${id}: messages show and fit ${bad}`);
       await page.screenshot({path: path.join(OUT, `msg-${id}-${size}.png`)});

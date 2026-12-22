@@ -19,7 +19,7 @@ APK builder exists in `android/`.
   says what's wrong. Another file can't overwrite a name (`S = …`): give its file a setter (`setState`).
 - **Checks** (Node and Playwright): `node tests/save-loading.js` (old saves load) and `node tests/areas.js` (every
   area opens and runs without errors; screenshots in `tests/out/`) and `node tests/dungeon.js` (every Dungeon boss,
-  event room and fight move) and `node tests/farm.js` (the Farm and its pens). `npm run check` runs them all. The plan for the
+  event room and fight move) and `node tests/farm.js` (the Farm and its pens) and `node tests/farm-grow.js` (what you can buy for it). `npm run check` runs them all. The plan for the
   restructuring is `docs/overhaul.md`.
 - **Code style:**
   - Plain JavaScript with no framework and no imports.
@@ -544,6 +544,18 @@ Resets the run for ascension points, which are spent in a perk tree.
   Gold, cheaper in season, never less than a seed sells for. A daily special: a seed at a discount, or every third day
   a few Heirloom seeds (a big harvest of a random crop in season). "Buy as you plant" (`S.farm.autoBuy`, on unless
   false) buys what's missing while planting, for swipes, Replant and Farm Workers.
+- **Room to grow** (`GROW`, `09b3-farm-grow.js`; numbers in `CFG.farm`): fields with a `cost` are bought in order
+  (`S.farm.more`); the next one is laid out dimmed. Buying one lays the Farm out again (`FARMING.relayout`), pens and
+  decorations further down. Per field: `S.farm.soil[k]` (faster, more Prime; kept on the plot as `soil` when planted) and
+  `S.farm.sprinklers[k]` (its plots are planted watered). `S.farm.tools` = how wide the can (`water`) and scythe (`hand`)
+  are (`GROW.reach`). Rotation: `S.farm.grew[plot]` = its last crop; another one sets `rot` on the plot (one more).
+  Mastery: `S.farm.grown[crop]` = plots harvested.
+- **Farm book** (`FARMBOOK`, `09b4-farm-book.js`): tabs Orders (`FARMORDERS`, `S.farm.orders`), Fields (what GROW sells),
+  Log (`FARMLOG`: crops in `S.found`; `S.farm.logTaken` rewards claimed, their bonuses in `BONUS`) and Decor.
+- **Decorations** (`DECOR`, `09b5-farm-decor.js`): `S.farm.decor = {'column:row': id}` on 16 px ground tiles. While
+  `DECOR.hand` is set, taps and swipes on the Farm place it (or take away: 'up').
+- **Free camera** (`FARMING.free`, `zoomTo`, `hold`): two fingers, the wheel or the right button move it from where the
+  camera would be; choosing a field, or All, goes back.
 - **Seasons** (`WORLD.season()`): each crop has `seasons`. In season it grows faster and comes out Prime more often;
   in winter crops that aren't hardy (in season in winter) take twice as long. The ground changes with the season.
 - **Prime crops** (`CFG.primeCrops`, made from the crops: `<crop>Prime`, picture with a star): worth more, liked more
@@ -567,7 +579,7 @@ Resets the run for ascension points, which are spent in a perk tree.
   feed, pet}` (older saves' `stock` moves into `goods` when loaded).
 - **Farm meals** (Cooking, several things each): Bread, Cheese, Veggie stew, Berries and cream, Pumpkin pie, Apple
   pie, Farmhouse breakfast, Prize pie. They heal more (`CFG.boss.heal`); the last two make raid crews Well fed.
-- Check: `node tests/farm.js`.
+- Check: `node tests/farm.js` and `node tests/farm-grow.js`.
 - **Slime pen** (`SLIMEPEN`, `12t-slime-pen.js`; numbers in `CFG.slimePen`): buy slime nets there. With nets in the
   Inventory, a cleared fight or elite floor in the Dungeon (not the daily run) may leave a weakened slime, caught in a
   net and carried in the bag. Leave with the bag and it moves into the pen (lose the bag and it's lost). Penned slimes
@@ -754,7 +766,7 @@ For the developer: look at any part of the game without playing up to it. `14b-d
 | Numbers / balance | `00-settings.js` and `00a-settings-*.js` (`CFG`) |
 | Save upgrades | `00b-save-upgrades.js` |
 | Play areas list, world clock | `01c-areas.js`, `01d-world.js` |
-| Farm and its pens | `09b-farm.js` (`FARMING`), `09a-farm-crops.js` (`CROPART`), `09b2-farm-stall.js` (`STALL`), `12e-finds-places.js` (`RANCH`), `12t-slime-pen.js` |
+| Farm and its pens | `09b-farm.js` (`FARMING`), `09a-farm-crops.js` (`CROPART`), `09b2-farm-stall.js` (`STALL`), `09b3-farm-grow.js` (`GROW`), `09b4-farm-book.js` (`FARMBOOK`), `09b5-farm-decor.js` (`DECOR`), `12e-finds-places.js` (`RANCH`), `12t-slime-pen.js` |
 | Shared 3D view | `12r0-view3d.js` |
 | Game state & saving | `01-basics.js` |
 | Mine, blocks, ores | `01-basics.js`, `02-mine.js`, `05-mine-helpers.js` |
