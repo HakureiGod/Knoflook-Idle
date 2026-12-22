@@ -9,6 +9,8 @@ import {renderInventory, shopReady} from './06-upgrades-inventory-shop.js';
 import {FARMING} from './09b-farm.js';
 import {HERD} from './09b6-farm-animals.js';
 import {DOG} from './09b7-farm-dog.js';
+import {FARMYARD} from './09c3-farm-yard.js';
+import {FARMFEST} from './09c4-farm-fair.js';
 import {iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {LAYERRULE} from './12d-health-layers-goals-collection.js';
@@ -42,6 +44,13 @@ import {render} from './14-ui-loop.js';
   set('goldenEgg', ['....OOO....', '...OYYYO...', '..OYYYYWO..', '..OYYYYYO..', '..ODYYYYO..', '...ODDYO...', '....OOO....'], {Y: '#f2c43a', W: '#fff6c0', D: '#b07a10'});
   set('cream', ['...OOOO....', '...OWWO....', '..OPPPPO...', '..OWWWWO...', '..OWYWWO...', '..OWWWWO...', '..OOOOOO...'], {W: '#fff8ec', P: '#e8b53a', Y: '#fff0c0'});
   set('fineWool', ['...OOOOO...', '..OWWYWWO..', '.OWYWWWYWO.', '.OWWWYWWWO.', '.OWYWWWYWO.', '..OWWYWWO..', '...OOOOO...'], {W: '#fffaf0', Y: '#f2d46a'});
+  set('truffle', ['...........', '...OOOOO...', '..OBBDBBO..', '.OBDBBBDBO.', '.OBBBDBBBO.', '.ODBBBBDBO.', '..OBDBBBO..', '...OOOOO...'], {B: '#5a4238', D: '#35261f'});
+  set('goldenTruffle', ['...........', '...OOOOO...', '..OBBDWBO..', '.OBDBBBDBO.', '.OBBBDBBBO.', '.ODBBBBDBO.', '..OBDBBBO..', '...OOOOO...'], {B: '#f2c43a', D: '#b07a10', W: '#fff6c0'});
+  set('honey', ['..OOOOOOO..', '..OPPPPPO..', '...OOOOO...', '..OYYYYYO..', '.OYWYYYYDO.', '.OYWYYYYDO.', '.OYYYYYYDO.', '..OYYYYDO..', '...OOOOO...'], {Y: '#f2a81e', W: '#ffe9a0', D: '#c07810', P: '#e8d8b0'});
+  set('flour', ['...OO.OO...', '...OWOWO...', '....OOO....', '...OWWWO...', '..OWWWWWO..', '.OWWGGGWWO.', '.OWWWGWWWO.', '.OWWWWWWDO.', '..OOOOOOO..'], {W: '#f8f2e4', G: '#d9b44a', D: '#d0c4a8'});
+  set('feed', ['..Y..Y.Y...', '.OYYOYYOYO.', '.OOOOOOOOO.', '.OBBBBBBBO.', '.OBBLLLBBO.', '.OBLBBBLBO.', '.OBBLLLBBO.', '.ODBBBBBDO.', '..OOOOOOO..'], {B: '#b0834a', L: '#f2d16b', D: '#8a6030', Y: '#f2d16b'});
+  set('honeyCake', ['...........', '....YY.....', '..OOYYYOO..', '.OYYYYYYYO.', 'OCYCYYCYCCO', 'OCCCCCCCCCO', 'OWWWWWWWWWO', 'OCCCCCCCCCO', '.OOOOOOOOO.'], {Y: '#f2a81e', C: '#e0a860', W: '#fff4d8'});
+  set('trufflePasta', ['...........', '....B..B...', '..OOYYYYO..', '.OYPYBYPYO.', 'OYYYPYYYPYO', 'OWWWWWWWWWO', '.OWWWWWWWO.', '..OOOOOOO..'], {Y: '#f0d890', P: '#d0a850', B: '#5a4238', W: '#f4eee0'});
   set('goldenSeed', ['.OOOOOOOO..', '.OWWWWWWO..', '.OWYYYYWO..', '.OWYWWYWO..', '.OWWWWWWO..', '.OPPPPPPO..', '.OPPPPPPO..', '.OOOOOOOO..'], {W: '#fff6c0', Y: '#f2c43a', P: '#e8b53a'});
   set('heirloomSeed', ['.OOOOOOOO..', '.OWWWWWWO..', '.OWYYYYWO..', '.OWYWWYWO..', '.OWWWWWWO..', '.OPPPPPPO..', '.OPPPPPPO..', '.OOOOOOOO..'], {W: '#f6e8ff', Y: '#b86ad8', P: '#8a4ab0'});
   set('bread', ['...........', '...OOOOO...', '..OLLLLLO..', '.OLMLMLMMO.', '.OMMMMMMDO.', '.ODDDDDDDO.', '..OOOOOOO..'], {L: '#f0c070', M: '#c88a3a', D: '#7a4a14'});
@@ -76,6 +85,7 @@ export const CREATURE_PICS = (() => {
     beetle: draw('beetle', ['...O.....O...', '....O...O....', '...OOOOOOO...', '..OGGGOGGGO..', '.OGLGGOGGLGO.', '.OGGGGOGGGGO.', '.OGGGGOGGGGO.', '..OGGGOGGGO..', '.O.OOOOOOO.O.', 'O..O..O..O..O'], {O: '#000', G: '#2e5a2a', L: '#6abf5a'}),
     chicken: draw('chicken', ['...OO....', '..ORRO...', '.OWWWWO..', 'OYOWWWWOO', '.OWWWWWWO', '.OWWWWWWO', '..OWWWWO.', '...O..O..', '...O..O..'], {O: '#000', W: '#fbf6ea', R: '#d42335', Y: '#f2a83a'}),
     cow: draw('cow', ['O.........O.....', '.OOOOOOOOOO.....', '.OWWKWWWKWWOOO..', 'OWWWKKWWWWWWWWO.', 'OWWKKWWWWKKWWWO.', '.OWWWWWWWWKWWPO.', '..OOOOOOOOOOOO..', '..OWO.OWO.OWO.O.', '..OO..OO..OO....'], {O: '#000', W: '#f4f0e6', K: '#2a2a2a', P: '#f0a0b0'}),
+    pig: draw('pig', ['..........OO..OO', '...OOOOOOOOPOOPO', '.OOPPPPPPPPPPPPO', 'O.OPPDDPPPPPEPPO', '.OOPDDDPPPPPPNNN', '..OPPDPPPDDPPNEN', '..OPPPPPPDDPPNNN', '...OPOOPOOPOOPO.', '...OOOOOOOOOOOO.'], {O: '#000', P: '#f4a8b4', D: '#e8909e', N: '#ffc8d0', E: '#2a1a1e'}),
     sheep: draw('sheep', ['..OOOOOOOO....', '.OWWWWWWWWOOO.', 'OWWWWWWWWWOKKO', 'OWWWWWWWWWOKWO', 'OWWWWWWWWWOKKO', '.OWWWWWWWWOO..', '..OKO.OKO.....', '..OOO.OOO.....'], {O: '#000', W: '#f0ece2', K: '#3a3430'}),
   };
 })();
@@ -165,6 +175,7 @@ export const RANCH = {
   price(A){ return Math.ceil(A.price * A.growth ** this.pen(A.id).list.length); },
   waiting(A){ const G = this.pen(A.id).goods; return (G[A.product] || 0) + (G[A.golden] || 0); },   // (manure doesn't count towards the cap)
   happy(P){ return P.list.length ? P.list.reduce((n, a) => n + a.happy, 0) / P.list.length : 0; },   // (a pen's, on average)
+  cap: A => Math.round(A.cap * FARMYARD.room()),                // (what waits for each animal at most: more with a barn)
   grown(A, at){ return this.pen(A.id).list.filter(a => HERD.grown(A.id, a, at)); },
   speed(P){ return 1 + this.C().care.happySpeed * this.happy(P) / 100; },
   // How many of a crop you keep for yourself (S.farm.keep): the animals leave that many alone.
@@ -175,6 +186,7 @@ export const RANCH = {
   cropCount(){ return CFG.crops.reduce((n, c) => n + this.spare(c.id), 0); },
   // What a pen eats next: its chosen crop while there is some, otherwise a favourite, otherwise the cheapest.
   nextFood(A, P){
+    if(!P.feed && S.inv.feed > 0) return 'feed';
     if(P.feed && this.spare(P.feed) > 0) return P.feed;
     const have = this.plain();
     return (have.find(c => A.likes.includes(c.id)) || have[0])?.id || null;
@@ -182,9 +194,9 @@ export const RANCH = {
   // One animal (a) eats a crop: happiness by what it was. False: nothing to eat.
   eat(A, P, a){
     const id = this.nextFood(A, P); if(!id) return false;
-    const K = this.C().care, base = itemOf(id).prime || id, liked = A.likes.includes(base);
+    const K = this.C().care, base = itemOf(id).prime || id, liked = base === 'feed' || A.likes.includes(base);
     S.inv[id]--;
-    a.happy = Math.min(100, a.happy + (liked ? (itemOf(id).prime ? K.primeUp : K.favUp) : K.otherUp));
+    a.happy = Math.min(100, a.happy + (liked ? (itemOf(id).prime || base === 'feed' ? K.primeUp : K.favUp) : K.otherUp));
     return true;
   },
   // Time passing (also while away): each animal makes its product every "every" seconds (faster when happy),
@@ -203,7 +215,7 @@ export const RANCH = {
       for(; cycles > 0; cycles--){
         at += ms; const list = this.grown(A, at), dog = DOG.works(at);
         for(const a of list){
-          if(this.waiting(A) >= A.cap * list.length && !(dog && DOG.fetch(A.id))){ cycles = 0; break; }   // (full: they wait, and don't eat)
+          if(this.waiting(A) >= this.cap(A) * list.length && !(dog && DOG.fetch(A.id))){ cycles = 0; break; }   // (full: they wait, and don't eat)
           let fed = true; for(let e = 0; e < eats && fed; e++) fed = this.eat(A, P, a);
           if(!fed){ a.happy = Math.max(0, a.happy - K.hungry); continue; }
           if(dog && a.happy < G.happyMax) a.happy = Math.min(G.happyMax, a.happy + G.happy);
@@ -232,13 +244,15 @@ export const RANCH = {
   // full), and taking it (returns how many things).
   ready(id){ return id === 'slime' ? SLIMEPEN.stock() : Object.values(this.pen(id).goods).reduce((n, k) => n + k, 0); },
   worthCollecting(id){
+    if(id === 'yard') return false;
     if(id === 'slime') return SLIMEPEN.stock() > 0 && SLIMEPEN.stock() >= SLIMEPEN.pen().length * CFG.slimePen.cap / 2;
-    const A = this.animal(id), n = this.grown(A).length; return n > 0 && this.waiting(A) >= A.cap * n / 2;
+    const A = this.animal(id), n = this.grown(A).length; return n > 0 && this.waiting(A) >= this.cap(A) * n / 2;
   },
   take(id){
     const n = this.ready(id); if(!n) return 0;
     if(id === 'slime'){ for(const s of SLIMEPEN.pen()) s.stock = 0; gain('slimeGel', n); }
     else { const P = this.pen(id); for(const [item, k] of Object.entries(P.goods)) if(k > 0) gain(item, k); P.goods = {}; }
+    if(id !== 'slime') FARMFEST.count('goods', n);
     tally('ranch'); return n;
   },
   pens: () => [...CFG.ranch.animals.map(A => A.id), 'slime'],

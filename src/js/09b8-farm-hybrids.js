@@ -3,6 +3,7 @@ import {S} from './01-basics.js';
 import {BOSS} from './03-boss.js';
 import {FARMING} from './09b-farm.js';
 import {STALL} from './09b2-farm-stall.js';
+import {GROW} from './09b3-farm-grow.js';
 import {itemOf} from './10-items-pictures.js';
 // ===== CROSSBREEDING (hybrid crops: those in CFG.crops with a mix) =====
 // Plant a crop right beside (or above or below) its partner in the same field and it may come up as a hybrid of the
@@ -21,10 +22,10 @@ export const CROSS = {
     return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => FARMING.plots()[`${k}:${i + x}:${j + y}`]).filter(p => p && !FARMING.isTree(p)).map(p => FARMING.cropOf(p));
   },
   // A seed goes in the ground: the hybrid it turns into, or null.
-  roll(key, seed){
+  roll(key, seed){                                           // (more often with a beehive in the field)
     if(seed.mystery || seed.tree) return null;
     const could = this.beside(key).map(c => this.of(c, seed.crop)).filter(Boolean);
-    return could.find(() => Math.random() < CFG.farm.cross) || null;
+    return could.find(() => Math.random() < CFG.farm.cross * (GROW.hive(key.split(':')[0]) ? CFG.farm.hive.cross : 1)) || null;
   },
   // A plot was harvested: the first of a hybrid is news.
   harvested(crop){

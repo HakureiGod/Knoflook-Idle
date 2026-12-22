@@ -6,6 +6,7 @@ import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {UI} from './07a-ui-kit.js';
 import {FARMING} from './09b-farm.js';
 import {FARMBOOK} from './09b4-farm-book.js';
+import {WOLF} from './09c2-farm-wolves.js';
 import {pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {RANCH} from './12e-finds-places.js';
@@ -55,7 +56,8 @@ export const DOG = {
         }
       } else go = {x: mx, y: my};
     }
-    const dx = go.x - D.x, dy = go.y - D.y, d = Math.hypot(dx, dy), s = this.C().speed * dt;
+    const w = WOLF.at?.by === 'dog' && WOLF.at.phase === 'come' ? WOLF.at : null; if(w) go = w;   // (a wolf it noticed: after it)
+    const dx = go.x - D.x, dy = go.y - D.y, d = Math.hypot(dx, dy), s = this.C().speed * (w ? 1.6 : 1) * dt;
     D.moving = d > 1; if(Math.abs(dx) > 1) D.dir = Math.sign(dx);
     if(d <= s){ D.x = go.x; D.y = go.y; } else { D.x += dx / d * s; D.y += dy / d * s; }
   },

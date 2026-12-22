@@ -39,7 +39,7 @@ Object.assign(CFG, {
     fireflies: 14,
     // Weather: how often each comes (weight) and for how long ([from, to] seconds). wind.chop: Workers chop
     // this much faster in the wind.
-    weather: {clear: {weight: 5, time: [90, 200]}, rain: {weight: 2, time: [60, 140]}, wind: {weight: 2, time: [60, 140], chop: 0.1}, fog: {weight: 1, time: [50, 110]}},
+    weather: {clear: {weight: 5, time: [90, 200]}, rain: {weight: 2, time: [60, 140]}, wind: {weight: 2, time: [60, 140], chop: 0.1}, fog: {weight: 1, time: [50, 110]}, storm: {weight: 1, time: [50, 100]}},
     // Animals: at most max at once, one every [every] seconds (how likely each kind is). They run (or fly)
     // when a Worker comes within scare pixels, and are gone further than far from the camera. A golden deer
     // (golden: the chance, each time one comes) stays goldenLife seconds; a Worker within chaseFrom pixels
@@ -237,12 +237,34 @@ Object.assign(CFG, {
     orders: {every: 15, slots: 3, crops: [6, 14], prime: [2, 5], goods: [3, 8], primeLevel: 10, inSeason: 3, pay: 4, xp: 2, extraChance: 0.3,
              extras: ['heirloomSeed', 'heirloomSeed', 'workerTicket', 'fishTicket'],
              who: ['Old Marta', 'Baker Tom', 'Rosa from the inn', 'Miller Jan', 'Cook Ivy', 'Fisher Piet']},
-    // The Farm log's rewards, at so many crops found (Prime ones count apart: 38 in all, and 15 animal colors). bonus: for good.
-    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}, {at: 31, gold: 60000}, {at: 36, items: {heirloomSeed: 10}, bonus: {crops: 5}}, {at: 41, gold: 250000, bonus: {crops: 10}}, {at: 47, items: {goldenSeed: 10}, bonus: {crops: 5}}, {at: 53, gold: 1000000, bonus: {crops: 15}}],
+    // The Farm log's rewards, at so many crops found (Prime ones count apart: 38 in all, and 20 animal colors). bonus: for good.
+    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}, {at: 31, gold: 60000}, {at: 36, items: {heirloomSeed: 10}, bonus: {crops: 5}}, {at: 41, gold: 250000, bonus: {crops: 10}}, {at: 47, items: {goldenSeed: 10}, bonus: {crops: 5}}, {at: 53, gold: 1000000, bonus: {crops: 15}}, {at: 58, gold: 2000000, bonus: {crops: 20}}],
     // The farm dog (DOG): cost gold, from Farming level. speed: how fast it runs; herds: seconds in a pen; round: it herds a
     // pen at least this often (seconds). happy: happiness it gives each animal each time they make something, up to happyMax.
     dog: {cost: 25000, level: 20, speed: 46, herds: 4, round: 90, happy: 1, happyMax: 80, names: ['Bram', 'Skip', 'Luna', 'Bella', 'Max', 'Fly'], coats: [
       {id: 'black', name: 'Black and white', pal: {B: '#3a3644', W: '#f4f0e6'}}, {id: 'brown', name: 'Brown and white', pal: {B: '#9a5a2c', W: '#f4f0e6'}}, {id: 'golden', name: 'Golden', pal: {B: '#e0a040', W: '#ffe2a8'}}, {id: 'grey', name: 'Grey', pal: {B: '#7c8494', W: '#dfe4ec'}}]},
+    // Weather (FARMWX): in a storm, and in frost (clear nights in these seasons), crops in uncovered fields grow slow × as fast.
+    // covers: what covers for a field that roll out by themselves cost.
+    weather: {slow: 0.5, frost: ['autumn', 'winter']}, covers: {cost: 20000, items: {wool: 5}},
+    // A greenhouse over a field (one field after another costs growth × as much): always in season, no weather. A beehive in a
+    // field: this chance of honey, and of one more crop, at each harvest (not in winter: the bees sleep), and hybrids cross × as often.
+    glass: {cost: 150000, items: {ironBar: 30}, growth: 2}, hive: {cost: 25000, items: {oakPlank: 20}, honey: 0.35, extra: 0.25, cross: 2},
+    // Wolves (WOLF), from Farming level: the chance one comes in a night; each guard's chance to keep it out (dog, watch: a Farm
+    // Worker on watch, and the fences, level by level). taps: to chase it off yourself (xp). scare: happiness lost, never under least.
+    wolf: {level: 15, chance: 0.4, dog: 0.6, watch: 0.8, speed: 17, taps: 3, xp: 15, scare: 15, least: 20,
+           fences: [{keeps: 0.25, cost: 15000, items: {oakBeam: 10}}, {keeps: 0.5, cost: 60000, items: {mapleBeam: 15}}, {keeps: 0.75, cost: 200000, items: {yewBeam: 20}}]},
+    // The farmyard (FARMYARD). barn: what the pens hold, more, level by level, in all. mill: n of a crop (from; none: any crops) make
+    // gives of something, in so many seconds each.
+    barn: [{more: 0.5, cost: 30000, items: {oakBeam: 20}}, {more: 1, cost: 120000, items: {mapleBeam: 25}}, {more: 2, cost: 400000, items: {yewBeam: 30}}],
+    mill: {cost: 50000, items: {oakPlank: 40, granite: 20}, makes: {flour: {from: 'wheat', n: 2, gives: 1, seconds: 30}, feed: {n: 1, gives: 1, seconds: 15}}},
+    // The harvest festival (FARMFEST): what each season asks (n with three fields) and its steps, at a share of the goal.
+    festival: {goals: {spring: {count: 'plots', n: 60, says: 'Harvest plots'}, summer: {count: 'season', n: 45, says: 'Harvest plots of crops in season'},
+                       autumn: {count: 'prime', n: 40, says: 'Harvest Prime crops'}, winter: {count: 'goods', n: 60, says: 'Collect what your animals make'}},
+               steps: [{at: 0.4, gold: 8000, items: {heirloomSeed: 2}}, {at: 0.7, gold: 20000, items: {goldenSeed: 2}}, {at: 1, gold: 60000, items: {goldenSeed: 4, rareTicket: 1}}]},
+    // The Farm show (FARMSHOW): primes of a Prime crop to enter it; rivals: their points [from, to], harder more for each gold
+    // ribbon you have (at most 5 count). Each gold ribbon: crops % faster, for good (at most "most" of them).
+    show: {primes: 3, rivals: [20, 55], harder: 7, crops: 2, most: 10,
+           prizes: [{gold: 30000, items: {goldenSeed: 3}}, {gold: 12000, items: {goldenSeed: 1}}, {gold: 5000, items: {heirloomSeed: 1}}, {gold: 1000}]},
     // Decorations (DECOR): flat ones lie on the ground; glow: a lamp. At most decorMax on the Farm.
     decorMax: 120,
     decor: [{id: 'stones', name: 'Stone path', price: 100, flat: true}, {id: 'planks', name: 'Wooden path', price: 100, flat: true}, {id: 'redFlowers', name: 'Red flowers', price: 250},
@@ -255,6 +277,11 @@ Object.assign(CFG, {
     {id:'goldenEgg',  name:'Golden egg',   value:400},
     {id:'cream',      name:'Cream',        value:160},
     {id:'fineWool',   name:'Fine wool',    value:450},
+    {id:'truffle',    name:'Truffle',      value:140},
+    {id:'goldenTruffle', name:'Golden truffle', value:900},
+    {id:'honey',      name:'Honey',        value:60},
+    {id:'flour',      name:'Flour',        value:12},
+    {id:'feed',       name:'Feed',         value:4, colors:['#6a4826', '#c9964f', '#f2d16b']},   // (every animal's favourite: see RANCH.eat)
     {id:'goldenSeed', name:'Golden seed',  value:300, colors:['#e8b53a', '#fff08a'], grow:900, crop:'golden', yield:[3, 5], xp:60, mystery:true, golden:true},
     {id:'heirloomSeed', name:'Heirloom seed', value:60, colors:['#b86ad8', '#f0c8ff'], grow:900, crop:'mystery', yield:[7, 11], xp:60, mystery:true},
   ],

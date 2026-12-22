@@ -78,6 +78,7 @@ export const FW_PICS = (() => {
     rain: fwArt(['..WWWW...', '.WWWWWW..', 'WWWWWWWW.', '.........', '.B..B..B.', 'B..B..B..', '.........'], {W: '#c8d0dc', B: '#7ab0ff'}),
     wind: fwArt(['WWWWWW...', '......W..', '..WWWW...', '.........', 'WWWWWWWW.', '........W', '...WWWWW.'], {W: '#e0e8f0'}),
     fog: fwArt(['WWWWWWWW.', '.........', '.WWWWWWWW', '.........', 'WWWWWWWW.', '.........', '.WWWWWWW.'], {W: '#c8ccd4'}),
+    storm: fwArt(['..WWWW...', '.WWWWWW..', 'WWWWWWWW.', '...YY....', '.BYYB..B.', 'B.YYYB...', '...Y..B..', '..Y......'], {W: '#8a92a4', B: '#7ab0ff', Y: '#ffd23a'}),
     clear: fwArt(['.........'], {}),
     // Seasons (for the chip)
     spring: fwArt(['..P.P....', '.PPYPP...', '..PPP....', '...G.....', '...G.G...', '...GG....'], {P: '#f4a8c8', Y: '#ffe060', G: '#4f8a3a'}),
@@ -161,7 +162,7 @@ export const FWORLD = {
   skyInfo(){
     const n = WORLD.night(), W = WORLD.weather();
     const when = WORLD.phase();
-    const what = {clear: 'Clear', rain: 'Rain: finds turn up faster', wind: 'Wind: Workers chop a little faster', fog: 'Fog: more rare finds'}[W];
+    const what = {clear: 'Clear', rain: 'Rain: finds turn up faster', wind: 'Wind: Workers chop a little faster', fog: 'Fog: more rare finds', storm: 'Storm: finds turn up faster, Workers chop a little faster'}[W];
     const s = WORLD.season();
     return [`${s.name} · ${when} · ${W[0].toUpperCase() + W.slice(1)}`, `${s.desc}. ${what}.${n > 0.5 ? ' At night: fireflies, wisps, glowcaps and more rare finds.' : ''}`];
   },

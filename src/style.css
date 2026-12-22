@@ -750,7 +750,7 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 #farm .forestback{left:8px;transform:none}
 #farm .forestback:active:not(:disabled){transform:translateY(var(--sp))}
 .farmall{position:absolute;right:8px;bottom:calc(12px + 52*var(--sp));font-family:BigFont,SmallFont,sans-serif}
-.farmtool[hidden]{display:none}
+.farmtool[hidden],.farmcover[hidden]{display:none}#farm .farmcover{right:calc(12px + 40*var(--sp))}   /* (only in a storm or frost) */
 .farmcrew{position:absolute;left:8px;bottom:calc(12px + 52*var(--sp));align-self:auto}
 .jcfields{flex-wrap:wrap}.jcfields .buy{flex:1 1 calc(60*var(--sp));min-width:0}
 .farmnav [hidden]{display:none}
@@ -1282,7 +1282,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .crewchip img{left:calc(6*var(--sp));top:calc(3*var(--sp));width:calc(14*var(--sp));height:calc(14*var(--sp))}
 .crewchip b{position:absolute;left:0;right:0;bottom:calc(2*var(--sp));text-align:center;font-weight:normal;font-size:calc(5*var(--fp));line-height:1;text-shadow:0 0 2px #000}
 .coltabs{display:flex;flex-wrap:wrap;gap:calc(2*var(--sp));justify-content:center;margin-bottom:calc(4*var(--sp))}.coltabs button{flex:none;min-height:0;padding:calc(2*var(--sp)) calc(4*var(--sp));font-size:calc(6*var(--fp));background:#1d2433;border:var(--sp) solid #3a4560;color:#cfd6e6}.coltabs button.on{background:#6fd3c7;color:#10141c;border-color:#fff}.coltabs button.full small{color:#ffd75a}.coltabs button.on.full small{color:#7a4d00}
-.cbar.offbar{display:block;margin:0 auto calc(4*var(--sp))}.cbar.offbar i{background:#7ab8ff}.cbar.wfood i{background:#e0a03a}.jcseeds{flex-wrap:wrap;justify-content:center;gap:calc(2*var(--sp))}.jcseeds .buy{flex:none;width:auto;display:inline-flex;align-items:center;gap:calc(2*var(--sp));padding:calc(2*var(--sp)) calc(4*var(--sp));min-height:0}.jcseeds .buy.on{outline:var(--sp) solid #ffd75a}
+.cbar.offbar{display:block;margin:0 auto calc(4*var(--sp))}.cbar.offbar.pantrybar{width:90%}.cbar.offbar i{background:#7ab8ff}.cbar.wfood i{background:#e0a03a}.jcseeds{flex-wrap:wrap;justify-content:center;gap:calc(2*var(--sp))}.jcseeds .buy{flex:none;width:auto;display:inline-flex;align-items:center;gap:calc(2*var(--sp));padding:calc(2*var(--sp)) calc(4*var(--sp));min-height:0}.jcseeds .buy.on{outline:var(--sp) solid #ffd75a}
 .crewchip.warn{filter:drop-shadow(0 0 var(--sp) #d42335)}.crewchip.warn b{color:#ff7a7a}
 /* The red blip: unopened treasure (Inbox), a new order or bounty (Orders & bounties) */
 .iblip{position:absolute;right:calc(-1*var(--sp));top:calc(-1*var(--sp));width:calc(5*var(--sp));height:calc(5*var(--sp));background:#e8322a;border:var(--sp) solid #fff;box-sizing:border-box;pointer-events:none;display:none}
