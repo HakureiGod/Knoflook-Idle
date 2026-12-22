@@ -15,6 +15,19 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.17.2 (alpha)
+
+Getting ready for the Dungeon, part 1: it remembers, and shows what's really going on.
+
+- Your party and food are remembered for the next run. Someone busy or hurt? The strongest free Worker goes instead,
+  and it says so.
+- Pick best: the strongest Workers in one tap. A first run starts with them too.
+- The Daily shows its own floor, slimes and curses, and leaves out your curses and barricade (it never used them).
+- It warns you when you have too few logs for the barricade, when the Hungry curse means no eating, and when someone in
+  the party is badly hurt or the miner is knocked out, with a Heal button.
+- What you see is what you take: food and Workers are checked again while you look and when you press Start.
+- The list of Workers stays where you scrolled it, and the pictures don't blink any more.
+
 ## 0.17.1 (alpha)
 
 - Easier to read: a new font, ClearFont, for all the small text (capitals and small letters, thicker strokes, proper

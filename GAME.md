@@ -584,12 +584,15 @@ Resets the run for ascension points, which are spent in a perk tree.
 
 **Dungeon, `12l/m/n/o-dungeon*.js`**
 - **Runs:** a party (the miner and mine Workers) fights down floors in a small blocky 3D room.
-- **Getting ready** (0.12.0, `DUNGEON.prepare` / `prepFill`; `CFG.dungeon.prep`): Enter (or Daily) opens it before
+- **Getting ready** (`DGPREP`, `12m4-dungeon-prep.js`; `CFG.dungeon.prep`): Enter (or Daily) opens it before
   the run starts. A little stage shows the miner and the Workers picked, hopping; tap Workers to take or leave them
   (up to the party size); the loadout tiles (charms, boss gear, curses, barricade) are here; and the food to take,
   no more than `prep.food` bits in all (the best food you have is picked to start with). Start takes the food out of
   the Inventory into the run (`S.dungeonRun.food`: only that food can be eaten; the merchant's food goes there too);
   what's left comes back when the run ends. Back goes to the start screen.
+  `DGPREP.plan` is what you asked for; `DGPREP.setup()` works out what you can really have now (busy or hurt Workers
+  swapped, food used up, curses, barricade) with the warnings. The screen draws that and `DUNGEON.enter` gets the same,
+  so always change `setup()`, never just the screen. Your last picks are in `S.dungeon.last` ({party, food}).
 - **Room layouts:**
   - Random regular rooms; some have two exits, where you choose the next room.
   - A lead-up room before each boss, and a boss room with a carpet.

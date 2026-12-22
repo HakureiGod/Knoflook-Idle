@@ -1554,6 +1554,15 @@ body.ascdrop #miner{animation:ascdrop 1s cubic-bezier(.45,0,1,.6) .7s both}
 .dpfood small{font-size:.55em;white-space:nowrap}
 .dpfbtns{display:flex;gap:var(--sp)}.dpfbtns .buy{min-width:24px;min-height:22px;padding:0}
 .dprepwin .lhead{align-self:flex-start;margin:calc(2*var(--sp)) 0 var(--sp)}
+.dprow{display:flex;align-items:center;justify-content:space-between;align-self:stretch;margin-top:calc(2*var(--sp))}
+.dprow .lhead{align-self:center;margin:0}
+.dpart{align-self:stretch}.dpart:empty{display:none}
+.dpart.ddoors{align-self:center}
+.dpday{font-size:.8em}.dpday .bad{color:#ff8a7a}
+.dpnote{display:flex;align-items:center;justify-content:center;gap:calc(3*var(--sp));margin:0 0 var(--sp);color:#ffb04a;line-height:1.2;text-align:center}
+.dpnote .buy{flex:0 0 auto}
+.dpnote>span,.dprepwin .placenote,.dprepwin .dsynline{font-size:.8em;line-height:1.2}
+.dprepwin .dtile span:last-child{font-size:.88em}
 /* Emotes at the lake: the button left of Orders, the picker above it, and the speech bubble over you */
 #pond .emotepick{position:absolute;right:calc(8px + 2*var(--step7));bottom:calc(8px + 28*var(--sp));z-index:7;display:flex;gap:calc(2*var(--sp));padding:calc(2*var(--sp));background:#101820e6;border:var(--sp) solid #000;box-shadow:0 0 0 var(--sp) #3a5a80}
 #pond .emotepick[hidden],#pond .emotebubble[hidden]{display:none}
