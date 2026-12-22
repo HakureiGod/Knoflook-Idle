@@ -662,7 +662,19 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 .forest canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .farmscroll{position:absolute;inset:0;overflow:hidden}
 .farmscroll canvas{position:static;display:block;image-rendering:pixelated;touch-action:none}
-.farmnav{position:absolute;left:0;right:0;bottom:calc(12px + 26*var(--sp));display:flex;justify-content:center;gap:calc(4*var(--sp));pointer-events:none}   /* the Farm: Prev / All / Next, over Back to mine */
+.farmnav{position:absolute;left:4px;right:4px;top:calc(59*var(--sp));display:flex;justify-content:space-between;pointer-events:none}   /* the Farm: Prev and Next, either side of the name of what's in view */
+.farmbar{position:absolute;left:0;right:0;bottom:calc(12px + 25*var(--sp));display:flex;justify-content:center;gap:var(--sp);pointer-events:none}   /* its tools, over Back to mine */
+.farmbar .farmtool{pointer-events:auto;align-self:auto;flex:none}
+.farmtool img{left:50%;top:50%;transform:translate(-50%,-50%)}
+.farmtool.on{transform:translateY(calc(-3*var(--sp)));filter:brightness(1.4) drop-shadow(0 calc(3*var(--sp)) 0 #ffd84a)}
+.farmtool b{position:absolute;right:calc(3*var(--sp));bottom:calc(2*var(--sp));font-size:calc(7*var(--sp));line-height:1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;pointer-events:none}
+#farm .forestback{left:8px;transform:none}
+#farm .forestback:active:not(:disabled){transform:translateY(var(--sp))}
+.farmall{position:absolute;right:8px;bottom:calc(12px + 52*var(--sp));font-family:BigFont,SmallFont,sans-serif}
+.stallrow{flex:none;display:flex;align-items:center;gap:calc(2*var(--sp))}
+.stallrow .poprow{flex:1;width:auto;min-width:0}
+.stallrow .buy{flex:none}
+.stallrow.on{background:#ffffff1c}
 .farmnav .buy{pointer-events:auto;font-family:BigFont,SmallFont,sans-serif}
 .forestback{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-family:BigFont,SmallFont,sans-serif}
 /* The forest's Axe button and the pond's Rod button (bottom right), and the recipe group buttons: blank cards with a picture and a name. */
@@ -803,7 +815,8 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   #pond .pondbtns{bottom:calc(8px + 14*var(--sp))}
   #pond .pondbossbtn{bottom:calc(8px + 68*var(--sp))}
   #pond .pondhint{bottom:calc(8px + 44*var(--sp))}
-  .farmnav{bottom:calc(12px + 40*var(--sp))}
+  .farmbar{bottom:calc(12px + 39*var(--sp))}
+  .farmall{bottom:calc(12px + 66*var(--sp))}
   /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
      cut it off). Open, it sits over the bottom menu; closed, it drops back under the windows, but only once it
      has slid away (so its tab never shows over an open window). */

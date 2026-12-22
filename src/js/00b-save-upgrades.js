@@ -42,6 +42,8 @@ const SAVE_UPGRADES = [
      if(lv('woodcutting') >= 10) open.herbalist = true; }},
   {v: 11, when: 'read', what: 'No more Expeditions: anyone away comes home, and the Shop item is gone',
    run(S){ delete S.expeds; if(S.shop) delete S.shop.expeditions; }},
+  {v: 12, when: 'read', what: 'Harvested plots need no clearing any more: messy ones are empty',
+   run(S){ const P = S.farm?.plots; for(const k in P || {}) if(P[k]?.dirty) delete P[k]; }},
 ];
 export const SAVE_VERSION = SAVE_UPGRADES.at(-1).v;   // (what a new game starts at)
 

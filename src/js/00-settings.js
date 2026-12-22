@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.16.1',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.17.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -416,8 +416,7 @@ export const CFG = {
   // Mining level, all of it from Mining moneyFull); tools (toolWeight, always just one, and only once what they're
   // for is open: axes with the forest, rods with the pond, drill bits with a Drill).
   chest: {blockChance: 1 / 800, minValue: 1000, multiples: [1, 1, 1, 2, 2, 3], spin: 1.3, spinGap: 0.55,
-          gemWeight: 0.3, toolWeight: 0.35, boostWeight: 0.8, moneyWeight: 1.5, money: [1000, 10000], moneyFull: 60,
-          seedWeight: 0.25, seeds: [2, 6]},   // (seeds: a common find, each kind seedWeight, seeds[0]-seeds[1] at a time)
+          gemWeight: 0.3, toolWeight: 0.35, boostWeight: 0.8, moneyWeight: 1.5, money: [1000, 10000], moneyFull: 60},
   // Sparkles on what a chest gave you (in its window, once each reel stops): your 3 frames, played once while the
   // sparkle falls "fall" art pixels; a new one on a random pixel of the picture every "every" seconds.
   sparkle: {frames: SPRITES.sparkleFrames, frameMs: 110, fall: 3, every: 0.14},

@@ -15,6 +15,24 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.17.0 (alpha)
+
+The Farm, part 1: swipe and sow.
+
+- Tools at the bottom of the Farm: hand, seed, water and manure. Pick one and slide your finger over a field to use it on
+  every plot you pass. Your last seed stays in hand.
+- Harvested plots are ready to plant again at once: no more clearing.
+- Replant sows a field again with what grew there last.
+- Harvest combo: ripe plots harvested in one swipe have a better and better chance of Prime crops.
+- The seed stall: every seed for gold, cheaper in season, with a special each day. Now and then that's Heirloom seeds,
+  with a big harvest. It can buy seeds for you as you plant (also for Replant and Farm Workers).
+- Seeds no longer come from bird's nests, chests or harvests. Nests give gold in their place. Raids still give golden
+  seeds, and seeds you already have stay yours.
+- Every crop has its own look while it grows, and fills its plot when it's ripe.
+- The front fences are lower, so they no longer hide plots and animals.
+- Prev and Next are at the top, beside the name of the field.
+- Fixed: a growing plot's window had no title, and Back to mine was partly under the orders button.
+
 ## 0.16.1 (alpha)
 
 - Offline goes at 0.6% of the pace of playing (was 0.4%).
