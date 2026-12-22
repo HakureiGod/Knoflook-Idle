@@ -139,27 +139,27 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     await tap(...penAt); await page.waitForTimeout(300);
     await page.locator('[data-ranchbuy="chicken"]').click(); await page.waitForTimeout(500);
     await page.locator('[data-ranchbuy="chicken"]').last().click(); await page.waitForTimeout(500);
-    expect(await G('S.ranch.chicken.n') === 2 && await G(`FARMING.herd('chicken').length`) === 2, 'two chickens walking in their pen');
+    expect(await G('S.ranch.chicken.list.length') === 2 && await G(`FARMING.herd('chicken').length`) === 2, 'two chickens walking in their pen');
     await page.locator('[data-ranchfeed="chicken|carrot"]').last().click(); await page.waitForTimeout(500);
     expect(await G('S.ranch.chicken.feed') === 'carrot', 'feed picked');
     await page.screenshot({path: path.join(OUT, 'farm-pen.png')});
     await G('SLOTPOP.close()'); await page.waitForTimeout(300);
     // Petting
-    const h0 = await G('S.ranch.chicken.happy');
+    const h0 = await G('RANCH.happy(S.ranch.chicken)');
     await G(`(() => { const a = FARMING.areas.find(r => r.pen === 'chicken'); FARMING.draw(0.45, 0.2); const h = FARMING.hits.find(h => h.id === 'chicken'), c = FARMING.canvas.getBoundingClientRect(), s = c.width / FARMING.W;
       FARMING.tap(c.left + (h.x0 + h.x1) / 2 * s, c.top + (h.y0 + h.y1) / 2 * s); })()`); await page.waitForTimeout(200);
-    expect(await G('S.ranch.chicken.happy') > h0 && await G('!RANCH.canPet(S.ranch.chicken)'), 'petting makes them happier (once in a while)');
+    expect(await G('RANCH.happy(S.ranch.chicken)') > h0 && await G('S.ranch.chicken.list.some(a => !HERD.canPet(a))'), 'petting makes them happier (once in a while)');
     // Time passes: eggs, manure, carrots eaten first; favourites make them happier
     await G(`S.ranch.chicken.clock -= 3600e3; RANCH.update()`);
     expect(await G('RANCH.waiting(CFG.ranch.animals[0])') === 12, 'an hour later: the pen is full of eggs (some may be golden)');
     expect(await G('S.inv.carrot') === 0, 'they ate the carrots they were given first');
-    await G(`S.ranch.chicken.feed = null; S.ranch.chicken.happy = 50; S.ranch.chicken.goods = {}; S.ranch.chicken.clock -= 3600e3; RANCH.update()`);
-    expect(await G('S.ranch.chicken.happy') > 50, 'their favourite (wheat) makes them happier');
-    await G(`S.ranch.chicken.happy = 100; CFG.ranch.care.goldenChance = 1; S.ranch.chicken.goods = {}; S.ranch.chicken.clock -= 3600e3; RANCH.update()`);
+    await G(`S.ranch.chicken.feed = null; S.ranch.chicken.list.forEach(a => a.happy = 50); S.ranch.chicken.goods = {}; S.ranch.chicken.clock -= 3600e3; RANCH.update()`);
+    expect(await G('RANCH.happy(S.ranch.chicken)') > 50, 'their favourite (wheat) makes them happier');
+    await G(`S.ranch.chicken.list.forEach(a => a.happy = 100); CFG.ranch.care.goldenChance = 1; S.ranch.chicken.goods = {}; S.ranch.chicken.clock -= 3600e3; RANCH.update()`);
     expect(await G('S.ranch.chicken.goods.goldenEgg') > 0, 'happy chickens lay golden eggs');
     await G(`CFG.ranch.care.goldenChance = 0.15; S.inv.wheat = 0; S.inv.wheatPrime = 0; S.inv.sunflower = 0; for(const c of CFG.crops) S.inv[c.id] = 0; for(const c of CFG.primeCrops) S.inv[c.id] = 0;
-      S.ranch.chicken.goods = {}; S.ranch.chicken.happy = 50; S.ranch.chicken.clock -= 3600e3; RANCH.update()`);
-    expect(await G('S.ranch.chicken.happy') < 50 && !(await G('S.ranch.chicken.goods.egg')), 'with no crops they go hungry and lay nothing');
+      S.ranch.chicken.goods = {}; S.ranch.chicken.list.forEach(a => a.happy = 50); S.ranch.chicken.clock -= 3600e3; RANCH.update()`);
+    expect(await G('RANCH.happy(S.ranch.chicken)') < 50 && !(await G('S.ranch.chicken.goods.egg')), 'with no crops they go hungry and lay nothing');
     await G(`S.ranch.chicken.goods = {egg: 3, manure: 1}`); const eggs = await G('S.inv.egg || 0');
     await tap(...penAt); await page.waitForTimeout(300);
     await page.locator('[data-ranchcollect="chicken"]').last().click(); await page.waitForTimeout(300);
@@ -168,7 +168,7 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     // Winter: slow crops, hardy ones not; animals eat more
     await G(`WORLD.season = () => CFG.forestWorld.seasons.find(s => s.id === 'winter')`);
     expect(await G(`FARMING.growMs(itemOf('wheatSeed')) > itemOf('wheatSeed').grow * 1000 * 1.5 && FARMING.growMs(itemOf('cabbageSeed')) < itemOf('cabbageSeed').grow * 1000`), 'winter: wheat is slow, cabbage (hardy) is in season');
-    await G(`S.inv.wheat = 10; S.ranch.chicken.goods = {}; S.ranch.chicken.clock = Date.now() - S.ranch.chicken.n * 0 - 1000 * CFG.ranch.animals[0].every / RANCH.speed(S.ranch.chicken) - 10; RANCH.update()`);
+    await G(`S.inv.wheat = 10; S.ranch.chicken.goods = {}; S.ranch.chicken.clock = Date.now() - 0 - 1000 * CFG.ranch.animals[0].every / RANCH.speed(S.ranch.chicken) - 10; RANCH.update()`);
     expect(await G('S.inv.wheat') === 10 - 2 * 2 * 1, 'winter: each egg takes two crops');
     await page.waitForTimeout(500);
     await page.screenshot({path: path.join(OUT, 'farm-winter.png')});

@@ -37,10 +37,10 @@ const SAVES = [
   }},
   {file: 'ranch-before-farm.json', key: 'knoflook-idle-v1', check(S, saved){
     expect(S.shop.ranch && S.shop.farm, 'the Farm or its pens were lost');
-    expect(S.ranch.chicken.n === 2 && S.ranch.cow.n === 1, 'animals were lost');
+    expect(S.ranch.chicken.list?.length === 2 && S.ranch.cow.list?.length === 1, 'animals were lost');
     expect(S.ranch.chicken.stock === undefined && S.ranch.chicken.goods?.egg >= 3, `the waiting eggs did not move into goods (${JSON.stringify(S.ranch.chicken)})`);
     expect(S.ranch.cow.goods?.milk >= 1, 'the waiting milk was lost');
-    expect(S.ranch.chicken.happy >= 0 && S.ranch.chicken.happy <= 100, 'no happiness');
+    expect(S.ranch.chicken.list.every(a => a.name && a.color && a.happy >= 0 && a.happy <= 100), 'an animal without a name, color or happiness');
     expect(S.farm.plots['0:0:0']?.seed === 'wheatSeed', 'the growing plot was lost');
     expect(Object.values(saved.farm.plots).some(p => p.dirty) && !Object.values(S.farm.plots).some(p => p.dirty), 'a harvested plot is still messy');
   }},

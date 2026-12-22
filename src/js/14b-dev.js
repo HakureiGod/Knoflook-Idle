@@ -14,6 +14,7 @@ import {REGION} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
 import {FWORLD} from './08d-forest-world.js';
 import {BASE, PLACES} from './09-pond-tools-equipment.js';
+import {HERD} from './09b6-farm-animals.js';
 import {itemOf} from './10-items-pictures.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
@@ -179,7 +180,7 @@ const DEV = {
     const shop = CFG.shop.map(s => [s.id, s.name]), places = CFG.stations.filter(s => s.cost).map(s => [s.id, s.name]);
     const onOff = (id, name, on, act = 'own') => this.row(esc(name), this.btn(on ? 'On' : 'Off', act, id, on ? 'on' : ''));
     const skills = Object.entries(CFG.skills).map(([id, k]) => this.row(esc(k.name), `${this.num('sk-' + id, SKILLS.level(id), ' devs')}${this.btn('Set', 'skill', id)}`, 'Lv ' + SKILLS.level(id))).join('');
-    const animals = CFG.ranch.animals.map(A => this.row(esc(A.name), `${this.num('an-' + A.id, RANCH.pen(A.id).n, ' devs')}${this.btn('Set', 'animals', A.id)}`, `at most ${A.max}`)).join('');
+    const animals = CFG.ranch.animals.map(A => this.row(esc(A.name), `${this.num('an-' + A.id, RANCH.pen(A.id).list.length, ' devs')}${this.btn('Set', 'animals', A.id)}`, `at most ${A.max}`)).join('');
     const shore = SHORE.IDS.map(id => this.row(id[0].toUpperCase() + id.slice(1), [0, 1, 2, 3].map(n => this.btn(n, 'shore', id + ':' + n, SHORE.lvl(id) === n ? 'on' : '')).join(''))).join('');
     return `<div class="box"><h2>Everything</h2><p class="devsmall">Every shop item and play area, the Farm's pens, the boat, every skill at 99, every forest region, quarry ledge and hunting ground, Dungeon floor 200 as best.</p>
         <div class="btns">${this.btn('Unlock everything', 'all')}</div></div>
@@ -381,7 +382,7 @@ const DEV = {
       case 'depth': this.goDepth(v === 'boss' ? BOSS.next() : v ? n : parseFloat(this.val('depth'))); return this.done('Depth ' + fmt(S.depth) + '.');
       case 'skills': for(const k of Object.keys(CFG.skills)) this.setLevel(k, n); return this.done('Every skill Lv ' + n + '.');
       case 'skill': this.setLevel(v, parseFloat(this.val('sk-' + v))); return this.done();
-      case 'animals': { const A = RANCH.animal(v); RANCH.pen(v).n = Math.max(0, Math.min(A.max, Math.floor(parseFloat(this.val('an-' + v))) || 0)); S.shop.ranch = true; return this.done(); }
+      case 'animals': { const A = RANCH.animal(v); const L = RANCH.pen(v).list, n = Math.max(0, Math.min(A.max, Math.floor(parseFloat(this.val('an-' + v))) || 0)); while(L.length < n) L.push(HERD.make(v)); L.length = n; S.shop.ranch = true; return this.done(); }
       case 'shore': SHORE.st()[id] = +x; return this.done();
       case 'base': BASE.st().part = Math.max(0, Math.min(CFG.base.parts.length, Math.floor(parseFloat(this.val('base'))) || 0)); return this.done();
       case 'asc': ASC.data().points = (ASC.data().points || 0) + (parseFloat(this.val('asc')) || 0); return this.done();
