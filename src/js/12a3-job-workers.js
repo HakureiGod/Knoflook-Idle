@@ -7,6 +7,7 @@ import {POND} from './08c-pond.js';
 import {FARM} from './09-pond-tools-equipment.js';
 import {FARMING} from './09b-farm.js';
 import {STALL} from './09b2-farm-stall.js';
+import {CROSS} from './09b8-farm-hybrids.js';
 import {clock, iconSize, itemOf} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
@@ -81,7 +82,7 @@ export const JOBCREW = {
     save(); CREWWIN.refresh();
   },
   pickSeed(anchor, k){
-    const cur = this.seed(k), rows = [...CFG.seeds].sort((a, b) => FARMING.inSeason(b.crop) - FARMING.inSeason(a.crop));
+    const cur = this.seed(k), rows = CROSS.seeds().sort((a, b) => FARMING.inSeason(b.crop) - FARMING.inSeason(a.crop));
     SLOTPOP.custom(anchor, `Field ${+k + 1}`, `<div class="poplist popin"><button class="poprow${cur ? '' : ' on'}" data-jcseed="${k}|"><span class="rtext"><b>Nothing</b><small>You plant this field yourself</small></span></button>${rows.map(s => { const c = itemOf(s.crop);
       return `<button class="poprow${cur === s.id ? ' on' : ''}" data-jcseed="${k}|${s.id}"><img alt="" src="${c.icon}"${iconSize(c, true)}><span class="rtext"><b>${esc(c.name)}${S.inv[s.id] ? ' ×' + fmt(S.inv[s.id]) : ''}</b><small>${clock(FARMING.growMs(s) / 1000)} · ${FARMING.seasonNote(s.crop)}</small></span></button>`; }).join('')}</div>`);
   },

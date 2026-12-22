@@ -26,6 +26,8 @@ export const CROPART = {
   cabbage: ['..lLLl..', '.lLMMLl.', 'lLMLLMLl', 'GMLMMLMG', 'GgMMMMgG', '.GgMMgG.', '..gggg..'],
   youngPumpkin: ['...B...', '.lGBGG.', 'lGGgGGg', 'GGGgGGg', '.GGgGg.'],
   pumpkin: ['......B......', '...LLMBMMM...', '.LLMMDMMDMMM.', 'LLMMDMMMMDMMM', 'LMMMDMMMMDMMD', 'LMMMDMMMMDMMD', '.MMMDMMMMDMD.', '..MMMDMMDMD..'],
+  pomato: ['...B...', '.lGBGl.', 'lGLMBG.', 'GGMDGGl', '.GBGLM.', 'lLMGMDG', 'GMDGBGG', '.GGgGg.', '..bBb..', '.bBBSb.', 'bSB.bBb'],
+  starMelon: ['......B......', '...MMMBMMM...', '.MMDMMMMMDMM.', 'MMDLMMDMMMDMM', 'MDLWLMDMMLMDM', 'MDMLMMDMLWLDM', '.MDMMMDMMLDM.', '..MDMMDMMDM..'],
   leaves: ['.lGl.', 'lGGGg', '.GgG.'],
   strawberry: ['..lGl.l.', '.lGGGGl.', 'lGGWGGGG', 'GLMGGLMG', 'gMDgGMDg', '.gGLMGg.', '...MD...'],
   sunflower: ['..MMM..', '.MLLLM.', 'MLDDDLM', 'MLDDDLM', 'MLDDDLM', '.MLLLM.', '..MMM..', '...G...', 'l..G.l.', '.GGGG..', '...GG.l', '...G.G.', '...GG..', '...g...'],
@@ -41,6 +43,10 @@ export const CROPART = {
       tomato: ripe(s.tomato, 'four'), strawberry: ripe(s.strawberry, 'four'), sunflower: ripe(s.sunflower, 'three'),
       cabbage: [small, [[s.tuft, 'four']], [[s.youngCabbage, 'four']], [[s.cabbage, 'four']]],
       pumpkin: [small, [[s.leaves, 'four']], [[s.leaves, 'vine'], [s.youngPumpkin, 'one']], [[s.leaves, 'vine'], [s.pumpkin, 'one']]],
+      sunwheat: ripe(s.wheat, 'four', s.blades), candyCorn: ripe(s.corn, 'three', s.blades), pomato: ripe(s.pomato, 'four'),
+      moonOnion: [small, [[s.tuft, 'four']], [[s.youngCabbage, 'four']], [[s.cabbage, 'four']]],
+      emberPumpkin: [small, [[s.leaves, 'four']], [[s.leaves, 'vine'], [s.youngPumpkin, 'one']], [[s.leaves, 'vine'], [s.pumpkin, 'one']]],
+      starMelon: [small, [[s.leaves, 'four']], [[s.leaves, 'vine'], [s.youngPumpkin, 'one']], [[s.leaves, 'vine'], [s.starMelon, 'one']]],
       apple: tree, cherry: tree, orange: tree}[id] || ripe(s.tomato, 'four');
   },
   // How far along: 0 to 3 (3: ripe, only once it's done).
@@ -50,7 +56,7 @@ export const CROPART = {
     const kept = this.kept ||= new Map(), key = crop.id + stage + sway; let c = kept.get(key); if(c) return c;
     c = Object.assign(document.createElement('canvas'), {width: this.W, height: this.H});
     const g = c.getContext('2d'), [dark, main, light] = crop.colors, green = this.GREENS;
-    const own = stage === 3 || crop.id === 'cabbage' ? {L: light, M: main, D: dark} : {L: green.l, M: green.G, D: green.g};
+    const own = stage === 3 || crop.id === 'cabbage' || crop.id === 'moonOnion' ? {L: light, M: main, D: dark} : {L: green.l, M: green.G, D: green.g};
     const plants = this.plan(crop.id)[stage].flatMap(([rows, at]) => this.SPOTS[at].map(([x, y]) => ({rows, x, y}))).sort((a, b) => a.y - b.y);
     for(const {rows, x, y} of plants){
       const w = rows[0].length, h = rows.length, x0 = Math.round(this.W / 2 + x - w / 2), y0 = this.BASE + y - h, over = r => sway && r < h / 2 ? 1 : 0;

@@ -15,6 +15,19 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.21.0 (alpha)
+
+The Farm, part 5: new crops.
+
+- Crossbreeding: plant a crop right next to another in the same field and it may come up as something new. There are 6
+  hybrids to find: Sunwheat, Pomato, Moon onion, Candy corn, Ember pumpkin and Star melon (that one needs two hybrids).
+- Once you've harvested a hybrid, the seed stall sells its seeds. The Farm log counts them (and their Prime ones), has
+  two more rewards and tells you what to try once you've had both parents.
+- Orchard: apple, cherry and orange are trees now. They stay after a harvest and fruit again, a bit sooner each time
+  than the first. Their saplings cost more. Tap a growing one to dig it up. Trees you already had growing stay too.
+- Giant crops: a field where all six plots are ripe with the same crop can merge into one giant plant, with twice the
+  harvest in it. Tap or swipe to chop it up; a better scythe chops harder. Farm Workers leave it to you.
+
 ## 0.20.0 (alpha)
 
 The Farm, part 4: animals with names, breeding and a farm dog.

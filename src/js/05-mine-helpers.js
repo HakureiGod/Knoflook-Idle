@@ -511,7 +511,7 @@ export const ENCOUNTER = {
     const coins = rollCoins(Math.round(SLIMES.rangeInt(E.coins) + E.perDepth * S.depth));
     S.gold += coins.reduce((sum, coin) => sum + coin.value, 0);
     COINS.drop(s.el, coins);
-    const pool = ITEMS().filter(it => !it.socket && (CFG.gems.includes(it) || (it.value >= E.itemMin && !CFG.specials.includes(it) && !CFG.seeds.includes(it) && CHEST.tierOpen(it))));
+    const pool = ITEMS().filter(it => !it.socket && (CFG.gems.includes(it) || (it.value >= E.itemMin && !CFG.specials.includes(it) && !CFG.seeds.includes(it) && !it.mix && CHEST.tierOpen(it))));
     const G = this.guardian ? CFG.maps.guardian : null; this.guardian = false;   // (a guardian: more chests and items)
     const counts = new Map([[itemOf('chest'), G ? G.chests : 1], [itemOf('workerTicket'), E.tickets]]);
     for(let i = 0, n = SLIMES.rangeInt(E.items) * (G ? G.items : 1); i < n; i++){ const it = pool[randomInt(pool.length)]; counts.set(it, (counts.get(it) || 0) + 1); }
