@@ -1,6 +1,7 @@
 import {CFG} from './00-settings.js';
 import {$, S, esc, gain, money, owned, randomInt, save, setText} from './01-basics.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
+import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
 import {FWORLD} from './08d-forest-world.js';
 import {FCREW} from './08e-forest-crew.js';
@@ -125,6 +126,30 @@ export const FORAGE = {
     gain(f.item, 1); save(); renderInventory();
     FOREST.popAt(f.x, f.y, itemOf(f.item));
   },
+  // The basket at the camp: finds that gather by the clock while the Forest isn't open (also with the game closed), one
+  // every "every" seconds, up to its room. S.forestWorld.basket = {at (counted up to then), items: {item: n}}.
+  B: () => CFG.forestLife.forage.basket,
+  basket(){ const D = FWORLD.data(); return D.basket ||= {at: Date.now(), items: {}}; },
+  held(){ return Object.values(this.basket().items).reduce((n, k) => n + k, 0); },
+  room(){ return this.B().room * FWORLD.level(); },          // (no camp yet: no basket)
+  gather(){
+    const D = this.basket(), now = Date.now(), every = this.B().every * 1000 * FWORLD.forageMult(), free = this.room() - this.held();
+    if(free <= 0 || FOREST.open() || D.at > now){ D.at = now; return; }
+    const n = Math.floor((now - D.at) / every); if(n <= 0) return;
+    D.at += n * every;
+    for(let k = 0; k < Math.min(n, free); k++){ const kinds = FWORLD.forageKinds(REGION.current().forage), id = kinds[randomInt(kinds.length)]; D.items[id] = (D.items[id] || 0) + 1; }
+  },
+  collect(){
+    const D = this.basket(), got = Object.entries(D.items); if(!got.length) return;
+    for(const [id, n] of got) gain(id, n);
+    D.items = {}; save(); renderInventory(); forestHud();
+    MSG.tip('Basket emptied', got.map(([id, n]) => `${n} ${itemOf(id).name}`).join(', '), {icon: got[0][0], good: true});
+  },
+  basketHtml(){
+    if(!this.room()) return '<p class="placenote">Build the Tent and a basket here fills with forest finds while you are elsewhere.</p>';
+    const n = this.held();
+    return `<div class="poprow"><span class="rtext"><b>Finds basket ${n}/${this.room()}</b><small>${Object.entries(this.basket().items).map(([id, k]) => `${k} ${esc(itemOf(id).name)}`).join(', ') || 'Fills while you are elsewhere'}</small></span>${UI.buy('fbasket', 'Collect', {off: !n})}</div>`;
+  },
 };
 
 // The pantry (bottom left: the food forest Workers eat, tap to fill it), the crew's status line, and the region's name.
@@ -132,6 +157,8 @@ export function forestHud(){
   if(!FOREST.open() || !$('forestFood')) return;
   setText($('forestFood').lastChild, money(Math.floor(JOBCREW.pantry())));
   FCREW.hud();
+  const lv = SKILLS.html('woodcutting'), le = $('forestLevel'); if(le && le.dataset.h !== lv){ le.dataset.h = lv; le.innerHTML = lv; }
+  setText($('basketCount'), FORAGE.held() || '');
   $('forestFood').classList.toggle('none', !STAMINA.meals() && owned('woodWorker') > 0);
   REGION.label();
   const crew = $('forestCrew'); if(crew) setText(crew.lastChild, `${CREW.count('forest')}/${CREWWIN.cap('forest')}`);   // (the crew button: Workers here / room)

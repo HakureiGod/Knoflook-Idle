@@ -15,6 +15,22 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.25.0 (alpha)
+
+The Forest, part 2: you're in it too.
+
+- Your own blob walks around in the Forest. Tap the ground to walk, a tree to chop it, and a rock or bush to break it. You
+  use the best axe you have, and yours never wears out. Without one you chop by hand, slower.
+- Good timing: tap the tree just as its bar flashes for a much stronger chop. Good ones in a row build up. If you don't
+  tap, you keep chopping at the normal pace.
+- Chop a tree together with a Worker. A big tree goes at full speed with two on it, and you count.
+- Call a region's boss and you join the fight, with the same good timing. You can fight it without Workers too.
+- On phones the Forest opens full screen, seen from higher up. Your Woodcutting level is in the view, and no titles overlap.
+- Finds basket: once your camp has its Tent, mushrooms, herbs and berries gather there while you're elsewhere or the
+  game is closed. Tap the basket or the Camp button to collect them. Each camp level makes room for 10 more.
+- You pick up finds by walking over them, and discover landmarks by walking up to them. When the crew moves on and you
+  have nothing to do, you follow them.
+
 ## 0.23.0 (alpha)
 
 The Forest, part 1: the crew keeps working.

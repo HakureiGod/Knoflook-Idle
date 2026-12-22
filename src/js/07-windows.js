@@ -198,7 +198,7 @@ export const SCREEN = {
 };
 
 // ===== WOODCUTTING (the forest screen) =====
-// A top-down view that covers the mine while it keeps digging underneath. Only Workers chop: each walks in
+// A top-down view that covers the mine while it keeps digging underneath. You chop here too; each Worker walks in
 // 8 directions to the nearest tree, chops it, and when the area's bare they all move on to a new one. Drawn on a canvas,
 // in art pixels, so it matches the pixel size of everything else. The forest isn't saved yet: it's
 // planted fresh each time the game starts.

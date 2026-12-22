@@ -74,7 +74,7 @@ export const FCREW = {
   // ---- What the crew is doing, or what's in the way: {id, text, button} ----
   state(){
     const crew = CREW.home('forest'), name = i => WORKERINFO.name('forest', i), find = (station, id) => UI.buy('wsfind', 'Find', {value: `${station}::${id}`});
-    if(!crew.length) return {id: 'nobody', bad: true, text: 'No Workers here', button: UI.buy('fcrew', 'Crew')};
+    if(!crew.length) return {id: 'nobody', text: 'No Workers here yet', button: UI.buy('fcrew', 'Crew')};
     if(FWORLD.fight) return {id: 'fight', text: 'Fighting the boss'};
     const bare = crew.filter(i => !WORKERINFO.forestAxe(i));
     if(bare.length){
@@ -135,11 +135,10 @@ export const FCREW = {
     } finally { OFFLINE.quiet = quiet; }
     if(FOREST.open()) this.report();
   },
-  // What time away brought, told once (and, with nobody here, that Workers have to come first).
+  // What time away brought, told once.
   report(){
     const D = this.data(), got = Object.entries(D.got || {}); D.got = null;
     const logs = got.filter(([id]) => CFG.wood.some(l => l.id === id));
     if(logs.length) MSG.tip(`Away: ${fmt(logs.reduce((n, [, k]) => n + k, 0))} logs`, logs.map(([id, n]) => `${fmt(n)} ${itemOf(id).name}`).join(', '), {icon: logs[0][0], good: true});
-    else if(!CREW.count('forest')) MSG.tip('No Workers here yet', 'Move Workers to the Forest in the Crew window');   // (only Workers chop)
   },
 };

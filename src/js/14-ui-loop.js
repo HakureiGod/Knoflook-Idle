@@ -11,7 +11,7 @@ import {INVUI, SELL_HOLD, buildMiners, buildShop, buildWorkshop, buyMiner, buySh
 import {FULL, SCREEN, SIDEMENU, WIN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
-import {REGION, forestHud} from './08b-forest-life.js';
+import {FORAGE, REGION, forestHud} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
 import {PONDGL} from './08c5-pond-gl.js';
 import {FWORLD} from './08d-forest-world.js';
@@ -60,7 +60,7 @@ import {ACCOUNT} from './12v-account.js';
 import {FRIENDS} from './12w-friends.js';
 import {MILESTONE, MINEX, MYSTERY} from './12y-mine-extras.js';
 import {RACE} from './12z-dig-race.js';
-import {CRAFTERS, LEVELUP, OFFLINE, OFFLOOT, SKILLS, areaSkill, showLevels} from './13-skills-offline.js';
+import {CRAFTERS, LEVELUP, OFFLINE, OFFLOOT, SKILLS, areaSkill, showLevelRewards, showLevels} from './13-skills-offline.js';
 import {MSG} from './13a-messages.js';
 export function render(){
   MSG.place();
@@ -77,7 +77,7 @@ export function render(){
   ROD.update(); BIT.update();
   // The level of the activity on screen (top middle of the play area; top left in the mine, over depth and gold).
   const skill = areaSkill(), hud = $('skillHud');
-  hud.hidden = !skill;
+  hud.hidden = !skill || FOREST.open();                     // (the forest shows it in its own view)
   hud.classList.toggle('topleft', skill === 'mining');
   // Centred, but on narrow screens nudged left so it never runs into the side menu's tab. (Measured only when
   // its text or the screen size changed: measuring forces the page to lay itself out again.)
@@ -390,7 +390,7 @@ const TAPS = [
   ['jcfield', (v, el) => JOBCREW.pickSeed(el, v)],                           // a field's crop for the Farm Workers
   ['jcpantry', v => { JOBCREW.stock(v); FCREW.stocked(); }],
   // The forest's crew: which trees, how many logs to stop at, the pantry, an axe for everyone (see FCREW)
-  ['ftrees', (v, el) => FCREW.openTrees(el)], ['ftree', v => FCREW.toggle(v)], ['fkeep', v => FCREW.nextKeep(v)], ['fpantry', (v, el) => FCREW.openPantry(el)], ['faxeall', () => FCREW.equipAll()],
+  ['ftrees', (v, el) => FCREW.openTrees(el)], ['ftree', v => FCREW.toggle(v)], ['fkeep', v => FCREW.nextKeep(v)], ['fpantry', (v, el) => FCREW.openPantry(el)], ['faxeall', () => FCREW.equipAll()], ['fbasket', () => { FORAGE.collect(); SLOTPOP.close(); }], ['flevel', () => showLevelRewards('woodcutting')],
   ['jcdoes', v => JOBCREW.toggle(v)],
   ['farmbook', v => FARMBOOK.open(v)],                                      // the Farm book: a tab; its buttons
   ['farmorder', v => { FARMORDERS.deliver(+v); FARMBOOK.open(); }], ['farmordergo', v => { FARMORDERS.dismiss(+v); FARMBOOK.open(); }],

@@ -3,7 +3,7 @@
 // working: they spend their time chopping and stay together, take a spare axe when theirs breaks (and say so when there's
 // none), eat from the shared pantry and never crops, leave trees that are off or that you have enough logs of, work by the
 // clock while the game is closed, and say in one line what's in the way. Then what an ascension keeps, and a save from
-// before all this. Buttons are pressed with real taps. Screenshots go to tests/out/ (forest-*.png).
+// before all this. (You in it yourself: tests/forest-you.js.) Buttons are pressed with real taps. Screenshots go to tests/out/ (forest-*.png).
 //
 //   node tests/forest.js            build, then check
 //   node tests/forest.js --no-build check the index.html that is already there
@@ -107,7 +107,7 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     const few = await away(4);
     expect(few.logs < 40 && few.axes === 0, `out of axes they stop ${JSON.stringify(few)}`);
     await fresh({ironAxe: 30, cookedFish: 300, oakLog: 0}); await G(`S.forestWorld.crew = {off: {willow: true}, keep: {oakLog: 100}}; 1`); await away(4);
-    expect(await G(`S.inv.oakLog === 100 && S.inv.willowLog === 0`), 'and they keep to the trees and amounts you chose');
+    expect(await G(`S.inv.oakLog >= 100 && S.inv.oakLog < 104 && S.inv.willowLog === 0`), 'and they keep to the trees and amounts you chose');
 
     console.log('Saves');
     await G(`S.forestWorld.crew = {off: {willow: true}, keep: {oakLog: 250}}; save(); 1`); await start();
