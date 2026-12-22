@@ -15,6 +15,20 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.24.0 (alpha)
+
+Station upgrades: the six Workshop stations can be made better.
+
+- Every station has five levels, bought in its own window with gold, bars, planks and beams: 15% faster, one more
+  slot, the station's own bonus, 15% faster again, and one more slot.
+- The bonuses: the Furnace uses less coal, the Anvil and Crafting sometimes give a bar back, fuel lasts twice as long at
+  Cooking, and the Sawmill and Herbalist sometimes make one extra.
+- Missing something for an upgrade? Find shows where it comes from.
+- Gold dots on a station's card show its level, and the Workshop tab says when an upgrade is ready.
+- Upgrades stay after an ascension.
+- The platinum, mithril and adamantite chestplates, the mithril and adamantite shields and the mithril quarry pick sell
+  for more than their ingredients now.
+
 ## 0.23.0 (alpha)
 
 The Forest, part 1: the crew keeps working.

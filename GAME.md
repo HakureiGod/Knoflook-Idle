@@ -199,7 +199,9 @@ APK builder exists in `android/`.
     out again. The Workshop tab (`WORKSHOP`, `11d-workshop-tab.js`) shows it on the cards, with a board under them
     (Restart all, and one button for each station that needs something). `FIND.places(item)` says where anything comes
     from, worked out from `CFG`: something found in a new way needs a line there (the check fails without one).
-    `crafter.prepare(item, n)` opens a station ready to make n (orders use it). `CREW.best()` is the fastest free Worker;
+    `crafter.prepare(item, n)` opens a station ready to make n (orders use it). Station upgrades (`STATIONUP`,
+    `11e-station-upgrades.js`, `CFG.stationUp`): five levels per station in `S.stationLv`, kept through an ascension; use
+    `crafter.slots()`, not `CFG.smeltSlots` and the like. `CREW.best()` is the fastest free Worker;
     those on the bench can run stations too.
     Check: `tests/workshop.js`.
   - Surface: the play areas below, each bought once (7 of 8 slots used: the Ranch became part of the Farm).

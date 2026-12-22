@@ -4,6 +4,7 @@ import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {WIN} from './07-windows.js';
 import {iconSize, itemOf, make} from './10-items-pictures.js';
 import {stationScreen} from './11c-station-screen.js';
+import {STATIONUP} from './11e-station-upgrades.js';
 import {CREW} from './12a-crew.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {BONUS} from './12h-bonus.js';
@@ -34,13 +35,13 @@ export const STATIONS = {
       for(const c of on){ const t = c.next(); if(t < at){ at = t; who = c; } }
       if(!(at <= now)) break;
       for(const c of fires) c.burn(at);
-      who.step(at, rec => { const key = who.station + ':' + rec.id, m = made.get(key); m ? m.n++ : made.set(key, {c: who, rec, n: 1}); });
+      who.step(at, (rec, n = 1, xp = true) => { const key = who.station + ':' + rec.id + xp, m = made.get(key); m ? m.n += n : made.set(key, {c: who, rec, n, xp}); });
       this.wake(on, at);
       changed = true;
     }
     for(const c of fires) c.burn(now);
     if(this.wake(on, now)) changed = true;
-    for(const {c, rec, n} of made.values()){ MADE.add(rec, c.station, n); SKILLS.add(c.skill, rec.xp * n); }   // (a little "+1" window, and its xp)
+    for(const {c, rec, n, xp} of made.values()){ MADE.add(rec, c.station, n); if(xp) SKILLS.add(c.skill, rec.xp * n); }   // (a little "+1" window, and its xp; extras from the station's bonus give none)
     if(changed){ renderInventory(); save(); }
   },
   wake(on, at){
@@ -78,6 +79,8 @@ const MADE = {
 export function makeCrafter(o){
   return {
     ...o, ...stationScreen(o),
+    name: () => CFG.stations.find(s => s.id === o.station).name,
+    slots: () => o.slots() + STATIONUP.slots(o.station),    // (its own, and the ones bought: see STATIONUP)
     recipe(id){ return o.recipes().find(b => b.id === id); },
     inputOf: recipe => recipe.input || recipe.ore,           // the furnace's recipes call it "ore"
     // Everything a recipe takes, as {item: how many} (most take one thing; Crafting can take several). Bars also
@@ -86,8 +89,8 @@ export function makeCrafter(o){
     needs(rec){
       const base = rec.inputs || {[this.inputOf(rec)]: rec.cost};
       if(!rec.coal) return base;
-      const coal = (base.coal || 0) + rec.coal;
-      if((S.inv.coal || 0) < coal && (S.inv.charcoal || 0) >= Math.ceil(rec.coal / 2)) return {...base, charcoal: Math.ceil(rec.coal / 2)};
+      const burns = Math.round(rec.coal * (1 - STATIONUP.bonus(o.station, 'coal'))), coal = (base.coal || 0) + burns;
+      if((S.inv.coal || 0) < coal && (S.inv.charcoal || 0) >= Math.ceil(burns / 2)) return {...base, charcoal: Math.ceil(burns / 2)};
       return {...base, coal};
     },
     // How many you could make with what you have.
@@ -117,8 +120,8 @@ export function makeCrafter(o){
     // Who runs it (see CREW): a station needs a Worker to work at all.
     operator(){ return CREW.operator(o.station); },
     // How long one takes: the recipe's seconds, faster with Workers proficient in the station's skill and with
-    // the speed of the Worker running it.
-    ms(rec){ return Math.round(rec.seconds * 1000 / (1 + CREW.speed(this.operator()) + (o.station === 'furnace' ? BONUS.of('bars') / 100 : 0))); },   // (o.prof: a station with its own proficiency, like the Sawmill)
+    // the speed of the Worker running it, and with the station's own upgrades.
+    ms(rec){ return Math.round(rec.seconds * 1000 / (1 + CREW.speed(this.operator()) + STATIONUP.speed(o.station) + (o.station === 'furnace' ? BONUS.of('bars') / 100 : 0))); },   // (o.prof: a station with its own proficiency, like the Sawmill)
     // Nobody running it: everything waits (the time passing is added to every job, so none of it counts; the
     // fire doesn't burn either). Kept in the save (S.opIdle), so time away with nobody there doesn't count.
     hold(real){
@@ -146,13 +149,14 @@ export function makeCrafter(o){
     autoFuel(){ const A = this.auto(); return A.on ? [CFG.charcoalFuel, CFG.cookFuel].find(F => (S.inv[F.item] || 0) > A.leave) || null : null; },
     toggleAuto(){ const A = this.auto(); A.on = !A.on; save(); this.render(); },
     nextLeave(){ const A = this.auto(), L = CFG.cookAuto.leave; A.leave = L[(L.indexOf(A.leave) + 1) % L.length]; save(); this.render(); },
+    fuelSeconds: F => F.secondsEach * (STATIONUP.bonus(o.station, 'fuel') || 1),   // (how long one burns)
     // Put up to n fuel items on the fire.
     addFuel(n){
       const F = o.fuel(), k = Math.min(n, S.inv[F.item] || 0);
       if(k <= 0) return;
       this.burn(Date.now());
       S.inv[F.item] -= k;
-      S.cookFuel += k * F.secondsEach;
+      S.cookFuel += k * this.fuelSeconds(F);
       renderInventory(); save(); this.render();
     },
 
@@ -175,7 +179,7 @@ export function makeCrafter(o){
       renderInventory(); save(); this.render();
       return true;
     },
-    freeSlots(){ const taken = this.running().map(j => j.slot); return [...Array(o.slots()).keys()].filter(k => !taken.includes(k)); },
+    freeSlots(){ const taken = this.running().map(j => j.slot); return [...Array(this.slots()).keys()].filter(k => !taken.includes(k)); },
     spread: (free, n, repeat, all) => all ? free.slice(0, repeat ? free.length : Math.max(1, Math.min(free.length, n))) : free.slice(0, 1),
     // Stop the job in a slot: the one being made isn't finished, and everything it took comes back.
     cancel(slot){
@@ -223,13 +227,17 @@ export function makeCrafter(o){
     // That moment has come: what's finished goes to the inventory (count(recipe) is told), and a job with more to make
     // waits for its next ingredients (it gets them at once if they're there: see wake).
     step(real, count){
-      if(o.fuel && S.cookFuel <= 0){ const F = this.autoFuel(); if(F){ S.inv[F.item]--; S.cookFuel += F.secondsEach; } }
+      if(o.fuel && S.cookFuel <= 0){ const F = this.autoFuel(); if(F){ S.inv[F.item]--; S.cookFuel += this.fuelSeconds(F); } }
       const now = o.fuel ? S.cookClock : real;
       for(const job of this.running()){
         if(job.waiting || job.end > now + 0.5) continue;     // (half a millisecond: Cooking's clock is worked out in fractions)
         const rec = this.recipe(job.id);
         gain(rec.gives || rec.id);                           // (gives: a recipe that makes something else, e.g. charcoal)
         count(rec);
+        // The station's own bonus: one more of it, or one of its bars back.
+        if(Math.random() < STATIONUP.bonus(o.station, 'double')){ gain(rec.gives || rec.id); count(rec, 1, false); }
+        const bar = Object.keys(job.used || this.needs(rec)).map(id => CFG.bars.find(b => b.id === id)).find(Boolean);
+        if(bar && Math.random() < STATIONUP.bonus(o.station, 'back')){ gain(bar.id); count(bar, 1, false); }
         if(this.goesOn(job)){ job.waiting = true; job.since = real; delete job.used; } else this.remove(job);
       }
     },

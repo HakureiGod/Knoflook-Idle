@@ -6,6 +6,7 @@ import {UI} from './07a-ui-kit.js';
 import {iconSize, itemOf} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {makerOf} from './11c-station-screen.js';
+import {STATIONUP} from './11e-station-upgrades.js';
 import {CREW} from './12a-crew.js';
 import {CRAFTERS} from './13-skills-offline.js';
 import {SHEET, render} from './14-ui-loop.js';
@@ -19,15 +20,17 @@ const WORDS = {worker: 'Nobody', resting: 'Resting', fire: 'No fire', waiting: '
 export const WORKSHOP = {
   key: '',             // which rows and buttons are on the board now (only rebuilt when that changes, so a tap never lands on a button that was just replaced)
   open(){ return Object.values(CRAFTERS).filter(c => stationReady(CFG.stations.find(st => st.id === c.station))); },
-  name: c => CFG.stations.find(st => st.id === c.station).name,
+  name: c => c.name(),
   again(){ return this.open().filter(c => c.state() === 'idle' && c.canRestart()); },
   restartAll(){ for(const c of this.again()) c.restart(); render(); },
 
-  // What a station needs: {text, label, action, value} (the button), or null when it's running or was never used.
+  // What a station needs: {text, label, action, value} (the button), or null when it's running or was never used. (An upgrade
+  // that can be bought shows when there's nothing else.)
   need(c){
     const state = c.state(), who = c.operator(), best = {label: 'Pick best', action: 'wsbest', value: c.station, off: !CREW.best(c.station)};
     const find = (rec, missing) => missing ? {label: 'Find', action: 'wsfind', value: `${c.station}:${rec?.id || ''}:${missing}`} : {label: 'Open', action: 'station', value: c.station};
-    if(state === 'running') return null;
+    const upgrade = STATIONUP.can(c.station) ? {text: `Upgrade ready: ${STATIONUP.says(c.station, STATIONUP.next(c.station).gives)}`, label: 'Upgrade', action: 'upopen', value: c.station} : null;
+    if(state === 'running') return upgrade;
     if(state === 'worker') return {text: best.off ? 'Nobody runs it, and no worker is free' : 'Nobody is running it', ...best};
     if(state === 'resting') return {text: `${CREW.name(who)} is hurt and resting`, ...best};
     if(state === 'fire'){
@@ -37,7 +40,7 @@ export const WORKSHOP = {
     }
     if(state === 'waiting'){ const rec = c.recipe(c.running()[0].id); return {text: `${rec.name} needs ${c.shortText(rec) || 'more'}`, ...find(rec, c.short(rec)[0]?.[0])}; }
     const last = c.last(), rec = last && c.recipe(last.id);
-    if(!rec) return null;                                    // (never used yet: its card says Idle, and opens it)
+    if(!rec) return upgrade;                                    // (never used yet: its card says Idle, and opens it)
     if(!c.canRestart()) return {text: `${rec.name} needs ${c.shortText(rec)}`, ...find(rec, c.short(rec)[0]?.[0])};
     return {text: `Last: ${rec.name}${last.amount === 'repeat' ? ', on repeat' : last.amount === 'max' ? ', as many as you can' : c.count(rec, last) > 1 ? ' ×' + fmt(c.count(rec, last)) : ''}`, label: 'Again', action: 'wsagain', value: c.station};
   },
@@ -46,6 +49,7 @@ export const WORKSHOP = {
   update(){
     for(const c of Object.values(CRAFTERS)){
       const card = $('w-' + c.station), ready = card && stationReady(CFG.stations.find(st => st.id === c.station)); if(!card) continue;
+      const pips = card.querySelector('.stpips'), lv = STATIONUP.level(c.station); if(pips && pips.childElementCount !== lv) pips.innerHTML = '<i></i>'.repeat(lv);   // (its upgrade level)
       const state = ready ? c.state() : '', word = card.querySelector('.stact'), bar = card.querySelector('.stbar');
       setText(word, WORDS[state] || ''); if(card.dataset.state !== state) card.dataset.state = state;
       if(bar){ bar.classList.toggle('off', state !== 'running'); bar.firstElementChild.style.width = state === 'running' ? c.progress() * 100 + '%' : '0%'; }
@@ -60,7 +64,7 @@ export const WORKSHOP = {
       this.key = key;
       box.innerHTML = (again.length ? UI.buy('wsall', 'Restart all', {wide: true, note: ''}) : '')
         + UI.list('', rows.map(({c, need}) => UI.row({name: esc(this.name(c)), sub: '&nbsp;', right: UI.buy(need.action, need.label, {value: esc(need.value), off: need.off}), attrs: ` data-wsrow="${c.station}"`})))
-        + (open.length && open.every(c => c.state() === 'running') ? '<p class="sockinfo">Every station is running.</p>' : '');
+        + (!rows.length && open.length && open.every(c => c.state() === 'running') ? '<p class="sockinfo">Every station is running.</p>' : '');
     }
     for(const {c, need} of rows) setText(box.querySelector(`[data-wsrow="${c.station}"] small`), need.text);
     if(again.length) setText(box.querySelector('[data-wsall] small'), again.map(c => this.name(c)).join(', '));
@@ -93,20 +97,20 @@ export const FIND = {
     for(const b of CFG.dungeon.bosses) if(b.drop === id) add(`Beat the ${b.name} in the Dungeon`, {go: 'dungeon'});
     return out;
   },
-  // The window. rec: the recipe it's for (how many it takes), if there is one.
-  show(id, anchor, station, rec){
-    const it = itemOf(id) || {name: id}, have = S.inv[id] || 0, c = CRAFTERS[station], needs = rec && c ? c.needs(rec)[id] || 0 : 0;
+  // The window. what: {name, n}: what it's for and how many that takes, if anything.
+  show(id, anchor, what){
+    const it = itemOf(id) || {name: id}, have = S.inv[id] || 0, needs = what?.n || 0;
     const rows = this.places(id).map(p => {
       const target = CFG.stations.find(st => st.id === (p.make || p.go)), ready = p.mine || stationReady(target), short = Math.max(1, needs - have);
       const button = p.mine ? UI.buy('findmine', 'Go') : p.make ? UI.buy('makethis', 'Make', {value: `${p.make}:${id}:${short}`, off: !ready}) : UI.buy('findgo', 'Go', {value: p.go, off: !ready});
       const why = ready ? '' : stationForSale(target) ? `<br>${esc(target.label || target.name)} is for sale on the Surface tab` : `<br>Not open yet. Needs: ${esc(shopNeeds(target)).replace(/\n/g, ', ') || 'Surface'}`;
       return UI.row({name: esc(p.text), sub: why.replace('<br>', ''), right: button, cls: ready ? '' : 'eqoff'});
     });
-    SLOTPOP.custom(anchor, it.name, `<div class="popin findwin"><div class="poprow"><img alt="" src="${it.icon || ''}"${iconSize(it)}><span class="rtext"><b>You have ${fmt(have)}</b>${needs ? `<small>${esc(rec.name)} takes ${fmt(needs)}</small>` : ''}</span></div>
+    SLOTPOP.custom(anchor, it.name, `<div class="popin findwin"><div class="poprow"><img alt="" src="${it.icon || ''}"${iconSize(it)}><span class="rtext"><b>You have ${fmt(have)}</b>${needs ? `<small>${esc(what.name)} takes ${fmt(needs)}</small>` : ''}</span></div>
       ${UI.list('', rows) || '<p class="sockinfo">Nobody knows where this comes from.</p>'}</div>`);
   },
   // "furnace:ironBar:iron": what a station's recipe is short of.
-  from(v, anchor){ const [station, rec, id] = v.split(':'); this.show(id, anchor, station, CRAFTERS[station]?.recipe(rec)); },
+  from(v, anchor){ const [station, r, id] = v.split(':'), c = CRAFTERS[station], rec = c?.recipe(r); this.show(id, anchor, rec && {name: rec.name, n: c.needs(rec)[id] || 0}); },
   mine(){ SLOTPOP.close(); SCREEN.shut(); if(SHEET.phone.matches) SHEET.setOpen(false); },
   go(id){ SLOTPOP.close(); SCREEN.open(id); },
   // "anvil:ironSword:4": that station's window, with the recipe picked and the amount filled in.

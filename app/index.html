@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="c151f7ff23a8">
+<meta name="build" content="f57cf20cf1b4">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -494,6 +494,15 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 #workBoard{max-width:420px;margin:calc(4*var(--sp)) auto;font-family:ClearFont,SmallFont,sans-serif}
 #workBoard .buy.wide{display:block;width:100%;margin:0 0 calc(4*var(--sp))}#workBoard .buy.wide small{white-space:normal}#workBoard .brow .buy{margin:0}
 #workBoard .sockinfo{text-align:center}
+/* A station's upgrades (see STATIONUP): the five levels, and what the next one needs. On its card: a gold dot for each level. */
+.upwin{display:flex;flex-direction:column;gap:calc(1.5*var(--sp));min-width:calc(120*var(--sp))}
+.upsteps{display:flex;flex-direction:column;gap:var(--sp)}
+.upstep{display:flex;gap:calc(4*var(--sp));color:#7d8790;font-palette:normal}.upstep b{font-weight:normal;flex:none;width:calc(8*var(--sp));text-align:center}
+.upstep.on{color:#5ee05a}.upstep.next{color:#fff;box-shadow:0 0 0 var(--sp) var(--gold);margin:var(--sp)}
+.upneed{display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--sp));font-palette:normal;color:#cfd8df;min-height:calc(14*var(--sp))}
+.upneed.short{color:#ff8a7a}.upneed img{image-rendering:pixelated;vertical-align:middle}.upwin .lhead{margin:calc(3*var(--sp)) 0 0}
+.stcard .stpips{position:absolute;top:calc(3*var(--sp));left:0;right:0;display:flex;justify-content:center;gap:var(--sp);pointer-events:none}
+.stpips i{width:calc(2*var(--sp));height:calc(2*var(--sp));background:var(--gold)}
 .findwin .brow b{white-space:normal}.findwin .brow .buy{margin:0}
 .away{text-align:center;padding:calc(4*var(--sp)) 0;font-family:ClearFont,SmallFont,sans-serif}   /* the "Welcome back" summary */
 .away .count,.away .slotnum{font-family:BiggerNumbers,SmallFont,sans-serif;font-size:calc(11*var(--fp))}   /* its numbers in BiggerNumbers (font size 11: one font pixel = one art pixel) */
@@ -2051,7 +2060,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.23.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.24.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -5108,6 +5117,29 @@ Object.assign(CFG, {
 // Part of CFG (see 00-settings.js): these entries are added to it here, so each area's numbers sit in a file of
 // their own. Change them to tune the game.
 Object.assign(CFG, {
+  // ---- Station upgrades (see STATIONUP) ----
+  // Every station has the same five levels. gives: 'speed' (that share faster), 'slot' (one more on top of its own
+  // smeltSlots, anvilSlots...) or 'bonus' (the station's own, below). skill: the level its skill must have.
+  stationUp: {
+    speed: 0.15,
+    levels: [
+      {gives: 'speed', skill: 10, gold: 10000,  items: {copperBar: 10, oakPlank: 20}},
+      {gives: 'slot',  skill: 20, gold: 30000,  items: {ironBar: 20, willowBeam: 20}},
+      {gives: 'bonus', skill: 30, gold: 80000,  items: {silverBar: 20, mapleBeam: 20}},
+      {gives: 'speed', skill: 40, gold: 200000, items: {goldBar: 20, yewBeam: 20, granite: 50}},
+      {gives: 'slot',  skill: 50, gold: 500000, items: {mithrilBar: 10, elderBeam: 20}},
+    ],
+    // kind: coal (that share less for each bar), back (the chance to get one bar back), fuel (× as long), double (the chance of one extra).
+    bonus: {
+      furnace:   {kind: 'coal',   n: 0.25, says: 'Bars need about 25% less coal'},
+      anvil:     {kind: 'back',   n: 0.1,  says: '10% chance to get one bar back'},
+      cooking:   {kind: 'fuel',   n: 2,    says: 'Fuel burns twice as long'},
+      crafting:  {kind: 'back',   n: 0.1,  says: '10% chance to get one bar back'},
+      sawmill:   {kind: 'double', n: 0.1,  says: '10% chance of one extra'},
+      herbalist: {kind: 'double', n: 0.1,  says: '10% chance of one extra potion'},
+    },
+  },
+
   // ---- Smelting (the Furnace) ----
   // Each bar costs "cost" of its ore and takes "seconds" to smelt. Up to smeltSlots smelts run at once;
   // a smelt set to repeat starts again by itself while there are enough ores. Finished bars go to the
@@ -5159,13 +5191,13 @@ Object.assign(CFG, {
     {id:'goldChestplate', name:'Gold chestplate',  input:'goldBar',      cost:4, seconds:220, value:12800, xp:150, shape:'chestplate', metal:'goldBar'},
     {id:'platinumHelmet', name:'Platinum helmet',  input:'platinumBar',  cost:2, seconds:190, value:11000, xp:135, shape:'helmet', metal:'platinumBar'},
     {id:'platinumShield', name:'Platinum shield',  input:'platinumBar',  cost:3, seconds:230, value:14500, xp:160, shape:'shield', metal:'platinumBar'},
-    {id:'platinumChestplate', name:'Platinum chestplate', input:'platinumBar',  cost:4, seconds:300, value:19000, xp:200, shape:'chestplate', metal:'platinumBar'},
+    {id:'platinumChestplate', name:'Platinum chestplate', input:'platinumBar',  cost:4, seconds:300, value:20500, xp:200, shape:'chestplate', metal:'platinumBar'},
     {id:'mithrilHelmet', name:'Mithril helmet',   input:'mithrilBar',   cost:2, seconds:250, value:16000, xp:175, shape:'helmet', metal:'mithrilBar'},
-    {id:'mithrilShield', name:'Mithril shield',   input:'mithrilBar',   cost:3, seconds:300, value:21000, xp:210, shape:'shield', metal:'mithrilBar'},
-    {id:'mithrilChestplate', name:'Mithril chestplate', input:'mithrilBar',   cost:4, seconds:400, value:27500, xp:260, shape:'chestplate', metal:'mithrilBar'},
+    {id:'mithrilShield', name:'Mithril shield',   input:'mithrilBar',   cost:3, seconds:300, value:22000, xp:210, shape:'shield', metal:'mithrilBar'},
+    {id:'mithrilChestplate', name:'Mithril chestplate', input:'mithrilBar',   cost:4, seconds:400, value:29500, xp:260, shape:'chestplate', metal:'mithrilBar'},
     {id:'adamantiteHelmet', name:'Adamantite helmet', input:'adamantiteBar', cost:2, seconds:330, value:23000, xp:230, shape:'helmet', metal:'adamantiteBar'},
-    {id:'adamantiteShield', name:'Adamantite shield', input:'adamantiteBar', cost:3, seconds:400, value:30000, xp:270, shape:'shield', metal:'adamantiteBar'},
-    {id:'adamantiteChestplate', name:'Adamantite chestplate', input:'adamantiteBar', cost:4, seconds:520, value:39000, xp:340, shape:'chestplate', metal:'adamantiteBar'},
+    {id:'adamantiteShield', name:'Adamantite shield', input:'adamantiteBar', cost:3, seconds:400, value:31500, xp:270, shape:'shield', metal:'adamantiteBar'},
+    {id:'adamantiteChestplate', name:'Adamantite chestplate', input:'adamantiteBar', cost:4, seconds:520, value:42000, xp:340, shape:'chestplate', metal:'adamantiteBar'},
     // Axes: pick one with the Axe button in the forest (forest Workers can carry one too). chop = how much faster
     // it chops; wcLevel = the Woodcutting level needed to use it.
     {id:'copperAxe',        name:'Copper axe',        input:'copperBar', cost:1, seconds:40,  value:1500, xp:25, shape:'axe', metal:'copperBar', wcLevel:1, chop:1.25},
@@ -5185,7 +5217,7 @@ Object.assign(CFG, {
     {id:'ironPick',    name:'Iron quarry pick',    inputs:{ironBar:2, slate:30},      seconds:70,  value:3400,  xp:45,  shape:'pick', metal:'ironBar',    qLevel:10, cut:1.7},
     {id:'silverPick',  name:'Silver quarry pick',  inputs:{silverBar:2, marble:30},   seconds:100, value:5200,  xp:65,  shape:'pick', metal:'silverBar',  qLevel:20, cut:2.2},
     {id:'goldPick',    name:'Gold quarry pick',    inputs:{goldBar:2, basalt:30},     seconds:140, value:8200,  xp:95,  shape:'pick', metal:'goldBar',    qLevel:30, cut:2.9},
-    {id:'mithrilPick', name:'Mithril quarry pick', inputs:{mithrilBar:2, jade:10},    seconds:260, value:16000, xp:180, shape:'pick', metal:'mithrilBar', qLevel:45, cut:4},
+    {id:'mithrilPick', name:'Mithril quarry pick', inputs:{mithrilBar:2, jade:10},    seconds:260, value:17500, xp:180, shape:'pick', metal:'mithrilBar', qLevel:45, cut:4},
   ],
 });
 
@@ -8978,7 +9010,7 @@ function buildWorkshop(){
     if(setup.grid){                                          // just the cards, in a grid
       // (details: its level on top, and a tap opens its window with Go!; otherwise a tap opens it straight away)
       const info = '<span class="stinfo"><span class="stlv"></span><span class="stact"></span></span>';   // its level, and how it's doing (see WORKSHOP)
-      const bar = setup.board ? '<span class="cbar stbar off"><i></i></span>' : '';
+      const bar = setup.board ? '<span class="cbar stbar off"><i></i></span><span class="stpips"></span>' : '';
       const wip = st => st.incomplete ? '<span class="stwip">INCOMPLETE</span>' : '';   // (still being made: a label on top)
       const cards = stations.map(st => setup.details
         ? `<button class="stcard top" id="w-${st.id}" data-stinfo="${st.id}" aria-label="${esc(st.name)}">${info}${pictureBox(st)}${wip(st)}</button>`
@@ -9098,11 +9130,12 @@ const WIN = {
   // A little window: made (class cls, html inside), growing open; and closing (shrinks, then it's gone).
   pop(cls, html){
     const el = make('div', 'row mwin slotpop ' + cls, {innerHTML: html}, document.body);   // (over everything)
-    queueMicrotask(() => el.isConnected && this.grow(el, true, () => {}, this.popMs));
+    queueMicrotask(() => el.isConnected && !el.closing && this.grow(el, true, () => {}, this.popMs));
     return el;
   },
   unpop(el){
     if(!el) return;
+    el.closing = true;                                       // (closed before it even began to open: it must not open after all)
     el.style.pointerEvents = 'none';
     this.grow(el, false, () => el.remove(), this.popMs);
   },
@@ -17682,13 +17715,13 @@ const STATIONS = {
       for(const c of on){ const t = c.next(); if(t < at){ at = t; who = c; } }
       if(!(at <= now)) break;
       for(const c of fires) c.burn(at);
-      who.step(at, rec => { const key = who.station + ':' + rec.id, m = made.get(key); m ? m.n++ : made.set(key, {c: who, rec, n: 1}); });
+      who.step(at, (rec, n = 1, xp = true) => { const key = who.station + ':' + rec.id + xp, m = made.get(key); m ? m.n += n : made.set(key, {c: who, rec, n, xp}); });
       this.wake(on, at);
       changed = true;
     }
     for(const c of fires) c.burn(now);
     if(this.wake(on, now)) changed = true;
-    for(const {c, rec, n} of made.values()){ MADE.add(rec, c.station, n); SKILLS.add(c.skill, rec.xp * n); }   // (a little "+1" window, and its xp)
+    for(const {c, rec, n, xp} of made.values()){ MADE.add(rec, c.station, n); if(xp) SKILLS.add(c.skill, rec.xp * n); }   // (a little "+1" window, and its xp; extras from the station's bonus give none)
     if(changed){ renderInventory(); save(); }
   },
   wake(on, at){
@@ -17726,6 +17759,8 @@ const MADE = {
 function makeCrafter(o){
   return {
     ...o, ...stationScreen(o),
+    name: () => CFG.stations.find(s => s.id === o.station).name,
+    slots: () => o.slots() + STATIONUP.slots(o.station),    // (its own, and the ones bought: see STATIONUP)
     recipe(id){ return o.recipes().find(b => b.id === id); },
     inputOf: recipe => recipe.input || recipe.ore,           // the furnace's recipes call it "ore"
     // Everything a recipe takes, as {item: how many} (most take one thing; Crafting can take several). Bars also
@@ -17734,8 +17769,8 @@ function makeCrafter(o){
     needs(rec){
       const base = rec.inputs || {[this.inputOf(rec)]: rec.cost};
       if(!rec.coal) return base;
-      const coal = (base.coal || 0) + rec.coal;
-      if((S.inv.coal || 0) < coal && (S.inv.charcoal || 0) >= Math.ceil(rec.coal / 2)) return {...base, charcoal: Math.ceil(rec.coal / 2)};
+      const burns = Math.round(rec.coal * (1 - STATIONUP.bonus(o.station, 'coal'))), coal = (base.coal || 0) + burns;
+      if((S.inv.coal || 0) < coal && (S.inv.charcoal || 0) >= Math.ceil(burns / 2)) return {...base, charcoal: Math.ceil(burns / 2)};
       return {...base, coal};
     },
     // How many you could make with what you have.
@@ -17765,8 +17800,8 @@ function makeCrafter(o){
     // Who runs it (see CREW): a station needs a Worker to work at all.
     operator(){ return CREW.operator(o.station); },
     // How long one takes: the recipe's seconds, faster with Workers proficient in the station's skill and with
-    // the speed of the Worker running it.
-    ms(rec){ return Math.round(rec.seconds * 1000 / (1 + CREW.speed(this.operator()) + (o.station === 'furnace' ? BONUS.of('bars') / 100 : 0))); },   // (o.prof: a station with its own proficiency, like the Sawmill)
+    // the speed of the Worker running it, and with the station's own upgrades.
+    ms(rec){ return Math.round(rec.seconds * 1000 / (1 + CREW.speed(this.operator()) + STATIONUP.speed(o.station) + (o.station === 'furnace' ? BONUS.of('bars') / 100 : 0))); },   // (o.prof: a station with its own proficiency, like the Sawmill)
     // Nobody running it: everything waits (the time passing is added to every job, so none of it counts; the
     // fire doesn't burn either). Kept in the save (S.opIdle), so time away with nobody there doesn't count.
     hold(real){
@@ -17794,13 +17829,14 @@ function makeCrafter(o){
     autoFuel(){ const A = this.auto(); return A.on ? [CFG.charcoalFuel, CFG.cookFuel].find(F => (S.inv[F.item] || 0) > A.leave) || null : null; },
     toggleAuto(){ const A = this.auto(); A.on = !A.on; save(); this.render(); },
     nextLeave(){ const A = this.auto(), L = CFG.cookAuto.leave; A.leave = L[(L.indexOf(A.leave) + 1) % L.length]; save(); this.render(); },
+    fuelSeconds: F => F.secondsEach * (STATIONUP.bonus(o.station, 'fuel') || 1),   // (how long one burns)
     // Put up to n fuel items on the fire.
     addFuel(n){
       const F = o.fuel(), k = Math.min(n, S.inv[F.item] || 0);
       if(k <= 0) return;
       this.burn(Date.now());
       S.inv[F.item] -= k;
-      S.cookFuel += k * F.secondsEach;
+      S.cookFuel += k * this.fuelSeconds(F);
       renderInventory(); save(); this.render();
     },
 
@@ -17823,7 +17859,7 @@ function makeCrafter(o){
       renderInventory(); save(); this.render();
       return true;
     },
-    freeSlots(){ const taken = this.running().map(j => j.slot); return [...Array(o.slots()).keys()].filter(k => !taken.includes(k)); },
+    freeSlots(){ const taken = this.running().map(j => j.slot); return [...Array(this.slots()).keys()].filter(k => !taken.includes(k)); },
     spread: (free, n, repeat, all) => all ? free.slice(0, repeat ? free.length : Math.max(1, Math.min(free.length, n))) : free.slice(0, 1),
     // Stop the job in a slot: the one being made isn't finished, and everything it took comes back.
     cancel(slot){
@@ -17871,13 +17907,17 @@ function makeCrafter(o){
     // That moment has come: what's finished goes to the inventory (count(recipe) is told), and a job with more to make
     // waits for its next ingredients (it gets them at once if they're there: see wake).
     step(real, count){
-      if(o.fuel && S.cookFuel <= 0){ const F = this.autoFuel(); if(F){ S.inv[F.item]--; S.cookFuel += F.secondsEach; } }
+      if(o.fuel && S.cookFuel <= 0){ const F = this.autoFuel(); if(F){ S.inv[F.item]--; S.cookFuel += this.fuelSeconds(F); } }
       const now = o.fuel ? S.cookClock : real;
       for(const job of this.running()){
         if(job.waiting || job.end > now + 0.5) continue;     // (half a millisecond: Cooking's clock is worked out in fractions)
         const rec = this.recipe(job.id);
         gain(rec.gives || rec.id);                           // (gives: a recipe that makes something else, e.g. charcoal)
         count(rec);
+        // The station's own bonus: one more of it, or one of its bars back.
+        if(Math.random() < STATIONUP.bonus(o.station, 'double')){ gain(rec.gives || rec.id); count(rec, 1, false); }
+        const bar = Object.keys(job.used || this.needs(rec)).map(id => CFG.bars.find(b => b.id === id)).find(Boolean);
+        if(bar && Math.random() < STATIONUP.bonus(o.station, 'back')){ gain(bar.id); count(bar, 1, false); }
         if(this.goesOn(job)){ job.waiting = true; job.since = real; delete job.used; } else this.remove(job);
       }
     },
@@ -17987,7 +18027,7 @@ function stationScreen(o){
 
     // ---- The window ----
     html(){
-      const slots = [...Array(o.slots()).keys()].map(i => `
+      const slots = [...Array(this.slots()).keys()].map(i => `
         <div class="cslotwrap"><button class="cslot" id="${o.station}-slot-${i}" data-cslot="${o.station}:${i}" aria-label="Slot ${i + 1}" style="background-image:url(${SPRITES.equipButton})"><img alt="" hidden></button>
         <div class="cbar"><i></i></div></div>`).join('');
       const fuelItem = o.fuel && itemOf(o.fuel().item);
@@ -18001,7 +18041,7 @@ function stationScreen(o){
       if(tabs && SOCKET.tab === 'socket') return `<div class="furnace">${tabs}${SOCKET.html()}</div>`;
       this.slot = -1; this.fresh = true;
       return `<div class="furnace station">${tabs}<div class="chead"><div class="skillline" id="${o.station}-skill">${SKILLS.html(o.skill)}</div>${this.operatorHtml()}</div>
-        ${fire}<div class="cslots">${slots}</div><p class="sockinfo cwait" id="${o.station}-wait" hidden></p>
+        ${fire}<div class="cslots">${slots}</div><div class="crow"><button class="cchip cup" data-upshow="${o.station}"></button></div><p class="sockinfo cwait" id="${o.station}-wait" hidden></p>
         <div id="${o.station}-filters">${this.filterHtml()}</div><div class="ledger crecs" id="${o.station}-recs">${this.listHtml()}</div>
         <div class="crow camount">${Object.entries(AMOUNTS).map(([id, name]) => `<button class="cchip" data-cramount="${o.station}:${id}">${name}</button>`).join('')}<button class="cchip" data-cramount="${o.station}:n" hidden></button><button class="cchip call" data-crall="${o.station}">All slots</button></div>
         ${UI.buy('crstart', o.verb, {value: o.station, wide: true, note: ''})}</div>`;
@@ -18048,14 +18088,14 @@ function stationScreen(o){
       if(o.fuel){                                            // the fire: how long it lasts (its bar: up to 10 logs' worth)
         const F = o.fuel(), have = S.inv[F.item] || 0;
         setText($(o.station + '-fire'), S.cookFuel > 0 ? clock(S.cookFuel) : 'out');
-        $(o.station + '-firebar').style.width = Math.min(100, S.cookFuel / (F.secondsEach * 10) * 100) + '%';
+        $(o.station + '-firebar').style.width = Math.min(100, S.cookFuel / (this.fuelSeconds(F) * 10) * 100) + '%';
         const button = document.querySelector(`[data-fuel^="${o.station}:"]`);
         if(button){ button.disabled = have < 1; button.classList.toggle('lit', S.cookFuel > 0); }
         const A = this.auto(), auto = document.querySelector(`[data-fireauto="${o.station}"]`), leave = document.querySelector(`[data-fireleave="${o.station}"]`);
         if(auto){ setText(auto, `Auto fuel: ${A.on ? 'on' : 'off'}`); auto.classList.toggle('on', A.on); setText(leave, `Leave ${A.leave}`); leave.hidden = !A.on; }
       }
       if(!free.includes(this.slot)) this.slot = -1;
-      for(let i = 0; i < o.slots(); i++){
+      for(let i = 0; i < this.slots(); i++){
         const el = $(o.station + '-slot-' + i), job = this.at(i), rec = job && this.recipe(job.id);
         if(!el) continue;
         const img = el.querySelector('img'), bar = el.parentElement.querySelector('.cbar');
@@ -18076,6 +18116,8 @@ function stationScreen(o){
       const wait = $(o.station + '-wait');                   // (under the slots: what the waiting jobs are short of)
       wait.hidden = !waits.length; setText(wait, [...new Set(waits)].join('\n'));
       if(SLOTPOP.station === o.station) SLOTPOP.live();
+      const up = STATIONUP.button(o.station); if(up){ setText(up, STATIONUP.label(o.station)); up.classList.toggle('on', STATIONUP.can(o.station)); }   // (gold: it can be bought now)
+      STATIONUP.live();
       this.renderList(); this.renderStart(free);
     },
     renderList(){
@@ -18118,15 +18160,17 @@ const WORDS = {worker: 'Nobody', resting: 'Resting', fire: 'No fire', waiting: '
 const WORKSHOP = {
   key: '',             // which rows and buttons are on the board now (only rebuilt when that changes, so a tap never lands on a button that was just replaced)
   open(){ return Object.values(CRAFTERS).filter(c => stationReady(CFG.stations.find(st => st.id === c.station))); },
-  name: c => CFG.stations.find(st => st.id === c.station).name,
+  name: c => c.name(),
   again(){ return this.open().filter(c => c.state() === 'idle' && c.canRestart()); },
   restartAll(){ for(const c of this.again()) c.restart(); render(); },
 
-  // What a station needs: {text, label, action, value} (the button), or null when it's running or was never used.
+  // What a station needs: {text, label, action, value} (the button), or null when it's running or was never used. (An upgrade
+  // that can be bought shows when there's nothing else.)
   need(c){
     const state = c.state(), who = c.operator(), best = {label: 'Pick best', action: 'wsbest', value: c.station, off: !CREW.best(c.station)};
     const find = (rec, missing) => missing ? {label: 'Find', action: 'wsfind', value: `${c.station}:${rec?.id || ''}:${missing}`} : {label: 'Open', action: 'station', value: c.station};
-    if(state === 'running') return null;
+    const upgrade = STATIONUP.can(c.station) ? {text: `Upgrade ready: ${STATIONUP.says(c.station, STATIONUP.next(c.station).gives)}`, label: 'Upgrade', action: 'upopen', value: c.station} : null;
+    if(state === 'running') return upgrade;
     if(state === 'worker') return {text: best.off ? 'Nobody runs it, and no worker is free' : 'Nobody is running it', ...best};
     if(state === 'resting') return {text: `${CREW.name(who)} is hurt and resting`, ...best};
     if(state === 'fire'){
@@ -18136,7 +18180,7 @@ const WORKSHOP = {
     }
     if(state === 'waiting'){ const rec = c.recipe(c.running()[0].id); return {text: `${rec.name} needs ${c.shortText(rec) || 'more'}`, ...find(rec, c.short(rec)[0]?.[0])}; }
     const last = c.last(), rec = last && c.recipe(last.id);
-    if(!rec) return null;                                    // (never used yet: its card says Idle, and opens it)
+    if(!rec) return upgrade;                                    // (never used yet: its card says Idle, and opens it)
     if(!c.canRestart()) return {text: `${rec.name} needs ${c.shortText(rec)}`, ...find(rec, c.short(rec)[0]?.[0])};
     return {text: `Last: ${rec.name}${last.amount === 'repeat' ? ', on repeat' : last.amount === 'max' ? ', as many as you can' : c.count(rec, last) > 1 ? ' ×' + fmt(c.count(rec, last)) : ''}`, label: 'Again', action: 'wsagain', value: c.station};
   },
@@ -18145,6 +18189,7 @@ const WORKSHOP = {
   update(){
     for(const c of Object.values(CRAFTERS)){
       const card = $('w-' + c.station), ready = card && stationReady(CFG.stations.find(st => st.id === c.station)); if(!card) continue;
+      const pips = card.querySelector('.stpips'), lv = STATIONUP.level(c.station); if(pips && pips.childElementCount !== lv) pips.innerHTML = '<i></i>'.repeat(lv);   // (its upgrade level)
       const state = ready ? c.state() : '', word = card.querySelector('.stact'), bar = card.querySelector('.stbar');
       setText(word, WORDS[state] || ''); if(card.dataset.state !== state) card.dataset.state = state;
       if(bar){ bar.classList.toggle('off', state !== 'running'); bar.firstElementChild.style.width = state === 'running' ? c.progress() * 100 + '%' : '0%'; }
@@ -18159,7 +18204,7 @@ const WORKSHOP = {
       this.key = key;
       box.innerHTML = (again.length ? UI.buy('wsall', 'Restart all', {wide: true, note: ''}) : '')
         + UI.list('', rows.map(({c, need}) => UI.row({name: esc(this.name(c)), sub: '&nbsp;', right: UI.buy(need.action, need.label, {value: esc(need.value), off: need.off}), attrs: ` data-wsrow="${c.station}"`})))
-        + (open.length && open.every(c => c.state() === 'running') ? '<p class="sockinfo">Every station is running.</p>' : '');
+        + (!rows.length && open.length && open.every(c => c.state() === 'running') ? '<p class="sockinfo">Every station is running.</p>' : '');
     }
     for(const {c, need} of rows) setText(box.querySelector(`[data-wsrow="${c.station}"] small`), need.text);
     if(again.length) setText(box.querySelector('[data-wsall] small'), again.map(c => this.name(c)).join(', '));
@@ -18192,24 +18237,82 @@ const FIND = {
     for(const b of CFG.dungeon.bosses) if(b.drop === id) add(`Beat the ${b.name} in the Dungeon`, {go: 'dungeon'});
     return out;
   },
-  // The window. rec: the recipe it's for (how many it takes), if there is one.
-  show(id, anchor, station, rec){
-    const it = itemOf(id) || {name: id}, have = S.inv[id] || 0, c = CRAFTERS[station], needs = rec && c ? c.needs(rec)[id] || 0 : 0;
+  // The window. what: {name, n}: what it's for and how many that takes, if anything.
+  show(id, anchor, what){
+    const it = itemOf(id) || {name: id}, have = S.inv[id] || 0, needs = what?.n || 0;
     const rows = this.places(id).map(p => {
       const target = CFG.stations.find(st => st.id === (p.make || p.go)), ready = p.mine || stationReady(target), short = Math.max(1, needs - have);
       const button = p.mine ? UI.buy('findmine', 'Go') : p.make ? UI.buy('makethis', 'Make', {value: `${p.make}:${id}:${short}`, off: !ready}) : UI.buy('findgo', 'Go', {value: p.go, off: !ready});
       const why = ready ? '' : stationForSale(target) ? `<br>${esc(target.label || target.name)} is for sale on the Surface tab` : `<br>Not open yet. Needs: ${esc(shopNeeds(target)).replace(/\n/g, ', ') || 'Surface'}`;
       return UI.row({name: esc(p.text), sub: why.replace('<br>', ''), right: button, cls: ready ? '' : 'eqoff'});
     });
-    SLOTPOP.custom(anchor, it.name, `<div class="popin findwin"><div class="poprow"><img alt="" src="${it.icon || ''}"${iconSize(it)}><span class="rtext"><b>You have ${fmt(have)}</b>${needs ? `<small>${esc(rec.name)} takes ${fmt(needs)}</small>` : ''}</span></div>
+    SLOTPOP.custom(anchor, it.name, `<div class="popin findwin"><div class="poprow"><img alt="" src="${it.icon || ''}"${iconSize(it)}><span class="rtext"><b>You have ${fmt(have)}</b>${needs ? `<small>${esc(what.name)} takes ${fmt(needs)}</small>` : ''}</span></div>
       ${UI.list('', rows) || '<p class="sockinfo">Nobody knows where this comes from.</p>'}</div>`);
   },
   // "furnace:ironBar:iron": what a station's recipe is short of.
-  from(v, anchor){ const [station, rec, id] = v.split(':'); this.show(id, anchor, station, CRAFTERS[station]?.recipe(rec)); },
+  from(v, anchor){ const [station, r, id] = v.split(':'), c = CRAFTERS[station], rec = c?.recipe(r); this.show(id, anchor, rec && {name: rec.name, n: c.needs(rec)[id] || 0}); },
   mine(){ SLOTPOP.close(); SCREEN.shut(); if(SHEET.phone.matches) SHEET.setOpen(false); },
   go(id){ SLOTPOP.close(); SCREEN.open(id); },
   // "anvil:ironSword:4": that station's window, with the recipe picked and the amount filled in.
   make(v){ const [station, id, n] = v.split(':'); SLOTPOP.close(); CRAFTERS[station].prepare(id, +n); SCREEN.open(station); },
+};
+// ===== STATION UPGRADES =====
+// Each Workshop station has five levels (CFG.stationUp), bought in its own window with gold and what the stations make:
+// faster, one more slot, the station's own bonus, faster again, another slot. S.stationLv = {station: level} (kept
+// through an ascension, like the stations). makeCrafter asks here for the extra slots, the speed and the bonus.
+const STATIONUP = {
+  C: () => CFG.stationUp,
+  level(st){ return Math.max(0, Math.min(this.C().levels.length, Math.floor(S.stationLv?.[st]) || 0)); },
+  next(st){ return this.C().levels[this.level(st)] || null; },
+  // How many of the levels it has give this ('slot', 'speed' or 'bonus').
+  has(st, gives){ return this.C().levels.slice(0, this.level(st)).filter(l => l.gives === gives).length; },
+  slots(st){ return this.has(st, 'slot'); },
+  speed(st){ return this.has(st, 'speed') * this.C().speed; },
+  // The station's own bonus ({kind, n}), once it has it: only if it's of this kind.
+  bonus(st, kind){ const B = this.C().bonus[st]; return B?.kind === kind && this.has(st, 'bonus') ? B.n : 0; },
+  says(st, gives){ return gives === 'speed' ? `${Math.round(this.C().speed * 100)}% faster` : gives === 'slot' ? 'One more slot' : this.C().bonus[st].says; },
+
+  // What the next level still needs: {skill, gold, items: [[id, have, need]]}, and whether it can be bought.
+  short(st){
+    const L = this.next(st); if(!L) return null;
+    return {skill: SKILLS.level(CRAFTERS[st].skill) < L.skill, gold: S.gold < L.gold, items: Object.entries(L.items).map(([id, n]) => [id, S.inv[id] || 0, n])};
+  },
+  can(st){ const s = this.short(st); return !!s && !s.skill && !s.gold && s.items.every(([, have, n]) => have >= n); },
+  buy(st){
+    if(!this.can(st)) return;
+    const L = this.next(st);
+    STATIONS.update(Date.now());                             // (the time so far counts as it was)
+    if(!this.can(st)) return this.live();                    // (which may just have used the bars)
+    S.gold -= L.gold; for(const [id, n] of Object.entries(L.items)) S.inv[id] -= n;
+    (S.stationLv ||= {})[st] = this.level(st) + 1;
+    buzz(30, 'drop'); save(); renderInventory();
+    this.station = null;
+    SCREEN.open(st);                                         // (its window again, with the new slot)
+    MSG.tip(`${CRAFTERS[st].name()} is level ${this.level(st)}`, this.says(st, L.gives), {good: true});
+    render(); this.show(st);
+  },
+
+  // ---- Its little window (over the station's): the five levels, and what the next one needs ----
+  station: null, key: '',
+  button: st => document.querySelector(`[data-upshow="${st}"]`),
+  label(st){ const lv = this.level(st); return !this.next(st) ? `Level ${lv}: complete` : `Level ${lv} · Upgrade`; },
+  state(st){ return JSON.stringify([this.level(st), this.short(st)]); },
+  show(st){
+    const anchor = this.button(st), L = this.next(st), lv = this.level(st), s = this.short(st); if(!anchor) return;
+    const steps = this.C().levels.map((l, k) => `<div class="upstep${k < lv ? ' on' : k === lv ? ' next' : ''}"><b>${k + 1}</b><span>${esc(this.says(st, l.gives))}</span></div>`).join('');
+    const row = (html, short, right = '') => `<div class="upneed${short ? ' short' : ''}"><span>${html}</span>${right}</div>`;
+    const needs = !L ? '' : `<p class="lhead">Level ${lv + 1} needs</p>`
+      + row(`${esc(CFG.skills[CRAFTERS[st].skill].name)} Lv ${L.skill}`, s.skill)
+      + row(`${fmt(L.gold)} gold`, s.gold)
+      + s.items.map(([id, have, n]) => { const it = itemOf(id); return row(`<img alt="" src="${it.icon}"${iconSize(it, true)}> ${fmt(have)}/${fmt(n)} ${esc(it.name)}`, have < n, have < n ? `<button class="cchip" data-upfind="${st}:${id}">Find</button>` : ''); }).join('');
+    SLOTPOP.custom(anchor, `${CRAFTERS[st].name()} upgrades`, `<div class="popin upwin"><div class="upsteps">${steps}</div>${needs}</div>${L ? UI.buy('upbuy', 'Upgrade', {value: st, wide: true, off: !this.can(st)}) : ''}`);
+    this.station = st; this.key = this.state(st); this.el = SLOTPOP.el;
+  },
+  // While it's open: filled again when what you have changes. (Called with the station's window.)
+  live(){ if(this.station && SLOTPOP.el && SLOTPOP.el === this.el){ if(this.state(this.station) !== this.key) this.show(this.station); } else this.station = null; },
+  find(v){ const [st, id] = v.split(':'), L = this.next(st); if(L) FIND.show(id, this.button(st), {name: `Level ${this.level(st) + 1}`, n: L.items[id] || 0}); },
+  // From the Workshop tab: the station's window with this one over it.
+  open(st){ SCREEN.open(st); this.show(st); },
 };
 // Opening a treasure chest: the open chest on top, three reels under it. Each reel spins through pictures of
 // valuable items, slowing down, then stops (one after another) with a pop on its item and how many. What
@@ -20890,7 +20993,7 @@ const ASC = {
     const surf = new Set([...CFG.woodUpgrades, ...CFG.fishUpgrades].map(m => m.id)), pick = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => surf.has(k)));
     const keep = {found: S.found, miners: pick(S.miners), bought: pick(S.bought), shop, dungeon, forestWorld, raid, quarry, shore, xp, inv, stOpen: {...(S.stOpen || {})}, farm: S.farm, ranch: S.ranch, ...fishing, ascIntro: 1,
                   asc: {count: A.count + 1, points: A.points + earned, perks: {...A.perks}, carry, history},
-                  inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noLakeMates: S.noLakeMates, race: S.race, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate, stationPicks: S.stationPicks, cookAuto: S.cookAuto,
+                  inbox: S.inbox, inboxNew: (S.inboxNew || 0) + 1, daily: S.daily, online: S.online, noLakeMates: S.noLakeMates, race: S.race, noVibrate: S.noVibrate, noDropVibrate: S.noDropVibrate, stationPicks: S.stationPicks, stationLv: S.stationLv, cookAuto: S.cookAuto,
                   started: S.started, ascendedAt: Date.now()};
     setState(Object.assign(freshState(), keep));
     S.gold = this.value('gold');
@@ -27633,6 +27736,7 @@ const TAPS = [
   ['sockconfirm', () => SOCKET.confirm()],
   ['cslot', (v, el) => { const [k, i] = v.split(':'); CRAFTERS[k].tapSlot(+i, el); }],   // a station's slot: its little window, or (free) the one to use next
   ['wsbest', v => CREW.pickBest(v)], ['wsagain', v => { CRAFTERS[v].restart(); render(); }], ['wsall', () => WORKSHOP.restartAll()], ['wsfuel', v => { CRAFTERS[v].addFuel(10); render(); }],   // the Workshop tab's board
+  ['upshow', v => { if(STATIONUP.station === v && SLOTPOP.el) SLOTPOP.close(); else STATIONUP.show(v); }], ['upbuy', v => STATIONUP.buy(v)], ['upfind', v => STATIONUP.find(v)], ['upopen', v => STATIONUP.open(v)],   // a station's upgrades
   ['wsfind', (v, el) => FIND.from(v, el)], ['crfind', (v, el) => FIND.from(v, el)], ['findgo', v => FIND.go(v)], ['findmine', () => FIND.mine()], ['makethis', v => FIND.make(v)],   // where an ingredient comes from, and making something for an order (crfind before crpick: it sits inside it)
   ['crvar', v => { const [k, id] = v.split(':'); CRAFTERS[k].variant(id); }],   // a station's window: what to make it from (before crpick: it sits inside it)
   ['crpick', v => { const [k, id] = v.split(':'); CRAFTERS[k].pick(id); }], ['crfilter', v => { const [k, f] = v.split(':'); CRAFTERS[k].setFilter(f); }], ['crcan', v => CRAFTERS[v].toggleCan()],
