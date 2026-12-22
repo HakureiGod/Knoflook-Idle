@@ -278,10 +278,7 @@ const TAPS = [
   ['station', v => SCREEN.open(v)],
   ['stinfo', (v, el) => stationInfo(v, el)],                                 // a Surface card: its window
   ['stgo', v => { const st = CFG.stations.find(x => x.id === v); if(st && stationForSale(st)){ SCREEN.open(v); stationInfo(v, SLOTPOP.anchor); } else { SLOTPOP.close(); SCREEN.open(v); } }],   // Go! (or Buy)
-  ['craft', v => { const [k, id] = v.split(':'); CRAFTERS[k].start(id); }],
   ['fuel', v => { const [k, n] = v.split(':'); CRAFTERS[k].addFuel(+n); }],  // "cooking:10": 10 logs on the fire
-  ['recipes', (v, el) => SLOTPOP.toggle(v, -1, el)],                        // a station's Recipes button
-  ['poppick', v => { const [k, id] = v.split(':'); SLOTPOP.close(); CRAFTERS[k].pick(id); }],
   ['tool', v => { const [k, id] = v.split(':'); TOOLS[k].pick(id); }],       // "rod:bambooRod" ("rod:none" = no rod)
   ['#equipBtn', () => AREATOOL.open()],                                     // the Equipment button: the area's own (see AREATOOL)
   ['eqbest', () => EQUIP.best(EQUIP.tab)],
@@ -418,8 +415,10 @@ const TAPS = [
   ['sockpick', (v, el) => SOCKET.choose(v, el)],
   ['sockchoose', v => { const [kind, id] = v.split(':'); SOCKET.pick(kind, id); }],
   ['sockconfirm', () => SOCKET.confirm()],
-  ['cslot', (v, el) => { const [k, i] = v.split(':'); SLOTPOP.toggle(k, +i, el); }],   // a station's slot: its little window
-  ['popstart', v => { const [k, id] = v.split(':'); CRAFTERS[k].start(id, SLOTPOP.slot); SLOTPOP.close(); }],   // (in the slot that was tapped)
+  ['cslot', (v, el) => { const [k, i] = v.split(':'); CRAFTERS[k].tapSlot(+i, el); }],   // a station's slot: its little window, or (free) the one to use next
+  ['crvar', v => { const [k, id] = v.split(':'); CRAFTERS[k].variant(id); }],   // a station's window: what to make it from (before crpick: it sits inside it)
+  ['crpick', v => { const [k, id] = v.split(':'); CRAFTERS[k].pick(id); }], ['crfilter', v => { const [k, f] = v.split(':'); CRAFTERS[k].setFilter(f); }], ['crcan', v => CRAFTERS[v].toggleCan()],
+  ['cramount', v => { const [k, a] = v.split(':'); CRAFTERS[k].setAmount(a); }], ['crall', v => CRAFTERS[v].toggleAll()], ['crstart', v => CRAFTERS[v].startPicked()],
   ['poprepeat', v => { const [k, i] = v.split(':'); CRAFTERS[k].toggleRepeat(+i); SLOTPOP.fill(); }],
   ['popcancel', v => { const [k, i] = v.split(':'); CRAFTERS[k].cancel(+i); SLOTPOP.close(); }],
   ['fireauto', v => CRAFTERS[v].toggleAuto()], ['fireleave', v => CRAFTERS[v].nextLeave()],   // Cooking: Auto fuel, and how much fuel to leave

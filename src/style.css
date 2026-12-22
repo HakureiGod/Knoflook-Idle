@@ -396,7 +396,26 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 .cbar.off{visibility:hidden}
 .cbar.fire i{background:#f0a020}
 .cfire{margin-top:calc(4*var(--sp))}
-.cauto{display:flex;justify-content:center;gap:calc(3*var(--sp));margin-top:calc(2*var(--sp))}.cauto .buy{margin:0}
+.cauto{display:flex;flex-direction:column;gap:calc(2*var(--sp));align-items:flex-start}.cauto .buy{margin:0}
+/* A station's window (see stationScreen): the recipes scroll, everything else stays in view (on a very low screen all of it scrolls). */
+.screen.compact > .mwin:not(.slotpop):has(.station){width:min(100%,420px)}
+.screen.compact:has(.station) #screenBody{display:flex;flex-direction:column}
+.station{flex:0 1 auto;min-height:0;align-items:stretch}
+.station > *{flex:none}
+.station .chead{display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--sp))}
+.station .chead .skillline{align-items:flex-start;margin:0}.station .opbtn{margin:0;min-width:0}
+.station .cslots{margin:calc(4*var(--sp)) 0 calc(2*var(--sp))}
+.station .cfire{display:flex;align-items:center;justify-content:center;gap:calc(5*var(--sp))}
+.cslot.next{outline:var(--sp) solid #fff}
+.station .crecs{flex:0 1 auto;min-height:calc(70*var(--sp));overflow-y:auto}
+.crow{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(2*var(--sp));margin:calc(2*var(--sp)) 0}.cauto .crow{margin:0;justify-content:flex-start}
+.cchip{display:inline-flex;align-items:center;gap:calc(2*var(--sp));min-height:0;margin:0;padding:calc(2*var(--sp)) calc(2.5*var(--sp));font-size:inherit;line-height:calc(10*var(--sp));color:#cfd8df;background:#0b0f13;border:var(--sp) solid #4a5a68;border-radius:0}
+.cchip.on{border-color:var(--gold);color:var(--gold)}.cchip img{image-rendering:pixelated}.camount{gap:calc(1.5*var(--sp))}.camount .cchip{padding:calc(2*var(--sp))}
+.crec{cursor:pointer}.crec.on{box-shadow:inset 0 0 0 var(--sp) var(--gold)}.ledger .crec{padding:calc(3*var(--sp)) calc(2*var(--sp))}
+.ledger .crec .needs{display:flex;flex-wrap:wrap;gap:0 calc(5*var(--sp));font-palette:normal;color:#cfd8df}
+.need.short,.cuse .short{color:#ff8a7a}.ledger .crec .cuse{color:#9fd8ff}
+.cvars{display:flex;flex-wrap:wrap;gap:calc(2*var(--sp));margin-top:calc(2*var(--sp))}
+.station .buy.wide{margin-top:0}.station .buy.wide span{white-space:normal}
 .cwait{white-space:pre-line;text-align:center;color:#ffb08a}
 .cfire small{font-size:inherit;color:var(--mute)}
 .furnace .recipe{align-self:stretch}
@@ -805,7 +824,7 @@ img.gcoin,.slot img.gcoin{width:calc(5*var(--sp));height:calc(5*var(--sp));margi
 .slot .recipe .rtext{flex:1}                                 /* (its button lines up on the right) */
 .slot .recipe img{flex:none}
 .invfor{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-family:BigFont,SmallFont,sans-serif}
-.furnace .buy.wide{display:block;width:100%;margin-top:calc(6*var(--sp))}   /* the Recipes button (Furnace, Anvil, Cooking) */
+.furnace .buy.wide{display:block;width:100%;margin-top:calc(6*var(--sp))}   /* a wide button at the bottom of a station's window */
 /* Names: ClearFont in a small window, BigFont when opened. Long ones (set by the code): letters a little, then a lot smaller. */
 .slot:not(.open) .mwin-title span,.slot .mwin-title.fitsmall span{font-family:ClearFont,SmallFont,sans-serif}
 .slot .mwin-title.fit1 span{font-size:calc(8*var(--sp))}
