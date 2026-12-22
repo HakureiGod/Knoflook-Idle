@@ -30,6 +30,19 @@ The Forest, part 2: you're in it too.
   game is closed. Tap the basket or the Camp button to collect them. Each camp level makes room for 10 more.
 - You pick up finds by walking over them, and discover landmarks by walking up to them. When the crew moves on and you
   have nothing to do, you follow them.
+## 0.24.0 (alpha)
+
+Station upgrades: the six Workshop stations can be made better.
+
+- Every station has five levels, bought in its own window with gold, bars, planks and beams: 15% faster, one more
+  slot, the station's own bonus, 15% faster again, and one more slot.
+- The bonuses: the Furnace uses less coal, the Anvil and Crafting sometimes give a bar back, fuel lasts twice as long at
+  Cooking, and the Sawmill and Herbalist sometimes make one extra.
+- Missing something for an upgrade? Find shows where it comes from.
+- Gold dots on a station's card show its level, and the Workshop tab says when an upgrade is ready.
+- Upgrades stay after an ascension.
+- The platinum, mithril and adamantite chestplates, the mithril and adamantite shields and the mithril quarry pick sell
+  for more than their ingredients now.
 
 ## 0.23.0 (alpha)
 

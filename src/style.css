@@ -436,6 +436,15 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 #workBoard{max-width:420px;margin:calc(4*var(--sp)) auto;font-family:ClearFont,SmallFont,sans-serif}
 #workBoard .buy.wide{display:block;width:100%;margin:0 0 calc(4*var(--sp))}#workBoard .buy.wide small{white-space:normal}#workBoard .brow .buy{margin:0}
 #workBoard .sockinfo{text-align:center}
+/* A station's upgrades (see STATIONUP): the five levels, and what the next one needs. On its card: a gold dot for each level. */
+.upwin{display:flex;flex-direction:column;gap:calc(1.5*var(--sp));min-width:calc(120*var(--sp))}
+.upsteps{display:flex;flex-direction:column;gap:var(--sp)}
+.upstep{display:flex;gap:calc(4*var(--sp));color:#7d8790;font-palette:normal}.upstep b{font-weight:normal;flex:none;width:calc(8*var(--sp));text-align:center}
+.upstep.on{color:#5ee05a}.upstep.next{color:#fff;box-shadow:0 0 0 var(--sp) var(--gold);margin:var(--sp)}
+.upneed{display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--sp));font-palette:normal;color:#cfd8df;min-height:calc(14*var(--sp))}
+.upneed.short{color:#ff8a7a}.upneed img{image-rendering:pixelated;vertical-align:middle}.upwin .lhead{margin:calc(3*var(--sp)) 0 0}
+.stcard .stpips{position:absolute;top:calc(3*var(--sp));left:0;right:0;display:flex;justify-content:center;gap:var(--sp);pointer-events:none}
+.stpips i{width:calc(2*var(--sp));height:calc(2*var(--sp));background:var(--gold)}
 .findwin .brow b{white-space:normal}.findwin .brow .buy{margin:0}
 .away{text-align:center;padding:calc(4*var(--sp)) 0;font-family:ClearFont,SmallFont,sans-serif}   /* the "Welcome back" summary */
 .away .count,.away .slotnum{font-family:BiggerNumbers,SmallFont,sans-serif;font-size:calc(11*var(--fp))}   /* its numbers in BiggerNumbers (font size 11: one font pixel = one art pixel) */

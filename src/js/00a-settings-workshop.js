@@ -3,6 +3,29 @@ import {CFG, SPRITES} from './00-settings.js';
 // Part of CFG (see 00-settings.js): these entries are added to it here, so each area's numbers sit in a file of
 // their own. Change them to tune the game.
 Object.assign(CFG, {
+  // ---- Station upgrades (see STATIONUP) ----
+  // Every station has the same five levels. gives: 'speed' (that share faster), 'slot' (one more on top of its own
+  // smeltSlots, anvilSlots...) or 'bonus' (the station's own, below). skill: the level its skill must have.
+  stationUp: {
+    speed: 0.15,
+    levels: [
+      {gives: 'speed', skill: 10, gold: 10000,  items: {copperBar: 10, oakPlank: 20}},
+      {gives: 'slot',  skill: 20, gold: 30000,  items: {ironBar: 20, willowBeam: 20}},
+      {gives: 'bonus', skill: 30, gold: 80000,  items: {silverBar: 20, mapleBeam: 20}},
+      {gives: 'speed', skill: 40, gold: 200000, items: {goldBar: 20, yewBeam: 20, granite: 50}},
+      {gives: 'slot',  skill: 50, gold: 500000, items: {mithrilBar: 10, elderBeam: 20}},
+    ],
+    // kind: coal (that share less for each bar), back (the chance to get one bar back), fuel (× as long), double (the chance of one extra).
+    bonus: {
+      furnace:   {kind: 'coal',   n: 0.25, says: 'Bars need about 25% less coal'},
+      anvil:     {kind: 'back',   n: 0.1,  says: '10% chance to get one bar back'},
+      cooking:   {kind: 'fuel',   n: 2,    says: 'Fuel burns twice as long'},
+      crafting:  {kind: 'back',   n: 0.1,  says: '10% chance to get one bar back'},
+      sawmill:   {kind: 'double', n: 0.1,  says: '10% chance of one extra'},
+      herbalist: {kind: 'double', n: 0.1,  says: '10% chance of one extra potion'},
+    },
+  },
+
   // ---- Smelting (the Furnace) ----
   // Each bar costs "cost" of its ore and takes "seconds" to smelt. Up to smeltSlots smelts run at once;
   // a smelt set to repeat starts again by itself while there are enough ores. Finished bars go to the
@@ -54,13 +77,13 @@ Object.assign(CFG, {
     {id:'goldChestplate', name:'Gold chestplate',  input:'goldBar',      cost:4, seconds:220, value:12800, xp:150, shape:'chestplate', metal:'goldBar'},
     {id:'platinumHelmet', name:'Platinum helmet',  input:'platinumBar',  cost:2, seconds:190, value:11000, xp:135, shape:'helmet', metal:'platinumBar'},
     {id:'platinumShield', name:'Platinum shield',  input:'platinumBar',  cost:3, seconds:230, value:14500, xp:160, shape:'shield', metal:'platinumBar'},
-    {id:'platinumChestplate', name:'Platinum chestplate', input:'platinumBar',  cost:4, seconds:300, value:19000, xp:200, shape:'chestplate', metal:'platinumBar'},
+    {id:'platinumChestplate', name:'Platinum chestplate', input:'platinumBar',  cost:4, seconds:300, value:20500, xp:200, shape:'chestplate', metal:'platinumBar'},
     {id:'mithrilHelmet', name:'Mithril helmet',   input:'mithrilBar',   cost:2, seconds:250, value:16000, xp:175, shape:'helmet', metal:'mithrilBar'},
-    {id:'mithrilShield', name:'Mithril shield',   input:'mithrilBar',   cost:3, seconds:300, value:21000, xp:210, shape:'shield', metal:'mithrilBar'},
-    {id:'mithrilChestplate', name:'Mithril chestplate', input:'mithrilBar',   cost:4, seconds:400, value:27500, xp:260, shape:'chestplate', metal:'mithrilBar'},
+    {id:'mithrilShield', name:'Mithril shield',   input:'mithrilBar',   cost:3, seconds:300, value:22000, xp:210, shape:'shield', metal:'mithrilBar'},
+    {id:'mithrilChestplate', name:'Mithril chestplate', input:'mithrilBar',   cost:4, seconds:400, value:29500, xp:260, shape:'chestplate', metal:'mithrilBar'},
     {id:'adamantiteHelmet', name:'Adamantite helmet', input:'adamantiteBar', cost:2, seconds:330, value:23000, xp:230, shape:'helmet', metal:'adamantiteBar'},
-    {id:'adamantiteShield', name:'Adamantite shield', input:'adamantiteBar', cost:3, seconds:400, value:30000, xp:270, shape:'shield', metal:'adamantiteBar'},
-    {id:'adamantiteChestplate', name:'Adamantite chestplate', input:'adamantiteBar', cost:4, seconds:520, value:39000, xp:340, shape:'chestplate', metal:'adamantiteBar'},
+    {id:'adamantiteShield', name:'Adamantite shield', input:'adamantiteBar', cost:3, seconds:400, value:31500, xp:270, shape:'shield', metal:'adamantiteBar'},
+    {id:'adamantiteChestplate', name:'Adamantite chestplate', input:'adamantiteBar', cost:4, seconds:520, value:42000, xp:340, shape:'chestplate', metal:'adamantiteBar'},
     // Axes: pick one with the Axe button in the forest (forest Workers can carry one too). chop = how much faster
     // it chops; wcLevel = the Woodcutting level needed to use it.
     {id:'copperAxe',        name:'Copper axe',        input:'copperBar', cost:1, seconds:40,  value:1500, xp:25, shape:'axe', metal:'copperBar', wcLevel:1, chop:1.25},
@@ -80,7 +103,7 @@ Object.assign(CFG, {
     {id:'ironPick',    name:'Iron quarry pick',    inputs:{ironBar:2, slate:30},      seconds:70,  value:3400,  xp:45,  shape:'pick', metal:'ironBar',    qLevel:10, cut:1.7},
     {id:'silverPick',  name:'Silver quarry pick',  inputs:{silverBar:2, marble:30},   seconds:100, value:5200,  xp:65,  shape:'pick', metal:'silverBar',  qLevel:20, cut:2.2},
     {id:'goldPick',    name:'Gold quarry pick',    inputs:{goldBar:2, basalt:30},     seconds:140, value:8200,  xp:95,  shape:'pick', metal:'goldBar',    qLevel:30, cut:2.9},
-    {id:'mithrilPick', name:'Mithril quarry pick', inputs:{mithrilBar:2, jade:10},    seconds:260, value:16000, xp:180, shape:'pick', metal:'mithrilBar', qLevel:45, cut:4},
+    {id:'mithrilPick', name:'Mithril quarry pick', inputs:{mithrilBar:2, jade:10},    seconds:260, value:17500, xp:180, shape:'pick', metal:'mithrilBar', qLevel:45, cut:4},
   ],
 });
 

@@ -5,6 +5,7 @@ import {UI} from './07a-ui-kit.js';
 import {EQUIP} from './09-pond-tools-equipment.js';
 import {clock, iconSize, itemOf} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
+import {STATIONUP} from './11e-station-upgrades.js';
 import {SOCKET} from './12-sockets.js';
 import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
@@ -103,7 +104,7 @@ export function stationScreen(o){
 
     // ---- The window ----
     html(){
-      const slots = [...Array(o.slots()).keys()].map(i => `
+      const slots = [...Array(this.slots()).keys()].map(i => `
         <div class="cslotwrap"><button class="cslot" id="${o.station}-slot-${i}" data-cslot="${o.station}:${i}" aria-label="Slot ${i + 1}" style="background-image:url(${SPRITES.equipButton})"><img alt="" hidden></button>
         <div class="cbar"><i></i></div></div>`).join('');
       const fuelItem = o.fuel && itemOf(o.fuel().item);
@@ -117,7 +118,7 @@ export function stationScreen(o){
       if(tabs && SOCKET.tab === 'socket') return `<div class="furnace">${tabs}${SOCKET.html()}</div>`;
       this.slot = -1; this.fresh = true;
       return `<div class="furnace station">${tabs}<div class="chead"><div class="skillline" id="${o.station}-skill">${SKILLS.html(o.skill)}</div>${this.operatorHtml()}</div>
-        ${fire}<div class="cslots">${slots}</div><p class="sockinfo cwait" id="${o.station}-wait" hidden></p>
+        ${fire}<div class="cslots">${slots}</div><div class="crow"><button class="cchip cup" data-upshow="${o.station}"></button></div><p class="sockinfo cwait" id="${o.station}-wait" hidden></p>
         <div id="${o.station}-filters">${this.filterHtml()}</div><div class="ledger crecs" id="${o.station}-recs">${this.listHtml()}</div>
         <div class="crow camount">${Object.entries(AMOUNTS).map(([id, name]) => `<button class="cchip" data-cramount="${o.station}:${id}">${name}</button>`).join('')}<button class="cchip" data-cramount="${o.station}:n" hidden></button><button class="cchip call" data-crall="${o.station}">All slots</button></div>
         ${UI.buy('crstart', o.verb, {value: o.station, wide: true, note: ''})}</div>`;
@@ -164,14 +165,14 @@ export function stationScreen(o){
       if(o.fuel){                                            // the fire: how long it lasts (its bar: up to 10 logs' worth)
         const F = o.fuel(), have = S.inv[F.item] || 0;
         setText($(o.station + '-fire'), S.cookFuel > 0 ? clock(S.cookFuel) : 'out');
-        $(o.station + '-firebar').style.width = Math.min(100, S.cookFuel / (F.secondsEach * 10) * 100) + '%';
+        $(o.station + '-firebar').style.width = Math.min(100, S.cookFuel / (this.fuelSeconds(F) * 10) * 100) + '%';
         const button = document.querySelector(`[data-fuel^="${o.station}:"]`);
         if(button){ button.disabled = have < 1; button.classList.toggle('lit', S.cookFuel > 0); }
         const A = this.auto(), auto = document.querySelector(`[data-fireauto="${o.station}"]`), leave = document.querySelector(`[data-fireleave="${o.station}"]`);
         if(auto){ setText(auto, `Auto fuel: ${A.on ? 'on' : 'off'}`); auto.classList.toggle('on', A.on); setText(leave, `Leave ${A.leave}`); leave.hidden = !A.on; }
       }
       if(!free.includes(this.slot)) this.slot = -1;
-      for(let i = 0; i < o.slots(); i++){
+      for(let i = 0; i < this.slots(); i++){
         const el = $(o.station + '-slot-' + i), job = this.at(i), rec = job && this.recipe(job.id);
         if(!el) continue;
         const img = el.querySelector('img'), bar = el.parentElement.querySelector('.cbar');
@@ -192,6 +193,8 @@ export function stationScreen(o){
       const wait = $(o.station + '-wait');                   // (under the slots: what the waiting jobs are short of)
       wait.hidden = !waits.length; setText(wait, [...new Set(waits)].join('\n'));
       if(SLOTPOP.station === o.station) SLOTPOP.live();
+      const up = STATIONUP.button(o.station); if(up){ setText(up, STATIONUP.label(o.station)); up.classList.toggle('on', STATIONUP.can(o.station)); }   // (gold: it can be bought now)
+      STATIONUP.live();
       this.renderList(); this.renderStart(free);
     },
     renderList(){
