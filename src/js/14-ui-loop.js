@@ -28,6 +28,7 @@ import {FAIR} from './09c4-farm-fair.js';
 import {BOMBS, SLOTPOP} from './11-bombs-crafting.js';
 import {STATIONS} from './11b-stations.js';
 import {FIND, WORKSHOP} from './11d-workshop-tab.js';
+import {STATIONUP} from './11e-station-upgrades.js';
 import {CHEST, openNest} from './12-chests.js';
 import {GACHA} from './12-gacha.js';
 import {SOCKET} from './12-sockets.js';
@@ -409,6 +410,7 @@ const TAPS = [
   ['sockconfirm', () => SOCKET.confirm()],
   ['cslot', (v, el) => { const [k, i] = v.split(':'); CRAFTERS[k].tapSlot(+i, el); }],   // a station's slot: its little window, or (free) the one to use next
   ['wsbest', v => CREW.pickBest(v)], ['wsagain', v => { CRAFTERS[v].restart(); render(); }], ['wsall', () => WORKSHOP.restartAll()], ['wsfuel', v => { CRAFTERS[v].addFuel(10); render(); }],   // the Workshop tab's board
+  ['upshow', v => { if(STATIONUP.station === v && SLOTPOP.el) SLOTPOP.close(); else STATIONUP.show(v); }], ['upbuy', v => STATIONUP.buy(v)], ['upfind', v => STATIONUP.find(v)], ['upopen', v => STATIONUP.open(v)],   // a station's upgrades
   ['wsfind', (v, el) => FIND.from(v, el)], ['crfind', (v, el) => FIND.from(v, el)], ['findgo', v => FIND.go(v)], ['findmine', () => FIND.mine()], ['makethis', v => FIND.make(v)],   // where an ingredient comes from, and making something for an order (crfind before crpick: it sits inside it)
   ['crvar', v => { const [k, id] = v.split(':'); CRAFTERS[k].variant(id); }],   // a station's window: what to make it from (before crpick: it sits inside it)
   ['crpick', v => { const [k, id] = v.split(':'); CRAFTERS[k].pick(id); }], ['crfilter', v => { const [k, f] = v.split(':'); CRAFTERS[k].setFilter(f); }], ['crcan', v => CRAFTERS[v].toggleCan()],

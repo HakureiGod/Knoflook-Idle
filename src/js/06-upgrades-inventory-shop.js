@@ -618,7 +618,7 @@ export function buildWorkshop(){
     if(setup.grid){                                          // just the cards, in a grid
       // (details: its level on top, and a tap opens its window with Go!; otherwise a tap opens it straight away)
       const info = '<span class="stinfo"><span class="stlv"></span><span class="stact"></span></span>';   // its level, and how it's doing (see WORKSHOP)
-      const bar = setup.board ? '<span class="cbar stbar off"><i></i></span>' : '';
+      const bar = setup.board ? '<span class="cbar stbar off"><i></i></span><span class="stpips"></span>' : '';
       const wip = st => st.incomplete ? '<span class="stwip">INCOMPLETE</span>' : '';   // (still being made: a label on top)
       const cards = stations.map(st => setup.details
         ? `<button class="stcard top" id="w-${st.id}" data-stinfo="${st.id}" aria-label="${esc(st.name)}">${info}${pictureBox(st)}${wip(st)}</button>`

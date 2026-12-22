@@ -95,11 +95,12 @@ export const WIN = {
   // A little window: made (class cls, html inside), growing open; and closing (shrinks, then it's gone).
   pop(cls, html){
     const el = make('div', 'row mwin slotpop ' + cls, {innerHTML: html}, document.body);   // (over everything)
-    queueMicrotask(() => el.isConnected && this.grow(el, true, () => {}, this.popMs));
+    queueMicrotask(() => el.isConnected && !el.closing && this.grow(el, true, () => {}, this.popMs));
     return el;
   },
   unpop(el){
     if(!el) return;
+    el.closing = true;                                       // (closed before it even began to open: it must not open after all)
     el.style.pointerEvents = 'none';
     this.grow(el, false, () => el.remove(), this.popMs);
   },

@@ -216,6 +216,37 @@ async function open(browser, html, storage){
     expect(lost === '', `every ingredient has a place it comes from${lost ? ` (not: ${lost})` : ''}`);
     await G("SCREEN.close(); SHEET.setOpen(false); 1");
 
+    console.log('Upgrades');
+    await stock({copper: 1000, coal: 1000, copperBar: 10, oakPlank: 5});
+    await G("S.stationLv = {}; S.stationPicks = {}; S.gold = 1e6; SCREEN.open('furnace'); 1"); await page.waitForTimeout(700);
+    const slow = await G("CRAFTERS.furnace.ms(CRAFTERS.furnace.recipe('copperBar'))");
+    await tap('[data-upshow]'); expect(await page.locator('[data-upbuy]').isDisabled() && /5\/20 Oak plank/i.test(await text('.upneed.short')), 'an upgrade says what is missing');
+    await tap('[data-upfind]'); expect(/Made at the Sawmill/i.test(await text('.slotpop')) && /takes 20/i.test(await text('.slotpop')), 'and Find where it comes from'); await G('SLOTPOP.close(); 1');
+    await tap('[data-upshow]'); await G('S.inv.oakPlank = 25; 1'); await page.waitForTimeout(400); await shot('upgrade');
+    expect(await page.locator('[data-upbuy]').isEnabled(), 'with enough, the open window lets you buy it'); await tap('[data-upbuy]');
+    const fast = await G("CRAFTERS.furnace.ms(CRAFTERS.furnace.recipe('copperBar'))"), was = 30000 / slow;
+    expect(await G('S.stationLv.furnace === 1 && S.gold === 990000 && S.inv.oakPlank === 5 && S.inv.copperBar === 0') && Math.abs(30000 / fast - was - 0.15) < 0.01, `level 1 is paid for and 15% faster (${slow} to ${fast} ms)`);
+    expect(await page.locator('.slotpop').count() === 1, 'one little window is left, for the next level');
+    await G("S.inv.ironBar = 20; S.inv.willowBeam = 20; S.smelts = []; 1"); await page.waitForTimeout(400); await tap('[data-upbuy]'); await G('SLOTPOP.close(); 1'); await page.waitForTimeout(300);
+    expect(await page.locator('.cslot[data-cslot^="furnace"]').count() === 4, 'level 2: a fourth slot');
+    await tap('[data-crpick="furnace:copperBar"]'); await tap('[data-cramount="furnace:10"]'); if(!await page.locator('[data-crall].on').count()) await tap('[data-crall]'); await tap('[data-crstart]');
+    expect(await jobs('furnace') === '0 copperBar 3,1 copperBar 3,2 copperBar 2,3 copperBar 2', 'All slots fills the new one too'); await pass(8 * 3600);
+    expect(await G('S.inv.copperBar === 10 && !S.smelts.length'), 'and it works on while you are away');
+    await G('S.xp.smelting = 0; S.gold = 1e9; Object.assign(S.inv, {silverBar: 99, mapleBeam: 99}); 1'); expect(await G("!STATIONUP.can('furnace')"), 'the skill level counts'); await G('S.xp.smelting = 3e4; 1');
+    // The bonuses, each just before and just after level 3. (Chance: always, then never.)
+    const bonus = await G(`(() => { const lv = (st, n) => { S.stationLv = {[st]: n}; }, out = {}, real = Math.random, C = CRAFTERS;
+      const made = (st, id, item) => { S[C[st].key] = []; S.inv[item] = 0; const c = C[st], r = c.recipe(id); for(const [k, n] of Object.entries(c.needs(r))) S.inv[k] = n; c.start(id); c.running()[0].end = Date.now() - 1; STATIONS.update(Date.now()); return S.inv[item]; };
+      lv('furnace', 2); out.coal = [C.furnace.needs(C.furnace.recipe('goldBar')).coal]; lv('furnace', 3); out.coal.push(C.furnace.needs(C.furnace.recipe('goldBar')).coal);
+      lv('cooking', 2); out.fuel = [C.cooking.fuelSeconds(CFG.cookFuel)]; lv('cooking', 3); out.fuel.push(C.cooking.fuelSeconds(CFG.cookFuel));
+      for(const [st, id, item] of [['anvil', 'ironHelmet', 'ironBar'], ['crafting', 'ironRod', 'ironBar'], ['sawmill', 'oakPlank', 'oakPlank'], ['herbalist', CFG.potions[0].id, CFG.potions[0].gives]]){
+        out[st] = []; for(const [n, luck] of [[2, 0], [3, 0], [3, 0.99]]){ lv(st, n); Math.random = () => luck; try { out[st].push(made(st, id, item)); } finally { Math.random = real; } } }
+      S.stationLv = {furnace: 2}; return JSON.stringify(out); })()`);
+    expect(bonus === '{"coal":[20,15],"fuel":[60,120],"anvil":[0,1,0],"crafting":[0,1,0],"sawmill":[1,2,1],"herbalist":[1,2,1]}', `each station's own bonus at level 3 (${bonus})`);
+    const loss = await G(`(() => { const v = id => itemOf(id).value, c = CRAFTERS.anvil; return CFG.smithing.filter(r => !r.extra && r.value <= Object.entries(c.needs(r)).reduce((s, [id, n]) => s + v(id) * n, 0)).map(r => r.name).join(); })()`);
+    expect(loss === '', `gear sells for more than its ingredients${loss ? ` (not: ${loss})` : ''}`);
+    await G("S.stationLv = {furnace: 9, anvil: 'x'}; 1"); expect(await G("CRAFTERS.furnace.slots() === 5 && !STATIONUP.next('furnace') && CRAFTERS.anvil.slots() === 3"), 'a strange level in a save does no harm');
+    await openTab(); expect(await page.locator('#w-furnace .stpips i').count() === 5, 'the card shows its level'); await G("S.stationLv = {}; S.gold = 1e6; SHEET.setOpen(false); 1");
+
     console.log('Saves');
     // An older save: jobs without a slot, the middle one long finished.
     await stock({copper: 0});
