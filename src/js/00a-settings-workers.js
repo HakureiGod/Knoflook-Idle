@@ -6,11 +6,13 @@ Object.assign(CFG, {
   // ---- Workers on the Farm and on the boats (moved there from the mine, in the Workers window) ----
   // food: each has a food meter (max) that runs down by perMinute while they're there; empty, they stop working;
   // fed with cooked food (boss.heal's foods), each giving perHeal × its heal value. farm: cap (how many fit, +1 at
-  // each of capLevels' Farming levels); every (seconds between one Worker's jobs: plant the chosen seed in an empty
-  // plot, clear a harvested one, water one); harvestLevel (the Farming level from which they harvest too).
+  // each of capLevels' Farming levels); every (seconds between one Worker's jobs: plant the field's crop in an empty
+  // plot, water one, add manure, empty a pen); harvestLevel (the Farming level from which they harvest too); walk (art
+  // pixels a second, on the Farm); work (seconds a job takes there); away (seconds a job takes while you're away).
+  // pantry: how much food it holds.
   // fish: they crew the boats you've bought (one each); a boat with nobody fed in it stays moored.
-  jobCrew: {food: {max: 100, perMinute: 1, perHeal: 6},
-            farm: {cap: 1, capLevels: [10, 25, 40], every: 4, harvestLevel: 20}},
+  jobCrew: {food: {max: 100, perMinute: 1, perHeal: 6, pantry: 2000},
+            farm: {cap: 1, capLevels: [10, 25, 40], every: 4, harvestLevel: 20, walk: 70, work: 0.5, away: 60}},
   // ---- Workers: upgrades and names ----
   crew: {
     // A Worker's own upgrades (in their window from the Workers button): each level makes them this much

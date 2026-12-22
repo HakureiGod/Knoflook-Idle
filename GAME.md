@@ -552,8 +552,13 @@ Resets the run for ascension points, which are spent in a perk tree.
   raises it. Happy animals produce faster and sometimes give their golden product (golden egg, cream, fine wool).
   Cows and chickens leave manure. In winter they eat twice as much; in spring sheep give double wool. Tap a pen for
   its window: what they eat (or Auto), Collect, buy another. Time passes while away.
+- **Whole-farm signs** (`FARMING.markers`): a field's most pressing need (ripe, dry, empty) and how many; a pen that's
+  hungry (red) or half full. **Collect** (`FARMING.collectAll`, `RANCH.collectAll`) empties every pen; it takes the
+  tools' place when no field is in view.
+- **Keep some back** (`S.farm.keep`, `RANCH.spare`): crops the animals leave alone, set from a pen's window.
+- **Season window** (`FARMING.openSeason`): tap the season; the time left and the next one's crops.
 - **Saved:** `S.farm.plots[key] = {seed, crop, end, ms, water, manure}`, `S.farm.pick` (the seed in hand), `last`, `autoBuy`,
-  `special`; `S.ranch[animal] = {n, clock, goods, happy,
+  `special`, `keep`, and for the Workers `fields`, `pantry`, `does`, `workAt`; `S.ranch[animal] = {n, clock, goods, happy,
   feed, pet}` (older saves' `stock` moves into `goods` when loaded).
 - **Farm meals** (Cooking, several things each): Bread, Cheese, Veggie stew, Berries and cream, Pumpkin pie, Apple
   pie, Farmhouse breakfast, Prize pie. They heal more (`CFG.boss.heal`); the last two make raid crews Well fed.
@@ -688,9 +693,16 @@ Resets the run for ascension points, which are spent in a perk tree.
 
 - `JOBCREW` (`12a3-job-workers.js`, `CFG.jobCrew`): the jobs `farm` and `fish` (in `CREW.areas` and
   `CREWWIN.jobs()`). Each Worker there has `w.food` (0 to `food.max`), drained `perMinute`; Feed uses the cooked
-  foods of `CFG.boss.heal` (× `perHeal`). Farm Workers do one job every `farm.every` seconds (`JOBCREW.farmJob`:
-  harvest from `harvestLevel`, plant `S.farm.seed` (bought as they go, see `STALL`), water). `POND.crew()` = boats bought at that water,
+  foods of `CFG.boss.heal` (× `perHeal`). Farm Workers do one job every `farm.every` seconds (`JOBCREW.pick`:
+  plant the field's crop (bought as they go, see `STALL`), harvest from `harvestLevel`, water, manure, empty a pen that's
+  half full; `perform` does it). The crop per field is `S.farm.fields[k]` ('' = nothing), or `S.farm.seed` from older saves. `POND.crew()` = boats bought at that water,
   at most the fed Fishing Workers. `JOBCREW.cropReady()` drives the Surface tab's blip.
+- On the Farm you see them walk (`JOBCREW.walks`, not saved): a job happens when they get there. Elsewhere it's instant.
+- The pantry (`S.farm.pantry`, in food points, at most `food.pantry`): Farm and Fishing Workers whose meter is empty
+  fill it from there.
+- Time away (`JOBCREW.catchUp`): by the clock from `S.farm.workAt`, not through `AREAS.away` and the offline stash,
+  because crops and pens grow by the clock too. One job per Worker every `farm.away` seconds, up to `AWAY.maxHours()`,
+  straight to the Inventory. `FARMING.at` is the moment being caught up on; the pens' time passes along with it.
 - The Farm's camera is isometric (`FARMING.ISO`: yaw π/4, a long lens); `VIEW3D` takes an optional `camYaw`.
   Fences are drawn in short slanted pieces (`FARMING.panel`).
 - `OFFLOOT` (`13-skills-offline.js`): `S.offLoot = {secs, gold, items, shown}`. Catching up runs at

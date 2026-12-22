@@ -673,6 +673,15 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 #farm .forestback{left:8px;transform:none}
 #farm .forestback:active:not(:disabled){transform:translateY(var(--sp))}
 .farmall{position:absolute;right:8px;bottom:calc(12px + 52*var(--sp));font-family:BigFont,SmallFont,sans-serif}
+.farmtool[hidden]{display:none}
+.farmcrew{position:absolute;left:8px;bottom:calc(12px + 52*var(--sp));align-self:auto}
+.jcfields{flex-wrap:wrap}.jcfields .buy{flex:1 1 calc(60*var(--sp));min-width:0}
+.farmcrew.warn{filter:drop-shadow(0 0 var(--sp) #d42335)}.farmcrew.warn b{color:#ff7a7a}   /* (someone is hungry) */
+.farmcrew img{width:calc(14*var(--sp));height:calc(14*var(--sp));top:42%}
+#farm.narrow .farmtool{zoom:.7}#farm.narrow .farmcrew{bottom:calc(17px + 82*var(--sp))}   /* (a screen too narrow for all six) */
+.jcfields img,.jcseeds img{vertical-align:middle}
+.poprow.on{background:#ffffff1c}
+.popin>.buy{flex:none}
 .stallrow{flex:none;display:flex;align-items:center;gap:calc(2*var(--sp))}
 .stallrow .poprow{flex:1;width:auto;min-width:0}
 .stallrow .buy{flex:none}
@@ -821,7 +830,7 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
   #pond .pondbossbtn{bottom:calc(8px + 68*var(--sp))}
   #pond .pondhint{bottom:calc(8px + 44*var(--sp))}
   .farmbar{bottom:calc(12px + 39*var(--sp))}
-  .farmall{bottom:calc(12px + 66*var(--sp))}
+  .farmall,.farmcrew{bottom:calc(12px + 66*var(--sp))}
   /* The side menu runs the whole height of the screen, over the bottom menu too (fixed: so the play area doesn't
      cut it off). Open, it sits over the bottom menu; closed, it drops back under the windows, but only once it
      has slid away (so its tab never shows over an open window). */
