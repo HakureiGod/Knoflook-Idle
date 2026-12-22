@@ -5,6 +5,7 @@ import {drawCounters} from './04-movement.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {FARMING} from './09b-farm.js';
 import {STALL} from './09b2-farm-stall.js';
+import {CROSS} from './09b8-farm-hybrids.js';
 import {itemOf} from './10-items-pictures.js';
 import {itemPic} from './12e-finds-places.js';
 import {SKILLS} from './13-skills-offline.js';
@@ -91,6 +92,7 @@ export const GROW = {
   // A plot of a crop was harvested.
   harvested(key, crop){
     const D = this.data(), was = this.level(crop);
+    CROSS.harvested(crop);
     (D.grew ||= {})[key] = crop; (D.grown ||= {})[crop] = this.grown(crop) + 1;
     if(this.level(crop) > was && FARMING.at == null) FARMING.say(this.mastered(crop) ? `${itemOf(crop).name} mastered!` : `${itemOf(crop).name} mastery ${this.level(crop)}`, 4);
   },

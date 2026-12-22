@@ -9,6 +9,8 @@ import {GROW} from './09b3-farm-grow.js';
 import {DECOR} from './09b5-farm-decor.js';
 import {HERD} from './09b6-farm-animals.js';
 import {DOG} from './09b7-farm-dog.js';
+import {CROSS} from './09b8-farm-hybrids.js';
+import {GIANT} from './09b9-farm-giants.js';
 import {clock, iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {RANCH, itemPic} from './12e-finds-places.js';
@@ -27,8 +29,8 @@ export const FARMORDERS = {
   make(){
     const C = this.C(), fields = CFG.farm.areas.filter((a, k) => GROW.open(k)).length, busy = this.data().slots.filter(Boolean).map(o => o.item);
     const pool = [
-      ...CFG.crops.flatMap(c => Array(FARMING.inSeason(c.id) ? C.inSeason : 1).fill({id: c.id, n: C.crops, more: fields / 3})),
-      ...(SKILLS.level('farming') >= C.primeLevel ? CFG.crops.filter(c => FARMING.inSeason(c.id)).map(c => ({id: c.id + 'Prime', n: C.prime, more: 1})) : []),
+      ...CROSS.crops().flatMap(c => Array(FARMING.inSeason(c.id) ? C.inSeason : 1).fill({id: c.id, n: C.crops, more: fields / 3})),
+      ...(SKILLS.level('farming') >= C.primeLevel ? CROSS.crops().filter(c => FARMING.inSeason(c.id)).map(c => ({id: c.id + 'Prime', n: C.prime, more: 1})) : []),
       ...(RANCH.owned() ? CFG.ranch.animals.filter(A => RANCH.pen(A.id).list.length > 0).flatMap(A => Array(3).fill({id: A.product, n: C.goods, more: 1})) : []),
     ].filter(p => !busy.includes(p.id));
     const p = pool[randomInt(pool.length)], n = Math.max(1, Math.round((p.n[0] + randomInt(p.n[1] - p.n[0] + 1)) * p.more));
@@ -90,7 +92,7 @@ export const FARMLOG = {
       ${r ? `<div class="stallrow"><div class="poprow"><span class="rtext"><b>Reward at ${r.at}</b><small>${this.gives(r)}</small></span></div>${UI.buy('farmlog', 'Claim', {off: !this.ready()})}</div>` : '<p class="sockinfo good">Every reward claimed!</p>'}
       <p class="lhead">Animals</p>${HERD.logHtml()}<p class="lhead">Crops</p>
       ${CFG.crops.map(c => { const P = itemOf(c.id + 'Prime'), pic = it => `<img alt="${esc(it.name)}" title="${esc(it.name)}" src="${it.icon}"${iconSize(it, true)}${this.has(it.id) ? '' : ' class="unfound"'}>`;
-        return `<div class="poprow logrow${GROW.mastered(c.id) ? ' gold' : ''}">${pic(c)}${pic(P)}<span class="rtext"><b>${this.has(c.id) ? esc(c.name) : '???'}</b><small>${GROW.masteryText(c.id)}</small></span></div>`; }).join('')}
+        return `<div class="poprow logrow${GROW.mastered(c.id) ? ' gold' : ''}">${pic(c)}${pic(P)}<span class="rtext"><b>${this.has(c.id) ? esc(c.name) : '???'}</b><small>${CROSS.known(c) ? GROW.masteryText(c.id) + (GIANT.count(c.id) ? ` · ${GIANT.count(c.id)} giant` : '') : CROSS.hint(c)}</small></span></div>`; }).join('')}
       <p class="sockinfo"><small>Mastery goes up as you harvest a crop. Each level: ${Math.round(CFG.farm.mastery.chance * 100)}% more chance of an extra one.</small></p>`;
   },
 };

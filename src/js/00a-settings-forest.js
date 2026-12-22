@@ -191,6 +191,13 @@ Object.assign(CFG, {
     {id:'apple', seasons:['autumn'],      name:'Apple',      value:30, shape:'round', colors:['#7a1010', '#d42d2d', '#ff8a8a', '#3fa34a']},
     {id:'cherry', seasons:['spring'],     name:'Cherry',     value:22, shape:'berry', colors:['#4a0418', '#b0123c', '#f0607a', '#3fa34a']},
     {id:'orange', seasons:['winter'],     name:'Orange',     value:32, shape:'round', colors:['#9a4a00', '#ff8c1a', '#ffc070', '#3fa34a']},
+    // Hybrids (see CROSS): they come from two crops grown side by side (mix), and then the seed stall sells their seeds.
+    {id:'sunwheat', seasons:['summer', 'autumn'], name:'Sunwheat', value:30, shape:'grain', colors:['#a04a08', '#ff9a1f', '#ffd85a', '#8a6a1e'], mix:['wheat', 'sunflower']},
+    {id:'pomato', seasons:['summer', 'autumn'], name:'Pomato', value:28, shape:'round', colors:['#8a3414', '#e0683a', '#ffb088', '#6a4826'], mix:['potato', 'tomato']},
+    {id:'moonOnion', seasons:['autumn', 'winter'], name:'Moon onion', value:42, shape:'round', colors:['#3a4a8a', '#9ab8f8', '#eef4ff', '#4a8ab0'], mix:['onion', 'cabbage']},
+    {id:'candyCorn', seasons:['spring', 'summer'], name:'Candy corn', value:50, shape:'grain', colors:['#b03a6a', '#ff8ac0', '#ffe6f4', '#3fa34a'], mix:['corn', 'strawberry']},
+    {id:'emberPumpkin', seasons:['autumn', 'winter'], name:'Ember pumpkin', value:150, shape:'round', colors:['#6a0a0a', '#e8401a', '#ffb03a', '#3a2a1a'], mix:['pumpkin', 'carrot']},
+    {id:'starMelon', seasons:['spring', 'summer'], name:'Star melon', value:400, shape:'round', colors:['#1a4a6a', '#3ac8c0', '#fff6a0', '#3fa34a'], mix:['emberPumpkin', 'candyCorn']},
   ],
   // The Farm: fenced areas of plots (cols × rows each, a ground tile between plots), each from Farming "level". The
   // ones with a cost are bought, in order (gold, and items: see GROW).
@@ -220,14 +227,18 @@ Object.assign(CFG, {
     // Another crop than last time on a plot: rotation more at the harvest. Mastery: levels at so many plots of a crop
     // harvested; each adds chance to get one more.
     rotation: 1, mastery: {levels: [10, 30, 80, 200, 500], chance: 0.15},
+    // Hybrids (CROSS): cross is the chance that a seed planted right beside its partner comes up as one.
+    // Trees: price × a sapling's usual price; again: how long until they fruit again (× the first time).
+    // Giant crops (GIANT): the chance that a field all ripe with one crop merges, × bonus as much, in so many hits.
+    cross: 0.12, tree: {price: 8, again: 0.7}, giant: {chance: 0.25, bonus: 2, hits: 12},
     // Orders from the neighbours (FARMORDERS): one every "every" minutes, slots at a time. n of crops (× fields / 3),
     // Prime crops (from Farming primeLevel) or animal goods [from, to]; inSeason: crops in season that much more often;
     // paid pay × their value and xp each; extraChance of one of the extras.
     orders: {every: 15, slots: 3, crops: [6, 14], prime: [2, 5], goods: [3, 8], primeLevel: 10, inSeason: 3, pay: 4, xp: 2, extraChance: 0.3,
              extras: ['heirloomSeed', 'heirloomSeed', 'workerTicket', 'fishTicket'],
              who: ['Old Marta', 'Baker Tom', 'Rosa from the inn', 'Miller Jan', 'Cook Ivy', 'Fisher Piet']},
-    // The Farm log's rewards, at so many crops found (Prime ones count apart: 26 in all). bonus: for good.
-    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}, {at: 31, gold: 60000}, {at: 36, items: {heirloomSeed: 10}, bonus: {crops: 5}}, {at: 41, gold: 250000, bonus: {crops: 10}}],
+    // The Farm log's rewards, at so many crops found (Prime ones count apart: 38 in all, and 15 animal colors). bonus: for good.
+    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}, {at: 31, gold: 60000}, {at: 36, items: {heirloomSeed: 10}, bonus: {crops: 5}}, {at: 41, gold: 250000, bonus: {crops: 10}}, {at: 47, items: {goldenSeed: 10}, bonus: {crops: 5}}, {at: 53, gold: 1000000, bonus: {crops: 15}}],
     // The farm dog (DOG): cost gold, from Farming level. speed: how fast it runs; herds: seconds in a pen; round: it herds a
     // pen at least this often (seconds). happy: happiness it gives each animal each time they make something, up to happyMax.
     dog: {cost: 25000, level: 20, speed: 46, herds: 4, round: 90, happy: 1, happyMax: 80, names: ['Bram', 'Skip', 'Luna', 'Bella', 'Max', 'Fly'], coats: [
@@ -256,7 +267,7 @@ Object.assign(CFG, {
   sawmill: [],   // (filled in below from the logs: a plank takes 2 logs, a beam 4)
 
   // Seeds, planted in the Farm's plots: grow = seconds until it can be harvested, crop = what it gives (yield:
-  // from, to of it), xp = Farming xp for the harvest. colors = [packet, the picture on it].
+  // from, to of it), xp = Farming xp for the harvest. tree: it stays after a harvest and fruits again (CFG.farm.tree). colors = [packet, the picture on it].
   seeds: [
     {id:'wheatSeed',      name:'Wheat seeds',      value:5,  colors:['#c9a35a', '#f2d16b'], grow:60, crop:'wheat', yield:[2, 4], xp:4},
     {id:'carrotSeed',     name:'Carrot seeds',     value:6,  colors:['#c9a35a', '#f0812a'], grow:90, crop:'carrot', yield:[2, 3], xp:5},
@@ -268,9 +279,15 @@ Object.assign(CFG, {
     {id:'pumpkinSeed',    name:'Pumpkin seeds',    value:14, colors:['#c9a35a', '#ff9a1f'], grow:600, crop:'pumpkin', yield:[1, 2], xp:20},
     {id:'strawberrySeed', name:'Strawberry seeds', value:16, colors:['#c9a35a', '#ff4a6e'], grow:420, crop:'strawberry', yield:[3, 6], xp:16},
     {id:'sunflowerSeed',  name:'Sunflower seeds',  value:12, colors:['#c9a35a', '#ffd21f'], grow:360, crop:'sunflower', yield:[1, 3], xp:14},
-    {id:'appleSapling',   name:'Apple sapling',    value:40, colors:['#8a6a3a', '#d42d2d'], grow:1800, crop:'apple', yield:[4, 8], xp:40},
-    {id:'cherrySapling',  name:'Cherry sapling',   value:50, colors:['#8a6a3a', '#b0123c'], grow:2400, crop:'cherry', yield:[6, 10], xp:50},
-    {id:'orangeSapling',  name:'Orange sapling',   value:50, colors:['#8a6a3a', '#ff8c1a'], grow:2400, crop:'orange', yield:[4, 8], xp:50},
+    {id:'appleSapling',   name:'Apple sapling',    value:40, colors:['#8a6a3a', '#d42d2d'], grow:1800, crop:'apple', yield:[4, 8], xp:40, tree:true},
+    {id:'cherrySapling',  name:'Cherry sapling',   value:50, colors:['#8a6a3a', '#b0123c'], grow:2400, crop:'cherry', yield:[6, 10], xp:50, tree:true},
+    {id:'orangeSapling',  name:'Orange sapling',   value:50, colors:['#8a6a3a', '#ff8c1a'], grow:2400, crop:'orange', yield:[4, 8], xp:50, tree:true},
+    {id:'sunwheatSeed', name:'Sunwheat seeds', value:20, colors:['#b8a0d8', '#ff9a1f'], grow:240, crop:'sunwheat', yield:[2, 4], xp:18},
+    {id:'pomatoSeed', name:'Pomato seeds', value:22, colors:['#b8a0d8', '#e0683a'], grow:300, crop:'pomato', yield:[3, 5], xp:22},
+    {id:'moonOnionSeed', name:'Moon onion seeds', value:28, colors:['#b8a0d8', '#9ab8f8'], grow:360, crop:'moonOnion', yield:[2, 4], xp:24},
+    {id:'candyCornSeed', name:'Candy corn seeds', value:32, colors:['#b8a0d8', '#ff8ac0'], grow:420, crop:'candyCorn', yield:[2, 4], xp:28},
+    {id:'emberPumpkinSeed', name:'Ember pumpkin seeds', value:60, colors:['#b8a0d8', '#e8401a'], grow:900, crop:'emberPumpkin', yield:[1, 3], xp:45},
+    {id:'starMelonSeed', name:'Star melon seeds', value:150, colors:['#b8a0d8', '#3ac8c0'], grow:1800, crop:'starMelon', yield:[1, 3], xp:90},
   ],
   // Stone items (from breaking rocks in the forest). colors = dark, main and highlight of its picture.
   stone: [
@@ -343,7 +360,7 @@ Object.assign(CFG, {
 });
 // A Prime one of every crop (from the Farm: see CFG.farm.prime), worth more. Its picture: the crop's with a star
 // (see 12e-finds-places.js).
-for(const crop of CFG.crops) CFG.primeCrops.push({id: crop.id + 'Prime', name: 'Prime ' + crop.name.toLowerCase(), value: crop.value * CFG.farm.prime.primeValue, prime: crop.id});
+for(const crop of CFG.crops) CFG.primeCrops.push({id: crop.id + 'Prime', name: 'Prime ' + crop.name.toLowerCase(), value: crop.value * CFG.farm.prime.primeValue, prime: crop.id, ...(crop.mix && {mix: crop.mix})});
 // Planks and beams for every kind of log, and the Sawmill's recipes for them: a plank takes 2 logs, a beam 4
 // (worth a bit more than the logs; Crafting xp). shape = which Recipes group it's in.
 for(const log of CFG.wood){

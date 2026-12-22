@@ -17,6 +17,8 @@ import {FARMBOOK, FARMORDERS} from './09b4-farm-book.js';
 import {DECOR} from './09b5-farm-decor.js';
 import {HERD} from './09b6-farm-animals.js';
 import {DOG} from './09b7-farm-dog.js';
+import {CROSS} from './09b8-farm-hybrids.js';
+import {GIANT} from './09b9-farm-giants.js';
 import {clock, iconSize, itemOf, pixelIcon, popUp} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {workerPicture} from './12-gacha.js';
@@ -143,6 +145,7 @@ export const FARMING = {
   now(){ return this.at ?? Date.now(); },
   state(key){
     const p = this.plots()[key];
+    if(!p && GIANT.at(key.split(':')[0])) return 'giant';
     return !p ? 'empty' : this.now() >= p.end ? 'ready' : 'growing';
   },
 
@@ -204,7 +207,8 @@ export const FARMING = {
     const [sx, sy] = this.onScreen(clientX, clientY), at = VIEW3D.unproject(this, sx, sy), B = this.seasonBox;
     if(B && (!this.low() || this.sel < 0) && sx >= B[0] && sx <= B[0] + B[2] && sy >= B[1] && sy <= B[1] + B[3]) return this.openSeason();
     if(DECOR.hand) return void DECOR.use(at);
-    const field = this.areas[this.sel], open = field && !field.pen && this.areaOpen(field.k);
+    const field = this.areas[this.sel], open = field && !field.pen && this.areaOpen(field.k), G = open && GIANT.at(field.k) && this.giantBox;
+    if(G && (this.areaAt(at) === this.sel || (sx >= G.x0 && sx <= G.x1 && sy >= G.y0 && sy <= G.y1))) return void GIANT.chop(field.k);
     const plot = open && at && this.hitPlot(at.x, at.y), crop = open && !(plot && plot.a === field) && (this.cropHits || []).find(h => h.a === field && sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1);
     if(crop) return this.tapPlot(crop);                      // (the top of a tall crop: its own plot, not what's behind it)
     const animal = this.animalAt(sx, sy);
@@ -226,10 +230,11 @@ export const FARMING = {
   // that has nothing to do here) the plot's little window.
   tapPlot(hit){
     const st = this.state(hit.key);
+    if(st === 'giant') return void GIANT.chop(hit.a.k);
     if(st === 'ready'){ let n = 0; for(const h of GROW.reach('hand', hit)) if(this.state(h.key) === 'ready') this.harvest(h, false, n++); return; }
     if(this.useTool(hit)) return;
     if(st === 'empty') return this.seedList(hit.key, this.anchorFor(hit));
-    this.plotAnchor = this.anchorFor(hit); this.growingPop(hit.key);
+    this.digging = null; this.plotAnchor = this.anchorFor(hit); this.growingPop(hit.key);
   },
   onScreen(clientX, clientY){
     const box = this.canvas.getBoundingClientRect();
@@ -242,7 +247,10 @@ export const FARMING = {
   setTool(t){ this.tool = t; this.toast = null; if(this.low()) this.say(this.HINTS[t]); this.drawBar(); },   // (a short screen: the hint shows only a moment)
   // Use the tool in hand on a plot, and on those beside it with a wider one (stroke: the swipe it's part of). True if
   // it did something.
-  useTool(hit, stroke){ let did = false; for(const h of GROW.reach(this.tool, hit)) did = this.useOn(h, stroke) || did; return did; },
+  useTool(hit, stroke){
+    if(this.state(hit.key) === 'giant') return this.tool === 'hand' && GIANT.chop(hit.a.k);
+    let did = false; for(const h of GROW.reach(this.tool, hit)) did = this.useOn(h, stroke) || did; return did;
+  },
   useOn(hit, stroke){
     const st = this.state(hit.key), p = this.plots()[hit.key];
     if(this.tool === 'hand'){
@@ -364,10 +372,11 @@ export const FARMING = {
   // (also the Farm Workers': see JOBCREW; quiet: the caller shows and saves)
   plantAt(key, id, quiet){
     const seed = itemOf(id);
-    if(!seed || this.plots()[key] || !STALL.take(id)) return false;
-    const pool = CFG.crops.filter(c => this.inSeason(c.id)), crop = seed.mystery ? (pool.length ? pool : CFG.crops)[randomInt((pool.length ? pool : CFG.crops).length)].id : seed.crop;
+    if(!seed || this.state(key) !== 'empty' || !STALL.take(id)) return false;
+    const plain = CFG.crops.filter(c => !c.mix), now = plain.filter(c => this.inSeason(c.id)), pool = now.length ? now : plain, mixed = CROSS.roll(key, seed), crop = mixed ? mixed.id : seed.mystery ? pool[randomInt(pool.length)].id : seed.crop;
     const soil = GROW.soil(key.split(':')[0]), ms = Math.round(this.growMs(seed, crop) / (1 + GROW.soilGives(soil).speed / 100)), p = this.plots()[key] = {seed: id, crop, end: this.now() + ms, ms};
     if(soil) p.soil = soil;
+    if(mixed && this.at == null){ p.cross = 1; this.say('Something new is growing!', 4); }
     if(GROW.rotates(key, crop)) p.rot = 1;
     if(GROW.sprinkled(key)){ p.end = this.now() + ms * CFG.farm.waterTime; p.water = 1; }
     if(!seed.mystery) (STALL.data().last ||= {})[key] = id;   // (for Replant)
@@ -375,18 +384,31 @@ export const FARMING = {
     return true;
   },
   water(key){ const p = this.plots()[key]; if(!p || p.water || this.state(key) !== 'growing') return; const now = this.now(); p.end = now + (p.end - now) * CFG.farm.waterTime; p.water = 1; this.mapT = 0; this.changed(); },
+  // A tree (an apple, cherry or orange sapling): after a harvest it stays, and fruits again a bit sooner.
+  isTree: p => !!itemOf(p.seed)?.tree,
+  // A plot was harvested: empty again, or its tree starts on the next fruit.
+  cleared(key){
+    const p = this.plots()[key]; this.mapT = 0; if(!this.isTree(p)) return void delete this.plots()[key];
+    const soil = GROW.soil(key.split(':')[0]), ms = Math.round(this.growMs(itemOf(p.seed), this.cropOf(p)) * CFG.farm.tree.again / (1 + GROW.soilGives(soil).speed / 100)), wet = GROW.sprinkled(key);
+    this.plots()[key] = {seed: p.seed, crop: this.cropOf(p), end: this.now() + ms * (wet ? CFG.farm.waterTime : 1), ms, again: (p.again || 0) + 1, ...(soil && {soil}), ...(wet && {water: 1})};
+  },
   cropOf(p){ return p.crop || itemOf(p.seed)?.crop; },
   // A growing plot's little window: its time left (counting down), and buttons to water it or give it manure.
   growingPop(key){
-    const p = this.plots()[key], seed = itemOf(p.seed), crop = itemOf(this.cropOf(p)), F = CFG.farm, man = S.inv.manure || 0;
+    const p = this.plots()[key], seed = itemOf(p.seed), crop = itemOf(this.cropOf(p)), F = CFG.farm, man = S.inv.manure || 0, known = CROSS.known(crop), tree = this.isTree(p);
     this.watching = key;                                     // (its time left counts down in the window)
-    SLOTPOP.custom(this.plotAnchor, seed.name, `<div class="poplist popin"><div class="poprow"><img alt="" src="${crop.icon}"${iconSize(crop, true)}><span class="rtext"><b>${esc(crop.name)}${seed.golden ? ' (Prime)' : ''}</b><small id="farmLeft">${clock((p.end - Date.now()) / 1000)} left</small><small>${seed.mystery ? '' : this.seasonNote(crop.id)}</small></span></div>
+    SLOTPOP.custom(this.plotAnchor, tree ? `${crop.name} tree` : known ? (p.cross ? crop.name : seed.name) : 'Something new', `<div class="poplist popin"><div class="poprow"><img alt="" src="${crop.icon}"${iconSize(crop, true)}${known ? '' : ' class="unfound"'}><span class="rtext"><b>${known ? esc(crop.name) : '???'}${seed.golden ? ' (Prime)' : ''}</b><small id="farmLeft">${clock((p.end - Date.now()) / 1000)} left</small><small>${seed.mystery ? '' : this.seasonNote(crop.id)}</small></span></div>
       <div class="phrow"><button class="sell" data-farmcare="${key}|water"${p.water ? ' disabled' : ''}>${p.water ? 'Watered' : 'Water'}</button><button class="sell" data-farmcare="${key}|manure"${p.manure || !man ? ' disabled' : ''}>${p.manure ? 'Manured' : `Manure ×${fmt(man)}`}</button></div>
-      <p class="sockinfo"><small>Water: ${Math.round((1 - F.waterTime) * 100)}% less time left. Manure (from the pens): ${Math.round(F.manureYield * 100)}% more crops. Both: more Prime.${p.rot ? ' Crop rotation: one more.' : ''}</small></p><p class="sockinfo"><small>${seed.mystery ? '' : GROW.masteryText(crop.id)}</small></p></div>`);
+      <p class="sockinfo"><small>Water: ${Math.round((1 - F.waterTime) * 100)}% less time left. Manure (from the pens): ${Math.round(F.manureYield * 100)}% more crops. Both: more Prime.${p.rot ? ' Crop rotation: one more.' : ''}</small></p><p class="sockinfo"><small>${seed.mystery || !known ? '' : GROW.masteryText(crop.id)}</small></p>
+      ${tree ? `<p class="sockinfo"><small>It stays, and fruits again after each harvest.</small></p>${UI.buy('farmcare', this.digging === key ? 'Really? The tree is gone then' : 'Dig up', {value: key + '|dig', wide: true})}` : ''}</div>`);
   },
   care(v){
     const [key, what] = v.split('|'), p = this.plots()[key];
     if(!p || this.state(key) !== 'growing') return;
+    if(what === 'dig' && this.isTree(p)){                    // (asks once more first)
+      if(this.digging !== key){ this.digging = key; return this.growingPop(key); }
+      this.digging = null; delete this.plots()[key]; this.mapT = 0; buzz(25); SLOTPOP.close(); return this.changed();
+    }
     if(what === 'water' && !p.water){ this.water(key); buzz(10); }
     if(what === 'manure' && !p.manure && S.inv.manure > 0){ S.inv.manure--; p.manure = 1; this.mapT = 0; buzz(10); }
     this.changed(); this.growingPop(key);
@@ -412,7 +434,7 @@ export const FARMING = {
     const p = this.plots()[hit.key]; if(!p) return;
     for(const item of this.crops(p)) gain(item, 1);
     SKILLS.add('farming', itemOf(p.seed).xp); GROW.harvested(hit.key, this.cropOf(p));
-    delete this.plots()[hit.key];
+    this.cleared(hit.key);
     this.changed();
   },
   // (combo: how many plots this swipe harvested before this one)
@@ -423,7 +445,7 @@ export const FARMING = {
       this.drops.push({item, sx: hit.x + 8, sy: hit.y + 6, x: hit.x + 8 + Math.cos(angle) * d, y: hit.y + 12 + Math.sin(angle) * d * 0.6, t: -k * 0.08});
     });
     SKILLS.add('farming', seed.xp); GROW.harvested(hit.key, this.cropOf(p));
-    delete this.plots()[hit.key]; this.mapT = 0;
+    this.cleared(hit.key);
     (this.bits ||= []).push(...Array.from({length: 12}, (_, k) => ({x: hit.x + 8, y: hit.y + 8, t: 0, a: k / 12 * Math.PI * 2 + Math.random() * 0.4, v: 14 + Math.random() * 16, up: 26 + Math.random() * 22, col: k % 3 ? ['#4fae3f', '#8fdc5e'][k % 2] : col[1]})));
     if(combo) (this.words ||= []).push({x: hit.x + 8, y: hit.y + 8, t: 0, text: `Combo ${combo + 1}`});
     if(!quiet) buzz(20 + Math.min(20, combo * 4), 'drop');
@@ -516,14 +538,15 @@ export const FARMING = {
         }
         for(let i = 0; i < F.cols; i++) for(let j = 0; j < F.rows; j++){
           const {x, y} = this.plotAt(a, i, j), key = `${a.k}:${i}:${j}`, st = this.state(key), p = this.plots()[key];
-          if(st === 'empty') continue;
-          const crop = itemOf(this.cropOf(p)), done = st === 'ready' ? 1 : 1 - (p.end - now) / (p.ms || itemOf(p.seed).grow * 1000), at = this.proj(x + 8, y + 8); if(!at) continue;
+          if(!p) continue;
+          const crop = itemOf(this.cropOf(p)), done = st === 'ready' ? 1 : 1 - (p.end - now) / (p.ms || itemOf(p.seed).grow * 1000), stage = Math.max(p.again ? 2 : 0, CROPART.stage(done)), at = this.proj(x + 8, y + 8); if(!at) continue;
           const k = at.k > 0.8 ? Math.max(1, Math.round(at.k)) : at.k;   // (up close in whole pixels; from afar scaled down)
-          const pic = CROPART.pic(crop, CROPART.stage(done), Math.sin(now / 520 + i * 0.9 + j * 1.7) > 0.35 ? 1 : 0);
+          const pic = CROPART.pic(crop, stage, Math.sin(now / 520 + i * 0.9 + j * 1.7) > 0.35 ? 1 : 0);
           list.push({p: {...at, y: at.y + (CROPART.H - CROPART.BASE) * k, k}, pic, plot: {a, i, j, key, x, y}});
           if(st === 'growing') bars.push([at, done, p.water]);
           else twinkles.push([at, k, i * 2 + j, itemOf(p.seed).golden]);
         }
+        GIANT.draw(a, list, bars);
         continue;
       }
       const first = a === this.areas.find(r => r.pen);
@@ -559,6 +582,7 @@ export const FARMING = {
     this.hits = []; this.cropHits = []; const wants = [];
     VIEW3D.sprites(g, list, {fog: 1e5, each: (o, box) => {
       if(o.plot) this.cropHits.unshift({...o.plot, x0: o.p.x - 10 * o.p.k, x1: o.p.x + 10 * o.p.k, y0: box.y0 + 8 * o.p.k, y1: box.y1});   // (the nearest first)
+      if(o.giant && o.giant === this.areas[this.sel]) this.giantBox = {...box};
       if(!o.animal) return;
       this.hits.push({...o.animal, ...box, d: o.p.d});
       if(o.p.k > 0.5 && o.animal.m.who && HERD.canPet(o.animal.m.who)) wants.push([box, o.animal.m.x]);   // (a little "pet me" heart over it)
@@ -639,10 +663,11 @@ export const FARMING = {
         if(P && P.list.length && !RANCH.nextFood(A, P)){ pic = this.pic(itemOf(A.likes[0]).icon); text = '!'; bad = true; }
         else if(RANCH.worthCollecting(a.pen)){ pic = this.pic(itemOf(A ? A.product : 'slimeGel').icon); text = String(RANCH.ready(a.pen)); }
       } else if(this.areaOpen(a.k)){
-        const n = {ready: 0, dry: 0, empty: 0};
+        const n = {ready: 0, dry: 0, empty: 0, giant: 0};
         for(let i = 0; i < F.cols; i++) for(let j = 0; j < F.rows; j++){ const key = `${a.k}:${i}:${j}`, st = this.state(key); if(st === 'growing') n.dry += !this.plots()[key].water; else n[st]++; }
         const what = ['ready', 'dry', 'empty'].find(k => n[k]);
-        if(what){ pic = this.pic(this.TOOL_PICS[{ready: 'hand', dry: 'water', empty: 'seed'}[what]]); text = this.W < 150 ? '' : String(n[what]); }   // (a narrow screen: no room for how many)
+        if(n.giant){ pic = this.pic(itemOf(GIANT.at(a.k).crop).icon); text = '!'; }
+        else if(what){ pic = this.pic(this.TOOL_PICS[{ready: 'hand', dry: 'water', empty: 'seed'}[what]]); text = this.W < 150 ? '' : String(n[what]); }   // (a narrow screen: no room for how many)
       }
       if(!pic) continue;
       const b = this.penBox(a), p = this.proj(b.ix + b.iw / 2, b.iy + b.ih / 2); if(!p) continue;
@@ -654,7 +679,7 @@ export const FARMING = {
   // ----- The season's window (tap the season at the top): the time left, its crops, and what comes next -----
   seasonLeft(){ const ms = 86400000 * WORLD.C().seasonDays, left = ms - Date.now() % ms, h = Math.floor(left / 3600000); return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h ? `${h}h` : `${Math.ceil(left / 60000)}m`; },
   openSeason(){
-    const L = WORLD.C().seasons, s = WORLD.season(), next = L[(L.findIndex(x => x.id === s.id) + 1) % L.length], pics = id => CFG.crops.filter(c => c.seasons?.includes(id)).map(c => itemPic(c.id)).join(' ');
+    const L = WORLD.C().seasons, s = WORLD.season(), next = L[(L.findIndex(x => x.id === s.id) + 1) % L.length], pics = id => CROSS.crops().filter(c => c.seasons?.includes(id)).map(c => itemPic(c.id)).join(' ');
     const [x, y, w, h] = this.seasonBox, box = this.canvas.getBoundingClientRect(), k = box.width / this.W, rect = {left: box.left + x * k, top: box.top + y * k, width: w * k, height: h * k}; rect.right = rect.left + rect.width; rect.bottom = rect.top + rect.height;
     SLOTPOP.custom({getBoundingClientRect: () => rect, contains: () => false, closest: () => null}, s.name, `<div class="poplist popin"><p class="sockinfo">${this.seasonLeft()} left</p><p class="placenote">In season ${pics(s.id)}</p>
       <p class="lhead">Next: ${next.name}</p><p class="placenote">In season ${pics(next.id)}</p>${next.id === 'winter' ? '<p class="sockinfo"><small>Other crops grow half as fast in winter, and animals eat twice as much.</small></p>' : ''}</div>`);
@@ -669,7 +694,7 @@ export const FARMING = {
     const big = a && this.textPic(text, true).width <= this.W - 64;
     const t = this.textPic(big || !this.low() ? text : text.replace(/ \d+ of \d+$/, ''), big), x = Math.round((this.W - t.width) / 2), y = this.titleY();   // (one selected: in the biggest font, if it fits between Prev and Next)
     g.fillStyle = '#0008'; g.fillRect(x - 4, y - 2, t.width + 7, t.height + 3); g.drawImage(t, x, y);
-    const under = this.toast?.text || (DECOR.hand ? (this.low() ? '' : 'Tap or swipe the grass') : (a && !a.pen && this.areaOpen(a.k) && !this.low() ? this.HINTS[this.tool] : ''));   // (what just happened, or what the tool does)
+    const under = this.toast?.text || (DECOR.hand ? (this.low() ? '' : 'Tap or swipe the grass') : (a && !a.pen && this.areaOpen(a.k) && !this.low() ? (GIANT.at(a.k) ? 'Swipe or tap to chop it' : this.HINTS[this.tool]) : ''));   // (what just happened, or what the tool does)
     if(under){ const u = this.textPic(under), ux = Math.round((this.W - u.width) / 2), uy = y + t.height + 4; g.fillStyle = '#0008'; g.fillRect(ux - 3, uy - 1, u.width + 5, u.height + 1); g.drawImage(u, ux, uy); }
     if(this.barW !== this.W){ this.barW = this.W; $('farm').classList.toggle('narrow', this.W < 150); }   // (smaller tools when they wouldn't fit)
     if(this.navY !== y){ this.navY = y; $('farmNav').style.top = `calc(${y - 3}*var(--sp))`; }   // (Prev and Next beside it)
@@ -711,7 +736,7 @@ export const FARMING = {
   },
   // The season, over the plots: its name and the crops in season now.
   drawSeason(g){
-    const s = WORLD.season(), list = CFG.crops.filter(c => c.seasons?.includes(s.id));
+    const s = WORLD.season(), list = CFG.crops.filter(c => !c.mix && c.seasons?.includes(s.id));
     const pics = list.reduce((n, c) => n + (c.iconW || 11) + 1, 0), left = this.textPic(`${s.name} ${this.seasonLeft().split(' ')[0]}:`);
     const label = left.width + pics + 8 <= this.W ? left : this.textPic(s.name + ':'), tw = label.width, y0 = 46;   // (no room for the time left: tap for it)
     const w = tw + 2 + pics, x0 = Math.round((this.W - w) / 2), hi = Math.max(12, ...list.map(c => c.iconH || 12));
@@ -809,7 +834,7 @@ export const FARMING = {
   // Keep some back: how many of each crop the animals leave alone (S.farm.keep), whichever pen it's opened from.
   openKeep(){
     const anchor = this.penAnchor?.anchor || $('farmBack'), scroll = SLOTPOP.el?.querySelector('.keeps')?.scrollTop || 0;
-    SLOTPOP.custom(anchor, 'Keep some back', `<div class="poplist popin keeps"><p class="sockinfo"><small>Animals leave this many of each crop alone.</small></p>${CFG.crops.map(c => `<div class="stallrow"><div class="poprow"><img alt="" src="${c.icon}"${iconSize(c, true)}><span class="rtext"><b>${esc(c.name)}</b><small>You have ${fmt(S.inv[c.id] || 0)}</small></span></div>${UI.buy('farmkeep', '-10', {value: c.id + '|-10', off: !RANCH.keep(c.id)})}<b>${fmt(RANCH.keep(c.id))}</b>${UI.buy('farmkeep', '+10', {value: c.id + '|10'})}</div>`).join('')}</div>`);
+    SLOTPOP.custom(anchor, 'Keep some back', `<div class="poplist popin keeps"><p class="sockinfo"><small>Animals leave this many of each crop alone.</small></p>${CROSS.crops().map(c => `<div class="stallrow"><div class="poprow"><img alt="" src="${c.icon}"${iconSize(c, true)}><span class="rtext"><b>${esc(c.name)}</b><small>You have ${fmt(S.inv[c.id] || 0)}</small></span></div>${UI.buy('farmkeep', '-10', {value: c.id + '|-10', off: !RANCH.keep(c.id)})}<b>${fmt(RANCH.keep(c.id))}</b>${UI.buy('farmkeep', '+10', {value: c.id + '|10'})}</div>`).join('')}</div>`);
     SLOTPOP.el.querySelector('.keeps').scrollTop = scroll;
   },
   // The fences: flat panels standing on the ground around an area's inside (ix, iy, iw × ih), FENCE.out from it,
@@ -946,4 +971,4 @@ $('farmAll').addEventListener('click', () => DECOR.hand ? DECOR.stop() : FARMING
 new ResizeObserver(onNextFrame(() => { if(FARM.open()) FARMING.resize(); })).observe($('farm'));
 
 // ===== THE FARM IN THE LIST OF AREAS (see AREAS) =====
-AREAS.add({id: 'farm', station: 'farm', show: () => FARM.show(), step: dt => FARMING.step(dt), update(){ JOBCREW.catchUp(); FARMORDERS.tick(); }});
+AREAS.add({id: 'farm', station: 'farm', show: () => FARM.show(), step: dt => FARMING.step(dt), update(){ JOBCREW.catchUp(); GIANT.tick(); FARMORDERS.tick(); }});

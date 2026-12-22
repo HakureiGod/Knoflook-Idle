@@ -5,11 +5,13 @@ import {drawCounters} from './04-movement.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {UI} from './07a-ui-kit.js';
 import {FARMING} from './09b-farm.js';
+import {CROSS} from './09b8-farm-hybrids.js';
 import {clock, iconSize, itemOf} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {BONUS} from './12h-bonus.js';
 // ===== THE SEED STALL (on the Farm, see CFG.farm.stall) =====
-// The only place seeds come from (golden seeds: from raids). Every seed is sold for gold, crops in season cheaper.
+// The only place seeds come from (golden seeds: from raids). Every seed is sold for gold, crops in season cheaper;
+// hybrids once you've grown one (see CROSS).
 // Tap a seed to have it in hand (the seed tool), or buy some with the buttons beside it. Each day has a special:
 // one seed at a discount, or now and then a few Heirloom seeds (a big harvest of a crop in season).
 // With "Buy as you plant" on, planting something you have no seeds of buys them here, one at a time (your own
@@ -18,19 +20,21 @@ import {BONUS} from './12h-bonus.js';
 export const STALL = {
   C: () => CFG.farm.stall,
   data: () => (S.farm ||= {plots: {}}),
-  sells: id => CFG.seeds.some(s => s.id === id),
+  sells: id => CROSS.seeds().some(s => s.id === id),
+  plain: () => CFG.seeds.filter(s => !itemOf(s.crop).mix),      // (all but the hybrids')
+  list: s => s.value * CFG.farm.stall.price * (s.tree ? CFG.farm.tree.price : 1),   // (a seed's usual price, out of season)
   autoBuy(){ return this.data().autoBuy !== false; },
   day(){ const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); },
   // Today's special: {id, price, left}.
   special(){
     const C = this.C(), day = this.day(), D = this.data(), heirloom = day % C.heirloom.every === 0;
-    const id = heirloom ? 'heirloomSeed' : CFG.seeds[day * 5 % CFG.seeds.length].id;
+    const id = heirloom ? 'heirloomSeed' : this.plain()[day * 5 % this.plain().length].id;
     if(D.special?.day !== day) D.special = {day, left: heirloom ? C.heirloom.left : C.specialLeft};
-    return {id, left: D.special.left, price: heirloom ? C.heirloom.price : this.floor(id, itemOf(id).value * C.price * C.special)};
+    return {id, left: D.special.left, price: heirloom ? C.heirloom.price : this.floor(id, this.list(itemOf(id)) * C.special)};
   },
   // (never less than it sells for, so buying to sell on gives nothing)
   floor: (id, price) => Math.max(Math.ceil(price), Math.ceil(itemOf(id).value * BONUS.mult('sell'))),
-  usual(id){ const s = itemOf(id); return this.floor(id, s.value * this.C().price * (FARMING.inSeason(s.crop) ? this.C().inSeason : 1)); },
+  usual(id){ const s = itemOf(id); return this.floor(id, this.list(s) * (FARMING.inSeason(s.crop) ? this.C().inSeason : 1)); },
   // What n of a seed cost now: today's special first, as many as are left (Infinity: not that many for sale).
   cost(id, n = 1){
     const T = this.special(), cheap = T.id === id ? Math.min(n, T.left) : 0;
@@ -60,12 +64,12 @@ export const STALL = {
     const T = this.special(), cur = this.data().pick, scroll = SLOTPOP.el?.querySelector('.stall')?.scrollTop || 0;
     const row = (id, special) => {
       const s = itemOf(id), pic = s.mystery ? s : itemOf(s.crop), one = this.cost(id), ten = this.cost(id, 10), have = S.inv[id] || 0;
-      const about = s.mystery ? `A big harvest of a crop in season, in ${clock(FARMING.growMs(s) / 1000)}` : clock(FARMING.growMs(s) / 1000) + (FARMING.inSeason(s.crop) || FARMING.season() === 'winter' ? ' · ' + FARMING.seasonNote(s.crop) : '');
+      const about = s.tree ? `Tree, ${clock(FARMING.growMs(s) / 1000)}` : s.mystery ? `A big harvest of a crop in season, in ${clock(FARMING.growMs(s) / 1000)}` : clock(FARMING.growMs(s) / 1000) + (FARMING.inSeason(s.crop) || FARMING.season() === 'winter' ? ' · ' + FARMING.seasonNote(s.crop) : '');
       return `<div class="stallrow${id === cur ? ' on' : ''}"><button class="poprow" data-stallpick="${id}"${have || this.sells(id) ? '' : ' disabled'}><img alt="" src="${pic.icon}"${iconSize(pic, true)}><span class="rtext"><b>${esc(pic.name)}${have ? ' ×' + fmt(have) : ''}</b><small>${about}${special ? ` · <span class="good">${T.left} left</span>` : ''}</small></span></button>
         ${UI.buy('stallbuy', money(one < Infinity ? one : T.price) + GOLD(), {value: id + '|1', off: !(one <= S.gold), note: '×1'})}${this.sells(id) ? UI.buy('stallbuy', money(ten) + GOLD(), {value: id + '|10', off: !(ten <= S.gold), note: '×10'}) : ''}</div>`;
     };
     const golden = S.inv.goldenSeed > 0 ? `<div class="stallrow${cur === 'goldenSeed' ? ' on' : ''}"><button class="poprow" data-stallpick="goldenSeed"><img alt="" src="${itemOf('goldenSeed').icon}"${iconSize(itemOf('goldenSeed'), true)}><span class="rtext"><b>Golden seed ×${fmt(S.inv.goldenSeed)}</b><small>A crop in season, all Prime</small></span></button></div>` : '';
-    const seeds = [...CFG.seeds].sort((a, b) => FARMING.inSeason(b.crop) - FARMING.inSeason(a.crop));
+    const seeds = CROSS.seeds().sort((a, b) => FARMING.inSeason(b.crop) - FARMING.inSeason(a.crop));
     SLOTPOP.custom($('farmStall'), 'Seed stall', `<div class="poplist popin stall">
       <p class="sockinfo">Tap a seed to plant it.</p>
       <p class="lhead">Today's special</p>${T.left > 0 || S.inv[T.id] > 0 ? row(T.id, true) : '<div class="stub">Sold out. A new one comes tomorrow.</div>'}
