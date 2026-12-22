@@ -1,5 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
-import {$, ROSTER, S, esc, faceOf, gain, money, owned, randomInt, save, seededRng} from './01-basics.js';
+import {$, ROSTER, S, esc, faceOf, gain, owned, randomInt, save, seededRng} from './01-basics.js';
 import {WORLD} from './01d-world.js';
 import {M} from './02-mine.js';
 import {renderInventory, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
@@ -8,6 +8,7 @@ import {UI} from './07a-ui-kit.js';
 import {AXEWEAR, FORAGE, REGION, STAMINA, YARD, forestHud} from './08b-forest-life.js';
 import {POND} from './08c-pond.js';
 import {FWORLD, FW_PICS} from './08d-forest-world.js';
+import {FCREW} from './08e-forest-crew.js';
 import {PLACES, upgradeList} from './09-pond-tools-equipment.js';
 import {chatBubble} from './09c-bench.js';
 import {iconSize, itemOf, make, popUp} from './10-items-pictures.js';
@@ -19,7 +20,6 @@ import {BOOSTS} from './12c-boosts.js';
 import {STATS} from './12f-combat.js';
 import {CREWWIN} from './12g-crew-window.js';
 import {OFFLINE, SKILLS} from './13-skills-offline.js';
-import {MSG} from './13a-messages.js';
 import {SHEET} from './14-ui-loop.js';
 // ===== THE FOREST (Woodcutting) =====
 // A window (like the Dungeon) looking at an endless field from behind and above, in the same style as the
@@ -55,7 +55,7 @@ export const FOREST = {
     SCREEN.panel('Forest', ''); SCREEN.current = 'forest'; $('screen').classList.add('compact');
     upgradeList();
     this.fill(); FULL.button(); this.fit(false);
-    if(!CREW.count('forest')) MSG.tip('No Workers here yet', 'Move Workers to the Forest in the Crew window');   // (only Workers chop)
+    FCREW.report();
   },
   // View (in a forest Worker's window): the forest, following them.
   view(id){ this.viewId = id; this.pan = {x: 0, y: 0}; SLOTPOP.close(); if(this.open()) this.fill(); else this.show(); },
@@ -69,7 +69,8 @@ export const FOREST = {
       <div class="fboss" id="forestBoss"></div>
       <button class="fsky" id="forestSky" data-info="fsky" aria-label="Time and weather"></button>
       <button class="equipbtn forestcamp" id="forestCamp" data-fcamp="1" data-info="fcamp" aria-label="Camp" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${FW_PICS.tent.toDataURL()}"></button>
-      <div class="forestfood" id="forestFood"><img alt="" id="forestFoodIcon" src="${itemOf('cookedFish').icon}"><span>${money(STAMINA.meals())}</span></div>
+      <div class="fcrewbar"><div class="fcrewbtns">${UI.buy('ftrees', 'Trees')}<button class="buy forestfood" id="forestFood" data-fpantry="1" aria-label="Pantry"><img alt="" src="${itemOf('cookedFish').icon}"><span></span></button></div>
+        <div class="fstatus" id="forestStatus"></div></div>
     </div></div>`;
     screenBody().querySelector('.fview').prepend(this.view3d());
     forestHud(); FWORLD.chip();
@@ -315,6 +316,7 @@ export const FOREST = {
       l.x += (who.x - l.x) / best * step;
       l.y += (who.y - l.y) / best * step;
     }
+    FCREW.step(dt);
     this.stepWorkers(dt);
     FORAGE.step(dt);
     FWORLD.step(dt);
@@ -329,9 +331,9 @@ export const FOREST = {
   // with one, no logs lying around. (Every kind here at its cap: they wait instead.)
   nothingNear(){
     const crew = this.workers.filter(w => w.placed);
-    if(!crew.length || YARD.allFull() || this.logs.length || crew.some(w => w.target || w.log || w.mode !== 'roam')) return false;
+    if(!crew.length || FCREW.nothingWanted() || this.logs.length || crew.some(w => w.target || w.log || w.mode !== 'roam')) return false;
     const map = this.reach(...this.tileOf(crew[0].x, crew[0].y));
-    return !this.trees.some(t => { if(t.stump || !(t.rock || !YARD.full(this.kindOf(t).log))) return false;
+    return !this.trees.some(t => { if(t.stump || !(t.rock || FCREW.wants(this.kindOf(t)))) return false;
       const spot = this.chopSpot(t), [r, c] = this.tileOf(spot.x, spot.y); return map.at(r, c) < Infinity; });
   },
   // Everyone walks on ahead together (away from the camera, a good stretch) to where the trees are fresh.
@@ -693,12 +695,17 @@ export const FOREST = {
     if(Math.random() < N.chestChance) this.drop(t, [1], 'chest');
   },
 
+  // How many a tree or rock gives: 1, 2, 3 … with these chances (out of their total).
+  roll(drops){
+    let roll = Math.random() * drops.reduce((a, b) => a + b, 0);
+    for(let i = 0; i < drops.length; i++){ roll -= drops[i]; if(roll < 0) return i + 1; }
+    return 1;
+  },
   // Things fly out of t (a felled tree or a broken rock) and land nearby: 1, 2, 3 or 4 of them, with the
   // chances in "drops" (out of their total). item = what they are (the id, e.g. 'oakLog' or 'rock').
   // They're all called logs in the code, but each remembers its item.
   drop(t, drops, item){
-    let roll = Math.random() * drops.reduce((a, b) => a + b, 0), n = 1;
-    for(let i = 0; i < drops.length; i++){ roll -= drops[i]; if(roll < 0){ n = i + 1; break; } }
+    const n = this.roll(drops);
     for(let i = 0; i < n; i++){
       let spot = this.chopSpot(t);
       for(let tries = 0; tries < 12; tries++){               // somewhere 10-22 pixels away, on walkable ground
@@ -841,8 +848,8 @@ export const FOREST = {
         if(w.t >= info.roamSeconds){                         // done roaming: off to the nearest free tree
           const map = this.reach(...this.tileOf(w.x, w.y));
           let best = null, bestD = Infinity;
-          for(const t of this.trees) if(!t.stump && (!t.by || (t.big && !t.by2 && t.by !== w)) && (t.rock || !YARD.full(this.kindOf(t).log))){
-            const spot = this.chopSpot(t, !!t.by), [r, c] = this.tileOf(spot.x, spot.y), d = map.at(r, c) - (t.big && t.by ? 8 : 0);   // (a big tree someone's on: go and help)
+          for(const t of this.trees) if(!t.stump && (!t.by || (t.big && !t.by2 && t.by !== w)) && (t.rock || FCREW.wants(this.kindOf(t)))){
+            const spot = this.chopSpot(t, !!t.by), [r, c] = this.tileOf(spot.x, spot.y), d = map.at(r, c) - (t.big && t.by ? 8 : 0) + FCREW.apart(w, t);   // (a big tree someone's on: go and help)
             if(d < bestD){ best = t; bestD = d; }
           }
           if(best && bestD < Infinity){
@@ -862,7 +869,7 @@ export const FOREST = {
         if(!axe && !t.rock){ this.unclaim(t, w); w.target = null; w.mode = 'roam'; w.route = null; continue; }   // (their axe broke: they stop)
         // There: chop (or hit the rock): faster with a better axe, their mining power and speed, and a
         // chop boost; slower when they're tired (chopping uses up their condition, and wears their axe: see STAMINA).
-        if(this.follow(dt, w) && this.work(w, t, dt, (axe?.chop || 1) * Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') + STATS.of('forest', w.wi, 'speed')) / 100) * BOOSTS.mult('chop') * FWORLD.chopMult() * (t.rock ? 1 : STAMINA.use(w.wi, dt)))){
+        if(this.follow(dt, w) && this.work(w, t, dt, (axe?.chop || 1) * Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') + STATS.of('forest', w.wi, 'speed')) / 100) * BOOSTS.mult('chop') * FWORLD.chopMult() * (t.rock ? 1 : STAMINA.use(w.wi, dt, this.kindOf(t))))){
           if(!t.rock) WTRAITS.count(WORKERINFO.rec(w.wi, 'forest'), 'trees');   // (see Lumberjack)
           w.target = null; w.mode = 'roam'; w.t = 0; w.route = null;
         }

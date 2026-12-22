@@ -90,13 +90,18 @@ export const JOBCREW = {
   does(what){ const on = S.farm?.does?.[what]; return what === 'watch' ? on === true : on !== false; },   // (manure, pens: on unless turned off; the night watch: off)
   toggle(what){ (this.data().does ||= {})[what] = !this.does(what); save(); CREWWIN.refresh(); },
   canHarvest(){ return SKILLS.level('farming') >= this.C().farm.harvestLevel; },
-  // The top of the Workers screen's Farm or Fishing tab: what they need, the pantry, and (Farm) a crop for each field.
-  tabHtml(job){
+  // The pantry: how full it is, and buttons to fill it (first: a button before Stock up). The forest's Pantry window shows it too.
+  pantryHtml(first = ''){
     const F = this.C().food, full = this.pantry() >= F.pantry;
-    const feed = `<div class="wbtns crewtools">${UI.buy('jcfeedall', 'Feed all', {value: job, off: !ROSTER.list(job).length || !HEALTH.hasFood()})}${UI.buy('jcpantry', 'Stock up', {value: '', off: full || !HEALTH.hasFood()})}</div>
+    return `<div class="wbtns crewtools">${first}${UI.buy('jcpantry', 'Stock up', {value: '', off: full || !HEALTH.hasFood()})}</div>
       <p class="wbarline">Pantry ${fmt(Math.floor(this.pantry()))}/${fmt(F.pantry)}</p><span class="cbar offbar pantrybar"><i style="width:${this.pantry() / F.pantry * 100}%"></i></span>
       <div class="wbtns jcseeds">${HEALTH.foods().map(([id]) => { const it = itemOf(id); return `<button class="buy" data-jcpantry="${id}"${full ? ' disabled' : ''} aria-label="Put 10 ${esc(it.name)} in the pantry"><img alt="" src="${it.icon}"${iconSize(it, true)}><small>×${fmt(S.inv[id])}</small></button>`; }).join('')}</div>
-      <p class="sockinfo"><small>Hungry Workers here eat from the pantry. Tap a food to put 10 in. A full Worker lasts ${Math.round(F.max / F.perMinute)} minutes.</small></p>`;
+      <p class="sockinfo"><small>Tap a food to put 10 in.</small></p>`;
+  },
+  // The top of the Workers screen's Farm or Fishing tab: what they need, the pantry, and (Farm) a crop for each field.
+  tabHtml(job){
+    const feed = this.pantryHtml(UI.buy('jcfeedall', 'Feed all', {value: job, off: !ROSTER.list(job).length || !HEALTH.hasFood()}))
+      + `<p class="sockinfo"><small>Hungry Workers here eat from the pantry. A full Worker lasts ${Math.round(this.C().food.max / this.C().food.perMinute)} minutes.</small></p>`;
     if(job === 'fish') return `${feed}<p class="sockinfo"><small>Each fed Worker here crews one of the boats you've bought. Fed: ${this.fedCount('fish')}.</small></p>`;
     FARMING.layout();
     const fields = FARMING.areas.filter(a => !a.pen && FARMING.areaOpen(a.k)).map(a => { const s = itemOf(this.seed(a.k)), c = s && itemOf(s.crop);

@@ -15,6 +15,21 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.23.0 (alpha)
+
+The Forest, part 1: the crew keeps working.
+
+- Forest Workers stroll much less, stay together and spend most of their time chopping. Trees take longer to chop to
+  balance that, so you get roughly a third more logs than before.
+- A Worker whose axe breaks takes the best spare by themselves, and a Worker without an axe picks one up. When a Worker's
+  axe breaks, nobody else loses theirs any more.
+- The crew eats from the pantry you fill for the Farm and Fishing Workers, and never eats your crops. With the pantry
+  empty they still eat the cooked food in your Inventory.
+- New Trees button: switch each kind of tree on or off, and choose how many logs to stop at.
+- Time away now counts by the clock for the Forest too: the crew chops at 15% of its normal pace (more with the Night
+  shift perk), up to your time-away limit. The logs go straight to your Inventory.
+- One line in the Forest says what the crew is doing or missing, with a button to sort it out.
+
 ## 0.22.0 (alpha)
 
 The Farm, part 6: things that happen.
