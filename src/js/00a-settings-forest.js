@@ -227,7 +227,11 @@ Object.assign(CFG, {
              extras: ['heirloomSeed', 'heirloomSeed', 'workerTicket', 'fishTicket'],
              who: ['Old Marta', 'Baker Tom', 'Rosa from the inn', 'Miller Jan', 'Cook Ivy', 'Fisher Piet']},
     // The Farm log's rewards, at so many crops found (Prime ones count apart: 26 in all). bonus: for good.
-    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}],
+    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}, {at: 31, gold: 60000}, {at: 36, items: {heirloomSeed: 10}, bonus: {crops: 5}}, {at: 41, gold: 250000, bonus: {crops: 10}}],
+    // The farm dog (DOG): cost gold, from Farming level. speed: how fast it runs; herds: seconds in a pen; round: it herds a
+    // pen at least this often (seconds). happy: happiness it gives each animal each time they make something, up to happyMax.
+    dog: {cost: 25000, level: 20, speed: 46, herds: 4, round: 90, happy: 1, happyMax: 80, names: ['Bram', 'Skip', 'Luna', 'Bella', 'Max', 'Fly'], coats: [
+      {id: 'black', name: 'Black and white', pal: {B: '#3a3644', W: '#f4f0e6'}}, {id: 'brown', name: 'Brown and white', pal: {B: '#9a5a2c', W: '#f4f0e6'}}, {id: 'golden', name: 'Golden', pal: {B: '#e0a040', W: '#ffe2a8'}}, {id: 'grey', name: 'Grey', pal: {B: '#7c8494', W: '#dfe4ec'}}]},
     // Decorations (DECOR): flat ones lie on the ground; glow: a lamp. At most decorMax on the Farm.
     decorMax: 120,
     decor: [{id: 'stones', name: 'Stone path', price: 100, flat: true}, {id: 'planks', name: 'Wooden path', price: 100, flat: true}, {id: 'redFlowers', name: 'Red flowers', price: 250},

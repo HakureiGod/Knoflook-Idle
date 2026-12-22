@@ -26,6 +26,22 @@ The Workshop, part 3: the whole Workshop at a glance.
 - Orders: an order you can't fill yet has a button that opens the right station, with the recipe and number filled in.
 - Short of something? Find shows where it comes from, and takes you there.
 
+## 0.20.0 (alpha)
+
+The Farm, part 4: animals with names, breeding and a farm dog.
+
+- Every animal is its own now, with a name you can change, a color, its own happiness and 1 to 5 stars for quality. The
+  animals you already have got a name and a color too, and are as happy as they were.
+- Swipe over the animals to pet them all, or tap one. Tap it again to open its window.
+- Breeding: two happy animals (70% or more) have a young one, for 5 of their favourite crop. It takes after its parents,
+  sometimes with a star more. It grows up in 1 to 3 hours.
+- 15 colors, 5 for each kind. Some only come from mixing two others. They count in the Farm log, which has three more
+  rewards and tells you what to try next.
+- More stars: a chance of extra eggs, milk or wool, and more golden ones.
+- No room? Find an animal a new home, for gold.
+- The farm dog, in the Farm book from Farming Lv 20: it herds the animals, which makes them happier, and brings you what
+  they make. Also while you're away, up to the time-away limit.
+
 ## 0.19.5 (alpha)
 
 The Workshop, part 2: one clear screen per station.

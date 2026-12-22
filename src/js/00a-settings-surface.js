@@ -97,18 +97,35 @@ Object.assign(CFG, {
   // Animals: price × growth for each next one, at most max. Each makes its product every "every" seconds, eating a
   // crop from the Inventory each time (no crops: it waits), even while you're away. At most "cap" products wait
   // per animal; Collect in the pen's window.
-  // Care: each pen has a happiness from 0 to 100 (new pens start at "start"). Eating one of its favourite crops
+  // Care: each animal has a happiness from 0 to 100 (new ones start at "start"). Eating one of its favourite crops
   // (likes) adds favUp (a Prime one primeUp), any other crop otherUp; a product it couldn't make for want of food
-  // takes hungry away. Petting (tap an animal, once every petHours per pen) adds pet. Happiness makes them up to
+  // takes hungry away. Petting (tap or swipe over an animal, once every petHours each) adds pet. Happiness makes them up to
   // happySpeed faster, and above goldenFrom each product has up to goldenChance (more the happier) of being its
   // golden one. Cows and chickens leave manure (manure: chance per product). In winter every product takes
   // winterEat crops; in spring sheep give springWool wool each time.
+  // Each animal is its own (see HERD), with a name (one of names), a color and 1 to 5 stars for quality. Each star after
+  // the first (stars): extra chance of one more product, and golden × more chance of a golden one. colors: odds, how
+  // often a bought one is that color (none: only by breeding, mix: which two colors can make it); worth: × its price
+  // when it goes to a new home; lucky: more chance of golden products; pal: its picture's colors.
+  // Breeding (breed): both at least "happy" happy and grown; takes food of a favourite crop; both rest for rest minutes.
+  // mix: chance of the new color; up: chance of a star more than the best parent. sell: a new home pays this share of the
+  // price for each star. grow: minutes until a young one is grown.
   ranch: {unlock: {cost: 12000, req: {levels: {farming: 10, cooking: 20}, items: {oakBeam: 40}}},
     care: {start: 60, favUp: 3, primeUp: 6, otherUp: 0.5, hungry: 5, pet: 12, petHours: 4, happySpeed: 0.5, goldenFrom: 70, goldenChance: 0.15, winterEat: 2, springWool: 2},
+    stars: {extra: 0.15, golden: 0.5},
+    breed: {happy: 70, food: 5, rest: 240, mix: 0.35, up: 0.35, sell: 0.25},
+    names: ['Daisy', 'Clover', 'Pip', 'Hazel', 'Biscuit', 'Poppy', 'Nugget', 'Rosie', 'Maple', 'Olive', 'Pepper', 'Waffle', 'Truffle', 'Juniper', 'Dot', 'Fern', 'Ginger', 'Honey', 'Ivy', 'Jasper',
+      'Kiwi', 'Lotte', 'Mochi', 'Noodle', 'Oats', 'Peach', 'Pumpkin', 'Radish', 'Saffron', 'Tulip', 'Basil', 'Willow', 'Turnip', 'Pickle', 'Sesame', 'Button', 'Bramble', 'Cocoa', 'Dandy', 'Elder'],
     animals: [
-    {id: 'chicken', name: 'Chickens', one: 'Chicken', product: 'egg',  golden: 'goldenEgg', likes: ['wheat', 'corn'],        manure: 0.15, every: 300, price: 600,  growth: 1.5, max: 6, cap: 6},
-    {id: 'cow',     name: 'Cows',     one: 'Cow',     product: 'milk', golden: 'cream',     likes: ['cabbage', 'carrot'],     manure: 0.3,  every: 600, price: 2500, growth: 1.6, max: 4, cap: 4},
-    {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', golden: 'fineWool',  likes: ['sunflower', 'pumpkin'],             every: 900, price: 1800, growth: 1.6, max: 4, cap: 4},
+    {id: 'chicken', name: 'Chickens', one: 'Chicken', product: 'egg', extra: 'an extra egg', golden: 'goldenEgg', likes: ['wheat', 'corn'],        manure: 0.15, every: 300, price: 600,  growth: 1.5, max: 6, cap: 6, grow: 60, colors: [
+      {id: 'white', name: 'White', odds: 5, pal: {}}, {id: 'brown', name: 'Brown', odds: 4, pal: {W: '#b8743c'}}, {id: 'black', name: 'Black', odds: 2, pal: {W: '#4a465a'}},
+      {id: 'blue', name: 'Blue', mix: ['white', 'black'], worth: 2, pal: {W: '#8ab8f0'}}, {id: 'golden', name: 'Golden', mix: ['brown', 'blue'], worth: 4, lucky: 0.1, pal: {W: '#f8d04a', Y: '#e87a2a'}}]},
+    {id: 'cow',     name: 'Cows',     one: 'Cow',     product: 'milk', extra: 'extra milk', golden: 'cream',     likes: ['cabbage', 'carrot'],     manure: 0.3,  every: 600, price: 2500, growth: 1.6, max: 4, cap: 4, grow: 180, colors: [
+      {id: 'spotted', name: 'Spotted', odds: 5, pal: {}}, {id: 'brown', name: 'Brown', odds: 4, pal: {W: '#b8804c', K: '#7a4a28'}}, {id: 'red', name: 'Red', odds: 2, pal: {W: '#cf5a30', K: '#93361a'}},
+      {id: 'strawberry', name: 'Strawberry', mix: ['spotted', 'red'], worth: 2, pal: {W: '#ffd4dc', K: '#f07a98'}}, {id: 'golden', name: 'Golden', mix: ['brown', 'strawberry'], worth: 4, lucky: 0.1, pal: {W: '#f8dc6a', K: '#d09a20'}}]},
+    {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', extra: 'extra wool', golden: 'fineWool',  likes: ['sunflower', 'pumpkin'],             every: 900, price: 1800, growth: 1.6, max: 4, cap: 4, grow: 120, colors: [
+      {id: 'white', name: 'White', odds: 5, pal: {}}, {id: 'grey', name: 'Grey', odds: 4, pal: {W: '#a4a6b0'}}, {id: 'black', name: 'Black', odds: 2, pal: {W: '#4e4a56', K: '#d8c8b0'}},
+      {id: 'pink', name: 'Pink', mix: ['white', 'black'], worth: 2, pal: {W: '#ffb8d0'}}, {id: 'golden', name: 'Golden', mix: ['grey', 'pink'], worth: 4, lucky: 0.1, pal: {W: '#f8d860'}}]},
   ]},
   // ---- The slime pen, one of the Farm's pens (see SLIMEPEN) ----
   // Slime nets are bought at the pen (netPrice gold each). With nets in the Inventory, each fight or elite floor

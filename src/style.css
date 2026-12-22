@@ -758,7 +758,10 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 .farmtool.blip .iblip{display:block;animation:goalpulse 1.2s ease-in-out infinite}
 .farmtabs{margin:calc(2*var(--sp)) 0}.farmtabs button{flex:1 1 auto;min-width:0;min-height:0;padding:calc(3*var(--sp)) calc(1*var(--sp))}
 .ordbtns{display:flex;flex-direction:column;gap:calc(2*var(--sp));flex:none}
-.unfound{filter:grayscale(1) brightness(.35)}.logrow.gold{background:#ffd84a26;outline:var(--sp) solid var(--gold);outline-offset:calc(-1*var(--sp))}
+.unfound{filter:grayscale(1) brightness(.35)}
+.stars img{width:calc(7*var(--sp));height:calc(7*var(--sp));image-rendering:pixelated;vertical-align:middle}.herdpics{display:flex;flex-wrap:wrap;gap:calc(3*var(--sp));align-items:flex-end}.herdpics img{image-rendering:pixelated}   /* the Farm's animals (HERD) */
+.herdname{display:flex;gap:calc(2*var(--sp));align-items:center}.herdname input{flex:1;min-width:0;min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit}
+.logrow.gold{background:#ffd84a26;outline:var(--sp) solid var(--gold);outline-offset:calc(-1*var(--sp))}
 .farmcrew.warn{filter:drop-shadow(0 0 var(--sp) #d42335)}.farmcrew.warn b{color:#ff7a7a}   /* (someone is hungry) */
 .farmcrew img{width:calc(14*var(--sp));height:calc(14*var(--sp));top:42%}
 #farm.narrow .farmtool{zoom:.7}#farm.narrow .farmcrew{bottom:calc(17px + 82*var(--sp))}#farm.narrow .farmbookbtn{bottom:calc(17px + 108*var(--sp));left:auto;right:11px}   /* (a screen too narrow for all six) */
