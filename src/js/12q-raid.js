@@ -23,6 +23,7 @@ import {DUNGEON} from './12m-dungeon.js';
 import {DGHALL} from './12o-dungeon-hall.js';
 import {HUNT, HUNT_PICS} from './12p-hunt.js';
 import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {SHEET} from './14-ui-loop.js';
 // ===== RAIDS (CFG.raid): EVERY WORKER AGAINST ONE MASSIVE BOSS =====
 // The raid horn fills slowly from everything you do (mining, chopping, dungeon floors, hunts, bosses...). Once
@@ -210,9 +211,9 @@ export const RAID = {
   },
   endPhase(){ const B = this.boss(); if(B){ B.phase = null; B.phaseUntil = 0; } },
   win(){
-    const R = this.data(), B = R.boss, W = this.C().rewards, f = W.growth ** (B.tier - 1), got = [];
+    const R = this.data(), B = R.boss, W = this.C().rewards, f = W.growth ** (B.tier - 1), got = [], loot = {}, extra = [];   // (loot, extra: for the message)
     const total = Object.values(B.dmg).reduce((a, b) => a + b, 0) || 1, share = id => (B.dmg[id] || 0) / total;
-    const give = (id, n) => { n = Math.round(n); if(n > 0){ gain(id, n); got.push(`${fmt(n)} ${itemOf(id)?.name || id}`); } };
+    const give = (id, n) => { n = Math.round(n); if(n > 0){ gain(id, n); loot[id] = (loot[id] || 0) + n; got.push(`${fmt(n)} ${itemOf(id)?.name || id}`); } };
     // The Mine crew: your best ore; the Forest crew: your best logs; the Hunter: hides, meat and bone; the
     // Dungeon party: boss gear (a piece, more likely the more they did); everyone: gold.
     const lvM = SKILLS.level('mining'), ore = [...CFG.ores].filter(o => (o.level || 1) <= lvM).pop();
@@ -221,18 +222,18 @@ export const RAID = {
     if(tree && share('forest')) give(tree.log, W.logs * f * share('forest'));
     if(share('hunt')) for(const id of ['leather', 'meat', 'bone']) give(id, W.hide * f * share('hunt'));
     if(share('dungeon') && Math.random() < Math.min(1, share('dungeon') * 2 + 0.25)){
-      const P = DUNGEON.C().gear.pieces, p = P[randomInt(P.length)], D = DUNGEON.data(); (D.gear ||= {})[p.id] = (D.gear[p.id] || 0) + W.gear; got.push(p.name);
+      const P = DUNGEON.C().gear.pieces, p = P[randomInt(P.length)], D = DUNGEON.data(); (D.gear ||= {})[p.id] = (D.gear[p.id] || 0) + W.gear; got.push(p.name); extra.push(`Boss gear: ${p.name}`);
     }
-    const gold = Math.round(W.gold * f); S.gold += gold; got.push(`${fmt(gold)} gold`);
+    const gold = Math.round(W.gold * f); S.gold += gold; loot.gold = gold; got.push(`${fmt(gold)} gold`);
     const [g0, g1] = this.C().goldenSeeds; give('goldenSeed', (g0 + randomInt(g1 - g0 + 1)) * f);   // (for the Farm)
-    const tokens = W.tokens * B.tier; R.tokens += tokens; got.push(`${tokens} raid token${tokens > 1 ? 's' : ''}`);
+    const tokens = W.tokens * B.tier; R.tokens += tokens; got.push(`${tokens} raid token${tokens > 1 ? 's' : ''}`); extra.push(got.at(-1));
     let first = false;
-    if(B.tier > (R.best || 0)){ first = true; R.best = B.tier; R.kills.push({tier: B.tier, name: B.name, t: Date.now()}); const A = S.asc ||= {count: 0, points: 0, perks: {}}; A.points = (A.points || 0) + W.ascPoints; got.push(`${W.ascPoints} ascension points`); DGHALL.raidBanners = null; }
+    if(B.tier > (R.best || 0)){ first = true; R.best = B.tier; R.kills.push({tier: B.tier, name: B.name, t: Date.now()}); const A = S.asc ||= {count: 0, points: 0, perks: {}}; A.points = (A.points || 0) + W.ascPoints; got.push(`${W.ascPoints} ascension points`); extra[extra.length - 1] += `, ${got.at(-1)}`; DGHALL.raidBanners = null; }
     R.last = {won: true, name: B.name, tier: B.tier, got, first, t: Date.now()};
     if(this.open()){ const S2 = this.C().show; this.stop = S2.hitStop; this.outro = {t: 0, pic: RAID_PICS.cracked[3]}; this.shake = 0.7; buzz?.(120, 'drop'); }   // (the final blow: a freeze, then it falls)
     R.tier = B.tier + 1; R.boss = null; tally('raids');
     INBOX.add?.(`Raid won: ${B.name}`, got.join(', '));
-    BOSS.note(`${B.name} defeated!`, first ? 'First win of this tier' : `Tier ${B.tier}`);
+    MSG.win(first ? `First win, tier ${B.tier}` : `Raid won, tier ${B.tier}`, B.name, loot, extra, this.open());
     drawCounters(); renderInventory(); save(); if(!this.outro) this.fill();   // (falling: the results once it's down, see draw)
   },
   lose(){

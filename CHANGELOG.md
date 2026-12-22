@@ -15,6 +15,15 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.19.1 (alpha)
+
+New on-screen messages, part 2: the big moments.
+
+- Beat a boss (in the mine, the Forest, the Quarry, the Dungeon or on the water), win a raid, finish a collection or
+  reach a Dungeon milestone: a gold band with its name, sparks, and pictures of what you won popping up one by one.
+- It also tells you what's new: the next region, ledge or water, a lasting bonus, your trophy or boss gear.
+- If it happens where you're not looking, you get a small message instead.
+
 ## 0.19.0 (alpha)
 
 The Farm, part 3: room to grow.

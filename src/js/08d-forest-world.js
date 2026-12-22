@@ -22,6 +22,7 @@ import {DGROOM} from './12l-dungeon-room.js';
 import {RAID} from './12q-raid.js';
 import {VIEW3D} from './12r0-view3d.js';
 import {OFFLINE, SKILLS} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 // ===== THE FOREST'S WORLD: DAY AND NIGHT, WEATHER, ANIMALS, LANDMARKS, THE CAMP, FISHING AND RARE FINDS =====
 // (See CFG.forestWorld.) Everything here lives on top of FOREST: it adds things to its picture (see things and
 // over), gives forest Workers a few more things to do (see pick and act), and keeps a little in the save
@@ -404,8 +405,8 @@ export const FWORLD = {
       const D = this.data(), L = CFG.forestLife.regions, next = L[L.findIndex(r => r.id === F.boss.id) + 1];
       D.bosses[F.boss.id] = true; D.bossBar[F.boss.id] = 0;
       for(const [id, n] of Object.entries(this.C().bossFight.loot)) FOREST.drop({x: F.x, y: F.y}, [...Array(n).fill(0), 1], id);
-      FOREST.drop({x: F.x, y: F.y}, [0, 1], FINDS.gem().id);
-      BOSS.note(`${F.boss.name} beaten!`, next ? `${next.name} is open (Woodcutting ${next.level})` : 'The whole forest is yours');
+      const gem = FINDS.gem().id; FOREST.drop({x: F.x, y: F.y}, [0, 1], gem);
+      MSG.win('Boss beaten', F.boss.name, {...this.C().bossFight.loot, [gem]: 1}, next ? `${next.name} is open (Woodcutting ${next.level})` : 'The whole forest is yours', FOREST.open());
     } else BOSS.note(`The ${F.boss.name} got away`, 'Tap BOSS to try again');
     save();
   },
