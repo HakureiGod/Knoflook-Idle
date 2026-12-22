@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="658686bde043">
+<meta name="build" content="a5363cead154">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -409,7 +409,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 /* A station slot's little window (see SLOTPOP), just under the slot. */
 .row.mwin.slotpop{position:fixed;z-index:40;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));margin:0;display:flex;align-items:stretch;flex-direction:column;gap:calc(2*var(--sp));
   filter:drop-shadow(calc(3*var(--sp)) calc(3*var(--sp)) 0 rgba(0,0,0,.5))}
-.slotpop .recipe{min-height:0;align-self:stretch}
+.slotpop .recipe{min-height:0;align-self:stretch}.poplist > .recipe,.poplist > .popmore,.poplist > .buy.wide{flex:none}
 .slotpop .buy.wide{display:block;width:100%}
 .popmore{display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--sp))}
 .popmore input{width:calc(40*var(--sp));font:inherit;color:#fff;background:#000;border:var(--sp) solid #fff;padding:var(--sp) calc(2*var(--sp));text-align:right;border-radius:0}
@@ -454,6 +454,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 .cbar.off{visibility:hidden}
 .cbar.fire i{background:#f0a020}
 .cfire{margin-top:calc(4*var(--sp))}
+.cauto{display:flex;justify-content:center;gap:calc(3*var(--sp));margin-top:calc(2*var(--sp))}.cauto .buy{margin:0}
+.cwait{white-space:pre-line;text-align:center;color:#ffb08a}
 .cfire small{font-size:inherit;color:var(--mute)}
 .furnace .recipe{align-self:stretch}
 /* Workshop tab: just the cards, 5 to a row. Tap a card to open it; greyed-out cards are still to come. */
@@ -2011,7 +2013,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.19.3',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.19.4',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -4072,6 +4074,9 @@ Object.assign(CFG, {
   // With the fire out, cooking pauses until more logs are added.
   cookFuel: {item: 'oakLog', secondsEach: 60},
   charcoalFuel: {item: 'charcoal', secondsEach: 240},   // (charcoal, when you have it, goes on instead: it burns 4× as long)
+  // Auto fuel (on Cooking's screen, on at first): the next charcoal or log goes on by itself, but this many of each
+  // are always left: leave = the amounts to choose from, start = which one it starts at.
+  cookAuto: {leave: [0, 20, 100, 500], start: 1},
   cooking: [
     {id:'cookedFish', name:'Cooked fish', input:'fish', cost:1, seconds:10, value:35, xp:5, colors:['#5a2e12', '#b8743a', '#e6b37a']},
     {id:'cookedMeat', name:'Cooked meat', input:'meat', cost:1, seconds:15, value:50, xp:8, colors:['#4a2410', '#9a5527', '#d08a4f']},
@@ -5355,7 +5360,7 @@ const freshState = () => ({
   taps: 0,             // for the stats
   started: Date.now(), // for the stats
   lastSeen: Date.now(),// when the game was last running (for offline progress)
-  smelts: [],          // smelts running in the Furnace: {id, start, end, repeat} (times in milliseconds)
+  smelts: [],          // smelts running in the Furnace: {id, slot, start, end, repeat ...} (times in milliseconds; see makeCrafter)
   cooks: [],           // the same for Cooking (times on cookClock, which only runs while the fire burns)
   smiths: [],          // the same for the Anvil
   crafts: [],          // the same for Crafting
@@ -16555,230 +16560,6 @@ const BOMBS = {
   },
 };
 
-// A crafting station (the Furnace, Cooking): recipes turn some of an input item into an output item over
-// some time. Up to a few at once ("slots"); each can be set to repeat. o = {station, recipes, slots,
-// key (where the running ones are saved in S), title, verb, activeWord}.
-// Something finished at a station (Furnace, Anvil, Cooking, Crafting, Sawmill): a little window in the bottom
-// left corner with just the item's picture and "+1", for a moment. More of the same while it shows: its
-// number goes up; other things stack above it.
-const MADE = {
-  shown: new Map(),    // item id -> {el, n, timer}
-  add(item, station){
-    if(OFFLINE.quiet) return;                                // (made while away: the Welcome back window lists it)
-    const key = station + ':' + item.id, title = CFG.stations.find(s => s.id === station)?.name || '';
-    let t = this.shown.get(key);
-    if(!t){
-      t = {n: 0, el: make('div', 'row mwin made', {title: `${title}: ${item.name}`, innerHTML: `<div class="madein"><img alt="${esc(item.name)}" src="${item.icon}"${iconSize(item, true)}><span></span></div>`}, $('madeBox'))};
-      this.shown.set(key, t);
-      WIN.grow(t.el, true, () => {}, WIN.popMs);
-    } else t.el.animate([{transform: 'scale(1.15)'}, {transform: 'scale(1)'}], {duration: 200});
-    t.n++;
-    t.el.querySelector('.madein span').textContent = `+${t.n}`;
-    clearTimeout(t.timer);
-    t.timer = setTimeout(() => { this.shown.delete(key); WIN.unpop(t.el); }, 2500);
-  },
-};
-
-function makeCrafter(o){
-  return {
-    ...o,
-    recipe(id){ return o.recipes().find(b => b.id === id); },
-    inputOf: recipe => recipe.input || recipe.ore,           // the furnace's recipes call it "ore"
-    // Everything a recipe takes, as {item: how many} (most take one thing; Crafting can take several). Bars also
-    // burn some coal (their "coal").
-    // (Short of coal with charcoal to spare: one charcoal for every two coal instead.)
-    needs(rec){
-      const base = rec.inputs || {[this.inputOf(rec)]: rec.cost};
-      if(!rec.coal) return base;
-      const coal = (base.coal || 0) + rec.coal;
-      if((S.inv.coal || 0) < coal && (S.inv.charcoal || 0) >= Math.ceil(rec.coal / 2)) return {...base, charcoal: Math.ceil(rec.coal / 2)};
-      return {...base, coal};
-    },
-    // How many you could make with what you have.
-    canMake(rec){ return Math.min(...Object.entries(this.needs(rec)).map(([id, n]) => Math.floor((S.inv[id] || 0) / n))); },
-    use(rec){ for(const [id, n] of Object.entries(this.needs(rec))) S.inv[id] -= n; },
-    running(){ return Array.isArray(S[o.key]) ? S[o.key] : (S[o.key] = []); },   // (a broken save: starts empty)
-
-    // The clock this station's times are on: real time, or (with fuel, i.e. Cooking) its own clock that
-    // only moves on while the fire burns.
-    now(){ return o.fuel ? S.cookClock : Date.now(); },
-    // Who runs it (see CREW): a station needs a Worker to work at all.
-    operator(){ return CREW.operator(o.station); },
-    // How long one takes: the recipe's seconds, faster with Workers proficient in the station's skill and with
-    // the speed of the Worker running it.
-    ms(rec){ return Math.round(rec.seconds * 1000 / (1 + CREW.speed(this.operator()) + (o.station === 'furnace' ? BONUS.of('bars') / 100 : 0))); },   // (o.prof: a station with its own proficiency, like the Sawmill)
-    // Nobody running it: everything waits (the time passing is added to every job, so none of it counts; the
-    // fire doesn't burn either). Kept in the save (S.opIdle), so time away with nobody there doesn't count.
-    hold(){
-      const real = Date.now(), idle = S.opIdle ||= {}, gap = real - (idle[o.station] ?? real);
-      if(gap > 0 && !o.fuel) for(const j of this.running()){ j.start += gap; j.end += gap; }
-      if(o.fuel) S.cookLast = real;
-      idle[o.station] = real;
-    },
-    // Move Cooking's clock on by the real time since last time, as far as the fire lasts (it only burns
-    // while something is cooking).
-    burn(realNow){
-      const seconds = Math.max(0, (realNow - (S.cookLast || realNow)) / 1000);
-      S.cookLast = realNow;
-      const jobs = this.running().filter(j => !j.waiting);    // (a repeat waiting for fish doesn't burn the fire)
-      if(!jobs.length) return;
-      // Burn no longer than the cooking needs (unless something repeats; then it keeps going).
-      const needed = jobs.some(j => j.repeat) ? Infinity : Math.max(...jobs.map(j => j.end - S.cookClock)) / 1000;
-      const lit = Math.max(0, Math.min(seconds, S.cookFuel, needed));
-      S.cookFuel -= lit;
-      S.cookClock += lit * 1000;
-    },
-    // Put up to n fuel items on the fire.
-    addFuel(n){
-      const F = o.fuel(), k = Math.min(n, S.inv[F.item] || 0);
-      if(k <= 0) return;
-      this.burn(Date.now());
-      S.inv[F.item] -= k;
-      S.cookFuel += k * F.secondsEach;
-      renderInventory(); save(); this.render();
-    },
-
-    // Start one, if there's a free slot and enough of the input.
-    start(id){
-      const rec = this.recipe(id);
-      if(!this.operator()){ MSG.tip('Needs a worker'); return; }
-      if(!rec || this.running().length >= o.slots() || this.canMake(rec) < 1) return;
-      this.use(rec);
-      if(o.fuel) this.burn(Date.now());
-      const now = this.now();
-      this.running().push({id, start: now, end: now + this.ms(rec), repeat: false});
-      renderInventory(); save(); this.render();
-    },
-
-    toggleRepeat(i){
-      const job = this.running()[i];
-      if(!job) return;
-      job.repeat = !job.repeat;
-      if(!job.repeat && job.waiting && !(job.more > 0)) S[o.key] = this.running().filter(j => j !== job);   // waiting and no longer repeating: gone
-      save(); this.render();
-    },
-
-    // Finish every one whose time is up (several in a row for repeats, e.g. after being away).
-    update(now){
-      const op = this.operator();
-      if(!op || HEALTH.injured(op.area, op.i)) return this.hold();   // (nobody, or they're injured and resting)
-      if(S.opIdle) delete S.opIdle[o.station];
-      if(o.fuel){ this.burn(now); now = S.cookClock; }       // Cooking: only as far as the fire lasted
-      let changed = false;
-      for(const job of this.running()){
-        const rec = this.recipe(job.id);
-        if(!rec){ job.done = true; continue; }
-        // A repeat that ran out of things to use waits in its slot; once there's enough again it starts over.
-        if(job.waiting && this.canMake(rec) >= 1){
-          this.use(rec);
-          if(!job.repeat && job.more > 0) job.more--;
-          job.waiting = false; job.start = now; job.end = now + this.ms(rec);
-          changed = true;
-        }
-        while(!job.done && !job.waiting && now >= job.end){
-          gain(rec.gives || rec.id);                         // the result goes to the inventory (gives: a recipe that makes something else, e.g. charcoal)
-          MADE.add(rec, o.station);                          // (and a little "+1" window says so)
-          SKILLS.add(o.skill, rec.xp);                         // and its xp to the station's skill
-          changed = true;
-          const again = job.repeat || job.more > 0;          // (repeat, or more of them still to make: see "Make more")
-          if(again && this.canMake(rec) >= 1){
-            this.use(rec);                                   // start the next one where this one ended
-            if(!job.repeat) job.more--;
-            job.start = job.end;
-            job.end = job.start + this.ms(rec);
-          } else job.done = true;                            // done (or nothing left to make more with: the repeat is cancelled), the slot is free
-        }
-      }
-      if(changed){
-        S[o.key] = this.running().filter(j => !j.done);
-        renderInventory(); save();
-      }
-    },
-
-    // The station's screen: its skill, then the slots as squares in a row (what's being made, with a small
-    // progress bar under each), the picked recipe (if any) and the Recipes button. Cooking has one more square,
-    // above the middle one, for the fire: tap it to put a log on. Tap a slot: a little window opens under it
-    // (SLOTPOP): what to make (empty), or what it's making with Repeat (busy; a yellow outline while it repeats).
-    html(){
-      const slots = [...Array(o.slots()).keys()].map(i => `
-        <div class="cslotwrap"><button class="cslot" id="${o.station}-slot-${i}" data-cslot="${o.station}:${i}" aria-label="Slot ${i + 1}" style="background-image:url(${SPRITES.equipButton})"><img alt="" hidden></button>
-        <div class="cbar"><i></i></div></div>`).join('');
-      const fuelItem = o.fuel && itemOf(o.fuel().item);
-      const fire = o.fuel ? `
-        <div class="cfire"><div class="cslotwrap"><button class="cslot" data-fuel="${o.station}:1" aria-label="Add a ${esc(fuelItem.name.toLowerCase())}" style="background-image:url(${SPRITES.equipButton})">
-          <img alt="" src="${fuelItem.icon}"${iconSize(fuelItem)}></button>
-        <div class="cbar fire"><i id="${o.station}-firebar"></i></div><small id="${o.station}-fire"></small></div></div>` : '';
-      const rec = this.selected && this.recipe(this.selected);
-      const picked = rec ? `
-        <div class="recipe">
-          <img alt="" src="${rec.icon}"${iconSize(rec)}>
-          <div class="rtext"><b>${esc(rec.name)}</b><small>${clock(this.ms(rec) / 1000)}</small></div>
-          ${UI.buy('craft', `${esc(o.verb)}`, {value: `${o.station}:${rec.id}`, note: ''})}
-        </div>` : '';
-      const tabs = o.station === 'anvil' && SOCKET.open() ? SOCKET.tabs() : '';   // (the Anvil: Forge / Socket)
-      if(tabs && SOCKET.tab === 'socket') return `<div class="furnace">${tabs}${SOCKET.html()}</div>`;
-      return `<div class="furnace">${tabs}<div class="skillline" id="${o.station}-skill">${SKILLS.html(o.skill)}</div>
-        ${fire}<div class="cslots">${slots}</div>${this.operatorHtml()}
-        ${picked}${UI.buy('recipes', 'Recipes', {value: `${o.station}`, wide: true})}</div>`;
-    },
-
-    // The button under the middle slot: who runs it (their picture, name and what they add), or a call for one.
-    operatorHtml(){
-      const who = this.operator(), sp = Math.round(CREW.speed(who) * 100);
-      return `<button class="buy opbtn${who ? '' : ' need'}" data-oppick="${o.station}">${who ? `${WORKERINFO.icon(who.i, who.area)}<span>${esc(who.area === 'mine' ? WORKERINFO.label(who.i) : WORKERINFO.name(who.area, who.i))}</span>${sp ? `<small>+${sp}%</small>` : ''}` : '<span>Pick a worker</span>'}</button>
-        ${who ? '' : '<p class="sockinfo">Needs a worker to run</p>'}`;
-    },
-
-    // A recipe picked in the Recipes list: it shows in the station's screen, ready to start.
-    pick(id){
-      this.selected = id;
-      INVUI.for = null; INVUI.pick = null; renderInventory();
-      if(SHEET.phone.matches) SHEET.setOpen(false);          // (slide the menu down so the screen shows)
-      if(SCREEN.current !== o.station) SCREEN.open(o.station);
-      screenBody().innerHTML = this.html(); this.render();
-    },
-
-    // Update the screen (10 times a second while it's open): progress, time left, buttons.
-    render(){
-      if(SCREEN.current !== o.station) return;
-      const skillHtml = SKILLS.html(o.skill), skillEl = $(o.station + '-skill');
-      if(skillEl && skillEl.innerHTML !== skillHtml) skillEl.innerHTML = skillHtml;   // its level and xp bar
-      const now = this.now(), jobs = this.running(), cold = o.fuel && S.cookFuel <= 0;
-      if(o.fuel){                                            // the fire: how long it lasts (its bar: up to 10 logs' worth)
-        const F = o.fuel(), have = S.inv[F.item] || 0;
-        $(o.station + '-fire').textContent = S.cookFuel > 0 ? clock(S.cookFuel) : 'out';
-        $(o.station + '-firebar').style.width = Math.min(100, S.cookFuel / (F.secondsEach * 10) * 100) + '%';
-        const button = document.querySelector(`[data-fuel^="${o.station}:"]`);
-        if(button){ button.disabled = have < 1; button.classList.toggle('lit', S.cookFuel > 0); }
-      }
-      for(let i = 0; i < o.slots(); i++){
-        const el = $(o.station + '-slot-' + i), job = jobs[i], rec = job && this.recipe(job.id);
-        if(!el) continue;
-        const img = el.querySelector('img'), bar = el.parentElement.querySelector('.cbar');
-        img.hidden = !rec; bar.classList.toggle('off', !rec);
-        el.classList.toggle('repeat', !!job?.repeat);
-        el.classList.toggle('waiting', !!job?.waiting || (!!rec && cold));
-        if(!rec) continue;
-        if(img.getAttribute('src') !== rec.icon){
-          img.src = rec.icon;
-          img.style.width = `calc(${rec.iconW || 11}*var(--sp))`;    // (each picture at its own size)
-          img.style.height = `calc(${rec.iconH || 12}*var(--sp))`;
-        }
-        bar.firstElementChild.style.width = job.waiting ? '0%' : Math.min(100, (now - job.start) / (job.end - job.start) * 100) + '%';
-        el.title = rec.name + (job.waiting ? ' (waiting for more)' : cold ? ' (needs fire)' : ' · ' + clock((job.end - now) / 1000) + ' left');
-      }
-      if(SLOTPOP.station === o.station) SLOTPOP.live();
-      const full = jobs.length >= o.slots();
-      for(const button of document.querySelectorAll(`[data-craft^="${o.station}:"]`)){
-        const rec = this.recipe(button.dataset.craft.split(':')[1]), can = this.canMake(rec);
-        // One input: "have/needed" (e.g. 250/100); several: how many you could make (e.g. "×2").
-        button.lastChild.textContent = full ? 'slots full' : Object.keys(this.needs(rec)).length > 1 ? '×' + fmt(can) : fmt(S.inv[this.inputOf(rec)] || 0) + '/' + rec.cost;
-        button.disabled = full || can < 1;
-      }
-    },
-  };
-}
-
 // A station slot's little window: it opens just under the slot that was tapped (over the station's window).
 // An empty slot: everything the station makes (what you can make now first, the rest greyed out); tap one to
 // start it in that slot. A busy slot: what it's making, its progress and time left, and Repeat on/off.
@@ -16791,7 +16572,12 @@ const SLOTPOP = {
     this.el = WIN.pop('', '');
     this.fill();
   },
-  close(){ WIN.unpop(this.el); this.el = null; this.station = null; this.slot = -1; },
+  close(){
+    // ("Make more" emptied on a job that was waiting for ingredients: nothing left to wait for.)
+    const c = CRAFTERS[this.station], job = this.slot >= 0 && c?.at(this.slot);
+    if(job?.waiting && !c.goesOn(job)){ c.remove(job); save(); }
+    WIN.unpop(this.el); this.el = null; this.station = null; this.slot = -1;
+  },
   // Any list in the same little window (e.g. the Socket tab's choices): title and html.
   custom(anchor, title, html){
     this.close();
@@ -16801,12 +16587,13 @@ const SLOTPOP = {
   },
   fill(){
     if(!this.el) return;
-    const crafter = CRAFTERS[this.station], job = this.slot >= 0 && crafter.running()[this.slot], rec = job && crafter.recipe(job.id);
+    const crafter = CRAFTERS[this.station], job = this.slot >= 0 && crafter.at(this.slot), rec = job && crafter.recipe(job.id);
     if(rec){
       this.el.innerHTML = `<div class="mwin-title"><span>${esc(rec.name)}</span></div>
-        <div class="recipe"><img alt="" src="${rec.icon}"${iconSize(rec)}><div class="rtext"><div class="sbar"><i id="popbar"></i></div><small id="poptime"></small></div></div>
+        <div class="poplist popin"><div class="recipe"><img alt="" src="${rec.icon}"${iconSize(rec)}><div class="rtext"><div class="sbar"><i id="popbar"></i></div><small id="poptime"></small></div></div>
         ${UI.buy('poprepeat', `Repeat: ${job.repeat ? 'on' : 'off'}`, {value: `${this.station}:${this.slot}`, wide: true})}
-        <label class="popmore">Make more <input id="popmore" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="0" value="${job.more > 0 ? job.more : ''}"></label>`;   // (phones: the number keypad)
+        <label class="popmore">Make more <input id="popmore" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="0" value="${job.more > 0 ? job.more : ''}"></label>
+        ${UI.buy('popcancel', 'Cancel', {value: `${this.station}:${this.slot}`, wide: true, note: 'ingredients come back'})}</div>`;   // (phones: the number keypad)
     } else {
       const list = [...crafter.recipes()].sort((a, b) => (crafter.canMake(b) > 0) - (crafter.canMake(a) > 0));
       const attr = this.slot < 0 ? 'data-poppick' : 'data-popstart';   // (the Recipes button: pick it; a slot: start it there)
@@ -16815,8 +16602,8 @@ const SLOTPOP = {
           <img alt="" src="${r.icon}"${iconSize(r)}><span class="rtext"><b>${esc(r.name)}</b><small class="needs">${needsHtml(crafter, r)}<span class="needplus">·</span>${clock(crafter.ms(r) / 1000)}</small></span>
         </button>`).join('')}</div>`;
     }
+    this.live();                                             // (its texts first: they count for its size)
     this.place();
-    this.live();
   },
   // Just under the slot (or button), kept on screen; above it if there's little room below. No taller than the
   // room there (a long list scrolls inside, with no bar). As wide as its contents need.
@@ -16844,14 +16631,18 @@ const SLOTPOP = {
   // The busy slot's bar and time left (with the station's window, 10 times a second).
   live(){
     if(!this.el) return;
-    if(this.slot < 0 || !this.station) return;               // (the Recipes list or a custom one: nothing changes by itself)
-    const crafter = CRAFTERS[this.station], job = crafter.running()[this.slot];
+    if(!this.station) return;                                // (a custom one: nothing changes by itself)
+    const crafter = CRAFTERS[this.station];
+    for(const row of this.el.querySelectorAll('[data-popstart], [data-poppick]'))   // (a list of recipes: what can be made now)
+      row.disabled = crafter.canMake(crafter.recipe((row.dataset.popstart || row.dataset.poppick).split(':')[1])) < 1;
+    if(this.slot < 0) return;
+    const job = crafter.at(this.slot);
     const bar = this.el.querySelector('#popbar');
     if(!!job !== !!bar) return this.fill();                  // (it finished, or started: show the other kind)
     if(!job) return;
     const now = crafter.now(), cold = crafter.fuel && S.cookFuel <= 0;
     bar.style.width = job.waiting ? '0%' : Math.min(100, (now - job.start) / (job.end - job.start) * 100) + '%';
-    $('poptime').textContent = (job.waiting ? 'waiting for more' : cold ? 'needs fire' : clock((job.end - now) / 1000) + ' left')
+    $('poptime').textContent = (job.waiting ? 'needs ' + (crafter.shortText(crafter.recipe(job.id)) || 'more') : cold ? 'needs fire' : clock((job.end - now) / 1000) + ' left')
       + (!job.repeat && job.more > 0 ? ` · ${fmt(job.more)} more` : '');
   },
 };
@@ -16860,10 +16651,309 @@ const SLOTPOP = {
 document.addEventListener('input', e => {
   if(e.target.id !== 'popmore' || !SLOTPOP.station) return;
   e.target.value = e.target.value.replace(/[^0-9]/g, '');   // (only numbers)
-  const job = CRAFTERS[SLOTPOP.station].running()[SLOTPOP.slot];
+  const job = CRAFTERS[SLOTPOP.station].at(SLOTPOP.slot);
   if(job){ job.more = Math.min(99999, parseInt(e.target.value, 10) || 0); save(); SLOTPOP.live(); }
 });
 document.addEventListener('keydown', e => { if(e.target.id === 'popmore' && e.key === 'Enter') e.target.blur(); });
+// ===== THE WORKSHOP'S STATIONS =====
+// The Furnace, Anvil, Cooking, Crafting, Sawmill and Herbalist (made in CRAFTERS, 13-skills-offline.js): their rules
+// and their screen. A slot's little window is SLOTPOP (11-bombs-crafting.js).
+
+// All stations move on together, by the clock: every finished thing in the order it happened, whichever station made
+// it, so after hours away the Sawmill's planks were there for the Anvil when it needed them. A job that ran out of
+// ingredients waits in its slot; after everything that happens, the waiting ones start again if they can (the one
+// that waited longest first).
+const STATIONS = {
+  update(now){
+    const on = [], made = new Map();
+    let changed = false;
+    for(const c of Object.values(CRAFTERS)){
+      if(!c.manned()){ c.hold(now); continue; }              // (nobody there, or they're resting: everything waits)
+      if(S.opIdle) delete S.opIdle[c.station];
+      for(const job of c.running()) if(!c.recipe(job.id)){ c.remove(job); changed = true; }   // (a recipe that's gone)
+      on.push(c);
+    }
+    const fires = on.filter(c => c.fuel);
+    for(const c of fires) S.cookLast ||= now;
+    for(;;){
+      let at = Infinity, who = null;
+      for(const c of on){ const t = c.next(); if(t < at){ at = t; who = c; } }
+      if(!(at <= now)) break;
+      for(const c of fires) c.burn(at);
+      who.step(at, rec => { const key = who.station + ':' + rec.id, m = made.get(key); m ? m.n++ : made.set(key, {c: who, rec, n: 1}); });
+      this.wake(on, at);
+      changed = true;
+    }
+    for(const c of fires) c.burn(now);
+    if(this.wake(on, now)) changed = true;
+    for(const {c, rec, n} of made.values()){ MADE.add(rec, c.station, n); SKILLS.add(c.skill, rec.xp * n); }   // (a little "+1" window, and its xp)
+    if(changed){ renderInventory(); save(); }
+  },
+  wake(on, at){
+    const waiting = on.flatMap(c => c.running().filter(j => j.waiting).map(job => ({c, job})));
+    let any = false;
+    for(const {c, job} of waiting.sort((a, b) => a.job.since - b.job.since)) if(c.wake(job, at)) any = true;
+    return any;
+  },
+};
+
+// Something finished at a station (Furnace, Anvil, Cooking, Crafting, Sawmill): a little window in the bottom
+// left corner with just the item's picture and "+1", for a moment. More of the same while it shows: its
+// number goes up; other things stack above it.
+const MADE = {
+  shown: new Map(),    // item id -> {el, n, timer}
+  add(item, station, n = 1){
+    if(OFFLINE.quiet) return;                                // (made while away: the Welcome back window lists it)
+    const key = station + ':' + item.id, title = CFG.stations.find(s => s.id === station)?.name || '';
+    let t = this.shown.get(key);
+    if(!t){
+      t = {n: 0, el: make('div', 'row mwin made', {title: `${title}: ${item.name}`, innerHTML: `<div class="madein"><img alt="${esc(item.name)}" src="${item.icon}"${iconSize(item, true)}><span></span></div>`}, $('madeBox'))};
+      this.shown.set(key, t);
+      WIN.grow(t.el, true, () => {}, WIN.popMs);
+    } else t.el.animate([{transform: 'scale(1.15)'}, {transform: 'scale(1)'}], {duration: 200});
+    t.n += n;
+    t.el.querySelector('.madein span').textContent = `+${t.n}`;
+    clearTimeout(t.timer);
+    t.timer = setTimeout(() => { this.shown.delete(key); WIN.unpop(t.el); }, 2500);
+  },
+};
+
+// A crafting station (the Furnace, Cooking): recipes turn some of an input item into an output item over
+// some time. Up to a few at once ("slots"); each can be set to repeat. o = {station, recipes, slots,
+// key (where the running ones are saved in S), title, verb, activeWord}.
+function makeCrafter(o){
+  return {
+    ...o,
+    recipe(id){ return o.recipes().find(b => b.id === id); },
+    inputOf: recipe => recipe.input || recipe.ore,           // the furnace's recipes call it "ore"
+    // Everything a recipe takes, as {item: how many} (most take one thing; Crafting can take several). Bars also
+    // burn some coal (their "coal").
+    // (Short of coal with charcoal to spare: one charcoal for every two coal instead.)
+    needs(rec){
+      const base = rec.inputs || {[this.inputOf(rec)]: rec.cost};
+      if(!rec.coal) return base;
+      const coal = (base.coal || 0) + rec.coal;
+      if((S.inv.coal || 0) < coal && (S.inv.charcoal || 0) >= Math.ceil(rec.coal / 2)) return {...base, charcoal: Math.ceil(rec.coal / 2)};
+      return {...base, coal};
+    },
+    // How many you could make with what you have.
+    canMake(rec){ return Math.min(...Object.entries(this.needs(rec)).map(([id, n]) => Math.floor((S.inv[id] || 0) / n))); },
+    // Take the ingredients for one (gives back what it took, so a cancelled job can return exactly that).
+    use(rec){ const used = this.needs(rec); for(const [id, n] of Object.entries(used)) S.inv[id] -= n; return used; },
+    // What's being made: a list of jobs {id (the recipe), slot (which slot it's in, for good), start, end, repeat,
+    // more (how many more after this one), used (what this one took), waiting (short of ingredients: nothing being
+    // made now, since when: since)}. (An older save's jobs have no slot yet: each gets the first free one.)
+    running(){
+      const jobs = Array.isArray(S[o.key]) ? S[o.key] : (S[o.key] = []);   // (a broken save: starts empty)
+      for(const job of jobs) if(job.slot == null) job.slot = this.freeSlot();
+      return jobs;
+    },
+    at(slot){ return this.running().find(j => j.slot === slot) || null; },
+    freeSlot(){ const taken = S[o.key].map(j => j.slot); let k = 0; while(taken.includes(k)) k++; return k; },
+    remove(job){ S[o.key] = this.running().filter(j => j !== job); },
+    // Has it more to make after this one? (repeat, or "Make more")
+    goesOn: job => job.repeat || job.more > 0,
+    // What a recipe is short of now, as [[item, how many more]].
+    short(rec){ return Object.entries(this.needs(rec)).map(([id, n]) => [id, n - (S.inv[id] || 0)]).filter(([, n]) => n > 0); },
+    shortText(rec){ return this.short(rec).map(([id, n]) => `${fmt(n)} ${(itemOf(id)?.name || id).toLowerCase()}`).join(', '); },
+
+    // The clock this station's times are on: real time, or (with fuel, i.e. Cooking) its own clock that
+    // only moves on while the fire burns.
+    now(){ return o.fuel ? S.cookClock : Date.now(); },
+    // Who runs it (see CREW): a station needs a Worker to work at all.
+    operator(){ return CREW.operator(o.station); },
+    // How long one takes: the recipe's seconds, faster with Workers proficient in the station's skill and with
+    // the speed of the Worker running it.
+    ms(rec){ return Math.round(rec.seconds * 1000 / (1 + CREW.speed(this.operator()) + (o.station === 'furnace' ? BONUS.of('bars') / 100 : 0))); },   // (o.prof: a station with its own proficiency, like the Sawmill)
+    // Nobody running it: everything waits (the time passing is added to every job, so none of it counts; the
+    // fire doesn't burn either). Kept in the save (S.opIdle), so time away with nobody there doesn't count.
+    hold(real){
+      const idle = S.opIdle ||= {}, gap = real - (idle[o.station] ?? real);
+      if(gap > 0 && !o.fuel) for(const j of this.running()){ j.start += gap; j.end += gap; }
+      if(o.fuel) S.cookLast = real;
+      idle[o.station] = real;
+    },
+
+    // ---- The fire (Cooking) ----
+    // Move Cooking's clock on to the real time "real", as far as the fire lasts (it only burns while something is
+    // cooking: a job waiting for ingredients doesn't burn it).
+    burn(real){
+      const seconds = Math.max(0, (real - (S.cookLast || real)) / 1000);
+      S.cookLast = Math.max(real, S.cookLast || 0);
+      if(!this.running().some(j => !j.waiting)) return;
+      const lit = Math.min(seconds, S.cookFuel);
+      S.cookFuel -= lit;
+      if(S.cookFuel < 0.001) S.cookFuel = 0;
+      S.cookClock += lit * 1000;
+    },
+    // Auto fuel (S.cookAuto): with the fire out and something cooking, the next charcoal or log goes on by itself,
+    // as long as more than "leave" of it stay in the Inventory.
+    auto(){ return S.cookAuto ||= {on: true, leave: CFG.cookAuto.leave[CFG.cookAuto.start]}; },
+    autoFuel(){ const A = this.auto(); return A.on ? [CFG.charcoalFuel, CFG.cookFuel].find(F => (S.inv[F.item] || 0) > A.leave) || null : null; },
+    toggleAuto(){ const A = this.auto(); A.on = !A.on; save(); this.render(); },
+    nextLeave(){ const A = this.auto(), L = CFG.cookAuto.leave; A.leave = L[(L.indexOf(A.leave) + 1) % L.length]; save(); this.render(); },
+    // Put up to n fuel items on the fire.
+    addFuel(n){
+      const F = o.fuel(), k = Math.min(n, S.inv[F.item] || 0);
+      if(k <= 0) return;
+      this.burn(Date.now());
+      S.inv[F.item] -= k;
+      S.cookFuel += k * F.secondsEach;
+      renderInventory(); save(); this.render();
+    },
+
+    // Start one in this slot (or the first free one), if there's enough of the input.
+    start(id, slot = -1){
+      const rec = this.recipe(id);
+      if(!this.operator()){ MSG.tip('Needs a worker'); return; }
+      if(!rec || this.running().length >= o.slots() || this.canMake(rec) < 1) return;
+      if(!(slot >= 0 && slot < o.slots()) || this.at(slot)) slot = this.freeSlot();
+      if(o.fuel) this.burn(Date.now());
+      const now = this.now();
+      this.running().push({id, slot, start: now, end: now + this.ms(rec), repeat: false, used: this.use(rec)});
+      renderInventory(); save(); this.render();
+    },
+    // Stop the job in a slot: the one being made isn't finished, and everything it took comes back.
+    cancel(slot){
+      STATIONS.update(Date.now());                           // (just finished: that one still counts)
+      const job = this.at(slot), rec = job && this.recipe(job.id);
+      if(!job) return;
+      if(!job.waiting && rec) for(const [id, n] of Object.entries(job.used || this.needs(rec))) S.inv[id] = Math.min(CFG.invCap, (S.inv[id] || 0) + n);
+      this.remove(job);
+      renderInventory(); save(); this.render();
+    },
+    toggleRepeat(slot){
+      const job = this.at(slot);
+      if(!job) return;
+      job.repeat = !job.repeat;
+      if(job.waiting && !this.goesOn(job)) this.remove(job);   // waiting and nothing more to make: gone
+      save(); this.render();
+    },
+
+    // ---- Moving on (see STATIONS.update) ----
+    // Can it work now? (Somebody runs it, and they aren't injured and resting.)
+    manned(){ const op = this.operator(); return !!op && !HEALTH.injured(op.area, op.i); },
+    // The real time of the next thing that happens here by itself: something finished, or fuel going on the fire.
+    next(){
+      let end = Infinity;
+      for(const j of this.running()) if(!j.waiting && j.end < end) end = j.end;
+      if(!o.fuel || end === Infinity) return end;
+      const cook = Math.max(0, end - S.cookClock), lit = S.cookFuel * 1000;
+      return cook <= lit ? S.cookLast + cook : this.autoFuel() ? S.cookLast + lit : Infinity;
+    },
+    // That moment has come: what's finished goes to the inventory (count(recipe) is told), and a job with more to make
+    // waits for its next ingredients (it gets them at once if they're there: see wake).
+    step(real, count){
+      if(o.fuel && S.cookFuel <= 0){ const F = this.autoFuel(); if(F){ S.inv[F.item]--; S.cookFuel += F.secondsEach; } }
+      const now = o.fuel ? S.cookClock : real;
+      for(const job of this.running()){
+        if(job.waiting || job.end > now + 0.5) continue;     // (half a millisecond: Cooking's clock is worked out in fractions)
+        const rec = this.recipe(job.id);
+        gain(rec.gives || rec.id);                           // (gives: a recipe that makes something else, e.g. charcoal)
+        count(rec);
+        if(this.goesOn(job)){ job.waiting = true; job.since = real; delete job.used; } else this.remove(job);
+      }
+    },
+    // A waiting job starts its next one, if there's enough for it now.
+    wake(job, real){
+      const rec = this.recipe(job.id);
+      if(!this.goesOn(job) || this.canMake(rec) < 1) return false;
+      job.used = this.use(rec);
+      if(!job.repeat) job.more--;
+      delete job.waiting; delete job.since;
+      job.start = o.fuel ? S.cookClock : real; job.end = job.start + this.ms(rec);
+      return true;
+    },
+
+    // The station's screen: its skill, then the slots as squares in a row (what's being made, with a small
+    // progress bar under each), the picked recipe (if any) and the Recipes button. Cooking has one more square,
+    // above the middle one, for the fire: tap it to put a log on, with Auto fuel under it. Tap a slot: a little window opens under it
+    // (SLOTPOP): what to make (empty), or what it's making with Repeat (busy; a yellow outline while it repeats).
+    html(){
+      const slots = [...Array(o.slots()).keys()].map(i => `
+        <div class="cslotwrap"><button class="cslot" id="${o.station}-slot-${i}" data-cslot="${o.station}:${i}" aria-label="Slot ${i + 1}" style="background-image:url(${SPRITES.equipButton})"><img alt="" hidden></button>
+        <div class="cbar"><i></i></div></div>`).join('');
+      const fuelItem = o.fuel && itemOf(o.fuel().item);
+      const fire = o.fuel ? `
+        <div class="cfire"><div class="cslotwrap"><button class="cslot" data-fuel="${o.station}:1" aria-label="Add a ${esc(fuelItem.name.toLowerCase())}" style="background-image:url(${SPRITES.equipButton})">
+          <img alt="" src="${fuelItem.icon}"${iconSize(fuelItem)}></button>
+        <div class="cbar fire"><i id="${o.station}-firebar"></i></div><small id="${o.station}-fire"></small></div></div>
+        <div class="cauto">${UI.buy('fireauto', 'Auto fuel', {value: o.station})}${UI.buy('fireleave', 'Leave', {value: o.station})}</div>` : '';
+      const rec = this.selected && this.recipe(this.selected);
+      const picked = rec ? `
+        <div class="recipe">
+          <img alt="" src="${rec.icon}"${iconSize(rec)}>
+          <div class="rtext"><b>${esc(rec.name)}</b><small>${clock(this.ms(rec) / 1000)}</small></div>
+          ${UI.buy('craft', `${esc(o.verb)}`, {value: `${o.station}:${rec.id}`, note: ''})}
+        </div>` : '';
+      const tabs = o.station === 'anvil' && SOCKET.open() ? SOCKET.tabs() : '';   // (the Anvil: Forge / Socket)
+      if(tabs && SOCKET.tab === 'socket') return `<div class="furnace">${tabs}${SOCKET.html()}</div>`;
+      return `<div class="furnace">${tabs}<div class="skillline" id="${o.station}-skill">${SKILLS.html(o.skill)}</div>
+        ${fire}<div class="cslots">${slots}</div><p class="sockinfo cwait" id="${o.station}-wait" hidden></p>${this.operatorHtml()}
+        ${picked}${UI.buy('recipes', 'Recipes', {value: `${o.station}`, wide: true})}</div>`;
+    },
+
+    // The button under the middle slot: who runs it (their picture, name and what they add), or a call for one.
+    operatorHtml(){
+      const who = this.operator(), sp = Math.round(CREW.speed(who) * 100);
+      return `<button class="buy opbtn${who ? '' : ' need'}" data-oppick="${o.station}">${who ? `${WORKERINFO.icon(who.i, who.area)}<span>${esc(who.area === 'mine' ? WORKERINFO.label(who.i) : WORKERINFO.name(who.area, who.i))}</span>${sp ? `<small>+${sp}%</small>` : ''}` : '<span>Pick a worker</span>'}</button>
+        ${who ? '' : '<p class="sockinfo">Needs a worker to run</p>'}`;
+    },
+
+    // A recipe picked in the Recipes list: it shows in the station's screen, ready to start.
+    pick(id){
+      this.selected = id;
+      INVUI.for = null; INVUI.pick = null; renderInventory();
+      if(SHEET.phone.matches) SHEET.setOpen(false);          // (slide the menu down so the screen shows)
+      if(SCREEN.current !== o.station) SCREEN.open(o.station);
+      screenBody().innerHTML = this.html(); this.render();
+    },
+
+    // Update the screen (10 times a second while it's open): progress, time left, buttons.
+    render(){
+      if(SCREEN.current !== o.station) return;
+      const skillHtml = SKILLS.html(o.skill), skillEl = $(o.station + '-skill');
+      if(skillEl && skillEl.innerHTML !== skillHtml) skillEl.innerHTML = skillHtml;   // its level and xp bar
+      const now = this.now(), jobs = this.running(), waits = [], cold = o.fuel && S.cookFuel <= 0;
+      if(o.fuel){                                            // the fire: how long it lasts (its bar: up to 10 logs' worth)
+        const F = o.fuel(), have = S.inv[F.item] || 0;
+        $(o.station + '-fire').textContent = S.cookFuel > 0 ? clock(S.cookFuel) : 'out';
+        $(o.station + '-firebar').style.width = Math.min(100, S.cookFuel / (F.secondsEach * 10) * 100) + '%';
+        const button = document.querySelector(`[data-fuel^="${o.station}:"]`);
+        if(button){ button.disabled = have < 1; button.classList.toggle('lit', S.cookFuel > 0); }
+        const A = this.auto(), auto = document.querySelector(`[data-fireauto="${o.station}"]`), leave = document.querySelector(`[data-fireleave="${o.station}"]`);
+        if(auto){ setText(auto.firstChild, `Auto fuel: ${A.on ? 'on' : 'off'}`); setText(leave.firstChild, `Leave ${A.leave}`); leave.hidden = !A.on; }
+      }
+      for(let i = 0; i < o.slots(); i++){
+        const el = $(o.station + '-slot-' + i), job = this.at(i), rec = job && this.recipe(job.id);
+        if(!el) continue;
+        const img = el.querySelector('img'), bar = el.parentElement.querySelector('.cbar');
+        img.hidden = !rec; bar.classList.toggle('off', !rec);
+        el.classList.toggle('repeat', !!job?.repeat);
+        el.classList.toggle('waiting', !!job?.waiting || (!!rec && cold));
+        if(!rec) continue;
+        if(job.waiting){ const need = this.shortText(rec); if(need) waits.push(`${rec.name}: needs ${need}`); }
+        if(img.getAttribute('src') !== rec.icon){
+          img.src = rec.icon;
+          img.style.width = `calc(${rec.iconW || 11}*var(--sp))`;    // (each picture at its own size)
+          img.style.height = `calc(${rec.iconH || 12}*var(--sp))`;
+        }
+        bar.firstElementChild.style.width = job.waiting ? '0%' : Math.min(100, (now - job.start) / (job.end - job.start) * 100) + '%';
+        el.title = rec.name + (job.waiting ? ' (waiting for ingredients)' : cold ? ' (needs fire)' : ' · ' + clock((job.end - now) / 1000) + ' left');
+      }
+      const wait = $(o.station + '-wait');                   // (under the slots: what the waiting jobs are short of)
+      if(wait){ wait.hidden = !waits.length; setText(wait, [...new Set(waits)].join('\n')); }
+      if(SLOTPOP.station === o.station) SLOTPOP.live();
+      const full = jobs.length >= o.slots();
+      for(const button of document.querySelectorAll(`[data-craft^="${o.station}:"]`)){
+        const rec = this.recipe(button.dataset.craft.split(':')[1]), can = this.canMake(rec);
+        // One input: "have/needed" (e.g. 250/100); several: how many you could make (e.g. "×2").
+        button.lastChild.textContent = full ? 'slots full' : Object.keys(this.needs(rec)).length > 1 ? '×' + fmt(can) : fmt(S.inv[this.inputOf(rec)] || 0) + '/' + rec.cost;
+        button.disabled = full || can < 1;
+      }
+    },
+  };
+}
 // Opening a treasure chest: the open chest on top, three reels under it. Each reel spins through pictures of
 // valuable items, slowing down, then stops (one after another) with a pop on its item and how many. What
 // they land on goes to the inventory.
@@ -17391,7 +17481,7 @@ const CREW = {
     if(v === 'none') this.setOperator(station, null);
     else { const [area, i] = v.split(':'), who = {area, i: +i};
       if(this.busy(area).has(who.i) && this.stationOf(area, who.i) !== station) return;
-      CRAFTERS[station]?.update(Date.now());                 // (the time so far counts as it was)
+      STATIONS.update(Date.now());                 // (the time so far counts as it was)
       this.setOperator(station, who); }
     save(); render();
     const c = CRAFTERS[SCREEN.current]; if(c){ screenBody().innerHTML = c.html(); c.render(); }   // (the station's window, again)
@@ -25647,7 +25737,7 @@ const OFFLINE = {
 
     OFFLOOT.take(invSim, goldSim);                           // (what was dug: into the loot stash)
     resetShaft(); renderInventory(); render(); save();
-    for(const crafter of Object.values(CRAFTERS)) crafter.update(Date.now());   // smelts and cooking that finished while away
+    STATIONS.update(Date.now());   // smelts and cooking that finished while away
     OFFLOOT.full() ? OFFLOOT.welcome() : OFFLOOT.update();
   },
 };
@@ -25919,7 +26009,7 @@ function render(){
     const overlap = skill === 'mining' ? 0 : hud.getBoundingClientRect().right - $('sideTab').getBoundingClientRect().left + 4;
     if(overlap > 0) hud.style.marginLeft = -overlap + 'px';
     } }
-  for(const crafter of Object.values(CRAFTERS)){ crafter.update(Date.now()); crafter.render(); }
+  STATIONS.update(Date.now()); for(const crafter of Object.values(CRAFTERS)) crafter.render();
   // Station entries with requirements (the Anvil needs Smelting 5; Cooking and Crafting need Surface): greyed out until they're met.
   for(const st of CFG.stations) if(st.req && $('w-' + st.id)){
     const row = $('w-' + st.id), ready = stationReady(st), sale = stationForSale(st);
@@ -25936,7 +26026,7 @@ function render(){
   for(const crafter of Object.values(CRAFTERS)){
     const row = $('w-' + crafter.station);
     if(!row) continue;
-    const busy = crafter.running().length;
+    const busy = crafter.running().filter(j => !j.waiting).length;   // (waiting for ingredients isn't busy)
     row.classList.toggle('active', busy > 0);
     const title = row.querySelector('.mwin-title small'), info = row.querySelector('.ds span');
     if(!title) continue;                                     // a card in a grid: its level is filled in below
@@ -26254,8 +26344,10 @@ const TAPS = [
   ['sockchoose', v => { const [kind, id] = v.split(':'); SOCKET.pick(kind, id); }],
   ['sockconfirm', () => SOCKET.confirm()],
   ['cslot', (v, el) => { const [k, i] = v.split(':'); SLOTPOP.toggle(k, +i, el); }],   // a station's slot: its little window
-  ['popstart', v => { const [k, id] = v.split(':'); CRAFTERS[k].start(id); SLOTPOP.close(); }],
+  ['popstart', v => { const [k, id] = v.split(':'); CRAFTERS[k].start(id, SLOTPOP.slot); SLOTPOP.close(); }],   // (in the slot that was tapped)
   ['poprepeat', v => { const [k, i] = v.split(':'); CRAFTERS[k].toggleRepeat(+i); SLOTPOP.fill(); }],
+  ['popcancel', v => { const [k, i] = v.split(':'); CRAFTERS[k].cancel(+i); SLOTPOP.close(); }],
+  ['fireauto', v => CRAFTERS[v].toggleAuto()], ['fireleave', v => CRAFTERS[v].nextLeave()],   // Cooking: Auto fuel, and how much fuel to leave
   ['repeat', v => { const [k, i] = v.split(':'); CRAFTERS[k].toggleRepeat(+i); }],
 ].map(([key, run]) => [key[0] === '#' ? key : `[data-${key}]`, key[0] === '#' ? null : key, run]);
 

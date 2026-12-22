@@ -13,7 +13,8 @@ import {POND} from './08c-pond.js';
 import {AREATOOL, BASE, EQUIP, FARM} from './09-pond-tools-equipment.js';
 import {BENCH} from './09c-bench.js';
 import {ITEMS, iconSize, itemOf, welcomeShow} from './10-items-pictures.js';
-import {BOMBS, makeCrafter} from './11-bombs-crafting.js';
+import {BOMBS} from './11-bombs-crafting.js';
+import {STATIONS, makeCrafter} from './11b-stations.js';
 import {CREW} from './12a-crew.js';
 import {WTRAITS} from './12a2-traits.js';
 import {HEALTH, LAYERRULE} from './12d-health-layers-goals-collection.js';
@@ -299,7 +300,7 @@ export const OFFLINE = {
 
     OFFLOOT.take(invSim, goldSim);                           // (what was dug: into the loot stash)
     resetShaft(); renderInventory(); render(); save();
-    for(const crafter of Object.values(CRAFTERS)) crafter.update(Date.now());   // smelts and cooking that finished while away
+    STATIONS.update(Date.now());   // smelts and cooking that finished while away
     OFFLOOT.full() ? OFFLOOT.welcome() : OFFLOOT.update();
   },
 };

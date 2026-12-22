@@ -15,6 +15,17 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
+## 0.19.4 (alpha)
+
+The Workshop, part 1: stations never lose work.
+
+- Repeat and Make more wait when ingredients run out. The station says what it needs, and carries on once you have it.
+- Every job keeps its own slot, so Repeat always works on the job you tapped.
+- Stations work together while you're away: planks from the Sawmill go into swords at the Anvil, hour after hour.
+- Cancel: stop a job and get its ingredients back.
+- Auto fuel at Cooking: charcoal or logs go on the fire by themselves. You choose how many to leave; it starts at 20.
+- A busy slot's window shows what it's making again; its title was blank.
+
 ## 0.19.3 (alpha)
 
 New on-screen messages, part 3: quiet tips.

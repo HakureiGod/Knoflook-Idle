@@ -351,7 +351,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 /* A station slot's little window (see SLOTPOP), just under the slot. */
 .row.mwin.slotpop{position:fixed;z-index:40;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));margin:0;display:flex;align-items:stretch;flex-direction:column;gap:calc(2*var(--sp));
   filter:drop-shadow(calc(3*var(--sp)) calc(3*var(--sp)) 0 rgba(0,0,0,.5))}
-.slotpop .recipe{min-height:0;align-self:stretch}
+.slotpop .recipe{min-height:0;align-self:stretch}.poplist > .recipe,.poplist > .popmore,.poplist > .buy.wide{flex:none}
 .slotpop .buy.wide{display:block;width:100%}
 .popmore{display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--sp))}
 .popmore input{width:calc(40*var(--sp));font:inherit;color:#fff;background:#000;border:var(--sp) solid #fff;padding:var(--sp) calc(2*var(--sp));text-align:right;border-radius:0}
@@ -396,6 +396,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px c
 .cbar.off{visibility:hidden}
 .cbar.fire i{background:#f0a020}
 .cfire{margin-top:calc(4*var(--sp))}
+.cauto{display:flex;justify-content:center;gap:calc(3*var(--sp));margin-top:calc(2*var(--sp))}.cauto .buy{margin:0}
+.cwait{white-space:pre-line;text-align:center;color:#ffb08a}
 .cfire small{font-size:inherit;color:var(--mute)}
 .furnace .recipe{align-self:stretch}
 /* Workshop tab: just the cards, 5 to a row. Tap a card to open it; greyed-out cards are still to come. */

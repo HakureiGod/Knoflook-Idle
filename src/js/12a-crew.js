@@ -6,6 +6,7 @@ import {SCREEN} from './07-windows.js';
 import {EQUIP} from './09-pond-tools-equipment.js';
 import {clock} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
+import {STATIONS} from './11b-stations.js';
 import {WORKERINFO} from './12-workers.js';
 import {WTRAITS} from './12a2-traits.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
@@ -119,7 +120,7 @@ export const CREW = {
     if(v === 'none') this.setOperator(station, null);
     else { const [area, i] = v.split(':'), who = {area, i: +i};
       if(this.busy(area).has(who.i) && this.stationOf(area, who.i) !== station) return;
-      CRAFTERS[station]?.update(Date.now());                 // (the time so far counts as it was)
+      STATIONS.update(Date.now());                 // (the time so far counts as it was)
       this.setOperator(station, who); }
     save(); render();
     const c = CRAFTERS[SCREEN.current]; if(c){ screenBody().innerHTML = c.html(); c.render(); }   // (the station's window, again)
