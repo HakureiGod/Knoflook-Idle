@@ -159,7 +159,7 @@ export const freshState = () => ({
   taps: 0,             // for the stats
   started: Date.now(), // for the stats
   lastSeen: Date.now(),// when the game was last running (for offline progress)
-  smelts: [],          // smelts running in the Furnace: {id, start, end, repeat} (times in milliseconds)
+  smelts: [],          // smelts running in the Furnace: {id, slot, start, end, repeat ...} (times in milliseconds; see makeCrafter)
   cooks: [],           // the same for Cooking (times on cookClock, which only runs while the fire burns)
   smiths: [],          // the same for the Anvil
   crafts: [],          // the same for Crafting

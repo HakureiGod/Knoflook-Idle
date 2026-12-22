@@ -960,6 +960,9 @@ Object.assign(CFG, {
   // With the fire out, cooking pauses until more logs are added.
   cookFuel: {item: 'oakLog', secondsEach: 60},
   charcoalFuel: {item: 'charcoal', secondsEach: 240},   // (charcoal, when you have it, goes on instead: it burns 4× as long)
+  // Auto fuel (on Cooking's screen, on at first): the next charcoal or log goes on by itself, but this many of each
+  // are always left: leave = the amounts to choose from, start = which one it starts at.
+  cookAuto: {leave: [0, 20, 100, 500], start: 1},
   cooking: [
     {id:'cookedFish', name:'Cooked fish', input:'fish', cost:1, seconds:10, value:35, xp:5, colors:['#5a2e12', '#b8743a', '#e6b37a']},
     {id:'cookedMeat', name:'Cooked meat', input:'meat', cost:1, seconds:15, value:50, xp:8, colors:['#4a2410', '#9a5527', '#d08a4f']},
