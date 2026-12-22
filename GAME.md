@@ -19,7 +19,7 @@ APK builder exists in `android/`.
   says what's wrong. Another file can't overwrite a name (`S = …`): give its file a setter (`setState`).
 - **Checks** (Node and Playwright): `node tests/save-loading.js` (old saves load) and `node tests/areas.js` (every
   area opens and runs without errors; screenshots in `tests/out/`) and `node tests/dungeon.js` (every Dungeon boss,
-  event room and fight move) and `node tests/farm.js` (the Farm and its pens) and `node tests/farm-grow.js` (what you can buy for it). `npm run check` runs them all. The plan for the
+  event room and fight move) and `node tests/farm.js` (the Farm and its pens) and `node tests/farm-grow.js` (what you can buy for it) and `node tests/farm-animals.js` (its animals and the dog). `npm run check` runs them all. The plan for the
   restructuring is `docs/overhaul.md`.
 - **Code style:**
   - Plain JavaScript with no framework and no imports.
@@ -563,22 +563,27 @@ Resets the run for ascension points, which are spent in a perk tree.
 - **Care:** water once a planting (less time left); manure from the pens once a planting (more crops).
 - **Golden seeds** (from raid wins, in `CFG.farmGoods`): grow a random crop in season, all Prime.
 - **Pens** (`RANCH`, `12e-finds-places.js`): bought once on the Farm (`CFG.ranch.unlock`, saved as `S.shop.ranch`;
-  kept on ascension). Chickens, cows and sheep walk about in their pens. Each pen has a happiness (0-100): their
-  favourite crops (`likes`) raise it, Prime ones more; hunger lowers it; petting (tap an animal, every few hours)
+  kept on ascension). Chickens, cows and sheep walk about in their pens. Each animal has a happiness (0-100): their
+  favourite crops (`likes`) raise it, Prime ones more; hunger lowers it; petting (tap or swipe over an animal, every few hours)
   raises it. Happy animals produce faster and sometimes give their golden product (golden egg, cream, fine wool).
   Cows and chickens leave manure. In winter they eat twice as much; in spring sheep give double wool. Tap a pen for
   its window: what they eat (or Auto), Collect, buy another. Time passes while away.
+- **Animals** (`HERD`, `09b6-farm-animals.js`; numbers and colors in `CFG.ranch`): `S.ranch[kind].list = [{name, color, stars,
+  happy, pet, born, rest}]`. `RANCH.pen(kind)` turns an older save's head count into named ones. `CREATURE_ROWS` are the
+  pictures' pixels; a color's `pal` recolors them. Breeding: `HERD.breed`. Colors had: `S.farm.colors` (in the Farm log).
+- **Farm dog** (`DOG`, `09b7-farm-dog.js`; `CFG.farm.dog`, `S.farm.dog`): `DOG.step` is what you see; by the clock
+  `RANCH.update` lets it empty full pens and cheer the animals up (`DOG.works`: up to the time-away limit).
 - **Whole-farm signs** (`FARMING.markers`): a field's most pressing need (ripe, dry, empty) and how many; a pen that's
   hungry (red) or half full. **Collect** (`FARMING.collectAll`, `RANCH.collectAll`) empties every pen; it takes the
   tools' place when no field is in view.
 - **Keep some back** (`S.farm.keep`, `RANCH.spare`): crops the animals leave alone, set from a pen's window.
 - **Season window** (`FARMING.openSeason`): tap the season; the time left and the next one's crops.
 - **Saved:** `S.farm.plots[key] = {seed, crop, end, ms, water, manure}`, `S.farm.pick` (the seed in hand), `last`, `autoBuy`,
-  `special`, `keep`, and for the Workers `fields`, `pantry`, `does`, `workAt`; `S.ranch[animal] = {n, clock, goods, happy,
-  feed, pet}` (older saves' `stock` moves into `goods` when loaded).
+  `special`, `keep`, and for the Workers `fields`, `pantry`, `does`, `workAt`; `S.ranch[animal] = {list, clock, goods,
+  feed}` (older saves' `stock` moves into `goods`, and `n`, `happy` and `pet` into `list`, when loaded).
 - **Farm meals** (Cooking, several things each): Bread, Cheese, Veggie stew, Berries and cream, Pumpkin pie, Apple
   pie, Farmhouse breakfast, Prize pie. They heal more (`CFG.boss.heal`); the last two make raid crews Well fed.
-- Check: `node tests/farm.js` and `node tests/farm-grow.js`.
+- Check: `node tests/farm.js`, `node tests/farm-grow.js` and `node tests/farm-animals.js`.
 - **Slime pen** (`SLIMEPEN`, `12t-slime-pen.js`; numbers in `CFG.slimePen`): buy slime nets there. With nets in the
   Inventory, a cleared fight or elite floor in the Dungeon (not the daily run) may leave a weakened slime, caught in a
   net and carried in the bag. Leave with the bag and it moves into the pen (lose the bag and it's lost). Penned slimes
@@ -765,7 +770,7 @@ For the developer: look at any part of the game without playing up to it. `14b-d
 | Numbers / balance | `00-settings.js` and `00a-settings-*.js` (`CFG`) |
 | Save upgrades | `00b-save-upgrades.js` |
 | Play areas list, world clock | `01c-areas.js`, `01d-world.js` |
-| Farm and its pens | `09b-farm.js` (`FARMING`), `09a-farm-crops.js` (`CROPART`), `09b2-farm-stall.js` (`STALL`), `09b3-farm-grow.js` (`GROW`), `09b4-farm-book.js` (`FARMBOOK`), `09b5-farm-decor.js` (`DECOR`), `12e-finds-places.js` (`RANCH`), `12t-slime-pen.js` |
+| Farm and its pens | `09b-farm.js` (`FARMING`), `09a-farm-crops.js` (`CROPART`), `09b2-farm-stall.js` (`STALL`), `09b3-farm-grow.js` (`GROW`), `09b4-farm-book.js` (`FARMBOOK`), `09b5-farm-decor.js` (`DECOR`), `09b6-farm-animals.js` (`HERD`), `09b7-farm-dog.js` (`DOG`), `12e-finds-places.js` (`RANCH`), `12t-slime-pen.js` |
 | Shared 3D view | `12r0-view3d.js` |
 | Game state & saving | `01-basics.js` |
 | Mine, blocks, ores | `01-basics.js`, `02-mine.js`, `05-mine-helpers.js` |

@@ -20,6 +20,8 @@ import {FARMING} from './09b-farm.js';
 import {STALL} from './09b2-farm-stall.js';
 import {FARMBOOK, FARMLOG, FARMORDERS} from './09b4-farm-book.js';
 import {DECOR} from './09b5-farm-decor.js';
+import {HERD} from './09b6-farm-animals.js';
+import {DOG} from './09b7-farm-dog.js';
 import {BENCH} from './09c-bench.js';
 import {BOMBS, SLOTPOP} from './11-bombs-crafting.js';
 import {CHEST, openNest} from './12-chests.js';
@@ -397,7 +399,7 @@ const TAPS = [
   ['farmorder', v => { FARMORDERS.deliver(+v); FARMBOOK.open(); }], ['farmordergo', v => { FARMORDERS.dismiss(+v); FARMBOOK.open(); }],
   ['farmgrow', v => FARMBOOK.buy(v)], ['farmlog', () => { FARMLOG.claim(); FARMBOOK.open(); }], ['farmdecor', v => DECOR.start(v)],
   ['farmkeepopen', () => FARMING.openKeep()],                               // how many of each crop the animals leave alone
-  ['farmkeep', v => RANCH.setKeep(v)],
+  ['farmkeep', v => RANCH.setKeep(v)], ['herd', v => HERD.act(v)], ['dog', v => DOG.act(v)],
   ['faxelist', v => WORKERINFO.axePicker(+v, SLOTPOP.anchor)],                    // a forest Worker: choose their axe
   ['faxe', v => { const [i, id] = v.split(':'); WORKERINFO.setForestAxe(+i, id, SLOTPOP.anchor); }],
   ['bounty', v => BOUNTIES.claim(+v)],                                      // the bounty board: claim a reward

@@ -64,7 +64,7 @@ const expect = (ok, why) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${why}`); i
     expect(await G(`(() => { const n = RANCH.collectAll(); return n === 12 && RANCH.readyAll() === 0; })()`), 'Collect empties every pen');
     await G(`JOBCREW.toggle('pens'); S.inv.wheat = 30; S.inv.corn = 0; for(const c of CFG.crops) if(c.id !== 'wheat') S.inv[c.id] = 0; S.farm.keep = {wheat: 25}; S.ranch.chicken = {n: 2, clock: Date.now() - 4 * 3600e3, goods: {}, happy: 60}; RANCH.update()`);
     expect(await G(`S.inv.wheat === 25 && !RANCH.nextFood(CFG.ranch.animals[0], S.ranch.chicken)`), 'Keep some back: the animals leave those alone');
-    await G(`S.ranch.chicken.n = 0; S.farm.keep = {}; ${reset} SCREEN.open('farm')`); await page.waitForTimeout(400);
+    await G(`RANCH.pen('chicken').list.length = 0; S.farm.keep = {}; ${reset} SCREEN.open('farm')`); await page.waitForTimeout(400);
     const from = await G(`(() => { const w = ROSTER.list('farm')[0]; w.farmT = 0; JOBCREW.tick(0.05); JOBCREW.tick(0.05); const W = JOBCREW.walks.get(w.id); return !!W.job && W.moving && Object.keys(S.farm.plots).length === 0; })()`);
     expect(from, 'on the Farm they walk to the plot first');
     await G(`for(let k = 0; k < 200; k++) JOBCREW.tick(0.05)`);

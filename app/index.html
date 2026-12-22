@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="82f3a20ea9d0">
+<meta name="build" content="1beac32d16cc">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -780,7 +780,10 @@ img.arrow.down{animation:bobdown 1s ease-in-out infinite}
 .farmtool.blip .iblip{display:block;animation:goalpulse 1.2s ease-in-out infinite}
 .farmtabs{margin:calc(2*var(--sp)) 0}.farmtabs button{flex:1 1 auto;min-width:0;min-height:0;padding:calc(3*var(--sp)) calc(1*var(--sp))}
 .ordbtns{display:flex;flex-direction:column;gap:calc(2*var(--sp));flex:none}
-.unfound{filter:grayscale(1) brightness(.35)}.logrow.gold{background:#ffd84a26;outline:var(--sp) solid var(--gold);outline-offset:calc(-1*var(--sp))}
+.unfound{filter:grayscale(1) brightness(.35)}
+.stars img{width:calc(7*var(--sp));height:calc(7*var(--sp));image-rendering:pixelated;vertical-align:middle}.herdpics{display:flex;flex-wrap:wrap;gap:calc(3*var(--sp));align-items:flex-end}.herdpics img{image-rendering:pixelated}   /* the Farm's animals (HERD) */
+.herdname{display:flex;gap:calc(2*var(--sp));align-items:center}.herdname input{flex:1;min-width:0;min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit}
+.logrow.gold{background:#ffd84a26;outline:var(--sp) solid var(--gold);outline-offset:calc(-1*var(--sp))}
 .farmcrew.warn{filter:drop-shadow(0 0 var(--sp) #d42335)}.farmcrew.warn b{color:#ff7a7a}   /* (someone is hungry) */
 .farmcrew img{width:calc(14*var(--sp));height:calc(14*var(--sp));top:42%}
 #farm.narrow .farmtool{zoom:.7}#farm.narrow .farmcrew{bottom:calc(17px + 82*var(--sp))}#farm.narrow .farmbookbtn{bottom:calc(17px + 108*var(--sp));left:auto;right:11px}   /* (a screen too narrow for all six) */
@@ -1990,7 +1993,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.19.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.20.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -4378,7 +4381,11 @@ Object.assign(CFG, {
              extras: ['heirloomSeed', 'heirloomSeed', 'workerTicket', 'fishTicket'],
              who: ['Old Marta', 'Baker Tom', 'Rosa from the inn', 'Miller Jan', 'Cook Ivy', 'Fisher Piet']},
     // The Farm log's rewards, at so many crops found (Prime ones count apart: 26 in all). bonus: for good.
-    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}],
+    log: [{at: 5, items: {heirloomSeed: 3}}, {at: 10, gold: 5000, bonus: {crops: 3}}, {at: 16, items: {goldenSeed: 2}}, {at: 21, gold: 25000, bonus: {crops: 5}}, {at: 26, items: {goldenSeed: 5}, bonus: {crops: 7}}, {at: 31, gold: 60000}, {at: 36, items: {heirloomSeed: 10}, bonus: {crops: 5}}, {at: 41, gold: 250000, bonus: {crops: 10}}],
+    // The farm dog (DOG): cost gold, from Farming level. speed: how fast it runs; herds: seconds in a pen; round: it herds a
+    // pen at least this often (seconds). happy: happiness it gives each animal each time they make something, up to happyMax.
+    dog: {cost: 25000, level: 20, speed: 46, herds: 4, round: 90, happy: 1, happyMax: 80, names: ['Bram', 'Skip', 'Luna', 'Bella', 'Max', 'Fly'], coats: [
+      {id: 'black', name: 'Black and white', pal: {B: '#3a3644', W: '#f4f0e6'}}, {id: 'brown', name: 'Brown and white', pal: {B: '#9a5a2c', W: '#f4f0e6'}}, {id: 'golden', name: 'Golden', pal: {B: '#e0a040', W: '#ffe2a8'}}, {id: 'grey', name: 'Grey', pal: {B: '#7c8494', W: '#dfe4ec'}}]},
     // Decorations (DECOR): flat ones lie on the ground; glow: a lamp. At most decorMax on the Farm.
     decorMax: 120,
     decor: [{id: 'stones', name: 'Stone path', price: 100, flat: true}, {id: 'planks', name: 'Wooden path', price: 100, flat: true}, {id: 'redFlowers', name: 'Red flowers', price: 250},
@@ -4683,18 +4690,35 @@ Object.assign(CFG, {
   // Animals: price × growth for each next one, at most max. Each makes its product every "every" seconds, eating a
   // crop from the Inventory each time (no crops: it waits), even while you're away. At most "cap" products wait
   // per animal; Collect in the pen's window.
-  // Care: each pen has a happiness from 0 to 100 (new pens start at "start"). Eating one of its favourite crops
+  // Care: each animal has a happiness from 0 to 100 (new ones start at "start"). Eating one of its favourite crops
   // (likes) adds favUp (a Prime one primeUp), any other crop otherUp; a product it couldn't make for want of food
-  // takes hungry away. Petting (tap an animal, once every petHours per pen) adds pet. Happiness makes them up to
+  // takes hungry away. Petting (tap or swipe over an animal, once every petHours each) adds pet. Happiness makes them up to
   // happySpeed faster, and above goldenFrom each product has up to goldenChance (more the happier) of being its
   // golden one. Cows and chickens leave manure (manure: chance per product). In winter every product takes
   // winterEat crops; in spring sheep give springWool wool each time.
+  // Each animal is its own (see HERD), with a name (one of names), a color and 1 to 5 stars for quality. Each star after
+  // the first (stars): extra chance of one more product, and golden × more chance of a golden one. colors: odds, how
+  // often a bought one is that color (none: only by breeding, mix: which two colors can make it); worth: × its price
+  // when it goes to a new home; lucky: more chance of golden products; pal: its picture's colors.
+  // Breeding (breed): both at least "happy" happy and grown; takes food of a favourite crop; both rest for rest minutes.
+  // mix: chance of the new color; up: chance of a star more than the best parent. sell: a new home pays this share of the
+  // price for each star. grow: minutes until a young one is grown.
   ranch: {unlock: {cost: 12000, req: {levels: {farming: 10, cooking: 20}, items: {oakBeam: 40}}},
     care: {start: 60, favUp: 3, primeUp: 6, otherUp: 0.5, hungry: 5, pet: 12, petHours: 4, happySpeed: 0.5, goldenFrom: 70, goldenChance: 0.15, winterEat: 2, springWool: 2},
+    stars: {extra: 0.15, golden: 0.5},
+    breed: {happy: 70, food: 5, rest: 240, mix: 0.35, up: 0.35, sell: 0.25},
+    names: ['Daisy', 'Clover', 'Pip', 'Hazel', 'Biscuit', 'Poppy', 'Nugget', 'Rosie', 'Maple', 'Olive', 'Pepper', 'Waffle', 'Truffle', 'Juniper', 'Dot', 'Fern', 'Ginger', 'Honey', 'Ivy', 'Jasper',
+      'Kiwi', 'Lotte', 'Mochi', 'Noodle', 'Oats', 'Peach', 'Pumpkin', 'Radish', 'Saffron', 'Tulip', 'Basil', 'Willow', 'Turnip', 'Pickle', 'Sesame', 'Button', 'Bramble', 'Cocoa', 'Dandy', 'Elder'],
     animals: [
-    {id: 'chicken', name: 'Chickens', one: 'Chicken', product: 'egg',  golden: 'goldenEgg', likes: ['wheat', 'corn'],        manure: 0.15, every: 300, price: 600,  growth: 1.5, max: 6, cap: 6},
-    {id: 'cow',     name: 'Cows',     one: 'Cow',     product: 'milk', golden: 'cream',     likes: ['cabbage', 'carrot'],     manure: 0.3,  every: 600, price: 2500, growth: 1.6, max: 4, cap: 4},
-    {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', golden: 'fineWool',  likes: ['sunflower', 'pumpkin'],             every: 900, price: 1800, growth: 1.6, max: 4, cap: 4},
+    {id: 'chicken', name: 'Chickens', one: 'Chicken', product: 'egg', extra: 'an extra egg', golden: 'goldenEgg', likes: ['wheat', 'corn'],        manure: 0.15, every: 300, price: 600,  growth: 1.5, max: 6, cap: 6, grow: 60, colors: [
+      {id: 'white', name: 'White', odds: 5, pal: {}}, {id: 'brown', name: 'Brown', odds: 4, pal: {W: '#b8743c'}}, {id: 'black', name: 'Black', odds: 2, pal: {W: '#4a465a'}},
+      {id: 'blue', name: 'Blue', mix: ['white', 'black'], worth: 2, pal: {W: '#8ab8f0'}}, {id: 'golden', name: 'Golden', mix: ['brown', 'blue'], worth: 4, lucky: 0.1, pal: {W: '#f8d04a', Y: '#e87a2a'}}]},
+    {id: 'cow',     name: 'Cows',     one: 'Cow',     product: 'milk', extra: 'extra milk', golden: 'cream',     likes: ['cabbage', 'carrot'],     manure: 0.3,  every: 600, price: 2500, growth: 1.6, max: 4, cap: 4, grow: 180, colors: [
+      {id: 'spotted', name: 'Spotted', odds: 5, pal: {}}, {id: 'brown', name: 'Brown', odds: 4, pal: {W: '#b8804c', K: '#7a4a28'}}, {id: 'red', name: 'Red', odds: 2, pal: {W: '#cf5a30', K: '#93361a'}},
+      {id: 'strawberry', name: 'Strawberry', mix: ['spotted', 'red'], worth: 2, pal: {W: '#ffd4dc', K: '#f07a98'}}, {id: 'golden', name: 'Golden', mix: ['brown', 'strawberry'], worth: 4, lucky: 0.1, pal: {W: '#f8dc6a', K: '#d09a20'}}]},
+    {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', extra: 'extra wool', golden: 'fineWool',  likes: ['sunflower', 'pumpkin'],             every: 900, price: 1800, growth: 1.6, max: 4, cap: 4, grow: 120, colors: [
+      {id: 'white', name: 'White', odds: 5, pal: {}}, {id: 'grey', name: 'Grey', odds: 4, pal: {W: '#a4a6b0'}}, {id: 'black', name: 'Black', odds: 2, pal: {W: '#4e4a56', K: '#d8c8b0'}},
+      {id: 'pink', name: 'Pink', mix: ['white', 'black'], worth: 2, pal: {W: '#ffb8d0'}}, {id: 'golden', name: 'Golden', mix: ['grey', 'pink'], worth: 4, lucky: 0.1, pal: {W: '#f8d860'}}]},
   ]},
   // ---- The slime pen, one of the Farm's pens (see SLIMEPEN) ----
   // Slime nets are bought at the pen (netPrice gold each). With nets in the Inventory, each fight or elite floor
@@ -14699,7 +14723,8 @@ const FARMING = {
     const field = this.areas[this.sel], open = field && !field.pen && this.areaOpen(field.k);
     const plot = open && at && this.hitPlot(at.x, at.y), crop = open && !(plot && plot.a === field) && (this.cropHits || []).find(h => h.a === field && sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1);
     if(crop) return this.tapPlot(crop);                      // (the top of a tall crop: its own plot, not what's behind it)
-    const animal = (this.hits || []).filter(h => sx >= h.x0 - 2 && sx <= h.x1 + 2 && sy >= h.y0 - 2 && sy <= h.y1 + 2).sort((a, b) => a.d - b.d)[0];
+    const animal = this.animalAt(sx, sy);
+    if(animal?.id === 'dog') return DOG.tap();
     const idx = animal ? this.areas.findIndex(a => a.pen === animal.id) : this.areaAt(at);
     if(idx < 0) return;
     if(idx !== this.sel) return this.select(idx);
@@ -14710,6 +14735,9 @@ const FARMING = {
     if(!hit || !this.areaOpen(hit.a.k)) return;
     this.tapPlot(hit);
   },
+  // The animal (or the dog) at a spot on the screen: the nearest to the camera. (The dog: only from close by.)
+  animalsAt(sx, sy){ return (this.hits || []).filter(h => sx >= h.x0 - 2 && sx <= h.x1 + 2 && sy >= h.y0 - 2 && sy <= h.y1 + 2 && (h.id !== 'dog' || this.sel >= 0)).sort((a, b) => a.d - b.d); },
+  animalAt(sx, sy){ return this.animalsAt(sx, sy)[0]; },
   // A tap on a plot of the field in view: a ripe one is harvested whatever's in hand; otherwise the tool, or (when
   // that has nothing to do here) the plot's little window.
   tapPlot(hit){
@@ -14765,8 +14793,17 @@ const FARMING = {
       if(key && !d.seen.has(key)){ d.seen.add(key); DECOR.use(at, true); }
       return;
     }
-    const a = this.areas?.[this.sel]; if(!a || a.pen || !this.areaOpen(a.k) || !this.cam) return;
+    const a = this.areas?.[this.sel]; if(!a || !this.cam || (a.pen ? !RANCH.owned() || a.pen === 'slime' : !this.areaOpen(a.k))) return;
     const dx = clientX - d.lastX, dy = clientY - d.lastY, steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 6));   // (a fast swipe skips no plot)
+    if(a.pen){                                               // over the animals: pets each of them
+      for(let k = 1; k <= steps; k++){
+        for(const {id, m} of this.animalsAt(...this.onScreen(d.lastX + dx * k / steps, d.lastY + dy * k / steps))){
+          if(id !== a.pen || d.seen.has(m.who)) continue;
+          d.seen.add(m.who); if(HERD.pet(m.who)) this.loved(a.pen, m.who);
+        }
+      }
+      d.lastX = clientX; d.lastY = clientY; return;
+    }
     for(let k = 1; k <= steps; k++){
       const [sx, sy] = this.onScreen(d.lastX + dx * k / steps, d.lastY + dy * k / steps), at = VIEW3D.unproject(this, sx, sy), hit = at && this.hitPlot(at.x, at.y, 6);
       if(!hit || hit.a !== a || d.seen.has(hit.key)) continue;
@@ -14949,10 +14986,10 @@ const FARMING = {
       const {ix, iy, iw, ih} = this.penBox(a);
       if(a.pen){
         if(a.pen !== 'slime'){                              // the trough (bottom left), with the food it's eating next
-          const A = RANCH.animal(a.pen), P = owned ? RANCH.pen(A.id) : null, food = P?.n ? RANCH.nextFood(A, P) : null;
+          const A = RANCH.animal(a.pen), P = owned ? RANCH.pen(A.id) : null, food = P?.list.length ? RANCH.nextFood(A, P) : null;
           g.fillStyle = '#000'; g.fillRect(ix + 2, iy + ih - 7, 16, 6); g.fillStyle = '#8a5a2a'; g.fillRect(ix + 3, iy + ih - 6, 14, 4);
           if(food){ const c = itemOf(itemOf(food).prime || food).colors; g.fillStyle = c?.[1] || '#d9b44a'; g.fillRect(ix + 4, iy + ih - 6, 12, 2); }
-          else if(P?.n){ g.fillStyle = '#ff5a4a'; g.fillRect(ix + 9, iy + ih - 16, 2, 5); g.fillRect(ix + 9, iy + ih - 10, 2, 2); }   // (nothing to eat: a red "!")
+          else if(P?.list.length){ g.fillStyle = '#ff5a4a'; g.fillRect(ix + 9, iy + ih - 16, 2, 5); g.fillRect(ix + 9, iy + ih - 10, 2, 2); }   // (nothing to eat: a red "!")
         }
         this.fenceShadow(g, ix, iy, iw, ih);
         if(!owned){ g.fillStyle = '#000a'; g.fillRect(ix - 12, iy - 15, iw + 24, ih + 30); }
@@ -15014,13 +15051,13 @@ const FARMING = {
         if(!SLIMEPEN.pen().length){ labels.push([...mid, 'Slime pen']); labels.push([...mid, '(catch some in the Dungeon)', -14]); }
         continue;
       }
-      const A = RANCH.animal(a.pen), Pn = RANCH.pen(A.id), img = this.pic(CREATURE_PICS[A.id]);
+      const A = RANCH.animal(a.pen), Pn = RANCH.pen(A.id), img = this.pic(CREATURE_PICS[A.id]);   // (img: for an empty pen)
       let k = 0; for(const id of [A.golden, A.product, 'manure']) for(let n = Math.min(Pn.goods[id] || 0, 3); n > 0 && k < 6; n--, k++) add(ix + iw - 8 - k * 5, iy + ih - 3, 0, this.pic(itemOf(id).icon));
-      for(const m of this.herd(A.id)) add(ix + m.x, iy + m.y, 0, img, {flip: m.dir !== this.FACE[A.id], animal: {id: A.id, m}});
-      if(Pn.n){ happy.push([ix + iw - 14, iy + 3, Pn.happy, RANCH.canPet(Pn) ? A.id : null]); }
+      for(const m of this.herd(A.id)) add(ix + m.x, iy + m.y, 0, this.pic(HERD.pic(A.id, m.who)), {flip: m.dir !== this.FACE[A.id], animal: {id: A.id, m}});
+      if(Pn.list.length) happy.push([ix + iw - 14, iy + 3, RANCH.happy(Pn)]);
       else { add(...mid, 0, img, {alpha: 0.35}); labels.push([mid[0], mid[1] + 10, `Buy ${A.name.toLowerCase()}`]); }
     }
-    DECOR.standing(add);
+    DECOR.standing(add); DOG.draw(add);
     for(const d of this.drops){                              // crops: flying out in an arc, a little bounce, then lying there
       if(d.t < 0) continue;
       let x = d.x, y = d.y, z = 0;
@@ -15035,12 +15072,12 @@ const FARMING = {
       list.push({p: {...p, k}, pic: this.workerPic(w)});
       if(this.sel >= 0 && !JOBCREW.fed(w)) labels.push([at.x, at.y, 'Hungry', 27]);
     });
-    this.hits = []; this.cropHits = []; const wants = {};
+    this.hits = []; this.cropHits = []; const wants = [];
     VIEW3D.sprites(g, list, {fog: 1e5, each: (o, box) => {
       if(o.plot) this.cropHits.unshift({...o.plot, x0: o.p.x - 10 * o.p.k, x1: o.p.x + 10 * o.p.k, y0: box.y0 + 8 * o.p.k, y1: box.y1});   // (the nearest first)
       if(!o.animal) return;
       this.hits.push({...o.animal, ...box, d: o.p.d});
-      if(!wants[o.animal.id]) wants[o.animal.id] = box;      // (one of each pen, for the "pet me" heart)
+      if(o.p.k > 0.5 && o.animal.m.who && HERD.canPet(o.animal.m.who)) wants.push([box, o.animal.m.x]);   // (a little "pet me" heart over it)
     }});
     // Over the picture: growing plots' bars, happiness, "pet me", hearts, dust, and words.
     for(const [p, done, wet] of bars){                       // (slim, at the plot's near edge; blue once it's watered)
@@ -15053,13 +15090,13 @@ const FARMING = {
       const tx = Math.round(p.x + ((n * 7) % 17 - 8) * k), ty = Math.round(p.y - (4 + n * 5 % 9) * k), r = t < 0.13 || t > 0.27 ? 1 : 2;
       g.fillStyle = gold ? '#ffe98a' : '#fff'; g.fillRect(tx - r, ty, r * 2 + 1, 1); g.fillRect(tx, ty - r, 1, r * 2 + 1);
     }
-    for(const [x, y, h, petId] of happy){
+    for(const [x, y, h] of happy){
       const p = this.proj(x, y); if(!p || p.k < 0.5) continue;
       const bx = Math.round(p.x - 11), by = Math.round(p.y);
       this.heart(g, bx - 7, by); g.fillStyle = '#000'; g.fillRect(bx - 1, by, 24, 4);
       g.fillStyle = h >= 70 ? '#5fd36a' : h >= 35 ? '#f2c43a' : '#ff5a4a'; g.fillRect(bx, by + 1, Math.round(22 * h / 100), 2);
-      const b = petId && wants[petId]; if(b) this.heart(g, Math.round((b.x0 + b.x1) / 2 - 2), Math.round(b.y0 - 6 + Math.sin(now / 300)));
     }
+    for(const [b, n] of wants) this.heart(g, Math.round((b.x0 + b.x1) / 2 - 2), Math.round(b.y0 - 6 + Math.sin(now / 300 + n)));
     for(const h of this.hearts || []){                       // petted: hearts floating up
       const p = this.proj(h.x, h.y, h.h + Math.max(0, h.t) * 14); if(!p) continue;
       g.globalAlpha = Math.max(0, Math.min(1, 1 - h.t / 1.2)); this.heart(g, Math.round(p.x - 2), Math.round(p.y)); g.globalAlpha = 1;
@@ -15115,7 +15152,7 @@ const FARMING = {
       if(a.pen){
         if(!owned) continue;
         const A = a.pen !== 'slime' && RANCH.animal(a.pen), P = A && RANCH.pen(a.pen);
-        if(P?.n && !RANCH.nextFood(A, P)){ pic = this.pic(itemOf(A.likes[0]).icon); text = '!'; bad = true; }
+        if(P && P.list.length && !RANCH.nextFood(A, P)){ pic = this.pic(itemOf(A.likes[0]).icon); text = '!'; bad = true; }
         else if(RANCH.worthCollecting(a.pen)){ pic = this.pic(itemOf(A ? A.product : 'slimeGel').icon); text = String(RANCH.ready(a.pen)); }
       } else if(this.areaOpen(a.k)){
         const n = {ready: 0, dry: 0, empty: 0};
@@ -15144,7 +15181,7 @@ const FARMING = {
   drawTitle(g){
     const a = this.areas[this.sel], A = a?.pen && a.pen !== 'slime' ? RANCH.animal(a.pen) : null;
     const text = DECOR.hand ? DECOR.title() : !a ? (this.low() ? 'Pick a field' : 'Tap a field') : !a.pen ? `Field ${a.k + 1}`   /* (locked: its level is written on the field) */
-      : !RANCH.owned() ? 'Animal pens' : a.pen === 'slime' ? `Slime pen ${SLIMEPEN.pen().length} of ${CFG.slimePen.max}` : `${A.name} ${RANCH.pen(A.id).n} of ${A.max}`;   // ("of": the big font has no "/")
+      : !RANCH.owned() ? 'Animal pens' : a.pen === 'slime' ? `Slime pen ${SLIMEPEN.pen().length} of ${CFG.slimePen.max}` : `${A.name} ${RANCH.pen(A.id).list.length} of ${A.max}`;   // ("of": the big font has no "/")
     const big = a && this.textPic(text, true).width <= this.W - 64;
     const t = this.textPic(big || !this.low() ? text : text.replace(/ \d+ of \d+$/, ''), big), x = Math.round((this.W - t.width) / 2), y = this.titleY();   // (one selected: in the biggest font, if it fits between Prev and Next)
     g.fillStyle = '#0008'; g.fillRect(x - 4, y - 2, t.width + 7, t.height + 3); g.drawImage(t, x, y);
@@ -15204,14 +15241,18 @@ const FARMING = {
   FACE: {chicken: -1, cow: 1, sheep: 1},                     // (which way each animal's picture looks)
   penBox(a){ const F = CFG.farm; return {ix: a.tx * 16, iy: a.ty * 16, iw: (F.cols * 2 - 1) * 16, ih: (F.rows * 2 - 1) * 16}; },
   // Each pen's animals walking about: {x, y (their feet, inside the pen), tx, ty (where to), wait, dir}.
-  // (The slime pen's "herd" is its slimes: m.type is each one's kind.)
+  // (who: which animal it is, see HERD. The slime pen's "herd" is its slimes: m.type is each one's kind.)
   herdSize: id => id === 'slime' ? [19, 11] : CREATURE_SIZE[id],
   herd(id){
-    const H = this.herds ||= {}, slimes = id === 'slime' ? SLIMEPEN.pen() : null, n = !RANCH.owned() ? 0 : slimes ? slimes.length : RANCH.pen(id).n;
-    const list = H[id] ||= [], a = this.areas?.find(r => r.pen === id);
+    const H = this.herds ||= {}, slimes = id === 'slime' ? SLIMEPEN.pen() : null, n = !RANCH.owned() ? 0 : slimes ? slimes.length : RANCH.pen(id).list.length;
+    let list = H[id] ||= []; const a = this.areas?.find(r => r.pen === id);
     if(!a) return list;
     const {iw, ih} = this.penBox(a), [w, h] = this.herdSize(id);
     while(list.length < n) list.push({x: w / 2 + 2 + Math.random() * (iw - w - 4), y: h + 2 + Math.random() * (ih - h - 4), wait: Math.random() * 2, dir: 1});
+    if(!slimes && n){                                        // (each its own spot: whoever left leaves it, new ones get one)
+      const who = RANCH.pen(id).list, free = list.filter(m => !who.includes(m.who)), kept = new Map(list.filter(m => who.includes(m.who)).map(m => [m.who, m]));
+      if(free.length || kept.size !== n) list = H[id] = who.map(b => kept.get(b) || Object.assign(free.shift() || {...list[0]}, {who: b}));
+    }
     list.length = n;
     if(slimes) list.forEach((m, k) => { m.type = slimes[k].type; });
     for(const m of list) Object.assign(m, {minX: w / 2 + 1, maxX: iw - w / 2 - 1, minY: h + 1, maxY: ih - 2});
@@ -15222,25 +15263,36 @@ const FARMING = {
     for(const A of [...CFG.ranch.animals, {id: 'slime'}]) for(const m of this.herd(A.id)){
       if(m.wait > 0){ m.wait -= dt; continue; }
       if(m.tx == null){ m.tx = m.minX + Math.random() * (m.maxX - m.minX); m.ty = m.minY + Math.random() * (m.maxY - m.minY); }
-      const dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy), step = ({chicken: 9, slime: 4}[A.id] || 5) * dt;
+      const dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy), step = ({chicken: 9, slime: 4}[A.id] || 5) * (m.run > 0 ? 4 : 1) * dt;   // (run: the dog's behind it)
+      if(m.run > 0) m.run -= dt;
       if(dx) m.dir = Math.sign(dx);
       if(d <= step){ m.x = m.tx; m.y = m.ty; m.tx = null; m.wait = 1 + Math.random() * 4; }
       else { m.x += dx / d * step; m.y += dy / d * step; }
     }
+    DOG.step(dt);
     for(const h of this.hearts || []) h.t += dt;
     this.hearts = (this.hearts || []).filter(h => h.t < 1.2);
   },
-  // A tap in the pen in view: buy the pens; pet the animal tapped (m, when it wants it); otherwise the pen's window.
+  // Hearts over an animal just petted; and a young one put beside its parents.
+  loved(id, who){
+    const a = this.areas?.find(r => r.pen === id), m = this.herd(id).find(x => x.who === who); if(!a || !m) return;
+    const {ix, iy} = this.penBox(a), h = CREATURE_SIZE[id][1];
+    (this.hearts ||= []).push({x: ix + m.x, y: iy + m.y, h: h + 2, t: 0}, {x: ix + m.x - 4, y: iy + m.y, h, t: -0.2}, {x: ix + m.x + 4, y: iy + m.y, h: h + 1, t: -0.35});
+  },
+  bornBeside(id, a, b){
+    const L = this.herd(id), [p, q] = [a, b].map(w => L.find(m => m.who === w)), young = L.at(-1); if(!p || !q || !young) return;
+    Object.assign(q, {x: Math.min(q.maxX, p.x + 12), y: p.y, tx: null, wait: 3}); Object.assign(p, {tx: null, wait: 3}); Object.assign(young, {x: p.x + 6, y: Math.min(young.maxY, p.y + 5), tx: null, wait: 2});
+    this.loved(id, a); this.loved(id, b);
+  },
+  // A tap in the pen in view: buy the pens; an animal (m): pet it, or its window when it's been petted; otherwise the pen's window.
   tapPen(a, m){
     const {ix, iy} = this.penBox(a), anchor = this.anchorFor({x: ix + 32, y: iy + 8});
     if(!RANCH.owned()) return this.unlockPop(anchor);
     if(a.pen === 'slime'){ this.penAnchor = {id: 'slime', anchor}; return this.openPen('slime'); }
-    const id = a.pen, [, h] = CREATURE_SIZE[id];
-    if(m && RANCH.pet(id)){
-      (this.hearts ||= []).push({x: ix + m.x, y: iy + m.y, h: h + 2, t: 0}, {x: ix + m.x - 4, y: iy + m.y, h: h, t: -0.2}, {x: ix + m.x + 4, y: iy + m.y, h: h + 1, t: -0.35});
-      return;
-    }
-    this.penAnchor = {id, anchor}; this.openPen(id);
+    const id = a.pen;
+    if(m?.who && HERD.pet(m.who)) return this.loved(id, m.who);
+    this.penAnchor = {id, anchor};
+    if(m?.who) HERD.open(id, HERD.list(id).indexOf(m.who)); else this.openPen(id);
   },
   unlockPop(anchor){
     const U = CFG.ranch.unlock, ready = shopReady(U), needs = shopNeeds(U);
@@ -15249,25 +15301,26 @@ const FARMING = {
       <div class="phrow"><span></span><button class="buy" data-ranchunlock="1"${ready && S.gold >= U.cost ? '' : ' disabled'}><span>${money(U.cost)}${GOLD()}</span></button></div></div>`);
   },
   reopenPen(id){ if(this.penAnchor?.id === id && SLOTPOP.el && SLOTPOP.anchor === this.penAnchor.anchor) this.openPen(id); },
-  // A pen's window: happiness and petting, what they like and eat, the products waiting (Collect), buy one more.
+  // A pen's window: the products waiting (Collect), each animal (tap: its own window, see HERD), buy one more, what they like and eat.
   openPen(id){
     if(id === 'slime') return SLOTPOP.custom(this.penAnchor.anchor, `Slime pen ${SLIMEPEN.pen().length}/${CFG.slimePen.max}`, `<div class="poplist popin">${SLIMEPEN.html()}</div>`);
     const A = RANCH.animal(id), P = RANCH.pen(id), K = CFG.ranch.care, price = RANCH.price(A), winter = WORLD.season().id === 'winter';
     RANCH.update();
     this.mapT = 0;                                           // (what they eat shows in the trough)
-    const petIn = Math.max(0, (P.pet || 0) + K.petHours * 3600000 - Date.now()) / 1000;
     const goods = Object.entries(P.goods).filter(([, n]) => n > 0).map(([item, n]) => itemPic(item, n)).join(' ');
     const crops = [...CFG.crops, ...CFG.primeCrops].filter(c => S.inv[c.id] > 0);
     const feed = `<button class="sell${!P.feed ? ' sellall' : ''}" data-ranchfeed="${id}|">Auto</button>` + crops.map(c => `<button class="sell${P.feed === c.id ? ' sellall' : ''}" data-ranchfeed="${id}|${c.id}">${itemPic(c.id, S.inv[c.id])}</button>`).join('');
-    SLOTPOP.custom(this.penAnchor.anchor, `${A.name} ${P.n}/${A.max}`, `<div class="poplist popin">
-      ${P.n ? `<p class="sockinfo">Happiness <b>${Math.round(P.happy)}%</b> · ${petIn ? `pet again in ${clock(petIn)}` : 'tap one to pet it'}</p>
-      <p class="sockinfo"><small>${itemPic(A.product)} every ${clock(A.every / RANCH.speed(P))} each · eats ${winter ? K.winterEat + ' crops (winter)' : '1 crop'}${A.id === 'sheep' && WORLD.season().id === 'spring' ? ` · ${K.springWool} wool (spring)` : ''}${P.happy > K.goldenFrom ? ` · sometimes ${itemPic(A.golden)}` : ''}</small></p>` : ''}
+    const n = P.list.length, happy = RANCH.happy(P);
+    SLOTPOP.custom(this.penAnchor.anchor, `${A.name} ${n}/${A.max}`, `<div class="poplist popin">
+      <div class="phrow"><span>${goods || '<span class="sockinfo">Nothing waiting</span>'}</span><button class="buy" data-ranchcollect="${id}"${goods ? '' : ' disabled'}><span>Collect</span></button></div>
+      ${HERD.rows(id)}
+      <div class="phrow"><span class="sockinfo">${n ? '' : `Buy your first ${A.one.toLowerCase()}`}</span><button class="buy" data-ranchbuy="${id}"${n >= A.max || S.gold < price ? ' disabled' : ''}><span>${n >= A.max ? 'Full' : money(price) + GOLD()}</span><small>${n >= A.max ? '' : esc(A.one.toLowerCase())}</small></button></div>
+      ${n ? `<p class="sockinfo"><small>${itemPic(A.product)} every ${clock(A.every / RANCH.speed(P))} each · eats ${winter ? K.winterEat + ' crops (winter)' : '1 crop'}${A.id === 'sheep' && WORLD.season().id === 'spring' ? ` · ${K.springWool} wool (spring)` : ''}${happy > K.goldenFrom ? ` · sometimes ${itemPic(A.golden)}` : ''}</small></p>` : ''}
       <p class="placenote">Likes ${A.likes.map(c => itemPic(c)).join(' ')}</p>
       <p class="sockinfo"><small>Feed (favourites make them happier; happy animals are faster and give golden goods):</small></p>
+      ${RANCH.cropCount() ? '' : '<p class="sockinfo bad">No crops: grow some!</p>'}
       <div class="placenote">${feed}</div>
-      ${UI.buy('farmkeepopen', 'Keep some back', {wide: true, note: 'crops the animals leave alone'})}
-      <div class="phrow"><span>${goods || '<span class="sockinfo">Nothing waiting</span>'}</span><button class="buy" data-ranchcollect="${id}"${goods ? '' : ' disabled'}><span>Collect</span></button></div>
-      <div class="phrow"><span class="sockinfo">${RANCH.cropCount() ? '' : 'No crops: grow some!'}</span><button class="buy" data-ranchbuy="${id}"${P.n >= A.max || S.gold < price ? ' disabled' : ''}><span>${P.n >= A.max ? 'Full' : money(price) + GOLD()}</span><small>${P.n >= A.max ? '' : esc(A.one.toLowerCase())}</small></button></div></div>`);
+      ${UI.buy('farmkeepopen', 'Keep some back', {wide: true, note: 'crops the animals leave alone'})}</div>`);
   },
   // Keep some back: how many of each crop the animals leave alone (S.farm.keep), whichever pen it's opened from.
   openKeep(){
@@ -15582,7 +15635,7 @@ const FARMORDERS = {
     const pool = [
       ...CFG.crops.flatMap(c => Array(FARMING.inSeason(c.id) ? C.inSeason : 1).fill({id: c.id, n: C.crops, more: fields / 3})),
       ...(SKILLS.level('farming') >= C.primeLevel ? CFG.crops.filter(c => FARMING.inSeason(c.id)).map(c => ({id: c.id + 'Prime', n: C.prime, more: 1})) : []),
-      ...(RANCH.owned() ? CFG.ranch.animals.filter(A => RANCH.pen(A.id).n > 0).flatMap(A => Array(3).fill({id: A.product, n: C.goods, more: 1})) : []),
+      ...(RANCH.owned() ? CFG.ranch.animals.filter(A => RANCH.pen(A.id).list.length > 0).flatMap(A => Array(3).fill({id: A.product, n: C.goods, more: 1})) : []),
     ].filter(p => !busy.includes(p.id));
     const p = pool[randomInt(pool.length)], n = Math.max(1, Math.round((p.n[0] + randomInt(p.n[1] - p.n[0] + 1)) * p.more));
     return {who: C.who[randomInt(C.who.length)], item: p.id, n, gold: Math.ceil(itemOf(p.id).value * n * C.pay), xp: Math.ceil(n * C.xp),
@@ -15618,12 +15671,14 @@ const FARMORDERS = {
   },
 };
 
-// The Farm log (CFG.farm.log): every crop and its Prime version you've ever had (the game's own list, S.found).
+// The Farm log (CFG.farm.log): every crop and its Prime version you've ever had (the game's own list, S.found), and
+// every color of animal (see HERD).
 // Rewards at so many of them, taken in order: S.farm.logTaken = how many were. Some give a lasting bonus.
 const FARMLOG = {
   list: () => [...CFG.crops, ...CFG.primeCrops],
   has: id => !!S.found?.[id],
-  count(){ return this.list().filter(c => this.has(c.id)).length; },
+  count(){ return this.list().filter(c => this.has(c.id)).length + HERD.all().filter(c => HERD.has(c.id)).length; },
+  total(){ return this.list().length + HERD.all().length; },
   taken(){ return S.farm?.logTaken || 0; },
   next(){ return CFG.farm.log[this.taken()]; },
   ready(){ const n = this.next(); return !!n && this.count() >= n.at; },
@@ -15637,8 +15692,9 @@ const FARMLOG = {
   bonus(kind){ return BONUS.sum(CFG.farm.log.slice(0, this.taken()), kind, () => true); },   // (see BONUS)
   html(){
     const r = this.next(), n = this.count();
-    return `<p class="sockinfo">${n} of ${this.list().length} crops found</p>
+    return `<p class="sockinfo">${n} of ${this.total()} found</p>
       ${r ? `<div class="stallrow"><div class="poprow"><span class="rtext"><b>Reward at ${r.at}</b><small>${this.gives(r)}</small></span></div>${UI.buy('farmlog', 'Claim', {off: !this.ready()})}</div>` : '<p class="sockinfo good">Every reward claimed!</p>'}
+      <p class="lhead">Animals</p>${HERD.logHtml()}<p class="lhead">Crops</p>
       ${CFG.crops.map(c => { const P = itemOf(c.id + 'Prime'), pic = it => `<img alt="${esc(it.name)}" title="${esc(it.name)}" src="${it.icon}"${iconSize(it, true)}${this.has(it.id) ? '' : ' class="unfound"'}>`;
         return `<div class="poprow logrow${GROW.mastered(c.id) ? ' gold' : ''}">${pic(c)}${pic(P)}<span class="rtext"><b>${this.has(c.id) ? esc(c.name) : '???'}</b><small>${GROW.masteryText(c.id)}</small></span></div>`; }).join('')}
       <p class="sockinfo"><small>Mastery goes up as you harvest a crop. Each level: ${Math.round(CFG.farm.mastery.chance * 100)}% more chance of an extra one.</small></p>`;
@@ -15677,7 +15733,7 @@ const FARMBOOK = {
     const own = F.areas.map((a, n) => { if(!GROW.open(n)) return '';
       const lv = GROW.soil(n), now = GROW.soilGives(lv), next = GROW.nextSoil(n), sp = GROW.sprinklers(n);
       return `<p class="lhead">Field ${n + 1}</p>${row(`Soil ${lv}/${F.soil.length}`, lv ? `${now.speed}% faster, ${pct(now.prime)} more Prime` : `Next: ${next.speed}% faster, ${pct(next.prime)} more Prime`, next, `soil|${n}`)}${row(`Sprinklers ${sp}/${F.sprinkler.length}`, sp ? `Water${sp > 1 ? '' : 's'} ${Math.min(F.cols, sp + 1) * F.rows} plots by themselves` : 'Waters 4 plots as you plant', GROW.nextSprinkler(n), `sprinkler|${n}`)}`; }).join('');
-    return `${field}<p class="lhead">Tools</p>${tools}${own}<p class="sockinfo"><small>Crop rotation: plant another crop than last time and the plot gives one more.</small></p>`;
+    return `${field}${DOG.html()}<p class="lhead">Tools</p>${tools}${own}<p class="sockinfo"><small>Crop rotation: plant another crop than last time and the plot gives one more.</small></p>`;
   },
   // Every second or so on the Farm: the button's red blip, and the time to the next order.
   update(){
@@ -15779,6 +15835,249 @@ const DECOR = {
   };
   for(const d of CFG.farm.decor){ const [r, col] = rows[d.id]; DECOR.pics[d.id] = pixelIcon(r, col, true); d.w = r[0].length; d.h = r.length; }
 })();
+// ===== THE FARM'S ANIMALS, ONE BY ONE (see CFG.ranch and RANCH) =====
+// Every animal is its own: S.ranch[kind].list = [{name, color, stars, happy, pet, born, rest}, ...].
+//   color  one of its kind's colors (CFG.ranch.animals[].colors)     stars  its quality, 1 to 5
+//   happy  0 to 100      pet  when last petted      born  when it was born (young ones make nothing until they've grown)
+//   rest   until when it can't breed again
+// Breeding (CFG.ranch.breed): two happy grown ones of a pen have a young one, for some of their favourite food. It gets
+// the color of one of them, or a new one if the two mix; and about their quality, sometimes a star more.
+// Colors you've had: S.farm.colors = {'chicken:white': 1} (they count in the Farm log, see FARMLOG).
+const YOUNG = {                                              // the young ones' own little pictures (placeholders, same letters as the grown ones')
+  chicken: ['..OOO..', '.OWWWO.', 'YOWWWWO', '.OWWWWO', '.OWWWO.', '..O.O..'],
+  cow:     ['.O...O......', '.OOOOOOOOO..', 'OWWKWWWKWWO.', 'OWWWWWKKWWWO', '.OOWWWWWWWO.', '..OOOOOOOO..', '..OWO..OWO..'],
+  sheep:   ['..OOOOO...', '.OWWWWWOO.', 'OWWWWWOKKO', 'OWWWWWOKWO', '.OOOOOOOO.', '..OK.OK...'],
+};
+const STAR = pixelIcon(['...O...', '..OYO..', 'OOYWYOO', 'OYYYYYO', '.OYYYO.', 'OYYOYYO', 'OOO.OOO'], {O: '#000', Y: '#f2c43a', W: '#fff6c0'}, true);
+const HERD = {
+  B: () => CFG.ranch.breed,
+  list: id => RANCH.pen(id).list,
+  color(id, a){ const L = RANCH.animal(id).colors; return L.find(c => c.id === a.color) || L[0]; },
+  // An animal's picture: its kind's, in its own color.
+  pics: new Map(),
+  picOf(id, color, young = false){
+    const key = `${id}:${color}:${young}`; if(this.pics.has(key)) return this.pics.get(key);
+    const [rows, pal] = CREATURE_ROWS[id], src = pixelIcon(young ? YOUNG[id] : rows, {...pal, ...RANCH.animal(id).colors.find(c => c.id === color)?.pal}, true);
+    this.pics.set(key, src); return src;
+  },
+  pic(id, a){ return this.picOf(id, a.color, !this.grown(id, a)); },
+  img(id, color, young, cls = ''){ const r = young ? YOUNG[id] : CREATURE_ROWS[id][0]; return `<img alt="" src="${this.picOf(id, color, young)}"${cls ? ` class="${cls}"` : ''} style="width:calc(${r[0].length}*var(--sp));height:calc(${r.length}*var(--sp))">`; },
+  stars: a => `<span class="stars" title="Quality ${a.stars} of 5">${`<img alt="" src="${STAR}">`.repeat(a.stars)}</span>`,
+
+  // ---- A new animal ----
+  make(id, from = {}){
+    const A = RANCH.animal(id), shop = A.colors.filter(c => c.odds); let r = Math.random() * shop.reduce((n, c) => n + c.odds, 0);
+    const a = {name: from.name || this.newName(), color: from.color || shop.find(c => (r -= c.odds) < 0)?.id || shop[0].id, stars: from.stars || 1, happy: from.happy ?? CFG.ranch.care.start, pet: from.pet || 0, born: from.born || 0, rest: 0};
+    ((S.farm ||= {plots: {}}).colors ||= {})[`${id}:${a.color}`] = 1;
+    return a;
+  },
+  newName(){
+    const used = new Set(Object.values(S.ranch || {}).flatMap(P => (P.list || []).map(a => a.name))), free = CFG.ranch.names.filter(n => !used.has(n)), L = free.length ? free : CFG.ranch.names;
+    return L[randomInt(L.length)];
+  },
+  growsUp: (id, a) => (a.born || 0) + RANCH.animal(id).grow * 60000,   // (when; long past for bought ones)
+  grown(id, a, at = Date.now()){ return at >= this.growsUp(id, a); },
+  canPet: a => Date.now() - (a.pet || 0) >= CFG.ranch.care.petHours * 3600000,
+  pet(a){
+    if(!this.canPet(a)) return false;
+    a.pet = Date.now(); a.happy = Math.min(100, a.happy + CFG.ranch.care.pet); buzz(15); save(); return true;
+  },
+
+  // ---- Breeding ----
+  // Why this one can't breed now ('': it can).
+  why(id, a){
+    const B = this.B();
+    return !this.grown(id, a) ? 'Still young' : a.rest > Date.now() ? `Resting ${clock((a.rest - Date.now()) / 1000)}` : a.happy < B.happy ? `Needs ${B.happy}% happiness` : '';
+  },
+  // The favourite crop they'd eat for it (the one you have most of to spare), or null.
+  food(id){ const B = this.B(); return RANCH.animal(id).likes.filter(c => RANCH.spare(c) >= B.food).sort((a, b) => RANCH.spare(b) - RANCH.spare(a))[0] || null; },
+  room: id => RANCH.pen(id).list.length < RANCH.animal(id).max,
+  mix(id, a, b){ return RANCH.animal(id).colors.find(c => c.mix && a.color !== b.color && c.mix.includes(a.color) && c.mix.includes(b.color)); },
+  breed(id, i, j){
+    const L = this.list(id), a = L[i], b = L[j], B = this.B(), food = this.food(id);
+    if(!a || !b || a === b || this.why(id, a) || this.why(id, b) || !this.room(id) || !food) return null;
+    S.inv[food] -= B.food; a.rest = b.rest = Date.now() + B.rest * 60000;
+    const mixed = this.mix(id, a, b), color = mixed && Math.random() < B.mix ? mixed.id : (Math.random() < 0.5 ? a : b).color;
+    const hi = Math.max(a.stars, b.stars), lo = Math.min(a.stars, b.stars), r = Math.random();
+    const stars = Math.min(5, r < B.up ? hi + 1 : r < B.up + (1 - B.up) / 2 ? hi : lo), fresh = !S.farm.colors?.[`${id}:${color}`];
+    const young = this.make(id, {color, stars, happy: 80, born: Date.now()});
+    L.push(young); renderInventory(); save(); buzz(40, 'drop');
+    FARMING.bornBeside(id, a, b);
+    return {young, fresh};
+  },
+  // Finding one a new home: gold for it (more for its quality and a rare color).
+  worth(id, a){ return Math.round(RANCH.animal(id).price * this.B().sell * a.stars * (this.color(id, a).worth || 1)); },
+
+  // ---- The Farm log's part ----
+  all: () => CFG.ranch.animals.flatMap(A => A.colors.map(c => ({id: `${A.id}:${c.id}`, A, c}))),
+  has: key => !!S.farm?.colors?.[key],
+  logHtml(){
+    return CFG.ranch.animals.map(A => `<div class="poprow logrow herdlog"><span class="rtext"><b>${A.name}</b><span class="herdpics">${A.colors.map(c => this.img(A.id, c.id, false, this.has(`${A.id}:${c.id}`) ? '' : 'unfound')).join('')}</span><small>${this.hint(A)}</small></span></div>`).join('');
+  },
+  // How to get the next color of a kind.
+  hint(A){
+    const c = A.colors.find(x => !this.has(`${A.id}:${x.id}`)); if(!c) return 'Every color found!';
+    const name = id => A.colors.find(x => x.id === id).name.toLowerCase();
+    return c.mix ? `Next: breed ${name(c.mix[0])} with ${name(c.mix[1])}` : `Next: ${name(c.id)}. Buy one, the color is luck`;
+  },
+
+  // ---- The windows ----
+  mood: a => a.happy >= 70 ? 'good' : a.happy >= 35 ? '' : 'bad',
+  row(id, a, attrs, sub, off = false){
+    return `<button class="poprow"${attrs}${off ? ' disabled' : ''}>${this.img(id, a.color, !this.grown(id, a))}<span class="rtext"><b>${esc(a.name)} ${this.stars(a)}</b><small>${sub}</small></span></button>`;
+  },
+  // A pen's animals, each a row to tap.
+  rows(id){
+    return this.list(id).map((a, k) => this.row(id, a, ` data-herd="open|${id}|${k}"`,
+      `<span class="${this.mood(a)}">${Math.round(a.happy)}% happy</span>${!this.grown(id, a) ? ` · grows up in ${clock((this.growsUp(id, a) - Date.now()) / 1000)}` : this.canPet(a) ? ' · pet me!' : ''}`)).join('');
+  },
+  anchor: () => FARMING.penAnchor.anchor,
+  // One animal's window. note: a line of good news on top.
+  open(id, k, note = ''){
+    const a = this.list(id)[k]; if(!a) return FARMING.openPen(id);
+    const c = this.color(id, a), A = RANCH.animal(id), R = CFG.ranch.stars, young = !this.grown(id, a), why = this.why(id, a), v = what => `${what}|${id}|${k}`;
+    const petIn = a.pet + CFG.ranch.care.petHours * 3600000 - Date.now();
+    SLOTPOP.custom(this.anchor(), young ? 'Young ' + A.one.toLowerCase() : A.one, `<div class="poplist popin herdpage">
+      ${note ? `<p class="sockinfo good">${note}</p>` : ''}
+      <div class="poprow">${this.img(id, a.color, young)}<span class="rtext"><b>${esc(a.name)} ${this.stars(a)}</b><small>${c.name} · <span class="${this.mood(a)}">${Math.round(a.happy)}% happy</span></small></span></div>
+      <p class="sockinfo"><small>${young ? `Grows up in ${clock((this.growsUp(id, a) - Date.now()) / 1000)}` : `${a.stars > 1 ? `${Math.round((a.stars - 1) * R.extra * 100)}% chance of ${A.extra}` : `With more stars: a chance of ${A.extra}`}${c.lucky ? `. Gives ${itemOf(A.golden).name.toLowerCase()} more often` : ''}`}</small></p>
+      ${UI.buy('herd', 'Pet', {value: v('pet'), off: petIn > 0, wide: true, note: petIn > 0 ? 'again in ' + clock(petIn / 1000) : `+${CFG.ranch.care.pet}% happiness`})}
+      ${UI.buy('herd', 'Breed', {value: v('pair'), off: !!why, wide: true, note: why || 'pick a partner'})}
+      <div class="lbjoin herdname"><input id="herdName" maxlength="12" autocomplete="off" value="${esc(a.name)}" aria-label="Name">${UI.buy('herd', 'Rename', {value: v('name')})}</div>
+      <div class="phrow">${UI.buy('herd', 'Back', {value: v('back')})}${young ? '' : UI.buy('herd', 'New home', {value: v('sell'), note: '+' + money(this.worth(id, a)) + GOLD()})}</div></div>`);
+  },
+  // Pick a partner: what the two could have, and what it takes.
+  pair(id, k){
+    const L = this.list(id), a = L[k], A = RANCH.animal(id), B = this.B(), food = this.food(id), full = !this.room(id);
+    const rows = L.map((b, j) => { if(b === a) return '';
+      const why = this.why(id, b), m = this.mix(id, a, b), up = Math.min(5, Math.max(a.stars, b.stars) + 1);
+      return this.row(id, b, ` data-herd="breed|${id}|${k}|${j}"`, why || `${this.color(id, b).name}${m ? ` · <span class="good">${this.has(`${id}:${m.id}`) ? 'may turn out ' + m.name.toLowerCase() : 'may give a new color!'}</span>` : ''} · up to ${up} star${up > 1 ? 's' : ''}`, !!why || full || !food); }).join('');
+    SLOTPOP.custom(this.anchor(), `Partner for ${a.name}`, `<div class="poplist popin herdpage">
+      ${full ? `<p class="sockinfo bad">The pen is full. Find one a new home first.</p>` : ''}
+      <p class="sockinfo${food ? '' : ' bad'}"><small>Takes ${A.likes.map(c => itemPic(food || c, B.food)).slice(0, food ? 1 : 9).join(' or ')} to spare. Both rest for ${B.rest / 60} hours after.</small></p>
+      ${rows || '<div class="stub">It is the only one here</div>'}
+      ${UI.buy('herd', 'Back', {value: `open|${id}|${k}`, wide: true})}</div>`);
+  },
+  // A button in these windows: 'what|kind|which|other'.
+  act(v){
+    const [what, id, i, j] = v.split('|'), k = +i, a = this.list(id)[k];
+    if(what === 'back') return FARMING.openPen(id);
+    if(!a) return;
+    if(what === 'open') return this.open(id, k);
+    if(what === 'pet'){ if(this.pet(a)) FARMING.loved(id, a); return this.open(id, k); }
+    if(what === 'pair') return this.pair(id, k);
+    if(what === 'breed'){
+      const got = this.breed(id, k, +j); if(!got) return this.pair(id, k);
+      const c = this.color(id, got.young).name.toLowerCase();
+      return this.open(id, this.list(id).indexOf(got.young), got.fresh ? `A new color: ${c}! It's in the Farm log.` : 'A young one is born!');
+    }
+    if(what === 'name'){ const n = document.getElementById('herdName')?.value.trim().slice(0, 12); if(n){ a.name = n; save(); } return this.open(id, k); }
+    if(what === 'sell') return SLOTPOP.custom(this.anchor(), `Goodbye, ${a.name}?`, `<div class="poplist popin herdpage"><p class="sockinfo">${esc(a.name)} moves to a neighbour's farm for good. You get ${money(this.worth(id, a))}${GOLD()}</p>
+      <div class="phrow">${UI.buy('herd', 'Keep', {value: `open|${id}|${k}`})}${UI.buy('herd', 'New home', {value: `sold|${id}|${k}`})}</div></div>`);
+    if(what === 'sold' && this.grown(id, a)){
+      S.gold += this.worth(id, a); this.list(id).splice(k, 1);
+      drawCounters(); save(); buzz(20); FARMING.herdChanged(id); FARMING.openPen(id);
+    }
+  },
+};
+// ===== THE FARM DOG (see CFG.farm.dog) =====
+// Bought once in the Farm book. While you watch it trots from pen to pen, herds the animals together and brings you what
+// they made. The rest goes by the clock, also while you're away (up to the time-away limit): a pen that fills up is
+// emptied for you, and herded animals get a little happier (see RANCH.update).
+// Saved: S.farm.dog = {name, coat, seen (when the game last ran), brought (how many things so far)}.
+const ROWS = {
+  stand: ['..........OOO..', 'OO.......OBBBO.', 'OBO......OBWOBO', '.OBOOOOOOBBWWNO', '..OBBBBBBBWWOO.', '..OBBBBBWWWO...', '..OWWWWWWWO....', '..OBOBO.OWOWO..', '..OOOOO.OOOOO..'],
+  run:   ['..........OOO..', '.........OBBBO.', 'OOO......OBWOBO', 'OBBOOOOOOBBWWNO', '.OOBBBBBBBWWOO.', '..OBBBBBWWWO...', '.OBWWWWWWWOWO..', 'OBO.OBO.OWOOWO.', 'OO...OO..OO.OO.'],
+};
+const DOG = {
+  C: () => CFG.farm.dog,
+  data: () => S.farm?.dog || null,
+  owned(){ return !!this.data(); },
+  can(){ return RANCH.owned() && SKILLS.level('farming') >= this.C().level && S.gold >= this.C().cost; },
+  buy(){
+    if(this.owned() || !this.can()) return;
+    S.gold -= this.C().cost; S.farm.dog = {name: this.C().names[Math.floor(Math.random() * this.C().names.length)], coat: 0, seen: Date.now(), brought: 0};
+    this.at = null; drawCounters(); save(); buzz(40, 'drop'); FARMING.say(`${S.farm.dog.name} joins the Farm!`);
+  },
+  // By the clock: was it at work at this moment? (While you're away only up to the time-away limit.)
+  works(at){ const D = this.data(); return !!D && at <= (D.seen || 0) + AWAY.maxHours() * 3600000; },
+  seen(){ const D = this.data(); if(D) D.seen = Date.now(); },
+  fetch(id){ const n = RANCH.take(id); if(n) this.data().brought = (this.data().brought || 0) + n; return n; },
+
+  // ---- On the Farm while you watch: at = {x, y, dir, pen (where it's going), t (herding for so long), wait} ----
+  at: null,
+  home(){ const b = FARMING.penBox(FARMING.areas.find(a => a.pen)); return {x: b.ix + b.iw + 16, y: b.iy - 18}; },   // (on the path above the pens)
+  step(dt){
+    if(!this.owned() || !RANCH.owned() || !FARMING.areas) return;
+    const h = this.home(), D = this.at ||= {...h, dir: 1, pen: null, t: 0, wait: 2, last: {}};
+    let go = h, box = null;
+    if(!D.pen && (D.wait -= dt) <= 0) D.pen = this.next(D);
+    if(D.pen){
+      const a = FARMING.areas.find(r => r.pen === D.pen); if(!a){ D.pen = null; return; }
+      box = FARMING.penBox(a); const mx = box.ix + box.iw / 2, my = box.iy + box.ih / 2 + 4;
+      if(D.t > 0 || Math.hypot(D.x - mx, D.y - my) < 26){                // there: a few rounds, close behind the animals
+        D.t += dt; const w = D.t * 2.6; go = {x: mx + Math.cos(w) * box.iw * 0.36, y: my + Math.sin(w) * box.ih * 0.3};
+        this.herd(D, box);
+        if(D.t > this.C().herds){
+          const n = this.fetch(D.pen); if(n){ FARMING.words = [...FARMING.words || [], {x: D.x, y: D.y, text: '+' + fmt(n), t: 0}]; renderInventory(); save(); FARMING.mapT = 0; }
+          D.last[D.pen] = Date.now(); D.pen = null; D.t = 0; D.wait = this.next(D) ? 1 : 4;
+        }
+      } else go = {x: mx, y: my};
+    }
+    const dx = go.x - D.x, dy = go.y - D.y, d = Math.hypot(dx, dy), s = this.C().speed * dt;
+    D.moving = d > 1; if(Math.abs(dx) > 1) D.dir = Math.sign(dx);
+    if(d <= s){ D.x = go.x; D.y = go.y; } else { D.x += dx / d * s; D.y += dy / d * s; }
+  },
+  // The pen to go to: one with the most waiting, otherwise one it hasn't herded for a while.
+  next(D){
+    const pens = RANCH.pens().filter(id => FARMING.herd(id).length), now = Date.now();
+    return pens.filter(id => RANCH.ready(id) > 0).sort((a, b) => RANCH.ready(b) - RANCH.ready(a))[0]
+      || pens.find(id => id !== 'slime' && now - (D.last[id] || 0) > this.C().round * 1000) || null;
+  },
+  // Animals near it trot away from it, towards the middle of their pen.
+  herd(D, box){
+    for(const m of FARMING.herd(D.pen)){
+      const x = D.x - box.ix, y = D.y - box.iy; if(Math.hypot(m.x - x, m.y - y) > 24) continue;
+      m.tx = Math.max(m.minX, Math.min(m.maxX, box.iw / 2 + (m.x - x) * 0.5)); m.ty = Math.max(m.minY, Math.min(m.maxY, box.ih / 2 + 4 + (m.y - y) * 0.5)); m.wait = 0; m.run = 1.2;
+    }
+  },
+  pics: {},
+  pic(){
+    const D = this.data(), frame = this.at?.moving && Math.floor(performance.now() / 110) % 2 ? 'run' : 'stand', coat = this.C().coats[D.coat || 0], key = coat.id + frame;
+    return this.pics[key] ||= pixelIcon(ROWS[frame], {O: '#000', N: '#1a1010', ...coat.pal}, true);
+  },
+  draw(add){
+    if(!this.owned() || !RANCH.owned() || !this.at) return;
+    const D = this.at, z = D.moving ? Math.abs(Math.sin(performance.now() / 110)) * 1.5 + FARMING.overFence(D.x, D.y) : 0;
+    add(D.x, D.y, z, FARMING.pic(this.pic()), {flip: D.dir < 0, animal: {id: 'dog', m: D}});
+  },
+
+  // ---- Tapping it: a pat, and its window ----
+  tap(){
+    const D = this.at; (FARMING.hearts ||= []).push({x: D.x, y: D.y, h: 11, t: 0}, {x: D.x + 5, y: D.y, h: 10, t: -0.25});
+    FARMING.words = [...FARMING.words || [], {x: D.x, y: D.y, text: 'Woof!', t: 0}]; buzz(15); this.anchor = FARMING.anchorFor({x: D.x - 8, y: D.y - 8}); this.open();
+  },
+  open(){
+    const D = this.data(), coat = this.C().coats[D.coat || 0];
+    SLOTPOP.custom(this.anchor, 'Farm dog', `<div class="poplist popin herdpage">
+      <div class="poprow"><img alt="" src="${pixelIcon(ROWS.stand, {O: '#000', N: '#1a1010', ...coat.pal}, true)}" style="width:calc(15*var(--sp));height:calc(9*var(--sp))"><span class="rtext"><b>${esc(D.name)}</b><small>Brought you ${fmt(D.brought || 0)} thing${D.brought === 1 ? '' : 's'} so far</small></span></div>
+      <p class="sockinfo"><small>Herds the animals, which makes them happier, and brings what they make. Also while you're away, for up to ${AWAY.maxHours()} hours.</small></p>
+      <div class="lbjoin herdname"><input id="dogName" maxlength="12" autocomplete="off" value="${esc(D.name)}" aria-label="Name">${UI.buy('dog', 'Rename', {value: 'name'})}</div>
+      ${UI.buy('dog', 'Coat: ' + coat.name, {value: 'coat', wide: true, note: 'tap to change'})}</div>`);
+  },
+  act(what){
+    if(what === 'buy'){ this.buy(); return FARMBOOK.open(); }
+    const D = this.data(); if(!D) return;
+    if(what === 'name'){ const n = document.getElementById('dogName')?.value.trim().slice(0, 12); if(n) D.name = n; }
+    if(what === 'coat') D.coat = ((D.coat || 0) + 1) % this.C().coats.length;
+    save(); this.open();
+  },
+  // Its row in the Farm book (Fields tab).
+  html(){
+    const C = this.C(), D = this.data(); if(!RANCH.owned()) return '';
+    return `<p class="lhead">Farm dog</p><div class="stallrow"><div class="poprow"><span class="rtext"><b>${D ? esc(D.name) : 'Farm dog'}</b><small>${D ? `Brought you ${fmt(D.brought || 0)} so far` : SKILLS.level('farming') < C.level ? `From Farming Lv ${C.level}` : 'Herds the animals and brings what they make'}</small></span></div>${D ? '<small class="good">Yours</small>' : UI.buy('dog', money(C.cost) + GOLD(), {value: 'buy', off: !this.can()})}</div>`;
+  },
+};
 // ===== THE BENCH (CFG.bench) =====
 // Workers who aren't working: the Mining-level cap only counts Workers in the mine and the forest, so instead of
 // firing someone you put them on the bench (their window's Bench button) and bring them back when there's room.
@@ -18228,9 +18527,10 @@ for(const pc of CFG.primeCrops){
   img.src = crop.icon;
 }
 // Creatures and animals (art pixels; drawn exactly that size).
+const CREATURE_ROWS = {};   // (each one's pixels and their colors: the Farm's animals come in more colors, see HERD)
 const CREATURE_SIZE = {};   // (each one's size in art pixels: shown at exactly that, like every sprite)
 const CREATURE_PICS = (() => {
-  const draw = (id, rows, pal) => { CREATURE_SIZE[id] = [rows[0].length, rows.length]; return pixelIcon(rows, pal, true); };
+  const draw = (id, rows, pal) => { CREATURE_SIZE[id] = [rows[0].length, rows.length]; CREATURE_ROWS[id] = [rows, pal]; return pixelIcon(rows, pal, true); };
   const beast = (id, B, D) => draw(id, ['....OOOO.........', '...OBBBBOOOO.....', '..OBBBBBBBBBOOO..', '.OBBBBBBBBBBBBWO.', 'OBBBBBBBBBBBBBBNO', 'OBBBBBBBBBBBBBBBO', '.ODDDDDDDDDDDDDO.', '..OBO.OBO.OBO.OBO', '..OOO.OOO.OOO.OOO'], {O: '#000', B, D, W: '#fff', N: '#2a1a14'});
   return {
     boar: beast('boar', '#7a4a2a', '#4e2c16'), wolf: beast('wolf', '#8a8c94', '#55575e'), bear: beast('bear', '#5a3a22', '#3a2412'),
@@ -18305,24 +18605,29 @@ const itemPic = (id, n) => { const it = itemOf(id); return it ? `<span class="tp
 // (The Hunting grounds, the Dungeon and Raids are windows: see HUNT, DUNGEON, RAID. The Ranch is part of the Farm.)
 
 // ----- THE FARM'S PENS (the Ranch, see CFG.ranch; drawn and tapped on the Farm, see FARMING) -----
-// Saved: S.shop.ranch (the pens bought), S.ranch[animal] = {n, clock, goods: {item: how many}, happy, feed, pet}.
-// feed: the crop they're given (none: their favourites first, then the cheapest crop); pet: when last petted.
+// Saved: S.shop.ranch (the pens bought), S.ranch[kind] = {list: [each animal, see HERD], clock, goods: {item: how many}, feed}.
+// feed: the crop they're given (none: their favourites first, then the cheapest crop).
 const RANCH = {
   C: () => CFG.ranch,
   owned: () => !!S.shop.ranch,
   data(){ return S.ranch ||= {}; },
   animal: id => CFG.ranch.animals.find(a => a.id === id),
   pen(id){
-    const P = this.data()[id] ||= {n: 0, clock: Date.now()};
-    P.goods ||= {}; P.happy ??= this.C().care.start;
+    const P = this.data()[id] ||= {list: [], clock: Date.now()};
+    P.goods ||= {};
+    if(!P.list){                                             // (older saves: only how many, with one happiness: each gets a name and a color of its own)
+      P.list = []; for(let k = 0; k < (P.n || 0); k++) P.list.push(HERD.make(id, {happy: P.happy, pet: P.pet}));
+      delete P.n; delete P.happy; delete P.pet;
+    }
     if(P.stock){ const A = this.animal(id); P.goods[A.product] = (P.goods[A.product] || 0) + P.stock; }   // (older saves: one pile of products)
     delete P.stock;
     return P;
   },
-  price(A){ return Math.ceil(A.price * A.growth ** this.pen(A.id).n); },
+  price(A){ return Math.ceil(A.price * A.growth ** this.pen(A.id).list.length); },
   waiting(A){ const G = this.pen(A.id).goods; return (G[A.product] || 0) + (G[A.golden] || 0); },   // (manure doesn't count towards the cap)
-  speed(P){ return 1 + this.C().care.happySpeed * P.happy / 100; },
-  canPet(P){ return Date.now() - (P.pet || 0) >= this.C().care.petHours * 3600000; },
+  happy(P){ return P.list.length ? P.list.reduce((n, a) => n + a.happy, 0) / P.list.length : 0; },   // (a pen's, on average)
+  grown(A, at){ return this.pen(A.id).list.filter(a => HERD.grown(A.id, a, at)); },
+  speed(P){ return 1 + this.C().care.happySpeed * this.happy(P) / 100; },
   // How many of a crop you keep for yourself (S.farm.keep): the animals leave that many alone.
   keep: id => S.farm?.keep?.[id] || 0,
   spare(id){ return Math.max(0, (S.inv[id] || 0) - this.keep(id)); },
@@ -18335,34 +18640,39 @@ const RANCH = {
     const have = this.plain();
     return (have.find(c => A.likes.includes(c.id)) || have[0])?.id || null;
   },
-  // One animal eats a crop: happiness by what it was. False: nothing to eat.
-  eat(A, P){
+  // One animal (a) eats a crop: happiness by what it was. False: nothing to eat.
+  eat(A, P, a){
     const id = this.nextFood(A, P); if(!id) return false;
     const K = this.C().care, base = itemOf(id).prime || id, liked = A.likes.includes(base);
     S.inv[id]--;
-    P.happy = Math.min(100, P.happy + (liked ? (itemOf(id).prime ? K.primeUp : K.favUp) : K.otherUp) / P.n);
+    a.happy = Math.min(100, a.happy + (liked ? (itemOf(id).prime ? K.primeUp : K.favUp) : K.otherUp));
     return true;
   },
   // Time passing (also while away): each animal makes its product every "every" seconds (faster when happy),
-  // eating a crop each time (more in winter); golden products and manure now and then.
+  // eating a crop each time (more in winter); golden products and manure now and then. Young ones wait until they've
+  // grown. The farm dog empties a full pen, and herding makes them a little happier (see DOG).
   update(now = Date.now()){
-    const K = this.C().care, season = WORLD.season().id;
+    const K = this.C().care, R = this.C().stars, season = WORLD.season().id, G = CFG.farm.dog;
     for(const A of this.C().animals){
       const P = this.pen(A.id);
-      if(!P.n || !this.owned()){ P.clock = now; continue; }
+      if(!P.list.length || !this.owned()){ P.clock = now; continue; }
       const ms = A.every * 1000 / this.speed(P);
       let cycles = Math.min(500, Math.floor((now - P.clock) / ms));
       if(cycles <= 0) continue;
-      P.clock += cycles * ms;
+      let at = P.clock; P.clock += cycles * ms;
       const eats = season === 'winter' ? K.winterEat : 1;
-      for(; cycles > 0; cycles--) for(let k = 0; k < P.n; k++){
-        if(this.waiting(A) >= A.cap * P.n){ cycles = 0; break; }   // (full: they wait, and don't eat)
-        let fed = true; for(let e = 0; e < eats && fed; e++) fed = this.eat(A, P);
-        if(!fed){ P.happy = Math.max(0, P.happy - K.hungry / P.n); continue; }
-        const golden = P.happy > K.goldenFrom && Math.random() < K.goldenChance * (P.happy - K.goldenFrom) / (100 - K.goldenFrom);
-        const item = golden ? A.golden : A.product, n = !golden && A.id === 'sheep' && season === 'spring' ? K.springWool : 1;
-        P.goods[item] = (P.goods[item] || 0) + n;
-        if(A.manure && Math.random() < A.manure) P.goods.manure = (P.goods.manure || 0) + 1;
+      for(; cycles > 0; cycles--){
+        at += ms; const list = this.grown(A, at), dog = DOG.works(at);
+        for(const a of list){
+          if(this.waiting(A) >= A.cap * list.length && !(dog && DOG.fetch(A.id))){ cycles = 0; break; }   // (full: they wait, and don't eat)
+          let fed = true; for(let e = 0; e < eats && fed; e++) fed = this.eat(A, P, a);
+          if(!fed){ a.happy = Math.max(0, a.happy - K.hungry); continue; }
+          if(dog && a.happy < G.happyMax) a.happy = Math.min(G.happyMax, a.happy + G.happy);
+          const lucky = a.happy > K.goldenFrom ? K.goldenChance * (1 + R.golden * (a.stars - 1)) * (a.happy - K.goldenFrom) / (100 - K.goldenFrom) + (HERD.color(A.id, a).lucky || 0) : 0, golden = Math.random() < lucky;
+          const item = golden ? A.golden : A.product, n = (!golden && A.id === 'sheep' && season === 'spring' ? K.springWool : 1) + (Math.random() < R.extra * (a.stars - 1) ? 1 : 0);
+          P.goods[item] = (P.goods[item] || 0) + n;
+          if(A.manure && Math.random() < A.manure) P.goods.manure = (P.goods.manure || 0) + 1;
+        }
       }
     }
   },
@@ -18375,8 +18685,8 @@ const RANCH = {
   },
   buy(id){
     const A = this.animal(id), P = this.pen(id), price = this.price(A);
-    if(!A || !this.owned() || P.n >= A.max || S.gold < price) return;
-    S.gold -= price; if(!P.n) P.clock = Date.now(); P.n++;
+    if(!A || !this.owned() || P.list.length >= A.max || S.gold < price) return;
+    S.gold -= price; if(!P.list.length) P.clock = Date.now(); P.list.push(HERD.make(id));
     drawCounters(); save(); FARMING.herdChanged(id); FARMING.reopenPen(id);
   },
   // What's waiting in a pen ('slime': the slime pen's gel): how much, whether it's worth a Farm Worker's trip (half
@@ -18384,7 +18694,7 @@ const RANCH = {
   ready(id){ return id === 'slime' ? SLIMEPEN.stock() : Object.values(this.pen(id).goods).reduce((n, k) => n + k, 0); },
   worthCollecting(id){
     if(id === 'slime') return SLIMEPEN.stock() > 0 && SLIMEPEN.stock() >= SLIMEPEN.pen().length * CFG.slimePen.cap / 2;
-    const A = this.animal(id), n = this.pen(id).n; return n > 0 && this.waiting(A) >= A.cap * n / 2;
+    const A = this.animal(id), n = this.grown(A).length; return n > 0 && this.waiting(A) >= A.cap * n / 2;
   },
   take(id){
     const n = this.ready(id); if(!n) return 0;
@@ -18404,17 +18714,11 @@ const RANCH = {
     renderInventory(); save(); buzz(25, 'drop'); FARMING.reopenPen(id);
   },
   setFeed(v){ const [id, crop] = v.split('|'), P = this.pen(id); P.feed = crop || null; save(); FARMING.reopenPen(id); },
-  // Petting one of a pen's animals (once every petHours per pen). True if it worked.
-  pet(id){
-    const P = this.pen(id); if(!P.n || !this.canPet(P)) return false;
-    P.pet = Date.now(); P.happy = Math.min(100, P.happy + this.C().care.pet); save(); buzz(15);
-    return true;
-  },
 };
 // (The Dungeon: see 12m-dungeon.js.)
 
 // The Farm's pens in the list of areas (see AREAS): time passing in them, also while you're not there.
-AREAS.add({id: 'ranch', update(){ RANCH.update(); }});   // (no card of its own: its pens are drawn on the Farm)
+AREAS.add({id: 'ranch', update(){ RANCH.update(); DOG.seen(); }});   // (no card of its own: its pens are drawn on the Farm)
 // ===== COMBAT (see CFG.combat) =====
 // What makes fights more than a stat check:
 //   STATS     the five stats everyone has (atk, def, hp, speed, power), and turning old saves' stats into them
@@ -26063,7 +26367,7 @@ const TAPS = [
   ['farmorder', v => { FARMORDERS.deliver(+v); FARMBOOK.open(); }], ['farmordergo', v => { FARMORDERS.dismiss(+v); FARMBOOK.open(); }],
   ['farmgrow', v => FARMBOOK.buy(v)], ['farmlog', () => { FARMLOG.claim(); FARMBOOK.open(); }], ['farmdecor', v => DECOR.start(v)],
   ['farmkeepopen', () => FARMING.openKeep()],                               // how many of each crop the animals leave alone
-  ['farmkeep', v => RANCH.setKeep(v)],
+  ['farmkeep', v => RANCH.setKeep(v)], ['herd', v => HERD.act(v)], ['dog', v => DOG.act(v)],
   ['faxelist', v => WORKERINFO.axePicker(+v, SLOTPOP.anchor)],                    // a forest Worker: choose their axe
   ['faxe', v => { const [i, id] = v.split(':'); WORKERINFO.setForestAxe(+i, id, SLOTPOP.anchor); }],
   ['bounty', v => BOUNTIES.claim(+v)],                                      // the bounty board: claim a reward
@@ -26601,7 +26905,7 @@ const DEV = {
     const shop = CFG.shop.map(s => [s.id, s.name]), places = CFG.stations.filter(s => s.cost).map(s => [s.id, s.name]);
     const onOff = (id, name, on, act = 'own') => this.row(esc(name), this.btn(on ? 'On' : 'Off', act, id, on ? 'on' : ''));
     const skills = Object.entries(CFG.skills).map(([id, k]) => this.row(esc(k.name), `${this.num('sk-' + id, SKILLS.level(id), ' devs')}${this.btn('Set', 'skill', id)}`, 'Lv ' + SKILLS.level(id))).join('');
-    const animals = CFG.ranch.animals.map(A => this.row(esc(A.name), `${this.num('an-' + A.id, RANCH.pen(A.id).n, ' devs')}${this.btn('Set', 'animals', A.id)}`, `at most ${A.max}`)).join('');
+    const animals = CFG.ranch.animals.map(A => this.row(esc(A.name), `${this.num('an-' + A.id, RANCH.pen(A.id).list.length, ' devs')}${this.btn('Set', 'animals', A.id)}`, `at most ${A.max}`)).join('');
     const shore = SHORE.IDS.map(id => this.row(id[0].toUpperCase() + id.slice(1), [0, 1, 2, 3].map(n => this.btn(n, 'shore', id + ':' + n, SHORE.lvl(id) === n ? 'on' : '')).join(''))).join('');
     return `<div class="box"><h2>Everything</h2><p class="devsmall">Every shop item and play area, the Farm's pens, the boat, every skill at 99, every forest region, quarry ledge and hunting ground, Dungeon floor 200 as best.</p>
         <div class="btns">${this.btn('Unlock everything', 'all')}</div></div>
@@ -26803,7 +27107,7 @@ const DEV = {
       case 'depth': this.goDepth(v === 'boss' ? BOSS.next() : v ? n : parseFloat(this.val('depth'))); return this.done('Depth ' + fmt(S.depth) + '.');
       case 'skills': for(const k of Object.keys(CFG.skills)) this.setLevel(k, n); return this.done('Every skill Lv ' + n + '.');
       case 'skill': this.setLevel(v, parseFloat(this.val('sk-' + v))); return this.done();
-      case 'animals': { const A = RANCH.animal(v); RANCH.pen(v).n = Math.max(0, Math.min(A.max, Math.floor(parseFloat(this.val('an-' + v))) || 0)); S.shop.ranch = true; return this.done(); }
+      case 'animals': { const A = RANCH.animal(v); const L = RANCH.pen(v).list, n = Math.max(0, Math.min(A.max, Math.floor(parseFloat(this.val('an-' + v))) || 0)); while(L.length < n) L.push(HERD.make(v)); L.length = n; S.shop.ranch = true; return this.done(); }
       case 'shore': SHORE.st()[id] = +x; return this.done();
       case 'base': BASE.st().part = Math.max(0, Math.min(CFG.base.parts.length, Math.floor(parseFloat(this.val('base'))) || 0)); return this.done();
       case 'asc': ASC.data().points = (ASC.data().points || 0) + (parseFloat(this.val('asc')) || 0); return this.done();

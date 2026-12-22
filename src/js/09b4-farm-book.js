@@ -7,6 +7,8 @@ import {UI} from './07a-ui-kit.js';
 import {FARMING} from './09b-farm.js';
 import {GROW} from './09b3-farm-grow.js';
 import {DECOR} from './09b5-farm-decor.js';
+import {HERD} from './09b6-farm-animals.js';
+import {DOG} from './09b7-farm-dog.js';
 import {clock, iconSize, itemOf, pixelIcon} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {RANCH, itemPic} from './12e-finds-places.js';
@@ -27,7 +29,7 @@ export const FARMORDERS = {
     const pool = [
       ...CFG.crops.flatMap(c => Array(FARMING.inSeason(c.id) ? C.inSeason : 1).fill({id: c.id, n: C.crops, more: fields / 3})),
       ...(SKILLS.level('farming') >= C.primeLevel ? CFG.crops.filter(c => FARMING.inSeason(c.id)).map(c => ({id: c.id + 'Prime', n: C.prime, more: 1})) : []),
-      ...(RANCH.owned() ? CFG.ranch.animals.filter(A => RANCH.pen(A.id).n > 0).flatMap(A => Array(3).fill({id: A.product, n: C.goods, more: 1})) : []),
+      ...(RANCH.owned() ? CFG.ranch.animals.filter(A => RANCH.pen(A.id).list.length > 0).flatMap(A => Array(3).fill({id: A.product, n: C.goods, more: 1})) : []),
     ].filter(p => !busy.includes(p.id));
     const p = pool[randomInt(pool.length)], n = Math.max(1, Math.round((p.n[0] + randomInt(p.n[1] - p.n[0] + 1)) * p.more));
     return {who: C.who[randomInt(C.who.length)], item: p.id, n, gold: Math.ceil(itemOf(p.id).value * n * C.pay), xp: Math.ceil(n * C.xp),
@@ -63,12 +65,14 @@ export const FARMORDERS = {
   },
 };
 
-// The Farm log (CFG.farm.log): every crop and its Prime version you've ever had (the game's own list, S.found).
+// The Farm log (CFG.farm.log): every crop and its Prime version you've ever had (the game's own list, S.found), and
+// every color of animal (see HERD).
 // Rewards at so many of them, taken in order: S.farm.logTaken = how many were. Some give a lasting bonus.
 export const FARMLOG = {
   list: () => [...CFG.crops, ...CFG.primeCrops],
   has: id => !!S.found?.[id],
-  count(){ return this.list().filter(c => this.has(c.id)).length; },
+  count(){ return this.list().filter(c => this.has(c.id)).length + HERD.all().filter(c => HERD.has(c.id)).length; },
+  total(){ return this.list().length + HERD.all().length; },
   taken(){ return S.farm?.logTaken || 0; },
   next(){ return CFG.farm.log[this.taken()]; },
   ready(){ const n = this.next(); return !!n && this.count() >= n.at; },
@@ -82,8 +86,9 @@ export const FARMLOG = {
   bonus(kind){ return BONUS.sum(CFG.farm.log.slice(0, this.taken()), kind, () => true); },   // (see BONUS)
   html(){
     const r = this.next(), n = this.count();
-    return `<p class="sockinfo">${n} of ${this.list().length} crops found</p>
+    return `<p class="sockinfo">${n} of ${this.total()} found</p>
       ${r ? `<div class="stallrow"><div class="poprow"><span class="rtext"><b>Reward at ${r.at}</b><small>${this.gives(r)}</small></span></div>${UI.buy('farmlog', 'Claim', {off: !this.ready()})}</div>` : '<p class="sockinfo good">Every reward claimed!</p>'}
+      <p class="lhead">Animals</p>${HERD.logHtml()}<p class="lhead">Crops</p>
       ${CFG.crops.map(c => { const P = itemOf(c.id + 'Prime'), pic = it => `<img alt="${esc(it.name)}" title="${esc(it.name)}" src="${it.icon}"${iconSize(it, true)}${this.has(it.id) ? '' : ' class="unfound"'}>`;
         return `<div class="poprow logrow${GROW.mastered(c.id) ? ' gold' : ''}">${pic(c)}${pic(P)}<span class="rtext"><b>${this.has(c.id) ? esc(c.name) : '???'}</b><small>${GROW.masteryText(c.id)}</small></span></div>`; }).join('')}
       <p class="sockinfo"><small>Mastery goes up as you harvest a crop. Each level: ${Math.round(CFG.farm.mastery.chance * 100)}% more chance of an extra one.</small></p>`;
@@ -122,7 +127,7 @@ export const FARMBOOK = {
     const own = F.areas.map((a, n) => { if(!GROW.open(n)) return '';
       const lv = GROW.soil(n), now = GROW.soilGives(lv), next = GROW.nextSoil(n), sp = GROW.sprinklers(n);
       return `<p class="lhead">Field ${n + 1}</p>${row(`Soil ${lv}/${F.soil.length}`, lv ? `${now.speed}% faster, ${pct(now.prime)} more Prime` : `Next: ${next.speed}% faster, ${pct(next.prime)} more Prime`, next, `soil|${n}`)}${row(`Sprinklers ${sp}/${F.sprinkler.length}`, sp ? `Water${sp > 1 ? '' : 's'} ${Math.min(F.cols, sp + 1) * F.rows} plots by themselves` : 'Waters 4 plots as you plant', GROW.nextSprinkler(n), `sprinkler|${n}`)}`; }).join('');
-    return `${field}<p class="lhead">Tools</p>${tools}${own}<p class="sockinfo"><small>Crop rotation: plant another crop than last time and the plot gives one more.</small></p>`;
+    return `${field}${DOG.html()}<p class="lhead">Tools</p>${tools}${own}<p class="sockinfo"><small>Crop rotation: plant another crop than last time and the plot gives one more.</small></p>`;
   },
   // Every second or so on the Farm: the button's red blip, and the time to the next order.
   update(){
