@@ -1,7 +1,6 @@
 import {CFG} from './00-settings.js';
 import {$, WORKER, esc, faceOf, onNextFrame, randomInt, save, setHTML} from './01-basics.js';
 import {M} from './02-mine.js';
-import {BOSS} from './03-boss.js';
 import {woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
 import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
@@ -10,6 +9,7 @@ import {WORKERINFO} from './12-workers.js';
 import {CREW} from './12a-crew.js';
 import {CREWWIN} from './12g-crew-window.js';
 import {BONUS} from './12h-bonus.js';
+import {MSG} from './13a-messages.js';
 import {render} from './14-ui-loop.js';
 // ===== THE BENCH (CFG.bench) =====
 // Workers who aren't working: the Mining-level cap only counts Workers in the mine and the forest, so instead of
@@ -33,7 +33,7 @@ export const BENCH = {
   areaName: area => CREWWIN.jobName(area),
   // Back to work from the bench (if that area has room). (Onto the bench: the Move buttons in a Worker's window.)
   takeOut(i, to){
-    if(CREWWIN.room(to) <= 0) return BOSS.note(`${this.areaName(to)} is full`, 'More room at a higher level');
+    if(CREWWIN.room(to) <= 0) return MSG.tip(`${this.areaName(to)} is full`, 'More room at a higher level');
     const moved = CREW.remove('bench', i);
     if(to === 'mine') moved.rec.look ??= randomInt(CFG.workerSprite.colors.length);
     CREW.add(to, moved);

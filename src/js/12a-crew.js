@@ -1,6 +1,5 @@
 import {CFG} from './00-settings.js';
 import {ROSTER, S, esc, save} from './01-basics.js';
-import {BOSS} from './03-boss.js';
 import {DRILLS, WORKERS} from './05-mine-helpers.js';
 import {renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN} from './07-windows.js';
@@ -15,6 +14,7 @@ import {STATS} from './12f-combat.js';
 import {DUNGEON} from './12m-dungeon.js';
 import {QUARRY} from './12s-quarry.js';
 import {CRAFTERS} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {render} from './14-ui-loop.js';
 // ===== WORKERS: THE CREW =====
 // The rules for who a Worker is and what they're doing, used by everything that has Workers in it (the mine,
@@ -86,7 +86,7 @@ export const CREW = {
   retire(area, i){
     if(this.busy(area).has(i)) return false;
     const {name} = this.remove(area, i);
-    BOSS.note(`${name} retired`, 'Thanks for the hard work!');
+    MSG.tip(`${name} retired`, 'Thanks for the hard work!', {good: true});
     save(); renderInventory(); render();
     return true;
   },

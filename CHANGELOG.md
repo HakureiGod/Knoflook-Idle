@@ -15,7 +15,7 @@ Your save always carries over between versions.
 then. It shows after the version number in Settings ("Version 0.7.0 (alpha)"). After alpha comes beta (all the main
 parts are in, being polished), then 1.0.0.
 
-## 0.19.3 (alpha)
+## 0.19.4 (alpha)
 
 The Workshop, part 1: stations never lose work.
 
@@ -25,6 +25,14 @@ The Workshop, part 1: stations never lose work.
 - Cancel: stop a job and get its ingredients back.
 - Auto fuel at Cooking: charcoal or logs go on the fire by themselves. You choose how many to leave; it starts at 20.
 - A busy slot's window shows what it's making again; its title was blank.
+
+## 0.19.3 (alpha)
+
+New on-screen messages, part 3: quiet tips.
+
+- Small notices, like "No cooked food" or "The party is full", are now a calm strip low on the screen, above the buttons.
+- An orange edge tells you why something can't be done, a green edge that it worked. A new tip takes the place of the last.
+- The gold messages higher up are now only for real news.
 
 ## 0.19.2 (alpha)
 

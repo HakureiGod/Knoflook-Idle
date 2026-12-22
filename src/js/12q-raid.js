@@ -252,7 +252,7 @@ export const RAID = {
     for(const w of crew) if(w.role === 'guard') WTRAITS.count(w, 'slams');   // (see Shield wall)
     (B.crews ||= {})[c.id] = Math.max(0, this.hpOf(c) - n);
     this.slamAt = {id: c.id, t: 0, n};
-    if(!B.crews[c.id] && this.open()) BOSS.note(`${c.name} knocked out`, 'Heal them with cooked food');
+    if(!B.crews[c.id] && this.open()) MSG.tip(`${c.name} knocked out`, 'Heal them with cooked food', {icon: 'cookedFish'});
     if(c.roles?.guard && this.open()) this.pop(c.id, 'Guarded', '#8ab8ff', true);
   },
 
@@ -322,7 +322,7 @@ export const RAID = {
     const B = this.boss(), c = this.crew(id); if(!B || !c) return;
     const full = this.crewHp(c); let hp = this.hpOf(c), ate = 0;
     for(const [food, n] of HEALTH.foods()) while(S.inv[food] > 0 && hp < full){ S.inv[food]--; hp += n; ate++; }
-    if(!ate) return BOSS.note('No cooked food', 'Cook fish or meat to heal');
+    if(!ate) return MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'});
     (B.crews ||= {})[id] = Math.min(full, hp); renderInventory(); save(); this.fill();
   },
   // Your tap on the boss (or a minion).

@@ -22,6 +22,7 @@ import {RAID} from './12q-raid.js';
 import {BLOB3D} from './12r-lowpoly-blob.js';
 import {VIEW3D} from './12r0-view3d.js';
 import {OFFLINE, SKILLS, minerHp} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {SHEET} from './14-ui-loop.js';
 // ===== THE HUNTING GROUNDS (CFG.hunt): A 3D FIELD IN A WINDOW =====
 // Like the forest: an endless field (grass tiles on the ground; bushes, rocks, trees and grass as flat pictures
@@ -156,7 +157,7 @@ export const HUNT = {
     const kinds = this.kinds(), got = D.stock;
     for(let k = 0; k < got; k++) this.loot(kinds[randomInt(kinds.length)], null);
     D.stock = 0; tally('hunts', got); renderInventory(); save();
-    BOSS.note('Traps emptied', `${got} catch${got === 1 ? '' : 'es'}`); this.hud();
+    MSG.tip('Traps emptied', `${got} catch${got === 1 ? '' : 'es'}`, {good: true}); this.hud();
   },
   toggleSneak(){ this.sneak = !this.sneak; this.fill(); },
 
@@ -214,7 +215,7 @@ export const HUNT = {
           const n = Math.max(1, Math.round(c.k.damage * hit * (1 - EQUIP.defence('miner'))));
           BOSS.hpMiner = Math.max(0, HEALTH.now('miner') - n); BOSS.eat('miner', minerHp());
           this.pops.push({x: m.x, y: m.y, h: 26, text: '-' + fmt(n), color: '#ff5a5a', t: 0}); m.z = 3; c.h = 3;
-          if(this.hurt()){ for(const x of this.list) if(x.mode === 'charge') x.mode = 'wander'; this.target = null; BOSS.note('The miner is too hurt', 'Heal up to hunt again'); }
+          if(this.hurt()){ for(const x of this.list) if(x.mode === 'charge') x.mode = 'wander'; this.target = null; MSG.tip('The miner is too hurt', 'Heal up to hunt again', {icon: 'cookedFish'}); }
         }
       }
       if(vx || vy){ c.x += vx * sp * dt; c.y += vy * sp * dt; if(Math.abs(vx) > 0.05) c.flip = vx > 0; }
@@ -243,7 +244,7 @@ export const HUNT = {
     const box = this.canvas.getBoundingClientRect(), sx = (cx - box.left) / box.width * this.W, sy = (cy - box.top) / box.height * this.H;
     const hit = this.hits.filter(h => sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1).sort((a, b) => a.d - b.d)[0];
     if(hit?.c){
-      if(this.hurt()) return BOSS.note('Too hurt to hunt', 'Heal up first');
+      if(this.hurt()) return MSG.tip('Too hurt to hunt', 'Heal up first', {icon: 'cookedFish'});
       const c = hit.c; this.target = c; this.goal = null;
       if(Math.hypot(c.x - this.miner.x, c.y - this.miner.y) <= this.C().reach && performance.now() - this.tapAt > this.C().tapGap * 1000){ this.tapAt = performance.now(); this.strike(c); this.strikeT = this.C().strikeEvery; }
       return;

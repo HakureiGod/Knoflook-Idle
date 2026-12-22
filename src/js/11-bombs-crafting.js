@@ -9,6 +9,7 @@ import {WIN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
 import {clock, iconSize, make, needsHtml} from './10-items-pictures.js';
 import {CRAFTERS, OFFLINE} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {SHEET, render} from './14-ui-loop.js';
 export const BOMBS = {
   list: [],            // live bombs: {r, c, el, y, vy, ground, t, phase, frame}
@@ -25,7 +26,7 @@ export const BOMBS = {
   // or in an encounter. Phones: the menu slides down so you see it.
   useItem(){
     if(!(S.inv.bomb > 0)) return;
-    if(LAYER.busy || ENCOUNTER.active || OFFLINE.quiet) return BOSS.note('Not now', 'Use a bomb while digging');
+    if(LAYER.busy || ENCOUNTER.active || OFFLINE.quiet) return MSG.tip('Not now', 'Use a bomb while digging');
     const r = S.depth - 1, c = S.col, row = M.rows.get(S.depth) || [], k = row[c] ? c : row.findIndex(Boolean), below = row[k];
     if(!below) return;
     S.inv.bomb--; renderInventory(); save();

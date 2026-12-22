@@ -1,6 +1,5 @@
 import {CFG, SPRITES} from './00-settings.js';
 import {$, S, esc, fmt, gain, save, setText} from './01-basics.js';
-import {BOSS} from './03-boss.js';
 import {INVUI, renderInventory, screenBody} from './06-upgrades-inventory-shop.js';
 import {SCREEN, WIN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
@@ -12,6 +11,7 @@ import {CREW} from './12a-crew.js';
 import {HEALTH} from './12d-health-layers-goals-collection.js';
 import {BONUS} from './12h-bonus.js';
 import {CRAFTERS, OFFLINE, SKILLS} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {SHEET} from './14-ui-loop.js';
 // ===== THE WORKSHOP'S STATIONS =====
 // The Furnace, Anvil, Cooking, Crafting, Sawmill and Herbalist (made in CRAFTERS, 13-skills-offline.js): their rules
@@ -163,7 +163,7 @@ export function makeCrafter(o){
     // Start one in this slot (or the first free one), if there's enough of the input.
     start(id, slot = -1){
       const rec = this.recipe(id);
-      if(!this.operator()){ BOSS.note('Needs a worker', ''); return; }
+      if(!this.operator()){ MSG.tip('Needs a worker'); return; }
       if(!rec || this.running().length >= o.slots() || this.canMake(rec) < 1) return;
       if(!(slot >= 0 && slot < o.slots()) || this.at(slot)) slot = this.freeSlot();
       if(o.fuel) this.burn(Date.now());

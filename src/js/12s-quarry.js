@@ -226,7 +226,7 @@ export const QUARRY = {
     renderInventory(); save();
     if(auto){ if(this.open()) this.say('CART EMPTIED', '#c8b4ae'); this.hud(); return; }
     buzz(25, 'drop');
-    BOSS.note('Cart emptied', Object.entries(got).map(([id, m]) => `${m} ${itemOf(id).name}`).join(', '));
+    MSG.tip('Cart emptied', Object.entries(got).map(([id, m]) => `${m} ${itemOf(id).name}`).join(', '), {good: true});
     this.hud(); SLOTPOP.close();
   },
   roll(L){ const total = L.rocks.reduce((n, [, w]) => n + w, 0); let r = Math.random() * total; for(const [id, w] of L.rocks){ if((r -= w) < 0) return id; } return L.rocks[0][0]; },

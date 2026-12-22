@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="710b07c911a6">
+<meta name="build" content="a5363cead154">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -233,6 +233,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
    #msgs      the slot they sit in (its top is set by MSG.place); taps go through it
    .mcard     a title and a line; .busy .mcard: a slim row under a band or plate
    .mplate    a level up       .mband   a big moment, full width (.layer0-6: in the layer's colours)
+   .mtip      a small notice, low on the screen in its own slot (#msgTip); .good: it worked
    They move in whole art pixels (steps), only as they come (and as they go: .go). */
 .msgs{position:absolute;left:0;right:0;z-index:12;display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--sp));pointer-events:none;font-family:ClearFont,sans-serif;font-size:calc(9*var(--sp));line-height:calc(12*var(--sp));color:#fff;text-align:left}
 .msg{flex:none;--edge:calc(2*var(--sp));--cut:polygon(0 var(--edge),var(--edge) var(--edge),var(--edge) 0,calc(100% - var(--edge)) 0,calc(100% - var(--edge)) var(--edge),100% var(--edge),100% calc(100% - var(--edge)),calc(100% - var(--edge)) calc(100% - var(--edge)),calc(100% - var(--edge)) 100%,var(--edge) 100%,var(--edge) calc(100% - var(--edge)),0 calc(100% - var(--edge)))}
@@ -243,6 +244,11 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-
 .busy .mcard{width:calc(180*var(--sp));padding:calc(3*var(--sp)) calc(7*var(--sp))}
 .busy .mcard b{display:inline;color:#fff}.busy .mcard span{color:#d9c3ab}
 .msg.mcard.go{animation:msgout .15s steps(3,end) forwards}
+.mtip{display:flex;align-items:center;gap:calc(4*var(--sp));max-width:calc(100% - 4*var(--sp));padding:calc(3*var(--sp)) calc(5*var(--sp));background:#160d0af2;border-left:calc(2*var(--sp)) solid #ff8a5a;animation:msgup .2s steps(4,end) both}
+.mtip.good{border-left-color:#8be86a}
+.mtip b,.mtip span{display:block;line-height:calc(11*var(--sp))}.mtip span{color:#d9c3ab;text-wrap:balance}
+.stage:has(.mtip) #pondHint{visibility:hidden}   /* (it would sit half behind the tip) */
+.msg.mtip.go{animation:msgout .15s steps(3,end) forwards}
 @keyframes msgup{from{opacity:0;transform:translateY(calc(4*var(--sp)))}}
 @keyframes msgout{to{opacity:0}}
 .mplate{width:calc(180*var(--sp));max-width:calc(100% - 8*var(--sp));padding:var(--sp);background:#ffc94a;clip-path:var(--cut);animation:msgpop .34s steps(6,end) both}
@@ -2007,7 +2013,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.19.3',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.19.4',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -2561,11 +2567,11 @@ const CFG = {
   // ---- Messages over the play area (see MSG) ----
   // Seconds on screen: band (a new layer, a milestone), plate (a level up, plus perUnlock for each thing it unlocks),
   // a victory's band stays perLine longer for each line of text and shows at most loot kinds of loot,
-  // card (the small ones, plus perLetter for each letter to read). least: at least this long when another band or plate
+  // card (the small ones, plus perLetter for each letter to read), tip (the strip low on the screen, plus perLetter too). least: at least this long when another band or plate
   // is waiting. unlocks: at most this many listed on a plate; cards: at most this many at once (cardsInWindow: with a window open).
   // Where: top art pixels down in an area that fills the screen, and always under the parts of it named in below;
   // inWindow: this far down a window that fills the screen.
-  messages: {band: 3.4, plate: 1.9, perUnlock: 0.6, perLine: 0.4, loot: 8, card: 2.2, perLetter: 0.025, least: 1.5, unlocks: 3, cards: 3, cardsInWindow: 2,
+  messages: {band: 3.4, plate: 1.9, perUnlock: 0.6, perLine: 0.4, loot: 8, card: 2.2, tip: 1.4, perLetter: 0.025, least: 1.5, unlocks: 3, cards: 3, cardsInWindow: 2,
     top: 103, below: {mine: ['threatC', 'bossHud'], farm: ['farmNav'], pond: ['pondBoss', 'pondCard']}, inWindow: 0.6},
   // ---- Combat (see 12f-combat.js) ----
   // Everyone (the miner and every Worker) has the same five stats, from their gear, ticket buffs, upgrades, Level
@@ -9211,7 +9217,7 @@ const FOREST = {
     SCREEN.panel('Forest', ''); SCREEN.current = 'forest'; $('screen').classList.add('compact');
     upgradeList();
     this.fill(); FULL.button(); this.fit(false);
-    if(!CREW.count('forest')) BOSS.note('No Workers here yet', 'Move Workers to the Forest in the Crew window');   // (only Workers chop)
+    if(!CREW.count('forest')) MSG.tip('No Workers here yet', 'Move Workers to the Forest in the Crew window');   // (only Workers chop)
   },
   // View (in a forest Worker's window): the forest, following them.
   view(id){ this.viewId = id; this.pan = {x: 0, y: 0}; SLOTPOP.close(); if(this.open()) this.fill(); else this.show(); },
@@ -10227,7 +10233,7 @@ const AXEWEAR = {
     const ax = WORKERINFO.forestAxe(who), r = WORKERINFO.rec(who, 'forest'); if(!ax) return;
     if((r.axeWear = (r.axeWear || 0) + WTRAITS.mult(r, 'axeWear')) >= ax.lasts){ S.inv[ax.id] = Math.max(0, (S.inv[ax.id] || 0) - 1); r.axeWear = 0; this.broke(`${WORKERINFO.name('forest', who)}'s ${ax.name.toLowerCase()}`); }
   },
-  broke(what){ if(!OFFLINE.quiet) BOSS.note(`${what} broke!`, 'Make or equip another axe'); },
+  broke(what){ if(!OFFLINE.quiet) MSG.tip(`${what} broke!`, 'Make or equip another axe'); },
   left(who){ const ax = WORKERINFO.forestAxe(who); return ax ? Math.ceil(ax.lasts - (WORKERINFO.rec(who, 'forest').axeWear || 0)) : 0; },   // (traits wear in parts: Clumsy, Lumberjack)
 };
 
@@ -13521,7 +13527,7 @@ const FWORLD = {
   bossStart(){
     const b = this.bossOf(), crew = FOREST.workers.filter(w => w.placed);
     if(this.fight || !this.bossReady()) return;
-    if(!crew.length) return BOSS.note('No Workers here', 'Workers fight the boss');
+    if(!crew.length) return MSG.tip('No Workers here', 'Workers fight the boss');
     const f = FOREST.focusSpot(), at = FOREST.randomDry({x: f.x, y: f.y - 70}, 3 * 16) || {x: f.x, y: f.y - 70};
     this.fight = {boss: b, hp: b.hp, max: b.hp, left: this.C().bossFight.time, x: at.x, y: at.y, slamIn: this.C().bossFight.slamEvery, t: 0, flash: 0};
     crew.forEach((w, k) => { this.release(w); w.mode = 'fight'; w.ring = k / crew.length * 6.283; w.hitIn = Math.random(); w.route = null; });
@@ -13645,7 +13651,7 @@ const FWORLD = {
       const q = this.C().quests[v.q]; if(!q || !Object.entries(q.give).every(([id, n]) => (S.inv[id] || 0) >= n)) return;
       for(const [id, n] of Object.entries(q.give)) S.inv[id] -= n;
       D.quest = {get: q.get, back: Date.now() + q.hours * 3600000}; v.life = v.t + 1.5;
-      BOSS.note('Quest taken', `They'll be back in ${q.hours} hours`);
+      MSG.tip('Quest taken', `They'll be back in ${q.hours} hours`, {good: true});
     }
     renderInventory(); save(); SLOTPOP.close();
   },
@@ -15823,7 +15829,7 @@ const BENCH = {
   areaName: area => CREWWIN.jobName(area),
   // Back to work from the bench (if that area has room). (Onto the bench: the Move buttons in a Worker's window.)
   takeOut(i, to){
-    if(CREWWIN.room(to) <= 0) return BOSS.note(`${this.areaName(to)} is full`, 'More room at a higher level');
+    if(CREWWIN.room(to) <= 0) return MSG.tip(`${this.areaName(to)} is full`, 'More room at a higher level');
     const moved = CREW.remove('bench', i);
     if(to === 'mine') moved.rec.look ??= randomInt(CFG.workerSprite.colors.length);
     CREW.add(to, moved);
@@ -16440,7 +16446,7 @@ const BOMBS = {
   // or in an encounter. Phones: the menu slides down so you see it.
   useItem(){
     if(!(S.inv.bomb > 0)) return;
-    if(LAYER.busy || ENCOUNTER.active || OFFLINE.quiet) return BOSS.note('Not now', 'Use a bomb while digging');
+    if(LAYER.busy || ENCOUNTER.active || OFFLINE.quiet) return MSG.tip('Not now', 'Use a bomb while digging');
     const r = S.depth - 1, c = S.col, row = M.rows.get(S.depth) || [], k = row[c] ? c : row.findIndex(Boolean), below = row[k];
     if(!below) return;
     S.inv.bomb--; renderInventory(); save();
@@ -16799,7 +16805,7 @@ function makeCrafter(o){
     // Start one in this slot (or the first free one), if there's enough of the input.
     start(id, slot = -1){
       const rec = this.recipe(id);
-      if(!this.operator()){ BOSS.note('Needs a worker', ''); return; }
+      if(!this.operator()){ MSG.tip('Needs a worker'); return; }
       if(!rec || this.running().length >= o.slots() || this.canMake(rec) < 1) return;
       if(!(slot >= 0 && slot < o.slots()) || this.at(slot)) slot = this.freeSlot();
       if(o.fuel) this.burn(Date.now());
@@ -17441,7 +17447,7 @@ const CREW = {
   retire(area, i){
     if(this.busy(area).has(i)) return false;
     const {name} = this.remove(area, i);
-    BOSS.note(`${name} retired`, 'Thanks for the hard work!');
+    MSG.tip(`${name} retired`, 'Thanks for the hard work!', {good: true});
     save(); renderInventory(); render();
     return true;
   },
@@ -17731,11 +17737,11 @@ const JOBCREW = {
     const per = this.C().food.perHeal, max = this.max();
     let f = this.food(w), ate = 0;
     for(const [id, n] of HEALTH.foods()) while(S.inv[id] > 0 && f < max){ S.inv[id]--; f += n * per; ate++; }
-    if(!ate) return BOSS.note(f >= max ? 'Not hungry' : 'No cooked food', f >= max ? '' : 'Cook fish or meat to feed them');
+    if(!ate) return MSG.tip(f >= max ? 'Not hungry' : 'No cooked food', f >= max ? '' : 'Cook fish or meat to feed them', {icon: 'cookedFish'});
     w.food = Math.min(max, f);
     renderInventory(); save(); render();
   },
-  feedAll(job){ const foodless = !HEALTH.hasFood(); for(const w of ROSTER.list(job)) if(this.food(w) < this.max() && HEALTH.hasFood()) this.feed(w); if(foodless) BOSS.note('No cooked food', 'Cook fish or meat to feed them'); CREWWIN.refresh(); },
+  feedAll(job){ const foodless = !HEALTH.hasFood(); for(const w of ROSTER.list(job)) if(this.food(w) < this.max() && HEALTH.hasFood()) this.feed(w); if(foodless) MSG.tip('No cooked food', 'Cook fish or meat to feed them', {icon: 'cookedFish'}); CREWWIN.refresh(); },
   foodHtml(w){
     const f = this.food(w), m = this.max();
     return `<p class="wbarline">Food ${Math.ceil(f)}/${m}${f > 0 ? '' : ' <span class="bad">hungry</span>'}</p><span class="cbar wfood"><i style="width:${f / m * 100}%"></i></span>`;
@@ -18085,7 +18091,7 @@ const HEALTH = {
     const H = this.data(), full = this.full(who);
     let hp = this.now(who), ate = 0;
     for(const [id, n] of this.foods()) while(S.inv[id] > 0 && hp < full){ S.inv[id]--; hp += n; ate++; }
-    if(!ate) return BOSS.note('No cooked food', 'Cook fish or meat to heal');
+    if(!ate) return MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'});
     const done = hp >= full;
     if(who === 'miner') H.miner = done ? null : hp;
     else { const w = this.rec(who); w.hp = done ? null : hp; if(done && w.injured){ w.injured = 0; CREW.memo.clear(); WORKERS.colorKey = null; } }
@@ -19102,8 +19108,8 @@ const CREWWIN = {
   move(id, to){
     const w = ROSTER.byId(id); if(!w || w.job === to) return;
     const from = w.job, i = CREW.index(w);
-    if(CREW.busy(from).has(i)) return BOSS.note('Busy', CREW.doing(from, i));
-    if(this.room(to) <= 0) return BOSS.note(`${this.jobName(to)} is full`, to === 'bench' ? '' : 'More room at a higher level');
+    if(CREW.busy(from).has(i)) return MSG.tip('Busy', CREW.doing(from, i));
+    if(this.room(to) <= 0) return MSG.tip(`${this.jobName(to)} is full`, to === 'bench' ? '' : 'More room at a higher level');
     CREW.add(to, CREW.remove(from, i));                      // (the same Worker, now somewhere else)
     this.armed = null; save(); render(); this.reopen(id);
   },
@@ -19369,7 +19375,7 @@ const AWAY = {
   // Every frame: Rested runs down while you play; a rumor reached (or gone cold).
   tick(dt){
     if(OFFLINE.quiet) return;
-    if(S.rested > 0 && document.visibilityState === 'visible'){ S.rested = Math.max(0, S.rested - dt); if(!S.rested) BOSS.note('Rested used up', 'Back to normal'); }
+    if(S.rested > 0 && document.visibilityState === 'visible'){ S.rested = Math.max(0, S.rested - dt); if(!S.rested) MSG.tip('Rested used up', 'Back to normal'); }
     const R = S.rumor;
     if(R){
       if(S.depth >= R.depth){
@@ -19379,7 +19385,7 @@ const AWAY = {
         const text = Object.entries(got).map(([id, n]) => `${n} ${itemOf(id)?.name || id}`).join(', ');
         BOSS.note('The rumor was true!', text); INBOX.add('The rumor was true', `${R.text}: ${text}`);
         S.rumor = null; renderInventory(); save();
-      } else if(R.until <= Date.now()){ BOSS.note('The rumor went cold', ''); S.rumor = null; save(); }
+      } else if(R.until <= Date.now()){ MSG.tip('The rumor went cold'); S.rumor = null; save(); }
     }
     MAPS.tick();
   },
@@ -19415,8 +19421,8 @@ const MAPS = {
   diveOre(open){ if(!this.diveOn()) return null; const best = [...open].sort((a, b) => b.value - a.value).slice(0, this.C().dive.best); return best[randomInt(best.length)]; },
   use(){
     if(!(S.inv.treasureMap > 0)) return;
-    if(awayFromMine()) return BOSS.note('Use it in the mine', '');
-    if(this.veinOn() || this.diveOn() || ENCOUNTER.active || BOSS.active() || LAYER.busy) return BOSS.note('Not now', 'Something else is going on');
+    if(awayFromMine()) return MSG.tip('Use it in the mine');
+    if(this.veinOn() || this.diveOn() || ENCOUNTER.active || BOSS.active() || LAYER.busy) return MSG.tip('Not now', 'Something else is going on');
     const C = this.C(), kinds = Object.keys(C), total = kinds.reduce((s, k) => s + C[k].weight, 0);
     let r = Math.random() * total, kind = kinds.find(k => (r -= C[k].weight) < 0) || kinds[0];
     S.inv.treasureMap--;
@@ -19429,7 +19435,7 @@ const MAPS = {
   // An event over: gone, with a note. (The golden glow on the mine follows S.mapEvent.)
   tick(){
     const E = S.mapEvent;
-    if(E && !this.veinOn() && !this.diveOn()){ S.mapEvent = null; BOSS.note(E.kind === 'vein' ? 'The vein ran dry' : 'Bonus layer done', ''); save(); }
+    if(E && !this.veinOn() && !this.diveOn()){ S.mapEvent = null; MSG.tip(E.kind === 'vein' ? 'The vein ran dry' : 'Bonus layer done'); save(); }
     const glow = this.veinOn() ? 'vein' : this.diveOn() ? 'dive' : '';
     if(glow !== this.glow){ this.glow = glow; $('shaft').dataset.mapglow = glow; }
   },
@@ -19478,7 +19484,7 @@ const ASC = {
   },
   pickFriend(id){
     const P = this.friends();
-    if(P.has(id)) P.delete(id); else if(P.size < this.friendsMax()) P.add(id); else return BOSS.note(`Only ${this.friendsMax()} can come`, 'Tap one to swap');
+    if(P.has(id)) P.delete(id); else if(P.size < this.friendsMax()) P.add(id); else return MSG.tip(`Only ${this.friendsMax()} can come`, 'Tap one to swap');
     this.armed = false; this.fill();
   },
   // A new run: the Workers who came along join (in the mine, or on the bench if it's full).
@@ -19609,12 +19615,12 @@ const CREWTOOLS = {
   // Heal every hurt mine Worker with cooked food (the most hurt first), as far as the food goes.
   healAll(){
     const hurt = [...Array(CREW.count('mine')).keys()].filter(i => HEALTH.now(i) < HEALTH.full(i)).sort((a, b) => HEALTH.now(a) / HEALTH.full(a) - HEALTH.now(b) / HEALTH.full(b));
-    if(!hurt.length) return BOSS.note('Nobody is hurt', '');
-    if(!HEALTH.hasFood()) return BOSS.note('No cooked food', 'Cook fish or meat to heal');
+    if(!hurt.length) return MSG.tip('Nobody is hurt');
+    if(!HEALTH.hasFood()) return MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'});
     const was = BOSS.note; let healed = 0;
     BOSS.note = () => {};                                    // (one note at the end, not one per Worker)
     try{ for(const i of hurt){ if(!HEALTH.hasFood()) break; HEALTH.feed(i); healed++; } } finally { BOSS.note = was; }
-    BOSS.note(`Healed ${healed} Worker${healed > 1 ? 's' : ''}`, HEALTH.hasFood() ? '' : 'Out of cooked food');
+    MSG.tip(`Healed ${healed} Worker${healed > 1 ? 's' : ''}`, HEALTH.hasFood() ? '' : 'Out of cooked food', {icon: 'cookedFish', good: true});
     CREWWIN.refresh();
   },
   // Every mine Worker: the best gear you have free for each slot (most stats in all, gear the miner wears left
@@ -19635,7 +19641,7 @@ const CREWTOOLS = {
       }
     }
     EQUIP.memo.clear(); save(); render(); CREWWIN.refresh();
-    BOSS.note(changed ? 'Best gear on' : 'No gear to hand out', changed ? `${changed} piece${changed > 1 ? 's' : ''} worn` : 'Make some at the Anvil');
+    MSG.tip(changed ? 'Best gear on' : 'No gear to hand out', changed ? `${changed} piece${changed > 1 ? 's' : ''} worn` : 'Make some at the Anvil', {good: !!changed});
   },
 };
 // ===== HOLD FOR DETAILS =====
@@ -20350,7 +20356,7 @@ const DUNGEON = {
   // ----- Secret rooms -----
   openSecret(){
     const R = this.run, C = this.C().secret; if(!R || R.secret !== 'closed' || this.moving()) return;
-    const miner = R.party.find(m => m.who === 'miner'); if(!miner || this.hp(miner) <= this.full(miner) * C.cost) return BOSS.note('The miner is too hurt', 'He needs more health to break it');
+    const miner = R.party.find(m => m.who === 'miner'); if(!miner || this.hp(miner) <= this.full(miner) * C.cost) return MSG.tip('The miner is too hurt', 'He needs more health to break it', {icon: 'cookedFish'});
     this.setHp(miner, Math.round(this.hp(miner) - this.full(miner) * C.cost));
     R.secret = 'open'; DGROOM.shakeT = DGROOM.clock;
     for(let k = 0; k < C.loot; k++) this.loot();
@@ -20547,7 +20553,7 @@ const DUNGEON = {
   enter(daily = false, from = 1, setup = null){
     if(this.run) return;
     SLOTPOP.close(); DGHALL.look(null);
-    if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
+    if(HEALTH.now('miner') <= 0) return MSG.tip('The miner is too hurt', 'Heal up first', {icon: 'cookedFish'});
     const day = daily ? this.today() : null; if(daily && this.data().daily === day.key) return;
     const floor = daily ? day.floor : Math.max(1, Math.floor(from) || 1), first = !daily && this.isBoss(floor) ? 'boss' : 'fight', curses = daily ? day.curses : [...this.data().curses];
     this.data().cursesNow = curses;   // (so the enemies below are made with them)
@@ -21368,7 +21374,7 @@ const DGPREP = {
   open(daily = false){
     if(DUNGEON.run) return;
     SLOTPOP.close(); DGHALL.look(null);
-    if(HEALTH.now('miner') <= 0) return BOSS.note('The miner is too hurt', 'Heal up first');
+    if(HEALTH.now('miner') <= 0) return MSG.tip('The miner is too hurt', 'Heal up first', {icon: 'cookedFish'});
     if(daily && DUNGEON.data().daily === DUNGEON.today().key) return;
     this.plan = this.first(daily);
     DUNGEON.fill();
@@ -21402,7 +21408,7 @@ const DGPREP = {
   pick(id){
     const U = this.setup(); if(!U) return;
     if(U.party.includes(id)) return this.set('party', U.party.filter(x => x !== id));
-    if(U.party.length >= this.room()) return BOSS.note('The party is full', 'Tap someone to leave them home');
+    if(U.party.length >= this.room()) return MSG.tip('The party is full', 'Tap someone to leave them home');
     this.set('party', [...U.party, id]);
   },
   best(){ if(this.plan) this.set('party', this.strongest().slice(0, this.room())); },
@@ -21410,7 +21416,7 @@ const DGPREP = {
   feed(v){
     const U = this.setup(); if(!U || U.noFood) return;
     const [id, d] = v.split(':'), n = +d, have = U.food[id] || 0, full = this.count(U.food) >= this.C().food;
-    if(n > 0 && (full || have >= (S.inv[id] || 0))) return BOSS.note(full ? `Only ${this.C().food} bits of food` : 'No more of that', '');
+    if(n > 0 && (full || have >= (S.inv[id] || 0))) return MSG.tip(full ? `Only ${this.C().food} bits of food` : 'No more of that', '', {icon: 'cookedFish'});
     const food = {...U.food, [id]: Math.max(0, have + n)}; if(!food[id]) delete food[id];
     this.set('food', food);
     if(n > 0 && SLOTPOP.el) this.count(food) < this.C().food ? this.choose() : SLOTPOP.close();   // (its window stays open until every slot is full)
@@ -21463,7 +21469,7 @@ const DGPREP = {
   heal(who){ const i = DUNGEON.at({who}); if(i === -1) return; HEALTH.feed(i); DUNGEON.fill(); },
   start(){
     const U = this.setup(); if(!U || U.stop) return;
-    if(this.key(U) !== this.shown){ DUNGEON.fill(); return BOSS.note('Something changed', 'Check your party and food'); }   // (since it was last drawn)
+    if(this.key(U) !== this.shown){ DUNGEON.fill(); return MSG.tip('Something changed', 'Check your party and food'); }   // (since it was last drawn)
     (DUNGEON.data().last ||= {}).party ||= [...this.plan.party];   // (so Go again has someone to take, also if you never picked)
     DUNGEON.enter(U.daily, 1, U);
   },
@@ -22080,7 +22086,7 @@ const HUNT = {
     const kinds = this.kinds(), got = D.stock;
     for(let k = 0; k < got; k++) this.loot(kinds[randomInt(kinds.length)], null);
     D.stock = 0; tally('hunts', got); renderInventory(); save();
-    BOSS.note('Traps emptied', `${got} catch${got === 1 ? '' : 'es'}`); this.hud();
+    MSG.tip('Traps emptied', `${got} catch${got === 1 ? '' : 'es'}`, {good: true}); this.hud();
   },
   toggleSneak(){ this.sneak = !this.sneak; this.fill(); },
 
@@ -22138,7 +22144,7 @@ const HUNT = {
           const n = Math.max(1, Math.round(c.k.damage * hit * (1 - EQUIP.defence('miner'))));
           BOSS.hpMiner = Math.max(0, HEALTH.now('miner') - n); BOSS.eat('miner', minerHp());
           this.pops.push({x: m.x, y: m.y, h: 26, text: '-' + fmt(n), color: '#ff5a5a', t: 0}); m.z = 3; c.h = 3;
-          if(this.hurt()){ for(const x of this.list) if(x.mode === 'charge') x.mode = 'wander'; this.target = null; BOSS.note('The miner is too hurt', 'Heal up to hunt again'); }
+          if(this.hurt()){ for(const x of this.list) if(x.mode === 'charge') x.mode = 'wander'; this.target = null; MSG.tip('The miner is too hurt', 'Heal up to hunt again', {icon: 'cookedFish'}); }
         }
       }
       if(vx || vy){ c.x += vx * sp * dt; c.y += vy * sp * dt; if(Math.abs(vx) > 0.05) c.flip = vx > 0; }
@@ -22167,7 +22173,7 @@ const HUNT = {
     const box = this.canvas.getBoundingClientRect(), sx = (cx - box.left) / box.width * this.W, sy = (cy - box.top) / box.height * this.H;
     const hit = this.hits.filter(h => sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1).sort((a, b) => a.d - b.d)[0];
     if(hit?.c){
-      if(this.hurt()) return BOSS.note('Too hurt to hunt', 'Heal up first');
+      if(this.hurt()) return MSG.tip('Too hurt to hunt', 'Heal up first', {icon: 'cookedFish'});
       const c = hit.c; this.target = c; this.goal = null;
       if(Math.hypot(c.x - this.miner.x, c.y - this.miner.y) <= this.C().reach && performance.now() - this.tapAt > this.C().tapGap * 1000){ this.tapAt = performance.now(); this.strike(c); this.strikeT = this.C().strikeEvery; }
       return;
@@ -22523,7 +22529,7 @@ const RAID = {
     for(const w of crew) if(w.role === 'guard') WTRAITS.count(w, 'slams');   // (see Shield wall)
     (B.crews ||= {})[c.id] = Math.max(0, this.hpOf(c) - n);
     this.slamAt = {id: c.id, t: 0, n};
-    if(!B.crews[c.id] && this.open()) BOSS.note(`${c.name} knocked out`, 'Heal them with cooked food');
+    if(!B.crews[c.id] && this.open()) MSG.tip(`${c.name} knocked out`, 'Heal them with cooked food', {icon: 'cookedFish'});
     if(c.roles?.guard && this.open()) this.pop(c.id, 'Guarded', '#8ab8ff', true);
   },
 
@@ -22593,7 +22599,7 @@ const RAID = {
     const B = this.boss(), c = this.crew(id); if(!B || !c) return;
     const full = this.crewHp(c); let hp = this.hpOf(c), ate = 0;
     for(const [food, n] of HEALTH.foods()) while(S.inv[food] > 0 && hp < full){ S.inv[food]--; hp += n; ate++; }
-    if(!ate) return BOSS.note('No cooked food', 'Cook fish or meat to heal');
+    if(!ate) return MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'});
     (B.crews ||= {})[id] = Math.min(full, hp); renderInventory(); save(); this.fill();
   },
   // Your tap on the boss (or a minion).
@@ -23605,7 +23611,7 @@ const QUARRY = {
     renderInventory(); save();
     if(auto){ if(this.open()) this.say('CART EMPTIED', '#c8b4ae'); this.hud(); return; }
     buzz(25, 'drop');
-    BOSS.note('Cart emptied', Object.entries(got).map(([id, m]) => `${m} ${itemOf(id).name}`).join(', '));
+    MSG.tip('Cart emptied', Object.entries(got).map(([id, m]) => `${m} ${itemOf(id).name}`).join(', '), {good: true});
     this.hud(); SLOTPOP.close();
   },
   roll(L){ const total = L.rocks.reduce((n, [, w]) => n + w, 0); let r = Math.random() * total; for(const [id, w] of L.rocks){ if((r -= w) < 0) return id; } return L.rocks[0][0]; },
@@ -24348,8 +24354,8 @@ const SLIMEPEN = {
     const room = Math.max(0, this.C().max - this.pen().length), kept = caught.slice(0, room);
     for(const type of kept) this.pen().push({type, clock: Date.now(), stock: 0});
     const freed = caught.length - kept.length;
-    if(kept.length) BOSS.note(`${kept.length} slime${kept.length > 1 ? 's' : ''} to the Farm`, freed ? `${freed} let go: the pen is full` : 'Safe in the slime pen');
-    else BOSS.note('The slime pen is full', `${freed} slime${freed > 1 ? 's' : ''} let go`);
+    if(kept.length) MSG.tip(`${kept.length} slime${kept.length > 1 ? 's' : ''} to the Farm`, freed ? `${freed} let go: the pen is full` : 'Safe in the slime pen', {good: true});
+    else MSG.tip('The slime pen is full', `${freed} slime${freed > 1 ? 's' : ''} let go`);
   },
 
   // The pen's buttons: buy a net, collect the gel, let the weakest slime go.
@@ -25791,19 +25797,21 @@ const OFFLOOT = {
 // every purchase, and is cheap because it only changes text.
 // ===== MESSAGES OVER THE PLAY AREA (see CFG.messages) =====
 // Everything that pops up to tell you something goes through here, in a dark box so it reads over any scene. It moves
-// as it comes and as it goes, and stands still in between. Three kinds:
+// as it comes and as it goes, and stands still in between. Four kinds:
 //   band   a big moment (a new layer, a depth milestone, a boss beaten: see win): full width, a large name and a line or two
 //   plate  a level up of the skill you're looking at: the number rolls over, what it unlocks is listed under it, then it
 //          flies into the level counter (which shows the new level only then: see holds; no counter in sight: it just goes)
 //   card   everything else (BOSS.note, levels of other skills): a title and a line
+//   tip    a small notice ("No cooked food", "The party is full"): a quiet strip low on the screen (see tip)
 // Bands and plates take turns; cards never wait: they stack under them (as slim rows while a big one is up), at most
 // CFG.messages.cards of them, and the same title again just stays longer. Taps go straight through.
-// They all sit in one slot (#msgs), in a free spot of whatever is on screen (place).
+// They all sit in one slot (#msgs), in a free spot of whatever is on screen (place); the tip has its own (#msgTip).
 const MSG = {
   el: null,            // the slot
   big: null,           // the band or plate on screen: {kind, el, at, stay, timer, skill...}
   queue: [],           // bands and plates waiting their turn
   cards: [],           // the cards on screen: {el, title, timer}
+  tipSlot: null, tipOn: null,   // the tip's own slot, and the tip on screen: {el, timer}
   slot(){ return this.el ||= make('div', 'msgs', {id: 'msgs'}, document.querySelector('.stage')); },
   letters: text => text.split(' ').map(w => `<span class="mword">${[...w].map(ch => `<i>${esc(ch)}</i>`).join('')}</span>`).join(' '),
   pic: (it, small) => it?.icon ? `<img alt="" src="${it.icon}"${iconSize(it, small)}>` : '',
@@ -25831,6 +25839,37 @@ const MSG = {
   drop(c){
     clearTimeout(c.timer); this.cards = this.cards.filter(x => x !== c);
     c.el.classList.add('go'); setTimeout(() => c.el.remove(), 160);
+  },
+
+  // ---- Tips ----
+  // Why something can't be done, or a small thing that happened. A new one takes the place of the last, and it never
+  // waits. icon: an item's id, for a picture in front; good: green instead of orange at its edge (it worked).
+  tip(title, line = '', {icon = null, good = false} = {}){
+    if(OFFLINE.quiet || !title) return;
+    const C = CFG.messages, slot = this.tipSlot ||= make('div', 'msgs', {id: 'msgTip'}, document.querySelector('.stage'));
+    if(this.tipOn) this.dropTip(true);
+    const t = this.tipOn = {el: make('div', `msg mtip${good ? ' good' : ''}`, {}, slot)};
+    t.el.setAttribute('role', 'status');
+    t.el.innerHTML = `${this.pic(icon && itemOf(icon), true)}<div><b>${esc(title)}</b>${line ? `<span>${esc(line)}</span>` : ''}</div>`;
+    t.timer = setTimeout(() => this.dropTip(), (C.tip + C.perLetter * (title + line).length) * 1000);
+    this.place();
+  },
+  dropTip(now){
+    const t = this.tipOn; clearTimeout(t.timer); this.tipOn = null;
+    if(now) return t.el.remove();
+    t.el.classList.add('go'); setTimeout(() => t.el.remove(), 160);
+  },
+  // Its place: at the bottom of the play area, above the buttons there (or over them, if they go halfway up). The top of it.
+  placeTip(stage, win){
+    const px = M.px, h = this.tipOn.el.offsetHeight, w = this.tipOn.el.offsetWidth, gap = 3 * px, low = stage.height - 14 * px - gap - h;
+    const left = stage.left + (stage.width - w) / 2, full = win && win.bottom - stage.top > low;
+    const inWay = win && !full ? [] : [...document.querySelectorAll(win ? '#screen button' : '.stage button:not(#tap)')].map(b => b.getBoundingClientRect())
+      .filter(r => r.height && r.left < left + w && r.right > left).map(r => [r.top - stage.top, r.bottom - stage.top]).sort((a, b) => b[1] - a[1]);
+    let top = low;
+    for(const [a, b] of inWay) if(b > top - gap && a < top + h + gap) top = a - gap - h;
+    if(top < stage.height / 2) top = low;
+    this.tipSlot.style.top = Math.round(top / px) * px + 'px';
+    return top;
   },
 
   // ---- Bands ----
@@ -25929,9 +25968,10 @@ const MSG = {
   // Under the counters in an area that fills the screen; with a window open, in the room under it (over its bottom
   // edge if that's too little), or, in a window as tall as the screen, over its lower half. Called as a message comes, and on every refresh while any is up.
   place(){
-    if(!this.el || !(this.big || this.cards.length)) return;
-    const stage = document.querySelector('.stage').getBoundingClientRect(), px = M.px, h = this.el.offsetHeight, gap = 4 * px;
-    const win = this.window(), floor = stage.height - 14 * px;   // (floor: where the bottom sheet starts)
+    const cards = this.big || this.cards.length; if(!cards && !this.tipOn) return;
+    const stage = document.querySelector('.stage').getBoundingClientRect(), px = M.px, gap = 4 * px, win = this.window();
+    const tip = this.tipOn && this.placeTip(stage, win); if(!cards) return;
+    const h = this.el.offsetHeight, floor = this.tipOn ? tip - gap : stage.height - 14 * px;   // (floor: the tip, or where the bottom sheet starts)
     let top = CFG.messages.top * px;
     if(win){
       const over = win.top - stage.top, under = win.bottom - stage.top;
@@ -25939,6 +25979,7 @@ const MSG = {
     } else for(const id of CFG.messages.below[areaKey()] || []){
       const r = $(id)?.getBoundingClientRect(); if(r?.height) top = Math.max(top, r.bottom - stage.top + gap);
     }
+    if(this.tipOn) top = Math.min(top, floor - h);
     this.el.style.top = Math.round(top / px) * px + 'px';
   },
 };

@@ -2,7 +2,6 @@ import {CFG, SPRITES} from './00-settings.js';
 import {$, ROSTER, S, esc, faceOf, gain, money, owned, randomInt, save, seededRng} from './01-basics.js';
 import {WORLD} from './01d-world.js';
 import {M} from './02-mine.js';
-import {BOSS} from './03-boss.js';
 import {renderInventory, screenBody, woodcuttingUnlocked} from './06-upgrades-inventory-shop.js';
 import {FULL, SCREEN} from './07-windows.js';
 import {UI} from './07a-ui-kit.js';
@@ -20,6 +19,7 @@ import {BOOSTS} from './12c-boosts.js';
 import {STATS} from './12f-combat.js';
 import {CREWWIN} from './12g-crew-window.js';
 import {OFFLINE, SKILLS} from './13-skills-offline.js';
+import {MSG} from './13a-messages.js';
 import {SHEET} from './14-ui-loop.js';
 // ===== THE FOREST (Woodcutting) =====
 // A window (like the Dungeon) looking at an endless field from behind and above, in the same style as the
@@ -55,7 +55,7 @@ export const FOREST = {
     SCREEN.panel('Forest', ''); SCREEN.current = 'forest'; $('screen').classList.add('compact');
     upgradeList();
     this.fill(); FULL.button(); this.fit(false);
-    if(!CREW.count('forest')) BOSS.note('No Workers here yet', 'Move Workers to the Forest in the Crew window');   // (only Workers chop)
+    if(!CREW.count('forest')) MSG.tip('No Workers here yet', 'Move Workers to the Forest in the Crew window');   // (only Workers chop)
   },
   // View (in a forest Worker's window): the forest, following them.
   view(id){ this.viewId = id; this.pan = {x: 0, y: 0}; SLOTPOP.close(); if(this.open()) this.fill(); else this.show(); },

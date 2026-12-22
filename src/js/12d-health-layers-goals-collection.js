@@ -66,7 +66,7 @@ export const HEALTH = {
     const H = this.data(), full = this.full(who);
     let hp = this.now(who), ate = 0;
     for(const [id, n] of this.foods()) while(S.inv[id] > 0 && hp < full){ S.inv[id]--; hp += n; ate++; }
-    if(!ate) return BOSS.note('No cooked food', 'Cook fish or meat to heal');
+    if(!ate) return MSG.tip('No cooked food', 'Cook fish or meat to heal', {icon: 'cookedFish'});
     const done = hp >= full;
     if(who === 'miner') H.miner = done ? null : hp;
     else { const w = this.rec(who); w.hp = done ? null : hp; if(done && w.injured){ w.injured = 0; CREW.memo.clear(); WORKERS.colorKey = null; } }

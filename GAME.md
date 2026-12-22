@@ -74,9 +74,10 @@ APK builder exists in `android/`.
   DETECTED window (Reload saves, refreshes the cached page, then reloads; Later skips that id until the next one).
   Silent as a plain file, in the Android app, offline or with no `version.json`. The service worker never caches it.
 - **Messages** (`MSG`, `13a-messages.js`; `CFG.messages`): everything that pops up over play. `BOSS.note(title, line)` (or
-  `MSG.card`, with a picture) for anything small, `MSG.level` for a level up of the skill on screen, `MSG.band` for a big
+  `MSG.card`, with a picture) for small news, `MSG.tip(title, line, {icon, good})` for why something can't be done or a
+  small receipt (a quiet strip low on the screen, one at a time; good: it worked, a green edge), `MSG.level` for a level up of the skill on screen, `MSG.band` for a big
   moment, `MSG.win(small, name, {itemId: n, gold: n}, lines, here)` for a victory with its loot (here: is that place on
-  screen? If not it's a card). They share one slot that finds a free spot itself (`place`): a new full-screen area with things at its top adds
+  screen? If not it's a card). They share one slot (tips have their own, low down) that finds a free spot itself (`place`): a new full-screen area with things at its top adds
   their ids to `CFG.messages.below`. A new layer's colours: `.mband.layerN` in the CSS. Check: `tests/messages.js`.
 - **Hold for details:** holding a button with `data-info="kind:id"` shows details (`12k-info.js`).
 - **Pixel art rules:**
