@@ -519,7 +519,7 @@ export const FARMING = {
   // What the camera is on, under the season: the field or pen's name (and how to use it).
   drawTitle(g){
     const a = this.areas[this.sel], A = a?.pen && a.pen !== 'slime' ? RANCH.animal(a.pen) : null;
-    const text = !a ? (this.low() ? 'Pick a field' : 'Tap a field or pen') : !a.pen ? `Field ${a.k + 1}` + (this.areaOpen(a.k) ? '' : `: Farming Lv ${CFG.farm.areas[a.k].level}`)
+    const text = !a ? (this.low() ? 'Pick a field' : 'Tap a field') : !a.pen ? `Field ${a.k + 1}`   /* (locked: its level is written on the field) */
       : !RANCH.owned() ? 'Animal pens' : a.pen === 'slime' ? `Slime pen ${SLIMEPEN.pen().length} of ${CFG.slimePen.max}` : `${A.name} ${RANCH.pen(A.id).n} of ${A.max}`;   // ("of": the big font has no "/")
     const t = this.textPic(text, !!a), x = Math.round((this.W - t.width) / 2), y = this.titleY();   // (one selected: in the biggest font)
     g.fillStyle = '#0008'; g.fillRect(x - 4, y - 2, t.width + 7, t.height + 3); g.drawImage(t, x, y);
@@ -528,9 +528,9 @@ export const FARMING = {
     if(this.navY !== y){ this.navY = y; $('farmNav').style.top = `calc(${y - 3}*var(--sp))`; }   // (Prev and Next beside it)
   },
   // Words as a sharp pixel picture (kept): the game's pixel fonts (their own colours and outline), each at its
-  // own size (SmallFont 9 px; big: BiggerNumbers 11 px, the biggest; a letter it lacks in SmallFont), with any
+  // own size (ClearFont 9 px; big: BiggerNumbers 11 px, the biggest; a letter it lacks in ClearFont), with any
   // half-covered pixel made fully on or off, so nothing is blurred.
-  TEXT: {small: {font: '9px SmallFont', base: 10, has: ' !+-./0123456789:?'}, big: {font: '11px BiggerNumbers', base: 12, has: ' !+,-.0123456789?'}},
+  TEXT: {small: {font: '9px ClearFont', base: 10, has: ' !+-./0123456789:?'}, big: {font: '11px BiggerNumbers', base: 12, has: ' !+,-.0123456789?'}},
   textPic(text, big = false){
     const cache = this.texts ||= new Map(), key = (big ? 'B' : 's') + text; let c = cache.get(key); if(c) return c;
     const T = this.TEXT, fits = (f, ch) => /[A-Za-z]/.test(ch) || f.has.includes(ch);
@@ -543,7 +543,11 @@ export const FARMING = {
     for(const r of runs){ o.font = r.f.font + ', monospace'; o.fillText(r.s, r.x, base); }
     const id = o.getImageData(0, 0, one.width, h), d = id.data;
     for(let i = 3; i < d.length; i += 4) if(d[i] < 255){ const a = d[i] / 255; d[i] = a >= 0.45 ? 255 : 0; if(a) for(let k = 1; k <= 3; k++) d[i - k] = Math.min(255, Math.round(d[i - k] / a)); }
-    o.putImageData(id, 0, 0); c = one;
+    o.putImageData(id, 0, 0);
+    // ClearFont has no outline of its own (the big one does): a dark one, 1 pixel round, so it reads on any ground.
+    c = Object.assign(document.createElement('canvas'), {width: one.width + 2, height: h + 1}); const q = c.getContext('2d');
+    if(!big){ for(let y = 0; y <= 2; y++) for(let x = 0; x <= 2; x++) q.drawImage(one, x, y); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#12201c'; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'source-over'; }
+    q.drawImage(one, 1, 1);
     if(runs.every(r => document.fonts.check(r.f.font))) cache.set(key, c);   // (kept once the fonts have loaded)
     return c;
   },

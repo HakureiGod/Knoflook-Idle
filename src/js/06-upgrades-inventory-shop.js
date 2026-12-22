@@ -384,7 +384,7 @@ export function invGlide(before){
   }
 }
 
-// Names too long for a small window (SmallFont there): move the letters 1, then 2 pixels closer together.
+// Names too long for a small window (ClearFont there): letters 1, then 2 pixels smaller.
 // (Only works while the Inventory is showing, so opening the tab runs it again.)
 // Closed windows in the same row: all as tall as the tallest closed one, so their bottoms line up.
 // An opened window grows by itself; the others in its row keep their size.
@@ -403,7 +403,7 @@ function evenInvRows(){
   for(const [el, h] of set) el.style.height = h + 'px';
 }
 
-// An opened one (BigFont) that still doesn't fit switches to SmallFont (fitsmall).
+// An opened one (BigFont) that still doesn't fit switches to ClearFont (fitsmall).
 // ids: only those windows' names (a tap); none: all of them. Each try is put on every name still too long, then
 // they're all measured: the page is laid out once per try, not once per name (that made tapping slow).
 export function fitInvNames(ids){
@@ -413,7 +413,7 @@ export function fitInvNames(ids){
   let left = titles;
   for(let k = 0; k < tries.length && left.length; k++){
     for(const t of left){ t.classList.remove('fit1', 'fit2', 'fitsmall'); t.classList.add(...tries[k]); }
-    // (still too long, and with tries left: closed windows stop at fit2, opened ones go on to SmallFont)
+    // (still too long, and with tries left: closed windows stop at fit2, opened ones go on to ClearFont)
     left = left.filter(t => k < (t.parentElement.classList.contains('open') ? tries.length - 1 : 2) && t.firstElementChild.scrollWidth > t.clientWidth);
   }
   evenInvRows();
