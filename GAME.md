@@ -240,9 +240,10 @@ Resets the run for ascension points, which are spent in a perk tree.
 ## Play areas (Surface tab)
 
 **Forest (Woodcutting), `08*-forest*.js`**
-- **The view:** a 3D raycast forest: a ground plane with flat upright pictures, the camera behind the selected Worker.
-  - Drag to look around. The view returns to the worker after 3 seconds.
-  - Full-screen button.
+- **The view:** a 3D raycast forest: a ground plane with flat upright pictures, the camera behind you (or the Worker
+  picked with View, until you tap somewhere to go).
+  - Drag to look around. The view returns after 3 seconds.
+  - Full-screen button; on phones it opens full screen.
 - **Chopping:** forest Workers walk between trees and chop them for logs (each log capped at 1000, raised by the "Log
   piles" upgrade). Axes wear out.
 - **The crew, `08e-forest-crew.js` (`FCREW`, numbers in `CFG.forestLife.crew`; saved in `S.forestWorld.crew`):**
@@ -253,6 +254,15 @@ Resets the run for ascension points, which are spent in a perk tree.
   - Time away goes by the clock (`catchUp`, `work`): tree by tree at the `away` share, without walking about.
   - A tree's `chop` is seconds, its `tire` the condition (and axe wear) those cost, so they can be tuned apart.
   - Check: `node tests/forest.js`.
+- **You, `08f-forest-you.js` (`FYOU`, numbers in `CFG.forestWorld.you`; nothing saved):** your blob, there only while the
+  Forest is open.
+  - Tapping (`FOREST.tap`): what you're working on (a hit), the boss, finds, Workers and windows, trees and rocks, then the ground.
+  - Good timing: the bar flashes at the end of every `beat`; a tap then chops `good` seconds at once, more in a row.
+  - Meant as extra on top of the crew, not as the main source of logs.
+  - `FOREST.eye()` is who the camera follows; `FOREST.focus()` is the crew's lead.
+  - Check: `node tests/forest-you.js`.
+- **Finds basket (`FORAGE.gather`, `collect`; saved in `S.forestWorld.basket`):** finds gather by the clock while the Forest
+  isn't open, with room for 10 per camp level.
 - **Regions:** each locked behind the previous region's boss. A boss bar fills slowly, then a BOSS button summons the
   boss; if you lose, the button stays until it's beaten.
 - **The forest's world:**

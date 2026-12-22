@@ -41,7 +41,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c1d">
 <!-- Which build this is (put in by build.py; the same id is in version.json, see UPDATE) -->
-<meta name="build" content="f57cf20cf1b4">
+<meta name="build" content="600950e362cb">
 <!-- Installing as an app (from the app/ folder, put on a website): the manifest and icons, see app/. Opened as a
      plain file these do nothing. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1414,13 +1414,19 @@ textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border
 .fview .fstatus.bad{color:#ff9a8a}
 .fview .fstatus .buy{min-height:0;min-width:0;padding:calc(1*var(--sp)) calc(4*var(--sp));font-size:calc(8*var(--sp));color:#fff;flex:none}
 .ftrees .poprow .buy{min-width:0;flex:none}
+.fview .flevel{left:calc(2*var(--sp));top:calc(22*var(--sp));transform:none;z-index:3;align-items:flex-start !important;background:none;border:0;padding:0;margin:0;min-height:0;min-width:0;font-size:calc(8*var(--sp));line-height:calc(10*var(--sp));text-shadow:0 1px 0 #000,0 0 2px #000}   /* your Woodcutting level, under the region */
+.screen.stagefull .fview .fcrewbar,.screen.stagefull .fview .forestcamp{bottom:calc(8*var(--sp))}   /* (clear of the bottom menu's edge on phones) */
+.fview #forestMsg{top:60%}   /* (under you, not over you) */
+.screen.stagefull .fview .fboss{top:calc(46*var(--sp))}   /* (under the level) */
+.screen:not(.stagefull) .flevel b{display:none}.screen:not(.stagefull) .flevel .xpbar{width:calc(24*var(--sp))}   /* (a small view: just the level) */
+.fview .forestcamp b{position:absolute;right:0;bottom:0;font-size:calc(7*var(--sp));color:#fff;text-shadow:0 1px 0 #000}   /* finds waiting in the basket */
 .fview .fcrew{position:absolute;top:calc(2*var(--sp));right:calc(2*var(--sp));z-index:3;display:flex;align-items:center;gap:var(--sp);min-height:0;margin:0;
   padding:var(--sp) calc(2*var(--sp));background:#000a;border:var(--sp) solid #7a7a7a;border-radius:0;font-size:calc(8*var(--sp));color:inherit}   /* the crew button (top right of the view: floats over it) */
 .fview .fcrew img{width:calc(14*var(--sp));height:calc(14*var(--sp));image-rendering:pixelated}
 .fview .fcrew.warn{border-color:#d42335}.fview .fcrew.warn b{color:#ff7a7a}
 .fview .fsky{position:absolute;top:calc(20*var(--sp));right:calc(2*var(--sp));z-index:3;display:flex;gap:calc(2*var(--sp));align-items:center;
   background:#000a;border:0;padding:calc(2*var(--sp));min-height:0;min-width:0}   /* time of day and weather */
-.fview .fboss{position:absolute;left:50%;transform:translateX(-50%);top:calc(25*var(--sp));white-space:nowrap;z-index:3;display:flex;align-items:center;gap:calc(2*var(--sp))}   /* the region boss: bar / BOSS / the fight's health */
+.fview .fboss{position:absolute;left:50%;transform:translateX(-50%);top:calc(35*var(--sp));white-space:nowrap;z-index:3;display:flex;align-items:center;gap:calc(2*var(--sp))}   /* the region boss: bar / BOSS / the fight's health */
 .fview .fboss .cbar{display:block;width:calc(50*var(--sp));height:calc(4*var(--sp))}
 .fview .fboss .fbfill i{background:#c03a3a}
 .fview .fboss .fbbar{width:calc(70*var(--sp))}.fview .fboss .fbbar i{background:#ff5a5a}
@@ -1490,8 +1496,8 @@ span.rmember{cursor:default;color:#ffd84a}
 .qview .qblastbtn span{position:relative;z-index:1}
 .qview .qblastbtn i{position:absolute;left:0;bottom:0;height:calc(1*var(--sp));background:#ff9a4a}
 .qview .qcombo{position:absolute;left:calc(3*var(--sp));top:calc(24*var(--sp));z-index:3;font-size:calc(7*var(--sp));color:#7affff;text-shadow:0 1px 0 #000;pointer-events:none}
-.qview .qmsg{position:absolute;left:0;right:0;top:38%;text-align:center;z-index:3;font-size:calc(9*var(--sp));text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000;pointer-events:none;opacity:0}
-.qview .qmsg.on{animation:qmsg 1.1s ease-out forwards}
+.fview .qmsg{position:absolute;left:0;right:0;top:38%;text-align:center;z-index:3;font-size:calc(9*var(--sp));text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000;pointer-events:none;opacity:0}
+.fview .qmsg.on{animation:qmsg 1.1s ease-out forwards}
 @keyframes qmsg{0%{opacity:0;transform:translateY(calc(3*var(--sp))) scale(.8)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(calc(-4*var(--sp)))}}
 /* Dungeon fight moves, puzzle and event rooms (see DGMOVES, DGEVENT) */
 .dhd.ready .cbar{outline:var(--sp) solid var(--gold);animation:dready .6s steps(2) infinite alternate}   /* a Worker's fight move is ready: tap */
@@ -2060,7 +2066,7 @@ function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 const CFG = {
-  version: '0.24.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.25.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -4234,7 +4240,7 @@ Object.assign(CFG, {
   // ---- Woodcutting (the forest window: an endless field, seen from behind and above) ----
   // Sizes and speeds in art pixels. The field is made in chunks of 16×16 tiles: paths of short grass (pathTiles, a
   // 3×3 sheet of 16×16 tiles) through thick grass (thickTile), with treesPerChunk trees and rocksPerChunk rocks
-  // on the thick grass. Only Workers chop: each walks in 8 directions to the nearest tree and chops it (a progress
+  // on the thick grass. You can chop too (see forestWorld.you). Each Worker walks in 8 directions to the nearest tree and chops it (a progress
   // bar shows what's left; how long: each tree kind's chop); the tree stays a stump and gives "gives" (+1 Oak log).
   // Trees don't grow back: when none are left nearby, the Workers walk on ahead together to fresh ones.
   forest: {treesPerChunk: 8, rocksPerChunk: 2, bushesPerChunk: 3, bushDrops: [60, 30, 10],   // bushes: broken like rocks, dropping 1-3 of the region's forest finds
@@ -4260,6 +4266,13 @@ Object.assign(CFG, {
 
   // The forest's world (see FWORLD).
   forestWorld: {
+    // You, chopping by hand while the Forest is open (FYOU). walk: pixels a second; hands: how fast without an axe (your
+    // best axe's chop counts otherwise); swing: seconds between swings (only looks). Good timing: the bar flashes for the
+    // last "open" seconds of every "beat"; a tap then chops "good" seconds at once (or hits the boss "boss" × as hard),
+    // "combo" more for each good one before it (at most comboMax). rockTap: a rock or bush takes a tap this long after
+    // the last hit. pull: logs slide to you from this far; grab: finds you walk over; after "wait" seconds with nothing
+    // to do you follow the crew once they're "follow" pixels away.
+    you: {walk: 48, hands: 0.6, swing: 0.6, beat: 1.5, open: 0.5, good: 1.4, boss: 1.5, combo: 0.1, comboMax: 5, rockTap: 0.2, pull: 40, grab: 12, wait: 4, follow: 9 * 16},
     // A day lasts "day" seconds. dusk: where in the day (0 to 1) dusk starts and night falls, then where
     // dawn starts and day is back.
     day: 480, dusk: [0.55, 0.62, 0.9, 0.97],
@@ -4585,7 +4598,8 @@ Object.assign(CFG, {
     // Axes wear out: each lasts a number of trees felled (40 × its chop^1.5 unless it says "lasts"). A forest
     // Worker without a working axe stands idle.
     // Forest finds: one appears every [every] seconds (at most max on screen), from the region's list. Tap to pick.
-    forage: {every: [7, 14], max: 4},
+    // basket: while you're elsewhere they gather at the camp, one every "every" seconds, room for "room" per camp level.
+    forage: {every: [7, 14], max: 4, basket: {every: 240, room: 10}},
     // Regions: open at their Woodcutting level, each with its own trees (how likely, among those your level has
     // reached), ground tint and finds. Picked with the Region button.
     regions: [
@@ -9234,7 +9248,7 @@ const SCREEN = {
 };
 
 // ===== WOODCUTTING (the forest screen) =====
-// A top-down view that covers the mine while it keeps digging underneath. Only Workers chop: each walks in
+// A top-down view that covers the mine while it keeps digging underneath. You chop here too; each Worker walks in
 // 8 directions to the nearest tree, chops it, and when the area's bare they all move on to a new one. Drawn on a canvas,
 // in art pixels, so it matches the pixel size of everything else. The forest isn't saved yet: it's
 // planted fresh each time the game starts.
@@ -9346,8 +9360,8 @@ const UI = {
 // grass, decorations here and there, and trees and rocks (see newChunk).
 // The Workers work as before: roam, walk to the nearest free tree, chop it, pick up the logs. When there's
 // nothing left they can reach nearby, they all walk on ahead together (see moveOn), to fresh trees.
-// The camera: with no Workers, it drifts slowly over the field; with Workers, it stays behind one of them
-// (the one you picked with View, or the first), always looking the same way.
+// The camera stays behind you (see FYOU), or behind the Worker you picked with View until you tap somewhere to go,
+// always looking the same way.
 // It keeps going whether or not the window is open (and while you're away: see OFFLINE).
 const FOREST = {
   T: 16, CH: 16,       // a tile (art pixels); a chunk (tiles each way)
@@ -9365,12 +9379,16 @@ const FOREST = {
 
   // ----- The window -----
   show(){
+    FORAGE.gather();                                         // (what gathered up to now)
     if(SHEET.phone.matches) SHEET.setOpen(false);
     POND.hide(); for(const p of PLACES) p.hide();
     SCREEN.panel('Forest', ''); SCREEN.current = 'forest'; $('screen').classList.add('compact');
     upgradeList();
+    FYOU.arrive();
     this.fill(); FULL.button(); this.fit(false);
+    if(SHEET.phone.matches) FULL.set(true);                  // (a phone: full screen straight away)
     FCREW.report();
+    if(!CREW.count('forest')) this.say('TAP A TREE TO CHOP');
   },
   // View (in a forest Worker's window): the forest, following them.
   view(id){ this.viewId = id; this.pan = {x: 0, y: 0}; SLOTPOP.close(); if(this.open()) this.fill(); else this.show(); },
@@ -9381,15 +9399,19 @@ const FOREST = {
     screenBody().innerHTML = `<div class="furnace forestwin"><div class="fview">
       <button class="buy regionbtn" id="regionBtn"><span id="regionName">${esc(REGION.current().name)}</span></button>
       <button class="crewchip fcrew" id="forestCrew" data-fcrew="1" aria-label="Forest crew"><img alt="" src="${SPRITES.workerIcon}"><b>${CREW.count('forest')}/${CREWWIN.cap('forest')}</b></button>
+      <button class="flevel skillc" id="forestLevel" data-flevel="1" aria-label="Woodcutting level"></button>
       <div class="fboss" id="forestBoss"></div>
+      <span class="qmsg" id="forestMsg"></span>
       <button class="fsky" id="forestSky" data-info="fsky" aria-label="Time and weather"></button>
-      <button class="equipbtn forestcamp" id="forestCamp" data-fcamp="1" data-info="fcamp" aria-label="Camp" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${FW_PICS.tent.toDataURL()}"></button>
+      <button class="equipbtn forestcamp" id="forestCamp" data-fcamp="1" data-info="fcamp" aria-label="Camp" style="background-image:url(${SPRITES.equipButton})"><img alt="" src="${FW_PICS.tent.toDataURL()}"><b id="basketCount"></b></button>
       <div class="fcrewbar"><div class="fcrewbtns">${UI.buy('ftrees', 'Trees')}<button class="buy forestfood" id="forestFood" data-fpantry="1" aria-label="Pantry"><img alt="" src="${itemOf('cookedFish').icon}"><span></span></button></div>
         <div class="fstatus" id="forestStatus"></div></div>
     </div></div>`;
     screenBody().querySelector('.fview').prepend(this.view3d());
     forestHud(); FWORLD.chip();
   },
+  // A short line in the middle of the view (Good!).
+  say(text, color = '#ffd84a'){ const el = $('forestMsg'); if(!el) return; el.textContent = text; el.style.color = color; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); },
   // Full screen (see FULL): the view as big as the window's inside (in art pixels), or back to its own size.
   size0: {W: 184, H: 150},
   fit(full){
@@ -9400,6 +9422,8 @@ const FOREST = {
     else W = Math.max(120, Math.min(W, Math.floor(($('screen').parentElement.clientWidth || 9999) / M.px) - 30));
     // (A tall view looks down a little more, so the top is still ground and not a wall of haze.)
     this.camPitch = Math.max(0.52, Math.atan((H / 2 + 8) / this.camF));
+    // (And from higher up and closer by, so you stand near the middle of it and not at the top.)
+    [this.camBack, this.camEye] = H > W * 1.3 ? [90, 90] : [118, 70];
     this.resize(W, H);
   },
   resize(W, H){
@@ -9417,7 +9441,7 @@ const FOREST = {
     this.g = c.getContext('2d'); this.img = this.g.createImageData(this.W, this.H);
     // Drag to look around (see pan); a tap without dragging taps what's there.
     let drag = null;
-    c.addEventListener('pointerdown', e => { e.preventDefault(); drag = {x: e.clientX, y: e.clientY, moved: false}; this.held = true; c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointerdown', e => { e.preventDefault(); FYOU.press(); drag = {x: e.clientX, y: e.clientY, moved: false}; this.held = true; c.setPointerCapture(e.pointerId); });
     c.addEventListener('pointermove', e => {
       if(!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -9433,14 +9457,14 @@ const FOREST = {
 
   // Clear the whole forest (used when Woodcutting is no longer unlocked, e.g. after a wipe).
   reset(){
-    this.hide();
+    this.hide(); FYOU.leave();
     for(const t of this.trees) t.by = null;
     FWORLD.animals = []; FWORLD.sparks = []; FWORLD.camp = null; if(FWORLD.fight) FWORLD.bossEnd(false);
     this.ready = false; this.moving = null; this.trees = []; this.workers = []; this.doneBars = []; this.logs = []; this.chunks.clear(); this.cam = null;
   },
   // A new forest (the first time, and in a new region): a new field, everyone placed in it.
   newArea(){
-    S.forestSeed = randomInt(1e9);
+    S.forestSeed = randomInt(1e9); FYOU.leave();
     this.chunks.clear(); this.trees = []; this.logs = []; this.doneBars = []; this.moving = null;
     this.cam = {x: 8, y: 8, t: 0}; this.pan = {x: 0, y: 0}; FWORLD.animals = []; FWORLD.sparks = []; FWORLD.camp = null; FWORLD.visitors = []; FWORLD.pets = [];
     for(const w of this.workers){ if(w.target) this.unclaim(w.target, w); Object.assign(w, {placed: false, target: null, log: null, route: null, mode: 'roam', t: 0}); }
@@ -9530,6 +9554,7 @@ const FOREST = {
     };
     if(this.cam) around(this.cam.x, this.cam.y);
     for(const w of this.workers) if(w.placed) around(w.x, w.y);
+    if(FYOU.here()) around(FYOU.me.x, FYOU.me.y);
     for(const k of [...this.chunks.keys()]) if(!keep.has(k)) this.chunks.delete(k);
     this.trees = this.trees.filter(t => this.chunks.has(t.chunk) || t.by);
   },
@@ -9604,9 +9629,12 @@ const FOREST = {
     const [r, c] = spots[randomInt(spots.length)];
     return {x: c * 16 + 8, y: r * 16 + 8};
   },
-  // Where the camera's looking (the Worker it follows, or the middle of its roaming).
+  // The crew's lead: the Worker picked with View, or the first.
   focus(){ return this.workers.find(w => w.placed && this.viewId && WORKERINFO.rec(w.wi, 'forest').id === this.viewId) || this.workers.find(w => w.placed) || null; },
-  focusSpot(){ const w = this.focus(), C = this.cam; return w ? {x: w.x, y: w.y} : C ? {x: (C.roamX ?? C.x) + Math.sin(C.t * 0.15) * 48, y: (C.roamY ?? C.y) - this.camBack} : {x: 8, y: 8}; },
+  // Who the camera follows: the Worker picked with View, else you (while the Forest is open), else the lead.
+  eye(){ return FYOU.here() && !this.viewId ? FYOU.me : this.focus(); },
+  // Where the camera's looking (who it follows, or the middle of its roaming).
+  focusSpot(){ const w = this.eye(), C = this.cam; return w ? {x: w.x, y: w.y} : C ? {x: (C.roamX ?? C.x) + Math.sin(C.t * 0.15) * 48, y: (C.roamY ?? C.y) - this.camBack} : {x: 8, y: 8}; },
 
   // Called every frame, whether or not the forest is on screen: woodcutting keeps going in the background.
   step(dt){
@@ -9621,18 +9649,20 @@ const FOREST = {
     this.doneBars = this.doneBars.filter(b => b.t < CFG.progressBar.hideAfter + 0.3);
     for(const l of this.logs) l.t += dt;
     // Logs near a Worker slide over to them (faster as they get close) and are picked up when they arrive.
-    const people = this.workers.filter(w => w.placed);
+    const people = this.workers.filter(w => w.placed), you = FYOU.here() ? FYOU.me : null, far = CFG.forestWorld.you.pull;   // (to you from further away)
     for(const l of [...this.logs]) if(this.landed(l)){
-      let who = null, best = F.logPull;
+      let who = null, best = F.logPull, reach = F.logPull;
       for(const p of people){ const d = Math.hypot(p.x - l.x, p.y - l.y); if(d < best){ who = p; best = d; } }
+      if(you){ const d = Math.hypot(you.x - l.x, you.y - l.y); if(d < (who ? best : far)){ who = you; best = d; reach = far; } }
       if(!who) continue;
       if(best < 3){ this.pickUp(l); continue; }
-      const step = Math.min(best, dt * F.logPullSpeed * (1 + (F.logPull - best) / F.logPull));
+      const step = Math.min(best, dt * F.logPullSpeed * (1 + (reach - best) / reach));
       l.x += (who.x - l.x) / best * step;
       l.y += (who.y - l.y) / best * step;
     }
     FCREW.step(dt);
     this.stepWorkers(dt);
+    FYOU.step(dt);
     FORAGE.step(dt);
     FWORLD.step(dt);
     if(this.moving?.arrived) this.moving = null;
@@ -9704,13 +9734,13 @@ const FOREST = {
   },
   clampPan(){
     const base = this.focusSpot(), P = {x: base.x + this.pan.x, y: base.y + this.pan.y};
-    const ws = this.workers.filter(w => w.placed), near = ws.length ? ws.reduce((a, b) => Math.hypot(b.x - P.x, b.y - P.y) < Math.hypot(a.x - P.x, a.y - P.y) ? b : a) : base;
+    const ws = [...this.workers.filter(w => w.placed), ...(FYOU.here() ? [FYOU.me] : [])], near = ws.length ? ws.reduce((a, b) => Math.hypot(b.x - P.x, b.y - P.y) < Math.hypot(a.x - P.x, a.y - P.y) ? b : a) : base;
     const d = Math.hypot(P.x - near.x, P.y - near.y);
     if(d > this.panMax){ P.x = near.x + (P.x - near.x) * this.panMax / d; P.y = near.y + (P.y - near.y) * this.panMax / d; }
     this.pan = {x: P.x - base.x, y: P.y - base.y};
   },
   stepCam(dt){
-    const C = this.cam ||= {x: 8, y: 8, t: 0}, w = this.focus();
+    const C = this.cam ||= {x: 8, y: 8, t: 0}, w = this.eye();
     C.t += dt;
     this.clampPan();
     if(this.held) this.panIdle = 0;
@@ -9919,16 +9949,17 @@ const FOREST = {
       const pic = this.itemPic(f.item); if(!pic) continue;
       add(f.x, f.y, 1 + Math.sin(f.t * 3), pic, 9, 8, {find: f, alpha: Math.min(1, f.t / 0.3)});
     }
+    FYOU.draw(add);
     FWORLD.things(add);   // (landmarks, the camp, animals, sparkles)
     list.sort((a, b) => b.p.d - a.p.d);
     this.hits = [];
     // Whoever the camera follows is never hidden: anything in front of them, over them on screen, is see-through.
-    const fw = this.focus(), fp = fw && this.proj(fw.x, fw.y, 0), S2 = CFG.workerSprite;
+    const fw = this.eye(), fp = fw && this.proj(fw.x, fw.y, 0), S2 = CFG.workerSprite;
     const front = fp && {x0: fp.x - S2.w / 2, x1: fp.x + S2.w / 2, y0: fp.y - S2.h, y1: fp.y}, sway = FWORLD.sway();
     for(const o of list){
       // Things scale with the distance (as big as they'd look from there); Workers always keep their own pixel
       // size, wherever they stand.
-      const {p, pic, w, ph} = o, k = o.worker ? 1 : p.k * (o.scale || 1), sw = w * k, sh = ph * k, x0 = Math.round(p.x - sw / 2), y0 = Math.round(p.y - sh);
+      const {p, pic, w, ph} = o, k = o.worker || o.fixed ? 1 : p.k * (o.scale || 1), sw = w * k, sh = ph * k, x0 = Math.round(p.x - sw / 2), y0 = Math.round(p.y - sh);
       const covers = front && !o.worker && !o.keep && p.d < fp.d - 6 && x0 < front.x1 && x0 + sw > front.x0 && y0 < front.y1 && y0 + sh > front.y0;
       // (Far away things fade into the haze; landmarks stay faintly there, further off than the rest.)
       const fade = Math.min(1, Math.max(0, (fog - p.d) / (fog * 0.3)));
@@ -9938,23 +9969,28 @@ const FOREST = {
       if(o.flip){ g.save(); g.translate(x0 + rw, y0); g.scale(-1, 1); g.drawImage(pic, 0, 0, rw, rh); g.restore(); }
       else g.drawImage(pic, x0, y0, rw, rh);
       if(s) g.setTransform(1, 0, 0, 1, 0, 0);
-      if(o.tap) this.hits.push({tap: o.tap, x0: x0 - 2, y0: y0 - 2, x1: x0 + rw + 2, y1: y0 + rh + 2, d: p.d});
+      if(o.tree && !o.tree.stump && g.globalAlpha > 0.2) this.hits.push({tree: o.tree, x0: x0 + sw * 0.1, y0, x1: x0 + sw * 0.9, y1: y0 + sh + 2, d: p.d});
+      if(o.boss) this.hits.push({boss: true, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d});
+      if(o.tap) this.hits.push({tap: o.tap, far: o.far, x0: x0 - 2, y0: y0 - 2, x1: x0 + rw + 2, y1: y0 + rh + 2, d: p.d});
       if(o.worker) this.hits.push({worker: o.worker, x0, y0, x1: x0 + sw, y1: y0 + sh, d: p.d});
       if(o.find) this.hits.push({find: o.find, x0: x0 - 3, y0: y0 - 3, x1: x0 + sw + 3, y1: y0 + sh + 3, d: p.d});
     }
     g.globalAlpha = 1;
     // Progress bars (at their own size, over the top of the tree or rock).
     const Pb = CFG.progressBar, R = F.rockBar, barAt = (t, h) => this.proj(t.x, t.y, h);
-    for(const c of this.workers) if(c.target && !c.target.rock && c.chop > 0 && P.bar?.complete && P.barFull?.complete){
-      const at = barAt(c.target, F.treeH * (c.target.big ? CFG.forestWorld.bigTrees.scale : 1) + 2); if(!at) continue;
-      const left = Pb.segments - Math.round(Math.min(1, c.chop / this.chopTime(c.target)) * Pb.segments);
-      const x = Math.round(at.x - Pb.width / 2), y = Math.round(at.y - Pb.height);
+    const busy = new Set(this.workers.filter(c => c.target && !c.target.rock && c.chop > 0).map(c => c.target)), mine = FYOU.here() && !FYOU.me.route && !FYOU.isBoss(FYOU.target) ? FYOU.target : null;
+    if(mine && !mine.rock) busy.add(mine);
+    if(P.bar?.complete && P.barFull?.complete) for(const t of busy){
+      const at = barAt(t, F.treeH * (t.big ? CFG.forestWorld.bigTrees.scale : 1) + 2); if(!at) continue;
+      const left = Pb.segments - Math.round(Math.min(1, this.chopped(t) / this.chopTime(t)) * Pb.segments);
+      const x = Math.round(at.x - Pb.width / 2), y = Math.max(1, Math.round(at.y - Pb.height));   // (a tall tree close by: at the top of the view)
+      if(t === mine) this.flashBar(g, x, y, Pb.width, Pb.height);
       g.drawImage(P.bar, x, y, Pb.width, Pb.height);
       const bw = left ? Pb.first + Pb.pitch * left : 0;
       if(bw) g.drawImage(P.barFull, 0, 0, bw, P.barFull.naturalHeight, x, y, bw, Pb.height);
     }
     if(P.rockBar?.complete && P.rockBarFull?.complete) for(const t of this.trees){
-      if(!t.rock || t.stump || !(t.hits > 0 || this.workers.some(c => c.target === t && c.chop > 0))) continue;
+      if(!t.rock || t.stump || !(t.hits > 0 || this.workers.some(c => c.target === t && c.chop > 0) || t === mine)) continue;
       const at = barAt(t, 18); if(!at) continue;
       const left = F.rockHits - (t.hits || 0), x = Math.round(at.x - R.width / 2), y = Math.round(at.y - R.height);
       g.drawImage(P.rockBar, x, y);
@@ -9969,6 +10005,10 @@ const FOREST = {
       g.globalAlpha = 1;
     }
   },
+  // The bar of what you're chopping: a gold glow round it while a tap is a strong one (see FYOU).
+  flashBar(g, x, y, w, h){ if(!FYOU.flash()) return; g.fillStyle = '#fff6c0'; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.fillStyle = '#ffb81a'; g.fillRect(x - 2, y - 2, w + 4, h + 4); },
+  // How far a tree is chopped (seconds): a big one by everyone together, else by the Worker on it or by you.
+  chopped(t){ return t.big ? t.prog || 0 : this.workers.reduce((n, w) => w.target === t ? Math.max(n, w.chop) : n, t.cut || 0); },
   itemPic(id){ const key = 'item_' + id; if(!this.pics[key]){ const it = itemOf(id); if(!it) return null; this.pics[key] = Object.assign(new Image(), {src: it.icon}); } const i = this.pics[key]; return i.complete && i.naturalWidth ? i : null; },
   // A Worker as one picture: their body and face (the same pictures as in the mine), the axe in their hand, a
   // chat bubble while chatting, and a little "z" when they're tired. Their feet at the bottom middle.
@@ -10051,6 +10091,7 @@ const FOREST = {
       if(t.prog >= this.chopTime(t)){ this.fell(t); return true; }
       return false;
     }
+    if(!who.chop && t.cut) who.chop = t.cut;                 // (you started on it)
     who.chop += dt * speed;
     if(Math.floor((who.chop - dt * speed) / 0.5) !== Math.floor(who.chop / 0.5)) who.shake = 0.15;   // a little shake per swing
     if(who.chop >= this.chopTime(t)){ this.fell(t); return true; }   // it stays a stump; its logs fly out
@@ -10093,16 +10134,24 @@ const FOREST = {
     this.popAt(log.x, log.y, itemOf(item));
   },
 
-  // You tapped the forest: a find is picked up, or a Worker tapped opens their little window. (The trees are
-  // the Workers' job.)
+  // You tapped the forest: what you're working on (a hit: see FYOU), the boss (join in), a find (picked up), a Worker
+  // (their little window), a landmark, animal or visitor (its window), a tree or rock (off to chop it), or the ground
+  // (walk there).
   tap(clientX, clientY){
     if(!this.ready || !this.canvas) return;
     const box = this.canvas.getBoundingClientRect(), x = (clientX - box.left) / box.width * this.W, y = (clientY - box.top) / box.height * this.H;
-    const hit = (this.hits || []).filter(h => x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1).sort((a, b) => a.d - b.d)[0];   // (the nearest)
+    const all = (this.hits || []).filter(h => x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1).sort((a, b) => a.d - b.d);   // (the nearest first)
+    const you = FYOU.here(), on = you && FYOU.target, fight = FWORLD.fight, tree = you && all.find(h => h.tree);
+    if(on && all.some(h => h.tree === on || (h.boss && on === fight))) return FYOU.hit();
+    if(you && fight && all.some(h => h.boss)) return FYOU.work(fight);
+    let hit = all.find(h => !h.tree && !h.boss);
+    if(hit?.far && tree && tree.d < hit.d) hit = null;       // (a landmark behind a tree)
     if(hit?.find) return FORAGE.take(hit.find);
     if(hit?.tap){ const b = box, sx = b.width / this.W; return hit.tap(new DOMRect(b.left + hit.x0 * sx, b.top + hit.y0 * sx, (hit.x1 - hit.x0) * sx, (hit.y1 - hit.y0) * sx)); }
     if(hit?.worker) return this.workerInfo(WORKERINFO.rec(hit.worker.wi, 'forest').id);
-    if(this.infoFor){ this.infoFor = null; SLOTPOP.close(); }
+    if(this.infoFor){ this.infoFor = null; return SLOTPOP.close(); }
+    if(tree) return FYOU.work(tree.tree);
+    const spot = you && VIEW3D.unproject(this, x, y); if(spot) FYOU.go(spot.x, spot.y);
   },
   // A forest Worker's little window (tap them): their name, condition and axe, a button to equip one, and View
   // (the camera follows them). It sits by them, wherever they walk to. (infoFor: whose it is.)
@@ -10163,8 +10212,8 @@ const FOREST = {
         if(w.t >= info.roamSeconds){                         // done roaming: off to the nearest free tree
           const map = this.reach(...this.tileOf(w.x, w.y));
           let best = null, bestD = Infinity;
-          for(const t of this.trees) if(!t.stump && (!t.by || (t.big && !t.by2 && t.by !== w)) && (t.rock || FCREW.wants(this.kindOf(t)))){
-            const spot = this.chopSpot(t, !!t.by), [r, c] = this.tileOf(spot.x, spot.y), d = map.at(r, c) - (t.big && t.by ? 8 : 0) + FCREW.apart(w, t);   // (a big tree someone's on: go and help)
+          for(const t of this.trees) if(!t.stump && (t.big || t !== FYOU.target) && (!t.by || (t.big && !t.by2 && t.by !== w)) && (t.rock || FCREW.wants(this.kindOf(t)))){
+            const spot = this.chopSpot(t, !!t.by), [r, c] = this.tileOf(spot.x, spot.y), d = map.at(r, c) - (t.big && (t.by || t === FYOU.target) ? 8 : 0) + FCREW.apart(w, t);   // (a big tree someone's on: go and help)
             if(d < bestD){ best = t; bestD = d; }
           }
           if(best && bestD < Infinity){
@@ -10419,6 +10468,30 @@ const FORAGE = {
     gain(f.item, 1); save(); renderInventory();
     FOREST.popAt(f.x, f.y, itemOf(f.item));
   },
+  // The basket at the camp: finds that gather by the clock while the Forest isn't open (also with the game closed), one
+  // every "every" seconds, up to its room. S.forestWorld.basket = {at (counted up to then), items: {item: n}}.
+  B: () => CFG.forestLife.forage.basket,
+  basket(){ const D = FWORLD.data(); return D.basket ||= {at: Date.now(), items: {}}; },
+  held(){ return Object.values(this.basket().items).reduce((n, k) => n + k, 0); },
+  room(){ return this.B().room * FWORLD.level(); },          // (no camp yet: no basket)
+  gather(){
+    const D = this.basket(), now = Date.now(), every = this.B().every * 1000 * FWORLD.forageMult(), free = this.room() - this.held();
+    if(free <= 0 || FOREST.open() || D.at > now){ D.at = now; return; }
+    const n = Math.floor((now - D.at) / every); if(n <= 0) return;
+    D.at += n * every;
+    for(let k = 0; k < Math.min(n, free); k++){ const kinds = FWORLD.forageKinds(REGION.current().forage), id = kinds[randomInt(kinds.length)]; D.items[id] = (D.items[id] || 0) + 1; }
+  },
+  collect(){
+    const D = this.basket(), got = Object.entries(D.items); if(!got.length) return;
+    for(const [id, n] of got) gain(id, n);
+    D.items = {}; save(); renderInventory(); forestHud();
+    MSG.tip('Basket emptied', got.map(([id, n]) => `${n} ${itemOf(id).name}`).join(', '), {icon: got[0][0], good: true});
+  },
+  basketHtml(){
+    if(!this.room()) return '<p class="placenote">Build the Tent and a basket here fills with forest finds while you are elsewhere.</p>';
+    const n = this.held();
+    return `<div class="poprow"><span class="rtext"><b>Finds basket ${n}/${this.room()}</b><small>${Object.entries(this.basket().items).map(([id, k]) => `${k} ${esc(itemOf(id).name)}`).join(', ') || 'Fills while you are elsewhere'}</small></span>${UI.buy('fbasket', 'Collect', {off: !n})}</div>`;
+  },
 };
 
 // The pantry (bottom left: the food forest Workers eat, tap to fill it), the crew's status line, and the region's name.
@@ -10426,6 +10499,8 @@ function forestHud(){
   if(!FOREST.open() || !$('forestFood')) return;
   setText($('forestFood').lastChild, money(Math.floor(JOBCREW.pantry())));
   FCREW.hud();
+  const lv = SKILLS.html('woodcutting'), le = $('forestLevel'); if(le && le.dataset.h !== lv){ le.dataset.h = lv; le.innerHTML = lv; }
+  setText($('basketCount'), FORAGE.held() || '');
   $('forestFood').classList.toggle('none', !STAMINA.meals() && owned('woodWorker') > 0);
   REGION.label();
   const crew = $('forestCrew'); if(crew) setText(crew.lastChild, `${CREW.count('forest')}/${CREWWIN.cap('forest')}`);   // (the crew button: Workers here / room)
@@ -13400,6 +13475,8 @@ const FW_PICS = (() => {
       fwArt(['...Y....', '..YRY...', '..YRRY..', '.YRWRY..', '.YRWWRY.', 'OBOBBOBO', '.OOOOOO.'], {O, Y: '#ffb43a', R: '#ff5a2a', W: '#fff6c0', B: '#6a4a2a'}),
       fwArt(['....Y...', '...YRY..', '..YRRY..', '..YRWRY.', '.YRWWRY.', 'OBOBBOBO', '.OOOOOO.'], {O, Y: '#ffb43a', R: '#ff5a2a', W: '#fff6c0', B: '#6a4a2a'}),
     ],
+    basket: fwArt(['...OOOOO...', '..O.....O..', '.O.......O.', 'OOOOOOOOOOO', 'OLBLBLBLBLO', '.OBLBLBLBO.', '.OLBLBLBLO.', '..OOOOOOO..'], {O, B: '#8a5a2a', L: '#c8904a'}),   // (the finds basket, empty and with finds in it: see FORAGE)
+    basketFull: fwArt(['...OOOOO...', '..ORRGGPO..', '.ORRGGPPRO.', 'OOOOOOOOOOO', 'OLBLBLBLBLO', '.OBLBLBLBO.', '.OLBLBLBLO.', '..OOOOOOO..'], {O, B: '#8a5a2a', L: '#c8904a', R: '#d8433a', G: '#5fae4a', P: '#b07ae0'}),
     crate: fwArt(['OOOOOOOOO', 'OBLBBBLBO', 'OLBLBLBLO', 'OBBLBLBBO', 'OLBLBLBLO', 'OBLBBBLBO', 'OOOOOOOOO'], {O, B: '#8a5a2a', L: '#b8803a'}),
     tower: fwArt([
       'OOOOOOOOOO', 'OAAAAAAAAO', 'OOOOOOOOOO', '.OB....BO.', '.OBOOOOBO.', '.OB....BO.', '.OB....BO.', '.OB.OO.BO.', '.OBO..OBO.',
@@ -13525,6 +13602,7 @@ const FWORLD = {
     this.visitorTick(dt);
     this.petTick(dt);
     this.fightTick(dt);
+    for(const p of this.pops) p.t += dt; this.pops = this.pops.filter(p => p.t < 0.8);
     for(const r of this.ripples) r.t += dt;
     this.ripples = this.ripples.filter(r => r.t < 0.7);
     if(WORLD.wx.rain > 0.2 && WORLD.season().id !== 'winter' && FOREST.open()) for(let k = 0; k < 3; k++){   // raindrops on the water
@@ -13652,7 +13730,7 @@ const FWORLD = {
     const L = this.C().camp.levels, lv = this.level();
     const cost = c => Object.entries(c).map(([id, n]) => id === 'gold' ? `${money(n)} gold` : `${n} ${esc(itemOf(id)?.name || id)}`).join(', ');
     const can = c => Object.entries(c).every(([id, n]) => (id === 'gold' ? S.gold : S.inv[id] || 0) >= n);
-    SLOTPOP.custom(anchor, 'Camp', `<div class="poplist popin">${L.map((l, k) => `<div class="poprow${k < lv ? ' on' : ''}"><span class="rtext"><b>${esc(l.name)}</b><small>${esc(l.desc)}</small>${k === lv ? `<small>${cost(l.cost)}</small>` : ''}</span>
+    SLOTPOP.custom(anchor, 'Camp', `<div class="poplist popin">${FORAGE.basketHtml()}${L.map((l, k) => `<div class="poprow${k < lv ? ' on' : ''}"><span class="rtext"><b>${esc(l.name)}</b><small>${esc(l.desc)}</small>${k === lv ? `<small>${cost(l.cost)}</small>` : ''}</span>
       ${k === lv ? `${UI.buy('fcampbuy', 'Build', {value: `${k}`, off: !(can(l.cost))})}` : k < lv ? '<small>Built</small>' : ''}</div>`).join('')}
       <p class="placenote">Friends: ${this.data().friends.length ? this.data().friends.map(f => f.kind).join(', ') : 'none yet (feed the animals)'}</p>
       <p class="placenote">From the Dungeon (best floor ${S.dungeon?.best || 0}): chopping +${Math.round(this.dungeonBonus() * 100)}%${lv >= 2 ? '. The campfire cooks the party a hot meal after each Dungeon boss.' : ''}</p></div>`);
@@ -13693,17 +13771,17 @@ const FWORLD = {
   bossStart(){
     const b = this.bossOf(), crew = FOREST.workers.filter(w => w.placed);
     if(this.fight || !this.bossReady()) return;
-    if(!crew.length) return MSG.tip('No Workers here', 'Workers fight the boss');
+    if(!crew.length && !FYOU.here()) return MSG.tip('Nobody here', 'You and your Workers fight the boss');
     const f = FOREST.focusSpot(), at = FOREST.randomDry({x: f.x, y: f.y - 70}, 3 * 16) || {x: f.x, y: f.y - 70};
     this.fight = {boss: b, hp: b.hp, max: b.hp, left: this.C().bossFight.time, x: at.x, y: at.y, slamIn: this.C().bossFight.slamEvery, t: 0, flash: 0};
     crew.forEach((w, k) => { this.release(w); w.mode = 'fight'; w.ring = k / crew.length * 6.283; w.hitIn = Math.random(); w.route = null; });
     FOREST.pan = {x: 0, y: 0};
+    if(FYOU.here()) FYOU.work(this.fight);                   // (you join in by yourself)
     BOSS.note(`${b.name}!`, `Beat it in ${this.C().bossFight.time} seconds`);
   },
   fightTick(dt){
     const F = this.fight; if(!F) return;
     const C = this.C().bossFight; F.t += dt; F.left -= dt; if(F.flash > 0) F.flash -= dt;
-    for(const p of this.pops) p.t += dt; this.pops = this.pops.filter(p => p.t < 0.8);
     const crew = FOREST.workers.filter(w => w.placed && w.mode === 'fight');
     if((F.slamIn -= dt) <= 0){   // a slam: everyone close loses condition
       F.slamIn = C.slamEvery; F.slam = 0.35; buzz?.(25, 'drop');
@@ -13712,8 +13790,11 @@ const FWORLD = {
     if(F.slam > 0) F.slam -= dt;
     const up = crew.filter(w => STAMINA.of(w.wi ?? 0) > 0);
     if(F.hp <= 0) return this.bossEnd(true);
-    if(F.left <= 0 || !up.length) return this.bossEnd(false);
+    if(F.left <= 0 || (!up.length && !FYOU.here())) return this.bossEnd(false);
   },
+  // How hard a hit with this much power is, and landing one on the boss (yours are in colour).
+  hitDamage(power){ return Math.max(1, Math.round(this.C().bossFight.dmg * (1 + SKILLS.level('woodcutting') / 10) * power)); },
+  hurtBoss(n, color = '#fff'){ const F = this.fight; F.hp -= n; F.flash = 0.12; this.pops.push({x: F.x + (Math.random() - 0.5) * 16, y: F.y, h: 40, text: fmt(n), color, t: 0}); },
   // A Worker's go at the boss (see act): walk up to their spot round it, then hit it now and then.
   fightStep(w, dt){
     const F = this.fight, C = this.C().bossFight;
@@ -13725,9 +13806,7 @@ const FWORLD = {
     if((w.hitIn -= dt) <= 0){
       w.hitIn = C.hitEvery * (0.85 + Math.random() * 0.3);
       const axe = WORKERINFO.forestAxe(w.wi ?? 0), power = Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') || 0) / 100);
-      const dmg = Math.max(1, Math.round(C.dmg * (1 + SKILLS.level('woodcutting') / 10) * (axe?.chop || 0.5) * power));
-      F.hp -= dmg; F.flash = 0.12; FOREST.hop(w);
-      this.pops.push({x: F.x + (Math.random() - 0.5) * 16, y: F.y, h: 40, text: fmt(dmg), color: '#fff', t: 0});
+      this.hurtBoss(this.hitDamage((axe?.chop || 0.5) * power)); FOREST.hop(w);
     }
     return true;
   },
@@ -14045,6 +14124,7 @@ const FWORLD = {
     if(this.camp){
       const c = this.camp, lv = this.level(), tap = rect => this.openCamp({getBoundingClientRect: () => rect, contains: t => t === FOREST.canvas, closest: () => null, isConnected: true});
       add(c.x, c.y, 0, P.tent, P.tent.width, P.tent.height, {tap});
+      add(c.x - 4, c.y + 12, 0, FORAGE.held() ? P.basketFull : P.basket, P.basket.width, P.basket.height, {tap: rect => FORAGE.held() ? FORAGE.collect() : tap(rect)});
       if(lv >= 2){ const f = P.fire[Math.floor(t * 6) % 2]; add(c.x + 16, c.y + 8, 0, f, f.width, f.height, {tap}); }
       if(lv >= 3) add(c.x - 15, c.y + 4, 0, P.crate, P.crate.width, P.crate.height, {tap});
       if(lv >= 4) add(c.x + 26, c.y - 8, 0, P.tower, P.tower.width, P.tower.height, {tap});
@@ -14056,7 +14136,7 @@ const FWORLD = {
       if(a.fed && a.calm > 0) add(a.x, a.y, a.h + 14, P.heart, P.heart.width, P.heart.height, {scale: 1});
     }
     if(this.fight){ const F = this.fight, pic = this.bossPic(F.boss, F.flash > 0), hop = F.slam > 0 ? Math.sin(F.slam / 0.35 * Math.PI) * 6 : Math.abs(Math.sin(F.t * 2)) * 1.5;
-      add(F.x, F.y, hop, pic, pic.width, pic.height, {scale: 1.6, keep: true}); }
+      add(F.x, F.y, hop, pic, pic.width, pic.height, {scale: 1.6, keep: true, boss: true}); }
     for(const v of this.visitors){
       const pic = P[v.kind === 'quester' ? 'traveller' : v.kind], tap = rect => this.openVisitor(v, rect);
       add(v.x, v.y, 0, pic, pic.width, pic.height, {tap, alpha: Math.min(1, v.t / 0.5, (v.life - v.t) / 1)});
@@ -14124,6 +14204,7 @@ const FWORLD = {
     // Damage numbers in the boss fight (BiggerNumbers, like the Dungeon's).
     for(const p of this.pops){ const at = F.proj(p.x, p.y, p.h + p.t * 14), pic = at && DGROOM.popPic(p.text, p.color); if(!pic) continue; g.globalAlpha = p.t > 0.5 ? 1 - (p.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
     VIEW3D.veil(g, W, H);   // (fog)
+    FYOU.over(g);
   },
 };
 
@@ -14132,7 +14213,7 @@ AREAS.add({
   id: 'forest', station: 'woodcutting',
   show: () => FOREST.show(),
   step: dt => FOREST.step(dt),
-  update: () => FCREW.catchUp(),   // (time away, by the clock)
+  update: () => { FCREW.catchUp(); FORAGE.gather(); },   // (time away and the finds basket, by the clock)
 });
 // ===== THE FOREST CREW: WHICH TREES, SPARE AXES, THE STATUS LINE AND TIME AWAY (CFG.forestLife.crew) =====
 // What the forest Workers go by. How they walk and chop is FOREST.stepWorkers; their condition and axes are STAMINA
@@ -14191,7 +14272,7 @@ const FCREW = {
   // ---- What the crew is doing, or what's in the way: {id, text, button} ----
   state(){
     const crew = CREW.home('forest'), name = i => WORKERINFO.name('forest', i), find = (station, id) => UI.buy('wsfind', 'Find', {value: `${station}::${id}`});
-    if(!crew.length) return {id: 'nobody', bad: true, text: 'No Workers here', button: UI.buy('fcrew', 'Crew')};
+    if(!crew.length) return {id: 'nobody', text: 'No Workers here yet', button: UI.buy('fcrew', 'Crew')};
     if(FWORLD.fight) return {id: 'fight', text: 'Fighting the boss'};
     const bare = crew.filter(i => !WORKERINFO.forestAxe(i));
     if(bare.length){
@@ -14252,12 +14333,166 @@ const FCREW = {
     } finally { OFFLINE.quiet = quiet; }
     if(FOREST.open()) this.report();
   },
-  // What time away brought, told once (and, with nobody here, that Workers have to come first).
+  // What time away brought, told once.
   report(){
     const D = this.data(), got = Object.entries(D.got || {}); D.got = null;
     const logs = got.filter(([id]) => CFG.wood.some(l => l.id === id));
     if(logs.length) MSG.tip(`Away: ${fmt(logs.reduce((n, [, k]) => n + k, 0))} logs`, logs.map(([id, n]) => `${fmt(n)} ${itemOf(id).name}`).join(', '), {icon: logs[0][0], good: true});
-    else if(!CREW.count('forest')) MSG.tip('No Workers here yet', 'Move Workers to the Forest in the Crew window');   // (only Workers chop)
+  },
+};
+// ===== YOU IN THE FOREST: YOUR OWN BLOB, CHOPPING BY HAND (CFG.forestWorld.you) =====
+// While the Forest is open your blob is there too: tap the ground to walk, a tree to chop it, a rock or bush to break
+// it. It chops by itself; tapping the tree (or the region's boss) just as its bar flashes is a stronger hit, and
+// good ones in a row build up. Early taps only start the wait again. You help a Worker by chopping the same tree, and
+// a big tree goes at full speed with two on it. Your axe is the best one you have, and yours never wears out: this is
+// extra, on top of the crew (FOREST.stepWorkers). Nothing here is saved: you turn up beside the crew each time.
+const FYOU = {
+  me: null,            // {x, y (feet), walk, z, face, faceTo, lunge, route}
+  target: null,        // a tree or rock (from FOREST.trees), or the boss fight (FWORLD.fight)
+  goal: null,          // where you're walking to (the cross on the ground)
+  beat: 0, combo: 0, hitT: 0, still: 0, wasFlash: false,
+
+  C: () => CFG.forestWorld.you,
+  here(){ return !!this.me && FOREST.open(); },
+  axe(){ return AXE.list().filter(t => AXE.ok(t) && S.inv[t.id] > 0).sort((a, b) => b.chop - a.chop)[0] || null; },
+  power(){ return (this.axe()?.chop || this.C().hands) * FWORLD.chopMult() * BOOSTS.mult('chop'); },
+  isBoss(t){ return !!t && t === FWORLD.fight; },
+  // The Forest opened: beside the crew, unless you were still close to them.
+  arrive(){ const m = this.me, lead = FOREST.focus(); this.stop(); this.still = 0;
+    if(m && lead && Math.hypot(m.x - lead.x, m.y - lead.y) > this.C().follow) this.me = null; },
+  leave(){ this.stop(); this.me = null; },
+  stop(){ this.target = null; this.goal = null; this.beat = 0; this.combo = 0; if(this.me) this.me.route = null; },
+
+  // ----- Walking -----
+  // Is it dry all the way from a to b (in a straight line)? Then there's no need to go tile by tile.
+  clear(a, b){
+    const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(d / 4), nx = d ? -(b.y - a.y) / d * 3 : 0, ny = d ? (b.x - a.x) / d * 3 : 0;
+    for(let k = 1; k <= n; k++){ const x = a.x + (b.x - a.x) * k / n, y = a.y + (b.y - a.y) * k / n;
+      for(const s of [-1, 1]) if(!FOREST.walkable(...FOREST.tileOf(x + nx * s, y + ny * s))) return false; }
+    return true;
+  },
+  // Off to (x, y), or as near to it as you can get (over water, or behind it).
+  walkTo(x, y){
+    const m = this.me, F = FOREST; if(!m) return;
+    const [r, c] = F.tileOf(x, y), map = F.reach(...F.tileOf(m.x, m.y));
+    if(map.at(r, c) === Infinity){
+      let best = null, bestD = Infinity;
+      for(let i = map.r0 - F.reachR; i <= map.r0 + F.reachR; i++) for(let j = map.c0 - F.reachR; j <= map.c0 + F.reachR; j++){
+        const d = Math.hypot(j * 16 + 8 - x, i * 16 + 8 - y); if(d < bestD && map.at(i, j) < Infinity){ bestD = d; best = {x: j * 16 + 8, y: i * 16 + 8}; } }
+      if(!best) return;
+      ({x, y} = best);
+    }
+    m.route = F.routeTo(map, x, y); this.goal = {x, y}; this.still = 0;
+  },
+  // A tap that sends you somewhere: the view comes back to you (from a Worker, or from looking around).
+  order(){ FOREST.viewId = null; FOREST.panIdle = FOREST.panWait; this.stop(); },
+  go(x, y){ this.order(); this.walkTo(x, y); },
+  // Off to work on t (a tree, a rock or the boss): beside it, on your side.
+  work(t){
+    const m = this.me; if(!m || t.stump) return;
+    this.order(); this.target = t; this.hitT = 0;
+    const side = m.x < t.x ? -1 : 1, off = this.isBoss(t) ? 24 : t.big ? 18 : 11;
+    const spot = [side, -side].map(s => ({x: t.x + s * off, y: t.y + 5})).find(p => FOREST.walkable(...FOREST.tileOf(p.x, p.y))) || FOREST.chopSpot(t);
+    this.walkTo(spot.x, spot.y); this.goal = null;
+  },
+
+  // ----- Good timing -----
+  flash(){ return !!this.target && !this.target.rock && !this.me.route && this.beat >= this.C().beat - this.C().open; },
+  press(){ this.wasFlash = this.here() && this.flash(); },   // (the finger came down: that's the moment that counts)
+  // A tap on what you're working on.
+  hit(){
+    const t = this.target, C = this.C();
+    if(this.me.route) return;
+    if(t.rock){ if(this.hitT < CFG.forest.rockGap - C.rockTap) this.strike(); return; }
+    const good = this.wasFlash || this.flash(); this.beat = 0;
+    if(!good){ this.combo = 0; return; }
+    const more = 1 + this.combo * C.combo; this.combo = Math.min(C.comboMax, this.combo + 1);
+    this.me.lunge = 0.2; this.me.z = 3; buzz(18);
+    FOREST.say(this.combo > 1 ? `GOOD! x${this.combo}` : 'GOOD!');
+    if(this.isBoss(t)) this.hurt(C.boss * more, '#ffd84a');
+    else { t.shake = 0.15; this.chop(t, C.good * more * this.power()); }
+  },
+  strike(){ const t = this.target; this.hitT = CFG.forest.rockGap; this.me.lunge = 0.2; buzz(10); if(FOREST.hitRock(t)) this.target = null; },
+  // One hit on the boss, as hard as a Worker with your axe (× more).
+  hurt(more, color = '#9fe0ff'){
+    const n = FWORLD.hitDamage(this.power() * more); this.me.lunge = 0.2;
+    FWORLD.hurtBoss(n, color);
+  },
+  // Chop n seconds off a tree: together with whoever is on it already.
+  chop(t, n){
+    const w = FOREST.workers.find(o => o.target === t && o.chop > 0);
+    if(t.big) t.prog = (t.prog || 0) + n; else if(w) w.chop += n; else t.cut = (t.cut || 0) + n;
+    if(FOREST.chopped(t) < FOREST.chopTime(t)) return;
+    const log = FOREST.kindOf(t).log;
+    FOREST.fell(t); this.target = null; this.combo = 0; this.beat = 0; buzz(25, 'drop');
+    if(YARD.full(log)) FOREST.say(`${itemOf(log).name.toUpperCase()}S FULL`, '#ff9a8a');
+  },
+
+  // ----- Every frame -----
+  step(dt){
+    if(!FOREST.open()){ if(this.target || this.goal) this.stop(); return; }
+    if(OFFLINE.quiet) return;
+    const C = this.C(), F = FOREST;
+    if(!this.me || !F.walkable(...F.tileOf(this.me.x, this.me.y))){
+      const near = this.me || F.focus() || F.focusSpot(), at = F.randomDry({x: near.x, y: near.y + 8}, 2 * 16);
+      this.me = {...at, walk: 0, z: 0, face: Math.PI, faceTo: Math.PI, lunge: 0, route: null}; this.stop();
+    }
+    const m = this.me;
+    if(this.target && (this.isBoss(this.target) ? false : this.target.hp != null || this.target.stump || !F.trees.includes(this.target))){ this.target = null; this.beat = 0; this.combo = 0; }   // (gone: the crew felled it, or the fight's over)
+    if(m.route) this.stepWalk(dt * C.walk * FWORLD.speedMult(), dt);
+    else if(this.target) this.stepWork(dt);
+    else if((this.still += dt) > C.wait){                    // nothing to do for a while: along with the crew, when they move on
+      const lead = F.focus();
+      if(lead && Math.hypot(lead.x - m.x, lead.y - m.y) > C.follow){ this.walkTo(lead.x + 14, lead.y + 8); this.goal = null; }
+    }
+    m.z = Math.max(0, m.z - dt * 12); m.lunge = Math.max(0, m.lunge - dt);
+    m.face += Math.atan2(Math.sin(m.faceTo - m.face), Math.cos(m.faceTo - m.face)) * Math.min(1, dt * 10);
+    for(const f of F.forage || []) if(Math.hypot(f.x - m.x, f.y - m.y) < C.grab) FORAGE.take(f);   // (walked over a find)
+    FWORLD.passBy(m);                                        // (and a landmark)
+  },
+  stepWalk(left, dt){
+    const m = this.me; m.walk += dt;
+    while(m.route.length > 1 && this.clear(m, m.route[1])) m.route.shift();
+    while(left > 0 && m.route.length){
+      const to = m.route[0], dx = to.x - m.x, dy = to.y - m.y, d = Math.hypot(dx, dy), s = Math.min(d, left);
+      if(d > 0.5){ m.x += dx / d * s; m.y += dy / d * s; m.faceTo = Math.atan2(dx, -dy); }
+      left -= s; if(d - s < 0.5) m.route.shift(); else break;
+    }
+    if(!m.route.length){ m.route = null; this.goal = null; }
+  },
+  stepWork(dt){
+    const m = this.me, t = this.target, C = this.C(), boss = this.isBoss(t);
+    m.faceTo = Math.atan2(t.x - m.x, m.y - t.y);
+    if(t.rock){ if((this.hitT -= dt) <= 0) this.strike(); return; }
+    if((this.beat += dt) >= C.beat){ this.beat -= C.beat; this.combo = 0; }   // (the flash went by)
+    if((this.hitT -= dt) <= 0){ this.hitT = boss ? FWORLD.C().bossFight.hitEvery : C.swing; m.lunge = 0.2; if(boss) return this.hurt(1); t.shake = 0.1; }
+    if(boss) return;
+    if(t.big) t.seenNow = (t.seenNow || 0) + 1;              // (one more on it: see FOREST.work)
+    this.chop(t, dt * this.power() * (t.big && !(t.pair >= 2) ? CFG.forestWorld.bigTrees.alone : 1));
+  },
+
+  // ----- Drawing -----
+  // You, with your axe swinging (add: as FOREST.drawThings adds its own; fixed: always your own pixel size).
+  draw(add){
+    const m = this.me; if(!this.here()) return;
+    const walking = !!m.route, hop = walking ? Math.abs(Math.sin(m.walk * 7)) : 0, lunge = m.lunge / 0.2;
+    const blob = BLOB3D.pic(Math.PI - m.face, {hop, squash: walking ? 1 - 0.1 * (1 - hop) : 1 + 0.03 * Math.sin(performance.now() / 500), lean: lunge * 0.4, crown: RAID.owns('crown')});
+    if(!blob) return;
+    const pad = 12, c = this.pic ||= document.createElement('canvas'), w = blob.width + pad * 2, h = blob.height + 2;
+    if(c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+    const g = c.getContext('2d'); g.clearRect(0, 0, w, h); g.imageSmoothingEnabled = false; g.drawImage(blob, pad, 2);
+    const axe = this.axe(), left = Math.sin(m.face) < -0.1, hand = {x: w / 2 + (left ? -9 : 9), y: h - 8};
+    if(axe){                                                 // (turned about the hand as it swings, on the side you face)
+      const img = FOREST.itemPics[axe.id] ||= Object.assign(new Image(), {src: axe.icon}), iw = axe.iconW || 11, ih = axe.iconH || 12;
+      if(img.complete && img.naturalWidth){ g.save(); g.translate(Math.round(hand.x), Math.round(hand.y)); if(left) g.scale(-1, 1); if(lunge) g.rotate(lunge * 0.9); g.drawImage(img, -3, -ih + 2, iw, ih); g.restore(); }
+    }
+    add(m.x, m.y, m.z, c, w, h, {fixed: true, keep: true, you: true});
+  },
+  // Over everything: the cross where you're going.
+  over(g){
+    const p = this.here() && this.goal && FOREST.proj(this.goal.x, this.goal.y); if(!p) return;
+    const x = Math.round(p.x), y = Math.round(p.y);
+    g.fillStyle = '#fff'; g.fillRect(x - 2, y, 5, 1); g.fillRect(x, y - 2, 1, 5);
   },
 };
 
@@ -27401,7 +27636,7 @@ function render(){
   ROD.update(); BIT.update();
   // The level of the activity on screen (top middle of the play area; top left in the mine, over depth and gold).
   const skill = areaSkill(), hud = $('skillHud');
-  hud.hidden = !skill;
+  hud.hidden = !skill || FOREST.open();                     // (the forest shows it in its own view)
   hud.classList.toggle('topleft', skill === 'mining');
   // Centred, but on narrow screens nudged left so it never runs into the side menu's tab. (Measured only when
   // its text or the screen size changed: measuring forces the page to lay itself out again.)
@@ -27714,7 +27949,7 @@ const TAPS = [
   ['jcfield', (v, el) => JOBCREW.pickSeed(el, v)],                           // a field's crop for the Farm Workers
   ['jcpantry', v => { JOBCREW.stock(v); FCREW.stocked(); }],
   // The forest's crew: which trees, how many logs to stop at, the pantry, an axe for everyone (see FCREW)
-  ['ftrees', (v, el) => FCREW.openTrees(el)], ['ftree', v => FCREW.toggle(v)], ['fkeep', v => FCREW.nextKeep(v)], ['fpantry', (v, el) => FCREW.openPantry(el)], ['faxeall', () => FCREW.equipAll()],
+  ['ftrees', (v, el) => FCREW.openTrees(el)], ['ftree', v => FCREW.toggle(v)], ['fkeep', v => FCREW.nextKeep(v)], ['fpantry', (v, el) => FCREW.openPantry(el)], ['faxeall', () => FCREW.equipAll()], ['fbasket', () => { FORAGE.collect(); SLOTPOP.close(); }], ['flevel', () => showLevelRewards('woodcutting')],
   ['jcdoes', v => JOBCREW.toggle(v)],
   ['farmbook', v => FARMBOOK.open(v)],                                      // the Farm book: a tab; its buttons
   ['farmorder', v => { FARMORDERS.deliver(+v); FARMBOOK.open(); }], ['farmordergo', v => { FARMORDERS.dismiss(+v); FARMBOOK.open(); }],

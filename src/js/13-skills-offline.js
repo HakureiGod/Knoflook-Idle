@@ -178,7 +178,7 @@ function levelUp(id, level){
 // Which skill belongs to the play area on screen (null on the Base screen).
 // Tapping the level at the top of the play area: a window listing every level of that skill that unlocks
 // something (from levelRewards), with the ones you've reached bright and the rest dimmed.
-function showLevelRewards(id){
+export function showLevelRewards(id){
   if(!id) return;
   const now = SKILLS.level(id), rows = [];
   for(let level = 1; level <= CFG.levels.max; level++){

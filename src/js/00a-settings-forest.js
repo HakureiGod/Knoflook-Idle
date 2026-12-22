@@ -6,7 +6,7 @@ Object.assign(CFG, {
   // ---- Woodcutting (the forest window: an endless field, seen from behind and above) ----
   // Sizes and speeds in art pixels. The field is made in chunks of 16×16 tiles: paths of short grass (pathTiles, a
   // 3×3 sheet of 16×16 tiles) through thick grass (thickTile), with treesPerChunk trees and rocksPerChunk rocks
-  // on the thick grass. Only Workers chop: each walks in 8 directions to the nearest tree and chops it (a progress
+  // on the thick grass. You can chop too (see forestWorld.you). Each Worker walks in 8 directions to the nearest tree and chops it (a progress
   // bar shows what's left; how long: each tree kind's chop); the tree stays a stump and gives "gives" (+1 Oak log).
   // Trees don't grow back: when none are left nearby, the Workers walk on ahead together to fresh ones.
   forest: {treesPerChunk: 8, rocksPerChunk: 2, bushesPerChunk: 3, bushDrops: [60, 30, 10],   // bushes: broken like rocks, dropping 1-3 of the region's forest finds
@@ -32,6 +32,13 @@ Object.assign(CFG, {
 
   // The forest's world (see FWORLD).
   forestWorld: {
+    // You, chopping by hand while the Forest is open (FYOU). walk: pixels a second; hands: how fast without an axe (your
+    // best axe's chop counts otherwise); swing: seconds between swings (only looks). Good timing: the bar flashes for the
+    // last "open" seconds of every "beat"; a tap then chops "good" seconds at once (or hits the boss "boss" × as hard),
+    // "combo" more for each good one before it (at most comboMax). rockTap: a rock or bush takes a tap this long after
+    // the last hit. pull: logs slide to you from this far; grab: finds you walk over; after "wait" seconds with nothing
+    // to do you follow the crew once they're "follow" pixels away.
+    you: {walk: 48, hands: 0.6, swing: 0.6, beat: 1.5, open: 0.5, good: 1.4, boss: 1.5, combo: 0.1, comboMax: 5, rockTap: 0.2, pull: 40, grab: 12, wait: 4, follow: 9 * 16},
     // A day lasts "day" seconds. dusk: where in the day (0 to 1) dusk starts and night falls, then where
     // dawn starts and day is back.
     day: 480, dusk: [0.55, 0.62, 0.9, 0.97],
@@ -357,7 +364,8 @@ Object.assign(CFG, {
     // Axes wear out: each lasts a number of trees felled (40 × its chop^1.5 unless it says "lasts"). A forest
     // Worker without a working axe stands idle.
     // Forest finds: one appears every [every] seconds (at most max on screen), from the region's list. Tap to pick.
-    forage: {every: [7, 14], max: 4},
+    // basket: while you're elsewhere they gather at the camp, one every "every" seconds, room for "room" per camp level.
+    forage: {every: [7, 14], max: 4, basket: {every: 240, room: 10}},
     // Regions: open at their Woodcutting level, each with its own trees (how likely, among those your level has
     // reached), ground tint and finds. Picked with the Region button.
     regions: [

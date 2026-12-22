@@ -8,8 +8,9 @@ import {drawCounters} from './04-movement.js';
 import {renderInventory} from './06-upgrades-inventory-shop.js';
 import {UI} from './07a-ui-kit.js';
 import {FOREST} from './08-forest.js';
-import {REGION, STAMINA} from './08b-forest-life.js';
+import {FORAGE, REGION, STAMINA} from './08b-forest-life.js';
 import {FCREW} from './08e-forest-crew.js';
+import {FYOU} from './08f-forest-you.js';
 import {itemOf} from './10-items-pictures.js';
 import {SLOTPOP} from './11-bombs-crafting.js';
 import {WORKERINFO} from './12-workers.js';
@@ -66,6 +67,8 @@ export const FW_PICS = (() => {
       fwArt(['...Y....', '..YRY...', '..YRRY..', '.YRWRY..', '.YRWWRY.', 'OBOBBOBO', '.OOOOOO.'], {O, Y: '#ffb43a', R: '#ff5a2a', W: '#fff6c0', B: '#6a4a2a'}),
       fwArt(['....Y...', '...YRY..', '..YRRY..', '..YRWRY.', '.YRWWRY.', 'OBOBBOBO', '.OOOOOO.'], {O, Y: '#ffb43a', R: '#ff5a2a', W: '#fff6c0', B: '#6a4a2a'}),
     ],
+    basket: fwArt(['...OOOOO...', '..O.....O..', '.O.......O.', 'OOOOOOOOOOO', 'OLBLBLBLBLO', '.OBLBLBLBO.', '.OLBLBLBLO.', '..OOOOOOO..'], {O, B: '#8a5a2a', L: '#c8904a'}),   // (the finds basket, empty and with finds in it: see FORAGE)
+    basketFull: fwArt(['...OOOOO...', '..ORRGGPO..', '.ORRGGPPRO.', 'OOOOOOOOOOO', 'OLBLBLBLBLO', '.OBLBLBLBO.', '.OLBLBLBLO.', '..OOOOOOO..'], {O, B: '#8a5a2a', L: '#c8904a', R: '#d8433a', G: '#5fae4a', P: '#b07ae0'}),
     crate: fwArt(['OOOOOOOOO', 'OBLBBBLBO', 'OLBLBLBLO', 'OBBLBLBBO', 'OLBLBLBLO', 'OBLBBBLBO', 'OOOOOOOOO'], {O, B: '#8a5a2a', L: '#b8803a'}),
     tower: fwArt([
       'OOOOOOOOOO', 'OAAAAAAAAO', 'OOOOOOOOOO', '.OB....BO.', '.OBOOOOBO.', '.OB....BO.', '.OB....BO.', '.OB.OO.BO.', '.OBO..OBO.',
@@ -191,6 +194,7 @@ export const FWORLD = {
     this.visitorTick(dt);
     this.petTick(dt);
     this.fightTick(dt);
+    for(const p of this.pops) p.t += dt; this.pops = this.pops.filter(p => p.t < 0.8);
     for(const r of this.ripples) r.t += dt;
     this.ripples = this.ripples.filter(r => r.t < 0.7);
     if(WORLD.wx.rain > 0.2 && WORLD.season().id !== 'winter' && FOREST.open()) for(let k = 0; k < 3; k++){   // raindrops on the water
@@ -318,7 +322,7 @@ export const FWORLD = {
     const L = this.C().camp.levels, lv = this.level();
     const cost = c => Object.entries(c).map(([id, n]) => id === 'gold' ? `${money(n)} gold` : `${n} ${esc(itemOf(id)?.name || id)}`).join(', ');
     const can = c => Object.entries(c).every(([id, n]) => (id === 'gold' ? S.gold : S.inv[id] || 0) >= n);
-    SLOTPOP.custom(anchor, 'Camp', `<div class="poplist popin">${L.map((l, k) => `<div class="poprow${k < lv ? ' on' : ''}"><span class="rtext"><b>${esc(l.name)}</b><small>${esc(l.desc)}</small>${k === lv ? `<small>${cost(l.cost)}</small>` : ''}</span>
+    SLOTPOP.custom(anchor, 'Camp', `<div class="poplist popin">${FORAGE.basketHtml()}${L.map((l, k) => `<div class="poprow${k < lv ? ' on' : ''}"><span class="rtext"><b>${esc(l.name)}</b><small>${esc(l.desc)}</small>${k === lv ? `<small>${cost(l.cost)}</small>` : ''}</span>
       ${k === lv ? `${UI.buy('fcampbuy', 'Build', {value: `${k}`, off: !(can(l.cost))})}` : k < lv ? '<small>Built</small>' : ''}</div>`).join('')}
       <p class="placenote">Friends: ${this.data().friends.length ? this.data().friends.map(f => f.kind).join(', ') : 'none yet (feed the animals)'}</p>
       <p class="placenote">From the Dungeon (best floor ${S.dungeon?.best || 0}): chopping +${Math.round(this.dungeonBonus() * 100)}%${lv >= 2 ? '. The campfire cooks the party a hot meal after each Dungeon boss.' : ''}</p></div>`);
@@ -359,17 +363,17 @@ export const FWORLD = {
   bossStart(){
     const b = this.bossOf(), crew = FOREST.workers.filter(w => w.placed);
     if(this.fight || !this.bossReady()) return;
-    if(!crew.length) return MSG.tip('No Workers here', 'Workers fight the boss');
+    if(!crew.length && !FYOU.here()) return MSG.tip('Nobody here', 'You and your Workers fight the boss');
     const f = FOREST.focusSpot(), at = FOREST.randomDry({x: f.x, y: f.y - 70}, 3 * 16) || {x: f.x, y: f.y - 70};
     this.fight = {boss: b, hp: b.hp, max: b.hp, left: this.C().bossFight.time, x: at.x, y: at.y, slamIn: this.C().bossFight.slamEvery, t: 0, flash: 0};
     crew.forEach((w, k) => { this.release(w); w.mode = 'fight'; w.ring = k / crew.length * 6.283; w.hitIn = Math.random(); w.route = null; });
     FOREST.pan = {x: 0, y: 0};
+    if(FYOU.here()) FYOU.work(this.fight);                   // (you join in by yourself)
     BOSS.note(`${b.name}!`, `Beat it in ${this.C().bossFight.time} seconds`);
   },
   fightTick(dt){
     const F = this.fight; if(!F) return;
     const C = this.C().bossFight; F.t += dt; F.left -= dt; if(F.flash > 0) F.flash -= dt;
-    for(const p of this.pops) p.t += dt; this.pops = this.pops.filter(p => p.t < 0.8);
     const crew = FOREST.workers.filter(w => w.placed && w.mode === 'fight');
     if((F.slamIn -= dt) <= 0){   // a slam: everyone close loses condition
       F.slamIn = C.slamEvery; F.slam = 0.35; buzz?.(25, 'drop');
@@ -378,8 +382,11 @@ export const FWORLD = {
     if(F.slam > 0) F.slam -= dt;
     const up = crew.filter(w => STAMINA.of(w.wi ?? 0) > 0);
     if(F.hp <= 0) return this.bossEnd(true);
-    if(F.left <= 0 || !up.length) return this.bossEnd(false);
+    if(F.left <= 0 || (!up.length && !FYOU.here())) return this.bossEnd(false);
   },
+  // How hard a hit with this much power is, and landing one on the boss (yours are in colour).
+  hitDamage(power){ return Math.max(1, Math.round(this.C().bossFight.dmg * (1 + SKILLS.level('woodcutting') / 10) * power)); },
+  hurtBoss(n, color = '#fff'){ const F = this.fight; F.hp -= n; F.flash = 0.12; this.pops.push({x: F.x + (Math.random() - 0.5) * 16, y: F.y, h: 40, text: fmt(n), color, t: 0}); },
   // A Worker's go at the boss (see act): walk up to their spot round it, then hit it now and then.
   fightStep(w, dt){
     const F = this.fight, C = this.C().bossFight;
@@ -391,9 +398,7 @@ export const FWORLD = {
     if((w.hitIn -= dt) <= 0){
       w.hitIn = C.hitEvery * (0.85 + Math.random() * 0.3);
       const axe = WORKERINFO.forestAxe(w.wi ?? 0), power = Math.max(0.2, 1 + (STATS.of('forest', w.wi, 'power') || 0) / 100);
-      const dmg = Math.max(1, Math.round(C.dmg * (1 + SKILLS.level('woodcutting') / 10) * (axe?.chop || 0.5) * power));
-      F.hp -= dmg; F.flash = 0.12; FOREST.hop(w);
-      this.pops.push({x: F.x + (Math.random() - 0.5) * 16, y: F.y, h: 40, text: fmt(dmg), color: '#fff', t: 0});
+      this.hurtBoss(this.hitDamage((axe?.chop || 0.5) * power)); FOREST.hop(w);
     }
     return true;
   },
@@ -711,6 +716,7 @@ export const FWORLD = {
     if(this.camp){
       const c = this.camp, lv = this.level(), tap = rect => this.openCamp({getBoundingClientRect: () => rect, contains: t => t === FOREST.canvas, closest: () => null, isConnected: true});
       add(c.x, c.y, 0, P.tent, P.tent.width, P.tent.height, {tap});
+      add(c.x - 4, c.y + 12, 0, FORAGE.held() ? P.basketFull : P.basket, P.basket.width, P.basket.height, {tap: rect => FORAGE.held() ? FORAGE.collect() : tap(rect)});
       if(lv >= 2){ const f = P.fire[Math.floor(t * 6) % 2]; add(c.x + 16, c.y + 8, 0, f, f.width, f.height, {tap}); }
       if(lv >= 3) add(c.x - 15, c.y + 4, 0, P.crate, P.crate.width, P.crate.height, {tap});
       if(lv >= 4) add(c.x + 26, c.y - 8, 0, P.tower, P.tower.width, P.tower.height, {tap});
@@ -722,7 +728,7 @@ export const FWORLD = {
       if(a.fed && a.calm > 0) add(a.x, a.y, a.h + 14, P.heart, P.heart.width, P.heart.height, {scale: 1});
     }
     if(this.fight){ const F = this.fight, pic = this.bossPic(F.boss, F.flash > 0), hop = F.slam > 0 ? Math.sin(F.slam / 0.35 * Math.PI) * 6 : Math.abs(Math.sin(F.t * 2)) * 1.5;
-      add(F.x, F.y, hop, pic, pic.width, pic.height, {scale: 1.6, keep: true}); }
+      add(F.x, F.y, hop, pic, pic.width, pic.height, {scale: 1.6, keep: true, boss: true}); }
     for(const v of this.visitors){
       const pic = P[v.kind === 'quester' ? 'traveller' : v.kind], tap = rect => this.openVisitor(v, rect);
       add(v.x, v.y, 0, pic, pic.width, pic.height, {tap, alpha: Math.min(1, v.t / 0.5, (v.life - v.t) / 1)});
@@ -790,6 +796,7 @@ export const FWORLD = {
     // Damage numbers in the boss fight (BiggerNumbers, like the Dungeon's).
     for(const p of this.pops){ const at = F.proj(p.x, p.y, p.h + p.t * 14), pic = at && DGROOM.popPic(p.text, p.color); if(!pic) continue; g.globalAlpha = p.t > 0.5 ? 1 - (p.t - 0.5) / 0.3 : 1; g.drawImage(pic, Math.round(at.x - pic.width / 2), Math.round(at.y - pic.height)); g.globalAlpha = 1; }
     VIEW3D.veil(g, W, H);   // (fog)
+    FYOU.over(g);
   },
 };
 
@@ -798,5 +805,5 @@ AREAS.add({
   id: 'forest', station: 'woodcutting',
   show: () => FOREST.show(),
   step: dt => FOREST.step(dt),
-  update: () => FCREW.catchUp(),   // (time away, by the clock)
+  update: () => { FCREW.catchUp(); FORAGE.gather(); },   // (time away and the finds basket, by the clock)
 });
