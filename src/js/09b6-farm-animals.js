@@ -19,6 +19,7 @@ import {CREATURE_ROWS, RANCH, itemPic} from './12e-finds-places.js';
 const YOUNG = {                                              // the young ones' own little pictures (placeholders, same letters as the grown ones')
   chicken: ['..OOO..', '.OWWWO.', 'YOWWWWO', '.OWWWWO', '.OWWWO.', '..O.O..'],
   cow:     ['.O...O......', '.OOOOOOOOO..', 'OWWKWWWKWWO.', 'OWWWWWKKWWWO', '.OOWWWWWWWO.', '..OOOOOOOO..', '..OWO..OWO..'],
+  pig:     ['.......O.O.', '..OOOOOPOPO', 'OOPPPPPPPPO', '.OPDPPPPEPN', '.OPPPPPPPPN', '..OPOOPOPO.', '..OOOOOOOO.'],
   sheep:   ['..OOOOO...', '.OWWWWWOO.', 'OWWWWWOKKO', 'OWWWWWOKWO', '.OOOOOOOO.', '..OK.OK...'],
 };
 const STAR = pixelIcon(['...O...', '..OYO..', 'OOYWYOO', 'OYYYYYO', '.OYYYO.', 'OYYOYYO', 'OOO.OOO'], {O: '#000', Y: '#f2c43a', W: '#fff6c0'}, true);

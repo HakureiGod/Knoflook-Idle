@@ -977,6 +977,8 @@ Object.assign(CFG, {
     {id:'applePie',     name:'Apple pie',        inputs:{apple: 2, wheat: 2, egg: 1},              seconds:30, value:240, xp:20, colors:['#7a1010', '#d42d2d', '#f0c070']},
     {id:'breakfast',    name:'Farmhouse breakfast', inputs:{egg: 2, milk: 1, potato: 1, bread: 1}, seconds:30, value:320, xp:25, fed:300, colors:['#7a4a14', '#f2c84a', '#fff0a0']},
     {id:'prizePie',     name:'Prize pie',        inputs:{pumpkinPrime: 1, wheatPrime: 2, goldenEgg: 1}, seconds:45, value:1500, xp:60, fed:900, colors:['#8a5a00', '#e8a820', '#ffe080']},
+    {id:'honeyCake',    name:'Honey cake',       inputs:{flour: 2, honey: 1, egg: 1},              seconds:30, value:260, xp:22, colors:['#8a5a14', '#e8a030', '#fff0a0']},
+    {id:'trufflePasta', name:'Truffle pasta',    inputs:{flour: 3, truffle: 1, cheese: 1},         seconds:40, value:620, xp:35, fed:450, colors:['#6a4a2a', '#f0d890', '#5a4238']},
     // Smoked fish: made in the lake's Smokery (CFG.fishing.shore.smokery), not at Cooking (smoked: true).
     {id:'smokedFish', name:'Smoked fish', smoked:true, value:60, colors:['#3a1a0a', '#9a4a1a', '#e0a050']},
   ],

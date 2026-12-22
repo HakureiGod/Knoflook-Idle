@@ -126,6 +126,9 @@ Object.assign(CFG, {
     {id: 'sheep',   name: 'Sheep',    one: 'Sheep',   product: 'wool', extra: 'extra wool', golden: 'fineWool',  likes: ['sunflower', 'pumpkin'],             every: 900, price: 1800, growth: 1.6, max: 4, cap: 4, grow: 120, colors: [
       {id: 'white', name: 'White', odds: 5, pal: {}}, {id: 'grey', name: 'Grey', odds: 4, pal: {W: '#a4a6b0'}}, {id: 'black', name: 'Black', odds: 2, pal: {W: '#4e4a56', K: '#d8c8b0'}},
       {id: 'pink', name: 'Pink', mix: ['white', 'black'], worth: 2, pal: {W: '#ffb8d0'}}, {id: 'golden', name: 'Golden', mix: ['grey', 'pink'], worth: 4, lucky: 0.1, pal: {W: '#f8d860'}}]},
+    {id: 'pig',     name: 'Pigs',     one: 'Pig',     product: 'truffle', extra: 'an extra truffle', golden: 'goldenTruffle', likes: ['potato', 'apple'], manure: 0.3, every: 1200, price: 6000, growth: 1.6, max: 4, cap: 4, grow: 240, colors: [
+      {id: 'pink', name: 'Pink', odds: 5, pal: {}}, {id: 'brown', name: 'Brown', odds: 4, pal: {P: '#a86c40', D: '#7c4a28', N: '#c88a60'}}, {id: 'black', name: 'Black', odds: 2, pal: {P: '#4a4652', D: '#33303a', N: '#8a7a84'}},
+      {id: 'spotted', name: 'Spotted', mix: ['pink', 'black'], worth: 2, pal: {D: '#3a3640'}}, {id: 'golden', name: 'Golden', mix: ['brown', 'spotted'], worth: 4, lucky: 0.1, pal: {P: '#f8d050', D: '#d89a20', N: '#ffe89a'}}]},
   ]},
   // ---- The slime pen, one of the Farm's pens (see SLIMEPEN) ----
   // Slime nets are bought at the pen (netPrice gold each). With nets in the Inventory, each fight or elite floor

@@ -19,7 +19,7 @@ APK builder exists in `android/`.
   says what's wrong. Another file can't overwrite a name (`S = …`): give its file a setter (`setState`).
 - **Checks** (Node and Playwright): `node tests/save-loading.js` (old saves load) and `node tests/areas.js` (every
   area opens and runs without errors; screenshots in `tests/out/`) and `node tests/dungeon.js` (every Dungeon boss,
-  event room and fight move) and `node tests/farm.js` (the Farm and its pens) and `node tests/farm-grow.js` (what you can buy for it) and `node tests/farm-animals.js` (its animals and the dog) and `node tests/farm-crops.js` (hybrids, trees and giant crops). `npm run check` runs them all. The plan for the
+  event room and fight move) and `node tests/farm.js` (the Farm and its pens) and `node tests/farm-grow.js` (what you can buy for it) and `node tests/farm-animals.js` (its animals and the dog) and `node tests/farm-crops.js` (hybrids, trees and giant crops) and `node tests/farm-events.js` (weather, wolves, buildings and the fair). `npm run check` runs them all. The plan for the
   restructuring is `docs/overhaul.md`.
 - **Code style:**
   - Plain JavaScript with no framework and no imports.
@@ -597,6 +597,16 @@ Resets the run for ascension points, which are spent in a perk tree.
   plot (`again` = harvests so far). Dig up is in the growing window.
 - **Giant crops** (`GIANT`, `09b9-farm-giants.js`, `CFG.farm.giant`): `GIANT.tick` lets a field all ripe with one crop try
   once. Saved in `S.farm.giants[field]`; its plots' `FARMING.state` is 'giant'. Tried and had: `giantTried`, `giantCount`.
+- **Weather on the Farm** (`FARMWX`, `09c-farm-weather.js`; `CFG.farm.weather`, `covers`, `glass`): `kind()` = rain, storm or
+  frost (a clear night in autumn or winter). A field that minds and isn't `covered` has its plots' `end` moved back while the Farm's
+  clock runs. Covered by hand: `S.farm.covered`; bought: `S.farm.covers`; greenhouses: `S.farm.glass`.
+- **Wolves** (`WOLF`, `09c2-farm-wolves.js`, `CFG.farm.wolf`): at most one a night while you play. `guard()` decides who
+  keeps it out (`S.farm.fence`, the dog, a Worker with the `watch` job); else it's yours to tap. `S.farm.wolves` counts.
+- **Farmyard** (`FARMYARD`, `09c3-farm-yard.js`; `CFG.farm.barn`, `mill`): laid out as the last pen ('yard'). `S.farm.barn`,
+  and `S.farm.mill`, which works by the clock.
+- **Beehives** (`S.farm.hives[k]`, `CFG.farm.hive`, sold by `GROW`): honey, extra crops, more hybrids for that field.
+- **Fair** (`FARMFEST`, `FARMSHOW`, `09c4-farm-fair.js`; `CFG.farm.festival`, `show`): once each season. The festival's
+  goal goes by what the season asks (`FARMFEST.count(kind)`); unclaimed steps are paid when the season changes.
 - **Whole-farm signs** (`FARMING.markers`): a field's most pressing need (ripe, dry, empty) and how many; a pen that's
   hungry (red) or half full. **Collect** (`FARMING.collectAll`, `RANCH.collectAll`) empties every pen; it takes the
   tools' place when no field is in view.
@@ -607,7 +617,7 @@ Resets the run for ascension points, which are spent in a perk tree.
   feed}` (older saves' `stock` moves into `goods`, and `n`, `happy` and `pet` into `list`, when loaded).
 - **Farm meals** (Cooking, several things each): Bread, Cheese, Veggie stew, Berries and cream, Pumpkin pie, Apple
   pie, Farmhouse breakfast, Prize pie. They heal more (`CFG.boss.heal`); the last two make raid crews Well fed.
-- Check: `node tests/farm.js`, `node tests/farm-grow.js`, `node tests/farm-animals.js` and `node tests/farm-crops.js`.
+- Check: `node tests/farm.js`, `node tests/farm-grow.js`, `node tests/farm-animals.js`, `node tests/farm-crops.js` and `node tests/farm-events.js`.
 - **Slime pen** (`SLIMEPEN`, `12t-slime-pen.js`; numbers in `CFG.slimePen`): buy slime nets there. With nets in the
   Inventory, a cleared fight or elite floor in the Dungeon (not the daily run) may leave a weakened slime, caught in a
   net and carried in the bag. Leave with the bag and it moves into the pen (lose the bag and it's lost). Penned slimes
@@ -800,7 +810,7 @@ For the developer: look at any part of the game without playing up to it. `14b-d
 | Numbers / balance | `00-settings.js` and `00a-settings-*.js` (`CFG`) |
 | Save upgrades | `00b-save-upgrades.js` |
 | Play areas list, world clock | `01c-areas.js`, `01d-world.js` |
-| Farm and its pens | `09b-farm.js` (`FARMING`), `09a-farm-crops.js` (`CROPART`), `09b2-farm-stall.js` (`STALL`), `09b3-farm-grow.js` (`GROW`), `09b4-farm-book.js` (`FARMBOOK`), `09b5-farm-decor.js` (`DECOR`), `09b6-farm-animals.js` (`HERD`), `09b7-farm-dog.js` (`DOG`), `09b8-farm-hybrids.js` (`CROSS`), `09b9-farm-giants.js` (`GIANT`), `12e-finds-places.js` (`RANCH`), `12t-slime-pen.js` |
+| Farm and its pens | `09b-farm.js` (`FARMING`), `09a-farm-crops.js` (`CROPART`), `09b2-farm-stall.js` (`STALL`), `09b3-farm-grow.js` (`GROW`), `09b4-farm-book.js` (`FARMBOOK`), `09b5-farm-decor.js` (`DECOR`), `09b6-farm-animals.js` (`HERD`), `09b7-farm-dog.js` (`DOG`), `09b8-farm-hybrids.js` (`CROSS`), `09b9-farm-giants.js` (`GIANT`), `09c-farm-weather.js` (`FARMWX`), `09c2-farm-wolves.js` (`WOLF`), `09c3-farm-yard.js` (`FARMYARD`), `09c4-farm-fair.js` (`FARMFEST`, `FARMSHOW`), `12e-finds-places.js` (`RANCH`), `12t-slime-pen.js` |
 | Shared 3D view | `12r0-view3d.js` |
 | Game state & saving | `01-basics.js` |
 | Mine, blocks, ores | `01-basics.js`, `02-mine.js`, `05-mine-helpers.js` |

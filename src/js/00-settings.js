@@ -20,7 +20,7 @@ export function spriteSize(name){
 // ===== SETTINGS (CFG) =====
 // The numbers and lists that make up the game. Change these to tune it.
 export const CFG = {
-  version: '0.21.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
+  version: '0.22.0',  // the game's version, shown at the bottom of Settings (how it's numbered: CHANGELOG.md)
   stage: 'alpha',    // which build this is (shown after the version): alpha while it's still being made
   // ---- New version check (see UPDATE, 14c-update.js) ----
   // On a website, the game asks for version.json (written by build.py) every checkMinutes and when you come back to
@@ -44,7 +44,7 @@ export const CFG = {
     attackEvery: 4, attackSpeedUp: 0.15, attackEveryMin: 1.6, warn: 1,
     damage: {slam: 3, rocks: 2, wave: 1}, damageGrowth: 1.15,
     koSeconds: 30, eatBelow: 0.5,
-    heal: {cookedFish: 3, cookedMeat: 5, bread: 5, smokedFish: 6, omelette: 7, cheese: 8, veggieStew: 10, berriesCream: 12, pumpkinPie: 14, applePie: 14, breakfast: 18, prizePie: 25},
+    heal: {cookedFish: 3, cookedMeat: 5, bread: 5, smokedFish: 6, omelette: 7, cheese: 8, veggieStew: 10, berriesCream: 12, pumpkinPie: 14, applePie: 14, breakfast: 18, prizePie: 25, honeyCake: 16, trufflePasta: 21},
     bombDamage: 20,                     // a bomb going off during a fight
     // Losing (out of time, or the miner knocked out): everyone falls away in lostFall seconds, the view pans
     // lostPan lines up in lostPanTime seconds, and a tap after lostTapAfter seconds starts the fight over.
